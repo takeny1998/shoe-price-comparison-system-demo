@@ -1,0 +1,25 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+ <modelVersion>4.0.0</modelVersion>
+ <parent><groupId>demo.shoes</groupId><artifactId>shoe-price-opportunity-demo</artifactId><version>1.0.0-demo</version></parent>
+ <artifactId>demo-runner</artifactId>
+ <dependencies>
+  <dependency><groupId>${project.groupId}</groupId><artifactId>catalog-domain</artifactId><version>${project.version}</version></dependency>
+  <dependency><groupId>${project.groupId}</groupId><artifactId>catalog-application</artifactId><version>${project.version}</version></dependency>
+  <dependency><groupId>${project.groupId}</groupId><artifactId>product-domain</artifactId><version>${project.version}</version></dependency>
+  <dependency><groupId>${project.groupId}</groupId><artifactId>product-application</artifactId><version>${project.version}</version></dependency>
+  <dependency><groupId>${project.groupId}</groupId><artifactId>opportunity-domain</artifactId><version>${project.version}</version></dependency>
+  <dependency><groupId>${project.groupId}</groupId><artifactId>opportunity-application</artifactId><version>${project.version}</version></dependency>
+  <dependency><groupId>${project.groupId}</groupId><artifactId>integration-domain</artifactId><version>${project.version}</version></dependency>
+  <dependency><groupId>${project.groupId}</groupId><artifactId>integration-application</artifactId><version>${project.version}</version></dependency>
+  <dependency><groupId>${project.groupId}</groupId><artifactId>member-domain</artifactId><version>${project.version}</version></dependency>
+  <dependency><groupId>${project.groupId}</groupId><artifactId>member-application</artifactId><version>${project.version}</version></dependency>
+  <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><scope>test</scope></dependency>
+ </dependencies>
+ <build><plugins><plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-shade-plugin</artifactId><version>3.6.1</version>
+   <executions><execution><phase>package</phase><goals><goal>shade</goal></goals>
+     <configuration><createDependencyReducedPom>false</createDependencyReducedPom><transformers>
+       <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+         <mainClass>demo.shoes.runner.DemoCli</mainClass></transformer></transformers></configuration>
+   </execution></executions></plugin></plugins></build>
+</project>

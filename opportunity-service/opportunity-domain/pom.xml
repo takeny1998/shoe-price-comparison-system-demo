@@ -13,6 +13,7 @@
     <packaging>pom</packaging>
     <modules>
         <module>opportunity-domain-core</module>
+        <module>opportunity-application-service</module>
     </modules>
 
 </project>

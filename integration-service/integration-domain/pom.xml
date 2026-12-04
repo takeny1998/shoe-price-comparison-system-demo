@@ -11,5 +11,6 @@
     <packaging>pom</packaging>
     <modules>
         <module>integration-domain-core</module>
+        <module>integration-application-service</module>
     </modules>
 </project>

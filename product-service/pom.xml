@@ -13,6 +13,7 @@
     <packaging>pom</packaging>
     <modules>
         <module>product-domain</module>
+        <module>product-application</module>
     </modules>
 
 </project>

@@ -14,5 +14,6 @@
 
     <modules>
         <module>member-domain-core</module>
+        <module>member-application-service</module>
     </modules>
 </project>

@@ -17,6 +17,7 @@
         <module>integration-application-service</module>
         <module>member-domain-core</module>
         <module>member-application-service</module>
+        <module>demo-runner</module>
     </modules>
     <properties>
         <maven.compiler.release>21</maven.compiler.release>

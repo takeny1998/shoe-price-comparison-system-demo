@@ -14,6 +14,7 @@
 
     <modules>
         <module>product-domain-core</module>
+        <module>product-application-service</module>
     </modules>
 
 </project>

@@ -1,0 +1,19 @@
+name: 공개 데모 최소 검증
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: 자바 빌드 및 단위 검증
+        run: mvn -B -ntp clean verify
+      - name: 독립 실행 확인
+        run: java -jar demo-runner/target/demo-runner-1.0.0-demo.jar all

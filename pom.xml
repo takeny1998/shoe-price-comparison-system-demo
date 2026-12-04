@@ -11,6 +11,8 @@
         <module>catalog-application-service</module>
         <module>product-domain-core</module>
         <module>product-application-service</module>
+        <module>opportunity-domain-core</module>
+        <module>opportunity-application-service</module>
     </modules>
     <properties>
         <maven.compiler.release>21</maven.compiler.release>

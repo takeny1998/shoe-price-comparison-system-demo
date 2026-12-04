@@ -2,12 +2,12 @@ package demo.runner;
 
 import demo.integration.application.PublicationService;
 import demo.integration.domain.PublicationRound.Stage;
-import demo.member.application.MemberService;
-import demo.member.application.MemberService.Key;
+import demo.member.application.MemberInput;
+import demo.member.application.MemberInput.Key;
 import demo.member.domain.MemberNotification.Decision;
 import demo.member.domain.MemberNotification.Delivery;
 import demo.member.domain.MemberNotification.Rule;
-import demo.opportunity.application.OpportunityCommands.ReleaseResult;
+import demo.opportunity.application.OpportunityInput.ReleaseResult;
 import demo.opportunity.domain.MarketBook.Candidate;
 import demo.opportunity.domain.MarketBook.Status;
 import demo.product.domain.Observation;
@@ -270,7 +270,7 @@ final class DemoScenarios {
                         && demo.query.find(VARIANT).size() == 1, "A 전달 실패가 B 성공 또는 공개에 영향을 주었습니다.");
         out.printf("알림  후보 %s / 첫 전달 A 실패, B 성공, 공개 결과 1 유지%n", id);
 
-        demo.member.onCandidate(new MemberService.Candidate(id));
+        demo.member.onCandidate(new MemberInput.Candidate(id));
         demo.member.retry(a);
         demo.member.retry(a);
         demo.member.retry(b);

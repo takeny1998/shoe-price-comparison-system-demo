@@ -6,7 +6,7 @@ import demo.integration.domain.PublicationRound.Input;
 import java.util.Optional;
 import java.util.function.UnaryOperator;
 
-public final class PublicationService {
+public final class PublicationService implements PublicationInput {
     public sealed interface Request permits Contribute, CheckApproval, Release, Compensate {}
 
     public record Contribute(Input input) implements Request {}
@@ -25,24 +25,29 @@ public final class PublicationService {
         this.store = store;
     }
 
+    @Override
     public void start(Input input) {
         if (store.find(input.roundId()).isEmpty()) {
             commit(PublicationRound.start(input));
         }
     }
 
+    @Override
     public void onContribution(String roundId, boolean accepted) {
         advance(roundId, round -> round.contributed(accepted));
     }
 
+    @Override
     public void onApproval(String roundId, boolean accepted) {
         advance(roundId, round -> round.approved(accepted));
     }
 
+    @Override
     public void onRelease(String roundId) {
         advance(roundId, PublicationRound::released);
     }
 
+    @Override
     public void onCompensation(String roundId) {
         advance(roundId, PublicationRound::compensated);
     }

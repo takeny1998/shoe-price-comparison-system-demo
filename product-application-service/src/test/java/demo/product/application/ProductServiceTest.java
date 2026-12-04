@@ -55,9 +55,9 @@ class ProductServiceTest {
         service.record(new Raw("B", "B", BUY, 101, true, time.plusSeconds(2), time.plusSeconds(60)));
         service.record(new Raw("C", "B", BUY, 99, true, time.plusSeconds(1), time.plusSeconds(60)));
         service.reinterpret("B", new Identity("별빛/270", 1));
-        assertEquals(Set.of(Rejection.STALE_ID), service.approve(new ProductService.ApprovalCheck("B", "A", 1)));
-        assertEquals(Set.of(Rejection.STALE_ID), service.approve(new ProductService.ApprovalCheck("B", "C", 1)));
-        assertEquals(Set.of(Rejection.STALE_REVISION), service.approve(new ProductService.ApprovalCheck("B", "B", 1)));
-        assertTrue(service.approve(new ProductService.ApprovalCheck("B", "B", 2)).isEmpty());
+        assertEquals(Set.of(Rejection.STALE_ID), service.approve(new ProductInput.ApprovalCheck("B", "A", 1)));
+        assertEquals(Set.of(Rejection.STALE_ID), service.approve(new ProductInput.ApprovalCheck("B", "C", 1)));
+        assertEquals(Set.of(Rejection.STALE_REVISION), service.approve(new ProductInput.ApprovalCheck("B", "B", 1)));
+        assertTrue(service.approve(new ProductInput.ApprovalCheck("B", "B", 2)).isEmpty());
     }
 }

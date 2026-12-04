@@ -5,11 +5,12 @@ import demo.product.domain.Observation.Identity;
 import demo.product.domain.Observation.Raw;
 import demo.product.domain.Observation.Rejection;
 
+import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 
-public final class ProductService {
+public final class ProductService implements ProductInput {
     public interface Store {
         Optional<Observation> find(String eventId);
         Optional<Observation> current(String listing);
@@ -21,9 +22,6 @@ public final class ProductService {
         OptionalInt quote(QuoteRequest request);
     }
 
-    public record ApprovalCheck(String listing, String eventId, long revision) {}
-    public record QuoteRequest(String candidateId, String memberId, String condition) {}
-
     private final Store store;
     private final QuoteSupply quotes;
 
@@ -32,7 +30,13 @@ public final class ProductService {
         this.quotes = quotes;
     }
 
+    @Override
     public Observation record(Raw raw) {
+        if (raw.eventId().isBlank() || raw.listing().isBlank() || raw.price() <= 0
+                || !raw.validUntil().isAfter(raw.observedAt())) {
+            throw new IllegalArgumentException("관측 ID, 외부 목록, 양수 가격과 유효한 시간 범위가 필요합니다.");
+        }
+        Objects.requireNonNull(raw.side());
         var existing = store.find(raw.eventId());
         if (existing.isPresent()) {
             return existing.get();
@@ -43,6 +47,7 @@ public final class ProductService {
         return observation;
     }
 
+    @Override
     public Observation reinterpret(String listing, Identity identity) {
         var before = store.current(listing).orElseThrow(
                 () -> new IllegalStateException("현재 관측이 없습니다."));
@@ -53,6 +58,7 @@ public final class ProductService {
         return after;
     }
 
+    @Override
     public Set<Rejection> approve(ApprovalCheck check) {
         var observed = store.find(check.eventId());
         if (observed.isEmpty()) {
@@ -61,6 +67,7 @@ public final class ProductService {
         return observed.get().approve(store.current(check.listing()).orElse(null), check.revision());
     }
 
+    @Override
     public OptionalInt quote(QuoteRequest request) {
         return quotes.quote(request);
     }

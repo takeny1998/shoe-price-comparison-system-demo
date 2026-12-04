@@ -1,19 +1,24 @@
 package demo.runner;
 
+import demo.catalog.application.CatalogInput;
 import demo.catalog.application.CatalogService;
 import demo.catalog.domain.CatalogBinding;
+import demo.integration.application.PublicationInput;
 import demo.integration.application.PublicationService;
 import demo.integration.domain.PublicationRound;
+import demo.member.application.MemberInput;
 import demo.member.application.MemberService;
 import demo.member.application.MemberService.DeliveryIntent;
-import demo.member.application.MemberService.Key;
+import demo.member.application.MemberInput.Key;
 import demo.member.domain.MemberNotification;
 import demo.member.domain.MemberNotification.Rule;
+import demo.opportunity.application.OpportunityInput;
 import demo.opportunity.application.OpportunityCommands;
-import demo.opportunity.application.OpportunityCommands.ReleaseResult;
+import demo.opportunity.application.OpportunityInput.ReleaseResult;
 import demo.opportunity.application.OpportunityQuery;
 import demo.opportunity.domain.MarketBook.MarketQuote;
 import demo.opportunity.domain.MarketBook.Status;
+import demo.product.application.ProductInput;
 import demo.product.application.ProductService;
 import demo.product.domain.Observation;
 import demo.product.domain.Observation.Rejection;
@@ -48,7 +53,7 @@ final class DemoRuntime {
     boolean failNextNotice;
     boolean failFirstDeliveryToA;
 
-    final CatalogService catalog = new CatalogService(new CatalogService.Store() {
+    final CatalogInput catalog = new CatalogService(new CatalogService.Store() {
         public Optional<CatalogBinding> find(String listing) {
             return Optional.ofNullable(bindings.get(listing));
         }
@@ -58,7 +63,7 @@ final class DemoRuntime {
         }
     });
 
-    final ProductService product = new ProductService(new ProductService.Store() {
+    final ProductInput product = new ProductService(new ProductService.Store() {
         public Optional<Observation> find(String eventId) {
             return Optional.ofNullable(observations.get(eventId));
         }
@@ -80,7 +85,7 @@ final class DemoRuntime {
         default -> OptionalInt.empty();
     });
 
-    final PublicationService publication = new PublicationService(new PublicationService.Store() {
+    final PublicationInput publication = new PublicationService(new PublicationService.Store() {
         public Optional<PublicationRound> find(String roundId) {
             return Optional.ofNullable(rounds.get(roundId));
         }
@@ -91,9 +96,9 @@ final class DemoRuntime {
         }
     });
 
-    private final OpportunityCommands opportunities;
+    private final OpportunityInput opportunities;
     final OpportunityQuery query;
-    final MemberService member;
+    final MemberInput member;
 
     DemoRuntime(Clock clock, List<Rule> rules) {
         opportunities = new OpportunityCommands(market, this::matchesCatalog, clock);
@@ -169,7 +174,7 @@ final class DemoRuntime {
             });
             case PublicationService.CheckApproval(var roundId, var listing, var observationId, var revision) ->
                     enqueue("승인 요청", roundId, () -> {
-                        var rejection = product.approve(new ProductService.ApprovalCheck(listing, observationId, revision));
+                        var rejection = product.approve(new ProductInput.ApprovalCheck(listing, observationId, revision));
                         approvals.put(roundId, rejection);
                         queueApprovalReply(roundId, rejection.isEmpty());
                     });
@@ -206,7 +211,7 @@ final class DemoRuntime {
                 failNextNotice = false;
                 return;
             }
-            member.onCandidate(new MemberService.Candidate(candidateId));
+            member.onCandidate(new MemberInput.Candidate(candidateId));
             market.markDelivered(notice);
         }));
     }
@@ -214,7 +219,7 @@ final class DemoRuntime {
     private void queueMember(MemberService.Task task) {
         switch (task) {
             case MemberService.QuoteRequest(var key, var condition) -> enqueue("견적 요청", key.toString(), () -> {
-                var quote = product.quote(new ProductService.QuoteRequest(key.candidateId(), key.memberId(), condition));
+                var quote = product.quote(new ProductInput.QuoteRequest(key.candidateId(), key.memberId(), condition));
                 enqueue("견적 응답", key.toString(), () -> member.onQuote(key, quote));
             });
             case DeliveryIntent intent -> enqueue("회원 전달 요청", intent.key().toString(), () -> {

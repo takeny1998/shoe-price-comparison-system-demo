@@ -4,7 +4,7 @@ import demo.catalog.domain.CatalogBinding;
 
 import java.util.Optional;
 
-public final class CatalogService {
+public final class CatalogService implements CatalogInput {
     public interface Store {
         Optional<CatalogBinding> find(String listing);
         void save(String listing, CatalogBinding binding);
@@ -16,6 +16,7 @@ public final class CatalogService {
         this.store = store;
     }
 
+    @Override
     public CatalogBinding bind(String listing, String variant) {
         if (listing.isBlank() || variant.isBlank()) {
             throw new IllegalArgumentException("외부 목록과 정규 상품이 필요합니다.");
@@ -25,6 +26,7 @@ public final class CatalogService {
         return binding;
     }
 
+    @Override
     public CatalogBinding rebind(String listing, String variant) {
         if (variant.isBlank()) {
             throw new IllegalArgumentException("정규 상품이 필요합니다.");
@@ -35,6 +37,7 @@ public final class CatalogService {
         return binding;
     }
 
+    @Override
     public Optional<CatalogBinding> resolve(String listing) {
         return store.find(listing);
     }

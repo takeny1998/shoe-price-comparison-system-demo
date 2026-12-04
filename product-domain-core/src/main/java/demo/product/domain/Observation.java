@@ -10,15 +10,7 @@ public record Observation(Raw raw, Identity identity, long revision) {
     public enum Rejection { STALE_ID, STALE_REVISION }
 
     public record Raw(String eventId, String listing, Side side, int price, boolean available,
-                      Instant observedAt, Instant validUntil) {
-        public Raw {
-            if (eventId.isBlank() || listing.isBlank() || price <= 0
-                    || !validUntil.isAfter(observedAt)) {
-                throw new IllegalArgumentException("관측 ID, 외부 목록, 양수 가격과 유효한 시간 범위가 필요합니다.");
-            }
-            Objects.requireNonNull(side);
-        }
-    }
+                      Instant observedAt, Instant validUntil) {}
 
     public record Identity(String variant, long generation) {}
 

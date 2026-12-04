@@ -9,7 +9,7 @@ import java.time.Clock;
 import java.util.Optional;
 import java.util.function.Predicate;
 
-public final class OpportunityCommands {
+public final class OpportunityCommands implements OpportunityInput {
     public interface Store {
         MarketBook load();
         void save(MarketBook book);
@@ -17,8 +17,6 @@ public final class OpportunityCommands {
         /** 공개 시각, 공개 읽기 모델, 후보별 발행 의무를 함께 반영한다. */
         boolean commit(Publication publication);
     }
-
-    public enum ReleaseResult { COMMITTED, ALREADY_RELEASED, UNAVAILABLE, RETRY }
 
     private final Store store;
     private final Predicate<MarketQuote> isIdentified;
@@ -30,6 +28,7 @@ public final class OpportunityCommands {
         this.clock = clock;
     }
 
+    @Override
     public Status contribute(String roundId, MarketQuote quote) {
         var book = store.load();
         var changed = book.contribute(roundId, quote);
@@ -39,6 +38,7 @@ public final class OpportunityCommands {
         return changed.status(roundId).orElseThrow();
     }
 
+    @Override
     public Optional<Status> cancel(String roundId) {
         var book = store.load();
         var changed = book.cancel(roundId);
@@ -48,6 +48,7 @@ public final class OpportunityCommands {
         return changed.status(roundId);
     }
 
+    @Override
     public ReleaseResult release(String roundId) {
         var book = store.load();
         if (book.status(roundId).orElse(null) == Status.RELEASED) {

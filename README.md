@@ -21,10 +21,10 @@ java -jar demo-runner/target/demo-runner-1.0.0-standalone.jar --case all
 1. **Catalog**가 외부 목록과 정규 상품·사이즈의 연결을 소유합니다. 최초 연결과 명시적 이전을 구별하며, 같은 목록의 두 번째 귀속 요청을 거절합니다. [연결 규칙](catalog-domain-core/src/main/java/demo/catalog/domain/CatalogBinding.java) · [충돌 테스트](catalog-domain-core/src/test/java/demo/catalog/domain/CatalogBindingTest.java)
 2. **Product**는 시장에서 받아 둔 관측 ID·가격·시각을 보존하고 현재 해석을 갱신합니다. 이미 받은 이벤트의 원본은 다시 들어와도 유지합니다. 시장 반영에 영향이 있는 해석 변경만 Revision을 올립니다. [관측과 승인](product-domain-core/src/main/java/demo/product/domain/Observation.java) · [중복·현재성 테스트](product-application-service/src/test/java/demo/product/application/ProductServiceTest.java)
 3. **Integration**은 기여 응답을 받아 승인 요청을 넣습니다. 승인 응답은 공개 요청 또는 보상 요청으로 이어집니다. 단계와 회차를 함께 확인해 지연·중복 응답의 효과를 막습니다. [요청·응답 입력](integration-application-service/src/main/java/demo/integration/application/PublicationService.java) · [순서·중복 테스트](integration-application-service/src/test/java/demo/integration/application/PublicationServiceTest.java)
-4. **Opportunity**는 목록별 현재 시장 상태를 관리합니다. 현재 상태의 소유 회차만 복구할 수 있고, 복구 대상이 이미 취소됐다면 그 이전의 유효 회차를 찾습니다. 공개 시점에 관련 정규 상품·사이즈의 유효 BUY/SELL 조합을 모두 평가합니다. [기여·보상·공개](opportunity-domain-core/src/main/java/demo/opportunity/domain/MarketBook.java) · [시장 상태 테스트](opportunity-domain-core/src/test/java/demo/opportunity/domain/MarketBookTest.java)
+4. **Opportunity**는 목록별 현재 시장 상태를 관리합니다. 현재 상태의 소유 회차만 복구할 수 있고, 복구 대상이 이미 취소됐다면 그 이전의 취소되지 않은 회차를 찾습니다. 공개 시점에 관련 정규 상품·사이즈의 유효 BUY/SELL 조합을 모두 평가합니다. [기여·보상·공개](opportunity-domain-core/src/main/java/demo/opportunity/domain/MarketBook.java) · [시장 상태 테스트](opportunity-domain-core/src/test/java/demo/opportunity/domain/MarketBookTest.java)
 5. **Member**는 공통 후보를 받아 회원 조건으로 Product에 가상 견적을 요청합니다. 견적을 받은 뒤 기준 미달·계산 실패·적격을 구별합니다. 적격이면 후보와 회원을 키로 전달 의무를 기록하고, 실패한 회원의 다음 전달 시도만 진행합니다. [회원 결정](member-domain-core/src/main/java/demo/member/domain/MemberNotification.java) · [후보와 견적 응답](member-application-service/src/main/java/demo/member/application/MemberService.java) · [자격·재시도 테스트](member-domain-core/src/test/java/demo/member/domain/MemberNotificationTest.java)
 
-기여가 시장 상태를 바꿔도 공개 조회는 비어 있고 승인 응답 이후에도 동일합니다. 공개 단계가 성공하면 회차·공개 후보·발행 의무가 하나의 메모리 상태 교체로 확정됩니다. 이후 공개 후보 전달이 실패하면 의무가 남습니다. 조회는 마지막 공개의 후보만 읽고, 양쪽 가격 중 하나라도 만료 시각에 도달했거나 연결 세대가 바뀌면 후보를 제외합니다. 원본과 과거 공개 이력은 보관합니다. 재연결된 목록의 가격을 다시 공개하려면 새 해석으로 회차를 진행합니다. [CQRS 조회](opportunity-application-service/src/main/java/demo/opportunity/application/OpportunityQuery.java) · [모의 Outbox 확정](demo-runner/src/main/java/demo/runner/MemoryOpportunityStore.java)
+첫 회차의 기여와 승인이 끝나도 공개 전에는 조회 결과가 비어 있습니다. 후속 회차를 진행하는 동안 조회는 마지막 공개 기록을 사용합니다. 공개 단계가 성공하면 회차·공개 후보·발행 의무가 하나의 메모리 상태 교체로 확정됩니다. 이후 공개 후보 전달이 실패하면 의무가 남습니다. 조회는 마지막 공개의 후보만 읽고, 양쪽 가격 중 하나라도 만료 시각에 도달했거나 연결 세대가 바뀌면 후보를 제외합니다. 원본과 과거 공개 이력은 보관합니다. 재연결된 목록의 가격을 다시 공개하려면 새 해석으로 회차를 진행합니다. [CQRS 조회](opportunity-application-service/src/main/java/demo/opportunity/application/OpportunityQuery.java) · [모의 Outbox 확정](demo-runner/src/main/java/demo/runner/MemoryOpportunityStore.java)
 
 ## 시연에서 보는 실패
 
@@ -53,7 +53,7 @@ java -jar demo-runner/target/demo-runner-1.0.0-standalone.jar --case all
 | 8개 | 가능 | 분리한 두 업무 | 하위 POM 8개 |
 | 11개 채택 | 가능 | 다섯 업무 모두 | 하위 POM 11개, 각 업무의 응용·도메인 소스를 따로 열어야 함 |
 
-각 응용 모듈은 자기 도메인에만 의존합니다. 입력은 공개 응용 메서드이며, 읽기·저장·발행 출력은 그 업무가 선언한 포트로 나갑니다. 다른 업무의 자료형 변환과 대역을 연결하는 코드는 실행 모듈에 있습니다. 메모리 저장과 메시지 모의를 실행 모듈에 함께 배치해 외부 기술별 모듈 비용을 줄였습니다. [루트 POM](pom.xml) · [실행 모듈 의존성](demo-runner/pom.xml)
+각 응용 모듈은 자기 도메인에만 의존합니다. 실행 모듈은 각 업무가 선언한 입력 포트를 호출하며, 읽기·저장·발행 출력은 그 업무가 선언한 포트로 나갑니다. 다른 업무의 자료형 변환과 대역을 연결하는 코드는 실행 모듈에 있습니다. 메모리 저장과 메시지 모의를 실행 모듈에 함께 배치해 외부 기술별 모듈 비용을 줄였습니다. [루트 POM](pom.xml) · [실행 모듈 의존성](demo-runner/pom.xml)
 
 ## 검증 범위
 

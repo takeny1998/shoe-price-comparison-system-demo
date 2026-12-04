@@ -10,10 +10,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.UnaryOperator;
 
-public final class MemberService {
-    public record Candidate(String id) {}
-    public record Key(String candidateId, String memberId) {}
-
+public final class MemberService implements MemberInput {
     public sealed interface Task permits QuoteRequest, DeliveryIntent {}
     public record QuoteRequest(Key key, String condition) implements Task {}
     public record DeliveryIntent(Key key, int attempt) implements Task {}
@@ -30,6 +27,7 @@ public final class MemberService {
         this.store = store;
     }
 
+    @Override
     public void onCandidate(Candidate candidate) {
         for (var rule : store.members()) {
             var key = new Key(candidate.id(), rule.memberId());
@@ -41,14 +39,17 @@ public final class MemberService {
         }
     }
 
+    @Override
     public void onQuote(Key key, OptionalInt quote) {
         change(key, notification -> notification.decide(quote));
     }
 
+    @Override
     public void onDelivery(Key key, int attempt, boolean delivered) {
         change(key, notification -> notification.finish(attempt, delivered));
     }
 
+    @Override
     public void retry(Key key) {
         change(key, MemberNotification::retry);
     }

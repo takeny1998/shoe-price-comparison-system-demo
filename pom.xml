@@ -9,6 +9,8 @@
     <modules>
         <module>catalog-domain-core</module>
         <module>catalog-application-service</module>
+        <module>product-domain-core</module>
+        <module>product-application-service</module>
     </modules>
     <properties>
         <maven.compiler.release>21</maven.compiler.release>

@@ -14,7 +14,7 @@ java -jar demo-runner/target/demo-runner-1.0.0-standalone.jar --case notificatio
 java -jar demo-runner/target/demo-runner-1.0.0-standalone.jar --case all
 ```
 
-각 시연은 새 메모리 상태에서 시작합니다. 결과나 단계의 상태가 예상과 다르면 프로세스가 실패합니다. GitHub Actions도 Maven 빌드에서 생성한 JAR로 같은 명령을 실행합니다.
+각 시연은 새 메모리 상태에서 시작합니다. 결과나 단계의 상태가 예상과 다르면 프로세스가 실패합니다. [GitHub Actions](.github/workflows/verify.yml)도 Maven 빌드에서 생성한 JAR로 같은 명령을 실행합니다.
 
 ## 시장 관측에서 공개까지
 

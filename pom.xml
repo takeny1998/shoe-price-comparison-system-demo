@@ -13,6 +13,7 @@
         <module>catalog-service</module>
         <module>integration-service</module>
         <module>opportunity-service</module>
+        <module>member-service</module>
     </modules>
 
     <parent>

@@ -1,0 +1,24 @@
+package demo.common.messaging;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+public final class OpportunityMessages {
+    private OpportunityMessages() {}
+
+    public record ContributionRequest(UUID integrationId, UUID productId, UUID observationId, long revision,
+            String marketCode, String marketProductCode, UUID entryId, BigDecimal sellingPrice, BigDecimal buyingPrice,
+            Instant authorityAt, Instant integratedAt, Instant validUntil) {}
+
+    public record CancellationRequest(UUID integrationId) {}
+
+    public record ContributionResponse(UUID integrationId, UUID contributionId, String status, List<String> failures) {
+        public ContributionResponse {
+            failures = List.copyOf(failures);
+        }
+    }
+
+    public record ReleaseRequest(UUID integrationId) {}
+}

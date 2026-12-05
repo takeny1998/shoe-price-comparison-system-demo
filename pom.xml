@@ -24,5 +24,9 @@
         <module>product-service/product-data-access</module>
         <module>product-service/product-messaging</module>
         <module>catalog-service/catalog-messaging</module>
+        <module>opportunity-service/opportunity-domain/opportunity-domain-core</module>
+        <module>opportunity-service/opportunity-domain/opportunity-application-service</module>
+        <module>opportunity-service/opportunity-data-access</module>
+        <module>opportunity-service/opportunity-messaging</module>
     </modules>
 </project>

@@ -1,0 +1,18 @@
+package demo.opportunity.dataaccess;
+
+import demo.common.domain.CatalogEntryId;
+import demo.common.domain.ProductMarketId;
+import demo.opportunity.domain.entity.Opportunity;
+import demo.opportunity.domain.valueobject.OpportunityId;
+
+final class OpportunityDataAccessMapper {
+    OpportunitySnapshot toSnapshot(final Opportunity opportunity) {
+        return new OpportunitySnapshot(opportunity.id(), opportunity.marketId(), opportunity.entryId(), opportunity.state());
+    }
+
+    Opportunity toDomain(final OpportunitySnapshot snapshot) {
+        return new Opportunity(snapshot.id(), snapshot.marketId(), snapshot.entryId(), snapshot.state());
+    }
+}
+
+record OpportunitySnapshot(OpportunityId id, ProductMarketId marketId, CatalogEntryId entryId, Opportunity.State state) {}

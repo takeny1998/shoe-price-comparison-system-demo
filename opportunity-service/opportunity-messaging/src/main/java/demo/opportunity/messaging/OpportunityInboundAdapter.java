@@ -1,0 +1,40 @@
+package demo.opportunity.messaging;
+
+import demo.common.domain.CatalogEntryId;
+import demo.common.domain.IntegrationId;
+import demo.common.domain.Money;
+import demo.common.domain.ObservationId;
+import demo.common.domain.ProductId;
+import demo.common.domain.ProductMarketId;
+import demo.common.messaging.MessageEnvelope;
+import demo.common.messaging.OpportunityMessages;
+import demo.opportunity.application.ports.input.OpportunityMessageListener;
+
+public final class OpportunityInboundAdapter {
+    private final OpportunityMessageListener listener;
+
+    public OpportunityInboundAdapter(final OpportunityMessageListener listener) {
+        this.listener = listener;
+    }
+
+    public void receiveContribution(final MessageEnvelope<OpportunityMessages.ContributionRequest> message) {
+        final var payload = message.payload();
+        listener.createContribution(new OpportunityMessageListener.ContributionRequest(message.flowId(), message.sagaId(),
+                new IntegrationId(payload.integrationId()), new ProductId(payload.productId()),
+                new ObservationId(payload.observationId()), payload.revision(),
+                new ProductMarketId(payload.marketCode(), payload.marketProductCode()), new CatalogEntryId(payload.entryId()),
+                payload.sellingPrice() == null ? null : new Money(payload.sellingPrice()),
+                payload.buyingPrice() == null ? null : new Money(payload.buyingPrice()),
+                payload.authorityAt(), payload.integratedAt(), payload.validUntil()));
+    }
+
+    public void receiveCancellation(final MessageEnvelope<OpportunityMessages.CancellationRequest> message) {
+        listener.cancelContribution(new OpportunityMessageListener.CancellationRequest(
+                message.flowId(), message.sagaId(), new IntegrationId(message.payload().integrationId())));
+    }
+
+    public void receiveRelease(final MessageEnvelope<OpportunityMessages.ReleaseRequest> message) {
+        listener.releaseProfits(new OpportunityMessageListener.ReleaseRequest(
+                message.flowId(), message.sagaId(), new IntegrationId(message.payload().integrationId())));
+    }
+}

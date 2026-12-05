@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="CompilerConfiguration">
+    <annotationProcessing>
+      <profile name="Maven default annotation processors profile" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+        <module name="catalog-domain-core" />
+        <module name="demo-runner" />
+        <module name="integration-domain-core" />
+        <module name="product-application-service" />
+        <module name="product-domain-core" />
+        <module name="opportunity-application-service" />
+        <module name="integration-application-service" />
+        <module name="opportunity-domain-core" />
+        <module name="catalog-application-service" />
+        <module name="member-domain-core" />
+        <module name="member-application-service" />
+      </profile>
+    </annotationProcessing>
+  </component>
+</project>

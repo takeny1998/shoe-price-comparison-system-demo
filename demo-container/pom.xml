@@ -19,6 +19,8 @@
         <dependency><groupId>demo.srs</groupId><artifactId>catalog-messaging</artifactId><version>${project.version}</version></dependency>
         <dependency><groupId>demo.srs</groupId><artifactId>product-data-access</artifactId><version>${project.version}</version></dependency>
         <dependency><groupId>demo.srs</groupId><artifactId>product-messaging</artifactId><version>${project.version}</version></dependency>
+        <dependency><groupId>demo.srs</groupId><artifactId>opportunity-data-access</artifactId><version>${project.version}</version></dependency>
+        <dependency><groupId>demo.srs</groupId><artifactId>opportunity-messaging</artifactId><version>${project.version}</version></dependency>
     </dependencies>
     <build>
         <plugins>

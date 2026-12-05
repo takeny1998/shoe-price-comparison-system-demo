@@ -22,6 +22,8 @@
         <module>catalog-service/catalog-messaging</module>
         <module>product-service/product-data-access</module>
         <module>product-service/product-messaging</module>
+        <module>opportunity-service/opportunity-data-access</module>
+        <module>opportunity-service/opportunity-messaging</module>
         <module>demo-container</module>
     </modules>
     <properties>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="Encoding">
+    <file url="file://$PROJECT_DIR$/catalog-application-service/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/catalog-application-service/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/catalog-domain-core/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/catalog-domain-core/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/demo-runner/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/demo-runner/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/integration-application-service/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/integration-application-service/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/integration-domain-core/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/integration-domain-core/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/member-application-service/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/member-application-service/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/member-domain-core/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/member-domain-core/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/opportunity-application-service/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/opportunity-application-service/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/opportunity-domain-core/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/opportunity-domain-core/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/product-application-service/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/product-application-service/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/product-domain-core/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/product-domain-core/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/src/main/resources" charset="UTF-8" />
+  </component>
+</project>

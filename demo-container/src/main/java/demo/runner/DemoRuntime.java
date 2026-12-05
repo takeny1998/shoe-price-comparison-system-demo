@@ -1,9 +1,10 @@
 package demo.runner;
 
 import demo.catalog.application.mapper.CatalogApplicationMapper;
+import demo.catalog.application.ports.input.CatalogQueryInputPort;
 import demo.catalog.application.ports.input.CatalogQueryInputPort.BindingView;
 import demo.catalog.application.ports.output.message.CatalogOutbox.Destination;
-import demo.catalog.application.service.CatalogApplicationService;
+import demo.catalog.application.service.CatalogApplicationServiceImpl;
 import demo.catalog.dataaccess.adapter.MemoryCatalogRepository;
 import demo.catalog.dataaccess.mapper.CatalogDataAccessMapper;
 import demo.catalog.domain.service.CatalogDomainServiceImpl;
@@ -35,11 +36,12 @@ import demo.member.domain.MemberNotification.Rule;
 import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.ProductMarketId;
 import demo.opportunity.application.mapper.OpportunityApplicationMapper;
-import demo.opportunity.application.ports.input.OpportunityInputPort.ReleaseResult;
+import demo.opportunity.application.ports.input.OpportunityMessageListener.ReleaseResult;
 import demo.opportunity.application.ports.input.ProfitQueryHandler.ProfitView;
 import demo.opportunity.application.ports.output.repository.OpportunityEvidenceLookup;
 import demo.opportunity.application.service.ContributionMessageListenerImpl;
 import demo.opportunity.application.service.ProfitApplicationService;
+import demo.opportunity.application.service.ProfitBindingChangeHandler;
 import demo.opportunity.dataaccess.adapter.MemoryOpportunityRepository;
 import demo.opportunity.dataaccess.mapper.OpportunityDataAccessMapper;
 import demo.opportunity.domain.service.ContributionDomainServiceImpl;
@@ -106,7 +108,7 @@ final class DemoRuntime {
     boolean failNextNotice;
     boolean failFirstDeliveryToA;
 
-    private final CatalogApplicationService catalog;
+    private final CatalogQueryInputPort catalog;
     private final CatalogInbound catalogInbound;
     private final CatalogOutbound catalogOutbound;
 
@@ -125,10 +127,11 @@ final class DemoRuntime {
     DemoRuntime(Clock clock, List<Rule> rules) {
         this.clock = clock;
         var catalogRepository = new MemoryCatalogRepository(new CatalogDataAccessMapper());
-        catalog = new CatalogApplicationService(catalogRepository, catalogRepository, catalogRepository,
+        CatalogApplicationServiceImpl catalogService = new CatalogApplicationServiceImpl(catalogRepository, catalogRepository, catalogRepository,
                 new CatalogDomainServiceImpl(clock), new CatalogApplicationMapper());
+        catalog = catalogService;
         var catalogMapper = new CatalogMessagingMapper();
-        catalogInbound = new CatalogInbound(catalog, catalogMapper);
+        catalogInbound = new CatalogInbound(catalogService, catalogMapper);
         catalogOutbound = new CatalogOutbound(catalogRepository, catalogMapper);
         var productRepository = new MemoryProductRepository(new ProductDataAccessMapper());
         ProductDomainServiceImpl productDomain = new ProductDomainServiceImpl(clock);
@@ -168,10 +171,10 @@ final class DemoRuntime {
         integrationOutbound = new IntegrationOutbound(integrationRepository, integrationMessaging);
         integrationRead = integrationService;
         var opportunityMapper = new OpportunityMessagingMapper();
-        var opportunityService = new ContributionMessageListenerImpl(market, market, market, market, market, evidence,
+        var opportunityService = new ContributionMessageListenerImpl(market, market, market, market, evidence,
                 new ContributionDomainServiceImpl(clock, new OpportunityDomainServiceImpl()),
                 new OpportunityApplicationMapper(), clock);
-        opportunities = new OpportunityInbound(opportunityService, opportunityMapper);
+        opportunities = new OpportunityInbound(opportunityService, new ProfitBindingChangeHandler(market), opportunityMapper);
         opportunityOutbound = new OpportunityOutbound(market, opportunityMapper);
         var members = List.copyOf(rules);
         member = new MemberService(new MemberService.Store() {

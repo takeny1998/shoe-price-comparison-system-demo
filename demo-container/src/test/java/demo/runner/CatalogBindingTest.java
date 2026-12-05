@@ -2,7 +2,7 @@ package demo.runner;
 
 import demo.catalog.application.mapper.CatalogApplicationMapper;
 import demo.catalog.application.ports.output.message.CatalogOutbox.Destination;
-import demo.catalog.application.service.CatalogApplicationService;
+import demo.catalog.application.service.CatalogApplicationServiceImpl;
 import demo.catalog.dataaccess.adapter.MemoryCatalogRepository;
 import demo.catalog.dataaccess.mapper.CatalogDataAccessMapper;
 import demo.catalog.domain.service.CatalogDomainServiceImpl;
@@ -28,7 +28,7 @@ class CatalogBindingTest {
     void keepsTheChildIdentityAcrossExplicitTransferAndReplays() {
         var mapper = new CatalogMessagingMapper();
         var repository = new MemoryCatalogRepository(new CatalogDataAccessMapper());
-        var service = new CatalogApplicationService(repository, repository, repository,
+        var service = new CatalogApplicationServiceImpl(repository, repository, repository,
                 new CatalogDomainServiceImpl(Clock.fixed(Instant.EPOCH, ZoneOffset.UTC)), new CatalogApplicationMapper());
         var inbound = new CatalogInbound(service, mapper);
         var outbound = new CatalogOutbound(repository, mapper);

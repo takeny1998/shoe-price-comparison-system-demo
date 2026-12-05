@@ -1,7 +1,7 @@
 package demo.catalog.application.service;
 
 import demo.catalog.application.mapper.CatalogApplicationMapper;
-import demo.catalog.application.ports.input.CatalogInputPort;
+import demo.catalog.application.ports.input.CatalogApplicationService;
 import demo.catalog.application.ports.input.CatalogQueryInputPort;
 import demo.catalog.application.ports.output.message.CatalogOutbox;
 import demo.catalog.application.ports.output.repository.CatalogCommitPort;
@@ -16,14 +16,14 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-public final class CatalogApplicationService implements CatalogInputPort, CatalogQueryInputPort {
+public final class CatalogApplicationServiceImpl implements CatalogApplicationService, CatalogQueryInputPort {
     private final CatalogRepository repository;
     private final CatalogCommitPort commits;
     private final CatalogOutbox outbox;
     private final CatalogDomainService domain;
     private final CatalogApplicationMapper mapper;
 
-    public CatalogApplicationService(CatalogRepository repository, CatalogCommitPort commits, CatalogOutbox outbox,
+    public CatalogApplicationServiceImpl(CatalogRepository repository, CatalogCommitPort commits, CatalogOutbox outbox,
                                      CatalogDomainService domain, CatalogApplicationMapper mapper) {
         this.repository = repository;
         this.commits = commits;

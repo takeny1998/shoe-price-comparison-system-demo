@@ -1,8 +1,8 @@
 package demo.opportunity.messaging.mapper;
 
-import demo.opportunity.application.ports.input.OpportunityInputPort.BindingChange;
-import demo.opportunity.application.ports.input.OpportunityInputPort.ContributionRequest;
-import demo.opportunity.application.ports.input.OpportunityInputPort.RoundRequest;
+import demo.opportunity.application.ports.input.ProfitBindingChangeListener.BindingChange;
+import demo.opportunity.application.ports.input.OpportunityMessageListener.ContributionRequest;
+import demo.opportunity.application.ports.input.OpportunityMessageListener.RoundRequest;
 import demo.opportunity.application.ports.input.ProfitQueryHandler.ProfitView;
 import demo.opportunity.application.ports.output.message.OpportunityOutbox.Candidate;
 import demo.opportunity.application.ports.output.message.OpportunityOutbox.ContributionResponse;

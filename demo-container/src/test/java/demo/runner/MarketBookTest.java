@@ -3,10 +3,11 @@ package demo.runner;
 import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.ProductMarketId;
 import demo.opportunity.application.mapper.OpportunityApplicationMapper;
-import demo.opportunity.application.ports.input.OpportunityInputPort.ReleaseResult;
+import demo.opportunity.application.ports.input.OpportunityMessageListener.ReleaseResult;
 import demo.opportunity.application.ports.output.repository.OpportunityEvidenceLookup;
 import demo.opportunity.application.service.ContributionMessageListenerImpl;
 import demo.opportunity.application.service.ProfitApplicationService;
+import demo.opportunity.application.service.ProfitBindingChangeHandler;
 import demo.opportunity.dataaccess.adapter.MemoryOpportunityRepository;
 import demo.opportunity.dataaccess.mapper.OpportunityDataAccessMapper;
 import demo.opportunity.domain.service.ContributionDomainServiceImpl;
@@ -44,9 +45,9 @@ class MarketBookTest {
     private final MemoryOpportunityRepository repository = new MemoryOpportunityRepository(new OpportunityDataAccessMapper());
     private final OpportunityMessagingMapper mapper = new OpportunityMessagingMapper();
     private final OpportunityInbound inbound = new OpportunityInbound(new ContributionMessageListenerImpl(
-            repository, repository, repository, repository, repository, lookup,
+            repository, repository, repository, repository, lookup,
             new ContributionDomainServiceImpl(clock, new OpportunityDomainServiceImpl()),
-            new OpportunityApplicationMapper(), clock), mapper);
+            new OpportunityApplicationMapper(), clock), new ProfitBindingChangeHandler(repository), mapper);
     private final OpportunityOutbound outbound = new OpportunityOutbound(repository, mapper);
 
     @Test

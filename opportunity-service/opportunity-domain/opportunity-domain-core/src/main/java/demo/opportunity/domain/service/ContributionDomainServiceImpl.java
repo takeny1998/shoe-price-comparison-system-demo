@@ -17,6 +17,7 @@ import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 public final class ContributionDomainServiceImpl implements ContributionDomainService {
@@ -93,7 +94,18 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
     }
 
     @Override
-    public Contribution currentContributor(Opportunity market, List<Contribution> ordered) {
+    public Optional<Contribution> currentForRelease(Opportunity market, List<Contribution> inMarketOrder,
+                                                    CatalogEntryId catalogOwner, boolean pendingTransfer,
+                                                    CatalogEntryId interpretedEntry, long interpretedRevision) {
+        CatalogEntryId entry = market.entryId();
+        if (pendingTransfer || !entry.equals(catalogOwner) || !entry.equals(interpretedEntry)) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(currentContributor(market, inMarketOrder))
+                .filter(owner -> owner.revision() == interpretedRevision);
+    }
+
+    private static Contribution currentContributor(Opportunity market, List<Contribution> ordered) {
         return ordered.reversed().stream().filter(row -> row.status() == ContributionStatus.COMPLETED
                 && row.observationId().equals(market.observationId())
                 && row.integratedAt().equals(market.integratedAt()))

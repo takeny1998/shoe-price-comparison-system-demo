@@ -1,7 +1,7 @@
 package demo.catalog.messaging.mapper;
 
-import demo.catalog.application.ports.input.CatalogInputPort.RegisterBinding;
-import demo.catalog.application.ports.input.CatalogInputPort.TransferBinding;
+import demo.catalog.application.ports.input.CatalogApplicationService.RegisterBinding;
+import demo.catalog.application.ports.input.CatalogApplicationService.TransferBinding;
 import demo.catalog.application.ports.output.message.CatalogOutbox.BindingChanged;
 
 import java.util.Objects;

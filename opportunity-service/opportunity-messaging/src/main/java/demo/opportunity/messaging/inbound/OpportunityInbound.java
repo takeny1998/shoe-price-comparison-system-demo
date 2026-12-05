@@ -1,18 +1,22 @@
 package demo.opportunity.messaging.inbound;
 
-import demo.opportunity.application.ports.input.OpportunityInputPort;
-import demo.opportunity.application.ports.input.OpportunityInputPort.ReleaseResult;
+import demo.opportunity.application.ports.input.OpportunityMessageListener;
+import demo.opportunity.application.ports.input.ProfitBindingChangeListener;
+import demo.opportunity.application.ports.input.OpportunityMessageListener.ReleaseResult;
 import demo.opportunity.messaging.mapper.OpportunityMessagingMapper;
 import demo.opportunity.messaging.mapper.OpportunityMessagingMapper.BindingChanged;
 import demo.opportunity.messaging.mapper.OpportunityMessagingMapper.ContributionMessage;
 import demo.opportunity.messaging.mapper.OpportunityMessagingMapper.RoundMessage;
 
 public final class OpportunityInbound {
-    private final OpportunityInputPort input;
+    private final OpportunityMessageListener input;
+    private final ProfitBindingChangeListener bindingChanges;
     private final OpportunityMessagingMapper mapper;
 
-    public OpportunityInbound(OpportunityInputPort input, OpportunityMessagingMapper mapper) {
+    public OpportunityInbound(OpportunityMessageListener input, ProfitBindingChangeListener bindingChanges,
+                              OpportunityMessagingMapper mapper) {
         this.input = input;
+        this.bindingChanges = bindingChanges;
         this.mapper = mapper;
     }
 
@@ -25,10 +29,10 @@ public final class OpportunityInbound {
     }
 
     public ReleaseResult release(RoundMessage message) {
-        return input.release(mapper.toCommand(message));
+        return input.releaseProfits(mapper.toCommand(message));
     }
 
     public void bindingChanged(BindingChanged message) {
-        input.invalidateBinding(mapper.toCommand(message));
+        bindingChanges.invalidateBinding(mapper.toCommand(message));
     }
 }

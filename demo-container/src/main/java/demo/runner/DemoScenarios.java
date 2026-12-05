@@ -5,7 +5,7 @@ import demo.member.application.MemberInput.Key;
 import demo.member.domain.MemberNotification.Decision;
 import demo.member.domain.MemberNotification.Delivery;
 import demo.member.domain.MemberNotification.Rule;
-import demo.opportunity.application.ports.input.OpportunityInputPort.ReleaseResult;
+import demo.opportunity.application.ports.input.OpportunityMessageListener.ReleaseResult;
 import demo.runner.DemoRuntime.Observation;
 import demo.runner.DemoRuntime.Raw;
 import demo.runner.DemoRuntime.Side;

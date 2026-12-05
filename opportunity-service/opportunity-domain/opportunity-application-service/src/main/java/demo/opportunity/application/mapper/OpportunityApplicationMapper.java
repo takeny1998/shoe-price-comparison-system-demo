@@ -5,7 +5,7 @@ import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ObservationId;
 import demo.common.domain.valueobject.ProductMarketId;
-import demo.opportunity.application.ports.input.OpportunityInputPort.ContributionRequest;
+import demo.opportunity.application.ports.input.OpportunityMessageListener.ContributionRequest;
 import demo.opportunity.application.ports.input.ProfitQueryHandler.ProfitView;
 import demo.opportunity.application.ports.input.ProfitQueryHandler.Side;
 import demo.opportunity.application.ports.output.message.OpportunityOutbox.ContributionResponse;

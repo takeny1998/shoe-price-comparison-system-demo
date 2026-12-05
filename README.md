@@ -17,4 +17,4 @@ java -jar demo-container/target/demo-container-1.0.0-SNAPSHOT.jar
 | Opportunity 기여·보상·공개 및 공개 Profit 조회 | [ContributionMessageListenerImpl](opportunity-service/opportunity-domain/opportunity-application-service/src/main/java/demo/opportunity/application/ContributionMessageListenerImpl.java), [ProfitApplicationService](opportunity-service/opportunity-domain/opportunity-application-service/src/main/java/demo/opportunity/application/ProfitApplicationService.java) |
 | Member 견적 응답, 적격 판단과 전달 의무 | [MemberProfitCalculationSaga](member-service/member-domain/member-application-service/src/main/java/demo/member/application/MemberProfitCalculationSaga.java) |
 
-실행은 합성 입력과 단일 JVM의 메모리 저장소·모의 큐를 사용합니다. 연속 취소 순서에서 이미 취소된 회차가 복원되는 반례가 확인되어 인수 판정은 보류입니다. [아키텍처](docs/ARCHITECTURE.md), [데이터 생명주기](docs/DATA_LIFECYCLE.md), [설계 판단과 한계](docs/DECISIONS_AND_LIMITATIONS.md), [검증 기록](docs/VERIFICATION.md)
+실행은 합성 입력과 단일 JVM의 메모리 저장소·모의 큐를 사용합니다. 연속 취소 시 현재 회차의 소유권과 선행 회차의 복원 적격성을 각각 확인합니다. 두 회차가 모두 취소되면 해당 시장 상태는 비활성입니다. [아키텍처](docs/ARCHITECTURE.md), [데이터 생명주기](docs/DATA_LIFECYCLE.md), [설계 판단과 한계](docs/DECISIONS_AND_LIMITATIONS.md), [검증 기록](docs/VERIFICATION.md)

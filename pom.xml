@@ -15,5 +15,8 @@
 
     <modules>
         <module>common/common-domain</module>
+        <module>catalog-service/catalog-domain/catalog-domain-core</module>
+        <module>catalog-service/catalog-domain/catalog-application-service</module>
+        <module>catalog-service/catalog-data-access</module>
     </modules>
 </project>

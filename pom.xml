@@ -1,57 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <groupId>demo.srs</groupId>
-    <artifactId>shoe-price-comparison-demo</artifactId>
-    <version>1.0.0</version>
+    <artifactId>srs-public-demo</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
     <packaging>pom</packaging>
-    <modules>
-        <module>catalog-service/catalog-domain/catalog-domain-core</module>
-        <module>catalog-service/catalog-domain/catalog-application-service</module>
-        <module>product-service/product-domain/product-domain-core</module>
-        <module>product-service/product-domain/product-application-service</module>
-        <module>opportunity-service/opportunity-domain/opportunity-domain-core</module>
-        <module>opportunity-service/opportunity-domain/opportunity-application-service</module>
-        <module>integration-service/integration-domain/integration-domain-core</module>
-        <module>integration-service/integration-domain/integration-application-service</module>
-        <module>member-service/member-domain/member-domain-core</module>
-        <module>member-service/member-domain/member-application-service</module>
-        <module>common/common-domain</module>
-        <module>catalog-service/catalog-data-access</module>
-        <module>catalog-service/catalog-messaging</module>
-        <module>product-service/product-data-access</module>
-        <module>product-service/product-messaging</module>
-        <module>opportunity-service/opportunity-data-access</module>
-        <module>opportunity-service/opportunity-messaging</module>
-        <module>integration-service/integration-data-access</module>
-        <module>integration-service/integration-messaging</module>
-        <module>demo-container</module>
-    </modules>
+
     <properties>
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
-    <dependencies>
-        <dependency>
-            <groupId>org.junit.jupiter</groupId>
-            <artifactId>junit-jupiter</artifactId>
-            <version>5.12.2</version>
-            <scope>test</scope>
-        </dependency>
-    </dependencies>
-    <build>
-        <pluginManagement>
-            <plugins>
-                <plugin>
-                    <artifactId>maven-compiler-plugin</artifactId>
-                    <version>3.14.1</version>
-                </plugin>
-                <plugin>
-                    <artifactId>maven-surefire-plugin</artifactId>
-                    <version>3.5.4</version>
-                </plugin>
-            </plugins>
-        </pluginManagement>
-    </build>
+
+    <modules>
+        <module>common/common-domain</module>
+    </modules>
 </project>

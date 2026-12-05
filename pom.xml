@@ -18,5 +18,11 @@
         <module>catalog-service/catalog-domain/catalog-domain-core</module>
         <module>catalog-service/catalog-domain/catalog-application-service</module>
         <module>catalog-service/catalog-data-access</module>
+        <module>common/common-messaging</module>
+        <module>product-service/product-domain/product-domain-core</module>
+        <module>product-service/product-domain/product-application-service</module>
+        <module>product-service/product-data-access</module>
+        <module>product-service/product-messaging</module>
+        <module>catalog-service/catalog-messaging</module>
     </modules>
 </project>

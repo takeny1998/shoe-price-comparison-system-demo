@@ -1,9 +1,9 @@
 package demo.product.messaging.mapper;
 
-import demo.product.application.ports.input.ProductInputPort.Approve;
-import demo.product.application.ports.input.ProductInputPort.Observe;
-import demo.product.application.ports.input.ProductInputPort.Quote;
-import demo.product.application.ports.input.ProductInputPort.Reinterpret;
+import demo.product.application.ports.input.message.listener.ProductMessageListener.Approve;
+import demo.product.application.ports.input.service.ProductApplicationService.Observe;
+import demo.product.application.ports.input.message.listener.ProductMessageListener.Quote;
+import demo.product.application.ports.input.message.listener.ProductMessageListener.Reinterpret;
 import demo.product.application.ports.output.message.ProductOutbox.ApprovalResponse;
 import demo.product.application.ports.output.message.ProductOutbox.QuoteResponse;
 import demo.product.application.ports.output.message.ProductOutbox.StartIntegration;

@@ -3,11 +3,11 @@ package demo.product.application.mapper;
 import demo.common.domain.valueobject.BindingText;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.TradeType;
-import demo.product.application.ports.input.ProductInputPort.ApprovalView;
-import demo.product.application.ports.input.ProductInputPort.Observe;
-import demo.product.application.ports.input.ProductInputPort.ObservationView;
-import demo.product.application.ports.input.ProductInputPort.Quote;
-import demo.product.application.ports.input.ProductInputPort.QuoteView;
+import demo.product.application.model.ApprovalResult;
+import demo.product.application.ports.input.service.ProductApplicationService.Observe;
+import demo.product.application.model.ObservationView;
+import demo.product.application.ports.input.message.listener.ProductMessageListener.Quote;
+import demo.product.application.model.QuoteResult;
 import demo.product.application.ports.output.message.ProductOutbox.StartIntegration;
 import demo.product.domain.entity.Observation;
 import demo.product.domain.entity.Product;
@@ -37,13 +37,13 @@ public final class ProductApplicationMapper {
                 observation.observedAt(), observation.validUntil());
     }
 
-    public ApprovalView toApproval(UUID sagaId, IntegrationApprovalEvent event) {
+    public ApprovalResult toApproval(UUID sagaId, IntegrationApprovalEvent event) {
         var approval = event.approval();
-        return new ApprovalView(approval.id().value(), sagaId, approval.integrationId().value(),
+        return new ApprovalResult(approval.id().value(), sagaId, approval.integrationId().value(),
                 approval.status().name(), event.failureMessages());
     }
 
-    public QuoteView toQuote(Quote request, Money result) {
-        return new QuoteView(request.profitId(), request.memberId(), "COMPLETED", result.amount(), List.of());
+    public QuoteResult toQuote(Quote request, Money result) {
+        return new QuoteResult(request.profitId(), request.memberId(), "COMPLETED", result.amount(), List.of());
     }
 }

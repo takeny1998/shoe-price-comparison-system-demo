@@ -51,9 +51,10 @@ import demo.opportunity.messaging.mapper.OpportunityMessagingMapper.Contribution
 import demo.opportunity.messaging.mapper.OpportunityMessagingMapper.RoundMessage;
 import demo.opportunity.messaging.outbound.OpportunityOutbound;
 import demo.product.application.mapper.ProductApplicationMapper;
-import demo.product.application.ports.input.ProductInputPort.ObservationView;
-import demo.product.application.ports.input.ProductReadInputPort;
-import demo.product.application.service.ProductApplicationService;
+import demo.product.application.model.ObservationView;
+import demo.product.application.ports.input.service.ProductApplicationService;
+import demo.product.application.service.ProductApplicationServiceImpl;
+import demo.product.application.service.ProductMessageListenerImpl;
 import demo.product.dataaccess.adapter.MemoryProductRepository;
 import demo.product.dataaccess.mapper.ProductDataAccessMapper;
 import demo.product.domain.service.ProductDomainServiceImpl;
@@ -110,7 +111,7 @@ final class DemoRuntime {
     private final CatalogOutbound catalogOutbound;
 
     private final ProductInbound product;
-    private final ProductReadInputPort productRead;
+    private final ProductApplicationService productRead;
     private final ProductOutbound productOutbound;
 
     private final IntegrationInbound integrationInbound;
@@ -130,11 +131,15 @@ final class DemoRuntime {
         catalogInbound = new CatalogInbound(catalog, catalogMapper);
         catalogOutbound = new CatalogOutbound(catalogRepository, catalogMapper);
         var productRepository = new MemoryProductRepository(new ProductDataAccessMapper());
-        var productService = new ProductApplicationService(productRepository, productRepository, productRepository,
-                text -> catalog.resolve(text).map(BindingView::entryId), new ProductDomainServiceImpl(clock),
-                new ProductApplicationMapper());
-        var productMapper = new ProductMessagingMapper();
-        product = new ProductInbound(productService, productMapper);
+        ProductDomainServiceImpl productDomain = new ProductDomainServiceImpl(clock);
+        ProductApplicationMapper productApplicationMapper = new ProductApplicationMapper();
+        ProductApplicationService productService = new ProductApplicationServiceImpl(productRepository,
+                productRepository, productRepository, text -> catalog.resolve(text).map(BindingView::entryId),
+                productDomain, productApplicationMapper);
+        ProductMessageListenerImpl productMessages = new ProductMessageListenerImpl(productRepository,
+                productRepository, productRepository, productDomain, productApplicationMapper);
+        ProductMessagingMapper productMapper = new ProductMessagingMapper();
+        product = new ProductInbound(productService, productMessages, productMapper);
         productRead = productService;
         productOutbound = new ProductOutbound(productRepository, productMapper);
         evidence = new OpportunityEvidenceLookup() {

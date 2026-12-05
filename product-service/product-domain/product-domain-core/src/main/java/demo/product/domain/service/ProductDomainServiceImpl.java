@@ -5,6 +5,7 @@ import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ObservationId;
 import demo.common.domain.valueobject.ProductMarketId;
+import demo.common.domain.valueobject.TradeType;
 import demo.product.domain.entity.IntegrationApproval;
 import demo.product.domain.entity.Observation;
 import demo.product.domain.entity.Product;
@@ -29,7 +30,8 @@ public final class ProductDomainServiceImpl implements ProductDomainService {
 
     @Override
     public ObservationCreatedEvent acceptCollection(Product product, Observation current, Observation incoming,
-                                                     CatalogEntryId entryId) {
+                                                     CatalogEntryId entryId, TradeType requestedTradeType) {
+        product.requireTradeType(requestedTradeType);
         var now = clock.instant();
         var accepted = incoming.initialize(now, entryId);
         var updated = current == null || accepted.observedAt().isAfter(current.observedAt())

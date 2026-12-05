@@ -12,6 +12,12 @@ public record Product(ProductId id, ProductMarketId marketId, TradeType tradeTyp
         return new Product(new ProductId(UUID.randomUUID()), marketId, tradeType, null);
     }
 
+    public void requireTradeType(TradeType requested) {
+        if (tradeType != requested) {
+            throw new IllegalArgumentException("기존 시장 상품의 거래 방향이 다릅니다.");
+        }
+    }
+
     public Product changeCurrentObservation(ObservationId observationId) {
         return new Product(id, marketId, tradeType, observationId);
     }

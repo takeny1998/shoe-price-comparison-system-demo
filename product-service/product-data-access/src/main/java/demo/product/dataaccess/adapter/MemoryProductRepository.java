@@ -3,8 +3,8 @@ package demo.product.dataaccess.adapter;
 import demo.common.domain.valueobject.BindingText;
 import demo.common.domain.valueobject.ObservationId;
 import demo.common.domain.valueobject.ProductMarketId;
-import demo.product.application.ports.input.ProductInputPort.ApprovalView;
-import demo.product.application.ports.input.ProductInputPort.QuoteView;
+import demo.product.application.model.ApprovalResult;
+import demo.product.application.model.QuoteResult;
 import demo.product.application.ports.output.message.ProductOutbox;
 import demo.product.application.ports.output.repository.ObservationRepository;
 import demo.product.application.ports.output.repository.ProductCommitPort;
@@ -35,7 +35,7 @@ public final class MemoryProductRepository implements ProductRepository, Observa
     private record State(Map<UUID, ProductSnapshot> products, Map<ProductMarketId, UUID> markets,
                          Map<UUID, ObservationSnapshot> observations, Map<UUID, UUID> events,
                          Set<UUID> reinterpreted, Map<UUID, ApprovalReceipt> approvals,
-                         Map<QuoteKey, QuoteView> quotes, List<Payload> outbox) {}
+                         Map<QuoteKey, QuoteResult> quotes, List<Payload> outbox) {}
 
     private final ProductDataAccessMapper mapper;
     private State state = new State(Map.of(), Map.of(), Map.of(), Map.of(), Set.of(), Map.of(), Map.of(), List.of());
@@ -110,16 +110,16 @@ public final class MemoryProductRepository implements ProductRepository, Observa
     }
 
     @Override
-    public Optional<ApprovalView> approval(UUID integrationId) {
+    public Optional<ApprovalResult> findApprovalResult(UUID integrationId) {
         return Optional.ofNullable(state.approvals().get(integrationId)).map(receipt -> {
             var restored = mapper.toDomain(receipt.approval());
-            return new ApprovalView(restored.id().value(), receipt.sagaId(), restored.integrationId().value(),
+            return new ApprovalResult(restored.id().value(), receipt.sagaId(), restored.integrationId().value(),
                     restored.status().name(), receipt.reasons());
         });
     }
 
     @Override
-    public void commitApproval(IntegrationApproval approval, ApprovalView response) {
+    public void commitApproval(IntegrationApproval approval, ApprovalResult response) {
         var approvals = new LinkedHashMap<>(state.approvals());
         approvals.put(response.integrationId(), new ApprovalReceipt(mapper.toSnapshot(approval), response.sagaId(),
                 List.copyOf(response.reasons())));
@@ -130,12 +130,12 @@ public final class MemoryProductRepository implements ProductRepository, Observa
     }
 
     @Override
-    public Optional<QuoteView> quote(UUID profitId, UUID memberId) {
+    public Optional<QuoteResult> findQuoteResult(UUID profitId, UUID memberId) {
         return Optional.ofNullable(state.quotes().get(new QuoteKey(profitId, memberId)));
     }
 
     @Override
-    public void commitQuote(QuoteView response) {
+    public void commitQuote(QuoteResult response) {
         var quotes = new LinkedHashMap<>(state.quotes());
         quotes.put(new QuoteKey(response.profitId(), response.memberId()), response);
         var outbox = new ArrayList<>(state.outbox());

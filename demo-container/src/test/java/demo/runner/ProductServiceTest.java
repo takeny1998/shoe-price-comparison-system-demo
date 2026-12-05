@@ -1,7 +1,10 @@
 package demo.runner;
 
 import demo.product.application.mapper.ProductApplicationMapper;
-import demo.product.application.service.ProductApplicationService;
+import demo.product.application.ports.input.service.ProductApplicationService;
+import demo.product.application.service.ProductApplicationServiceImpl;
+import demo.product.application.service.ProductMessageListenerImpl;
+import demo.product.messaging.mapper.ProductMessagingMapper.QuoteRequest;
 import demo.product.dataaccess.adapter.MemoryProductRepository;
 import demo.product.dataaccess.mapper.ProductDataAccessMapper;
 import demo.product.domain.service.ProductDomainServiceImpl;
@@ -28,10 +31,12 @@ import static org.junit.jupiter.api.Assertions.*;
 class ProductServiceTest {
     private final Instant epoch = Instant.EPOCH;
     private final MemoryProductRepository repository = new MemoryProductRepository(new ProductDataAccessMapper());
-    private final ProductApplicationService service = new ProductApplicationService(repository, repository, repository,
-            text -> Optional.empty(), new ProductDomainServiceImpl(Clock.fixed(epoch, ZoneOffset.UTC)),
-            new ProductApplicationMapper());
-    private final ProductInbound inbound = new ProductInbound(service, new ProductMessagingMapper());
+    private final ProductDomainServiceImpl domain = new ProductDomainServiceImpl(Clock.fixed(epoch, ZoneOffset.UTC));
+    private final ProductApplicationMapper mapper = new ProductApplicationMapper();
+    private final ProductApplicationService service = new ProductApplicationServiceImpl(repository, repository, repository,
+            text -> Optional.empty(), domain, mapper);
+    private final ProductInbound inbound = new ProductInbound(service,
+            new ProductMessageListenerImpl(repository, repository, repository, domain, mapper), new ProductMessagingMapper());
     private final ProductOutbound outbound = new ProductOutbound(repository, new ProductMessagingMapper());
 
     @Test
@@ -39,6 +44,10 @@ class ProductServiceTest {
         var key = UUID.randomUUID();
         var first = inbound.observe(observation(key, "A", 100, true, 0));
         assertEquals(first, inbound.observe(observation(key, "A", 110, true, 2)));
+        assertThrows(IllegalArgumentException.class, () -> inbound.observe(new Collection(UUID.randomUUID(),
+                "시장", "A", "SELL", "A", BigDecimal.valueOf(120), true, epoch.plusSeconds(5),
+                epoch.plusSeconds(60))));
+        assertEquals(first, service.current("시장", "A").orElseThrow());
         assertEquals(1, first.revision());
         assertNull(first.entryId());
         assertFalse(outbound.publishStart(payload -> fail("미식별 관측에서 시작 요청이 나왔습니다. " + payload)));
@@ -98,6 +107,22 @@ class ProductServiceTest {
         }
         assertEquals(6, replies.size());
         assertEquals(1, replies.stream().filter(request.integrationId()::equals).count());
+    }
+
+    @Test
+    void reusesQuoteResultsWithoutCreatingAnotherResponseAfterDelivery() {
+        var profitId = UUID.randomUUID();
+        var memberId = UUID.randomUUID();
+        var message = new QuoteRequest(profitId, memberId, 1, BigDecimal.valueOf(100_000), BigDecimal.valueOf(110_000));
+        var first = inbound.quote(message);
+        assertEquals(first, inbound.quote(message));
+        assertTrue(outbound.publishQuote(result -> {
+            assertEquals(profitId, result.profitId());
+            assertEquals(memberId, result.memberId());
+            assertEquals(first.amount(), result.amount());
+        }));
+        assertEquals(first, inbound.quote(message));
+        assertFalse(outbound.publishQuote(result -> fail("처리한 견적이 다시 발행됐습니다. " + result)));
     }
 
     private Collection observation(UUID eventId, String listing, int price, boolean inStock, long seconds) {

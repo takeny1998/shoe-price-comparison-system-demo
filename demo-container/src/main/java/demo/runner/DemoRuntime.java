@@ -21,14 +21,24 @@ import demo.member.application.MemberService.DeliveryIntent;
 import demo.member.application.MemberInput.Key;
 import demo.member.domain.MemberNotification;
 import demo.member.domain.MemberNotification.Rule;
-import demo.opportunity.application.CatalogIdentityLookup;
-import demo.opportunity.application.OpportunityInput;
-import demo.opportunity.application.OpportunityCommands;
-import demo.opportunity.application.OpportunityInput.ReleaseResult;
-import demo.opportunity.application.OpportunityQuery;
-import demo.opportunity.domain.MarketBook.ListingIdentity;
-import demo.opportunity.domain.MarketBook.MarketQuote;
-import demo.opportunity.domain.MarketBook.Status;
+import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.ProductMarketId;
+import demo.opportunity.application.mapper.OpportunityApplicationMapper;
+import demo.opportunity.application.ports.input.OpportunityInputPort.ReleaseResult;
+import demo.opportunity.application.ports.input.ProfitQueryHandler.ProfitView;
+import demo.opportunity.application.ports.output.repository.OpportunityEvidenceLookup;
+import demo.opportunity.application.service.ContributionMessageListenerImpl;
+import demo.opportunity.application.service.ProfitApplicationService;
+import demo.opportunity.dataaccess.adapter.MemoryOpportunityRepository;
+import demo.opportunity.dataaccess.mapper.OpportunityDataAccessMapper;
+import demo.opportunity.domain.service.ContributionDomainServiceImpl;
+import demo.opportunity.domain.service.OpportunityDomainServiceImpl;
+import demo.opportunity.messaging.inbound.OpportunityInbound;
+import demo.opportunity.messaging.inbound.ProfitQueryInbound;
+import demo.opportunity.messaging.mapper.OpportunityMessagingMapper;
+import demo.opportunity.messaging.mapper.OpportunityMessagingMapper.ContributionMessage;
+import demo.opportunity.messaging.mapper.OpportunityMessagingMapper.RoundMessage;
+import demo.opportunity.messaging.outbound.OpportunityOutbound;
 import demo.product.application.mapper.ProductApplicationMapper;
 import demo.product.application.ports.input.ProductInputPort.ObservationView;
 import demo.product.application.ports.input.ProductReadInputPort;
@@ -78,7 +88,9 @@ final class DemoRuntime {
     final Map<String, Set<String>> approvals = new LinkedHashMap<>();
     final Map<String, ReleaseResult> releaseResults = new LinkedHashMap<>();
     final List<DeliveryIntent> sends = new ArrayList<>();
-    final MemoryOpportunityStore market = new MemoryOpportunityStore();
+    private final MemoryOpportunityRepository market = new MemoryOpportunityRepository(new OpportunityDataAccessMapper());
+    private final OpportunityEvidenceLookup evidence;
+    private final OpportunityOutbound opportunityOutbound;
 
     boolean failNextNotice;
     boolean failFirstDeliveryToA;
@@ -86,7 +98,6 @@ final class DemoRuntime {
     private final CatalogApplicationService catalog;
     private final CatalogInbound catalogInbound;
     private final CatalogOutbound catalogOutbound;
-    private final CatalogIdentityLookup catalogIdentities;
 
     private final ProductInbound product;
     private final ProductReadInputPort productRead;
@@ -103,8 +114,7 @@ final class DemoRuntime {
         }
     });
 
-    private final OpportunityInput opportunities;
-    final OpportunityQuery query;
+    private final OpportunityInbound opportunities;
     final MemberInput member;
 
     DemoRuntime(Clock clock, List<Rule> rules) {
@@ -123,13 +133,25 @@ final class DemoRuntime {
         product = new ProductInbound(productService, productMapper);
         productRead = productService;
         productOutbound = new ProductOutbound(productRepository, productMapper);
-        catalogIdentities = listing -> catalog.resolve(listing)
-                .filter(binding -> !catalog.hasPendingTransfer(listing))
-                .filter(binding -> market.load().current(listing).map(quote ->
-                        observation(quote.observationId()).orElseThrow().revision() == quote.revision()).orElse(true))
-                .map(binding -> new ListingIdentity(catalogAlias(binding.entryId()), 1));
-        opportunities = new OpportunityCommands(market, catalogIdentities, clock);
-        query = new OpportunityQuery(market, catalogIdentities, clock);
+        evidence = new OpportunityEvidenceLookup() {
+            @Override
+            public Optional<Ownership> owner(String text) {
+                return catalog.resolve(text).map(binding -> new Ownership(binding.entryId(),
+                        catalog.hasPendingTransfer(text)));
+            }
+
+            @Override
+            public Optional<Interpretation> interpretation(UUID observationId) {
+                return productRead.interpretation(observationId).map(view ->
+                        new Interpretation(view.entryId(), view.revision(), view.bindingText()));
+            }
+        };
+        var opportunityMapper = new OpportunityMessagingMapper();
+        var opportunityService = new ContributionMessageListenerImpl(market, market, market, market, market, evidence,
+                new ContributionDomainServiceImpl(clock, new OpportunityDomainServiceImpl()),
+                new OpportunityApplicationMapper(), clock);
+        opportunities = new OpportunityInbound(opportunityService, opportunityMapper);
+        opportunityOutbound = new OpportunityOutbound(market, opportunityMapper);
         var members = List.copyOf(rules);
         member = new MemberService(new MemberService.Store() {
             public List<Rule> members() {
@@ -178,7 +200,8 @@ final class DemoRuntime {
             // 각 발행은 수신 처리 후 완료 표시한다.
         }
         while (catalogOutbound.publishNext(Destination.OPPORTUNITY,
-                message -> market.invalidateBinding(message.bindingText()))) {
+                message -> opportunities.bindingChanged(new OpportunityMessagingMapper.BindingChanged(
+                        message.bindingText(), message.eventId())))) {
             // 현재 공개 인덱스에서만 해당 외부 목록을 제거한다.
         }
     }
@@ -232,20 +255,59 @@ final class DemoRuntime {
         return Optional.ofNullable(notifications.get(key)).orElseThrow();
     }
 
-    OpportunityQuery queryAt(Instant instant) {
-        return new OpportunityQuery(market, catalogIdentities, Clock.fixed(instant, ZoneOffset.UTC));
+    record MarketView(String observationId, int price, long revision) {}
+    record Notice(String id, boolean delivered) {}
+
+    List<ProfitView> query(String alias) {
+        return queryAt(alias, clock.instant());
+    }
+
+    List<ProfitView> queryAt(String alias, Instant instant) {
+        var id = catalogEntries.get(alias);
+        return id == null ? List.of() : new ProfitQueryInbound(
+                new ProfitApplicationService(market, evidence, Clock.fixed(instant, ZoneOffset.UTC))).find(id);
+    }
+
+    Optional<MarketView> currentMarket(String listing) {
+        return market.byMarket(new ProductMarketId("합성", listing)).stream()
+                .filter(row -> row.isActive()).findFirst().map(row -> {
+                    var observed = productRead.interpretation(row.observationId().value()).orElseThrow();
+                    var alias = observationIds.entrySet().stream()
+                            .filter(found -> found.getValue().equals(row.observationId().value()))
+                            .map(Map.Entry::getKey).findFirst().orElseThrow();
+                    return new MarketView(alias, observed.price().intValueExact(), observed.revision());
+                });
+    }
+
+    Optional<String> contributionStatus(String alias) {
+        return market.byIntegration(new IntegrationId(fixtureId(alias))).map(row -> row.status().name());
+    }
+
+    Optional<List<ProfitView>> release(String alias) {
+        return market.published(new IntegrationId(fixtureId(alias)));
+    }
+
+    List<Notice> notices(String alias) {
+        return release(alias).orElse(List.of()).stream().map(profit -> new Notice(profit.profitId().toString(),
+                market.delivered(profit.profitId()))).toList();
+    }
+
+    void failNextPublication() {
+        market.failNextPublication();
     }
 
     void queuePublication(PublicationService.Request request) {
         switch (request) {
             case PublicationService.Contribute(var input) -> enqueue("기여 요청", input.roundId(), () -> {
-                var side = input.side() == PublicationRound.Side.BUY ? demo.opportunity.domain.MarketBook.Side.BUY
-                        : demo.opportunity.domain.MarketBook.Side.SELL;
-                var quote = new MarketQuote(input.listing(), input.variant(), input.generation(), input.observationId(),
-                        input.revision(), side, input.price(), input.observedAt(), input.validUntil());
-                var status = opportunities.contribute(input.roundId(), quote);
-                enqueue("기여 응답", input.roundId(),
-                        () -> publication.onContribution(input.roundId(), status == Status.APPLIED));
+                var id = fixtureId(input.roundId());
+                var price = BigDecimal.valueOf(input.price());
+                opportunities.contribute(new ContributionMessage(id, id, observationIds.get(input.observationId()),
+                        input.revision(), "합성", input.listing(), catalogEntries.get(input.variant()),
+                        input.side() == PublicationRound.Side.SELL ? price : null,
+                        input.side() == PublicationRound.Side.BUY ? price : null,
+                        input.observedAt(), clock.instant(), input.validUntil()));
+                opportunityOutbound.publishResponse(reply -> enqueue("기여 응답", input.roundId(),
+                        () -> publication.onContribution(input.roundId(), reply.status().equals("COMPLETED"))));
             });
             case PublicationService.CheckApproval(var roundId, var listing, var observationId, var revision) ->
                     enqueue("승인 요청", roundId, () -> {
@@ -258,7 +320,8 @@ final class DemoRuntime {
                         });
                     });
             case PublicationService.Release(var roundId) -> enqueue("공개 요청", roundId, () -> {
-                var result = opportunities.release(roundId);
+                var id = fixtureId(roundId);
+                var result = opportunities.release(new RoundMessage(id, id));
                 releaseResults.put(roundId, result);
                 switch (result) {
                     case RETRY -> queuePublication(request);
@@ -266,16 +329,16 @@ final class DemoRuntime {
                     case COMMITTED, ALREADY_RELEASED -> {
                         enqueue("공개 응답", roundId, () -> publication.onRelease(roundId));
                         if (result == ReleaseResult.COMMITTED) {
-                            market.notices(roundId).forEach(notice -> retryNotice(notice.candidate().id()));
+                            notices(roundId).forEach(notice -> retryNotice(notice.id()));
                         }
                     }
                 }
             });
             case PublicationService.Compensate(var roundId) -> enqueue("보상 요청", roundId, () -> {
-                if (opportunities.cancel(roundId).orElse(null) != Status.CANCELLED) {
-                    throw new IllegalStateException("보상 가능한 기여를 찾을 수 없습니다.");
-                }
-                enqueue("보상 응답", roundId, () -> publication.onCompensation(roundId));
+                var id = fixtureId(roundId);
+                opportunities.cancel(new RoundMessage(id, id));
+                opportunityOutbound.publishResponse(reply -> enqueue("보상 응답", roundId,
+                        () -> publication.onCompensation(roundId)));
             });
         }
     }
@@ -285,14 +348,14 @@ final class DemoRuntime {
     }
 
     void retryNotice(String candidateId) {
-        enqueue("공개 후보 전달", candidateId, () -> market.pendingNotice(candidateId).ifPresent(notice -> {
+        enqueue("공개 후보 전달", candidateId, () -> {
             if (failNextNotice) {
                 failNextNotice = false;
                 return;
             }
-            member.onCandidate(new MemberInput.Candidate(candidateId));
-            market.markDelivered(notice);
-        }));
+            opportunityOutbound.publishCandidate(notice -> member.onCandidate(
+                    new MemberInput.Candidate(notice.profitId().toString())));
+        });
     }
 
     private void queueMember(MemberService.Task task) {

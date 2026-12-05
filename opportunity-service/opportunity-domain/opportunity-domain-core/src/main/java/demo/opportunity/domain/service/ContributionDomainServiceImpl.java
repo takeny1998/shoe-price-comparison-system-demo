@@ -53,7 +53,7 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
         var now = clock.instant();
         if (contribution.status() == ContributionStatus.COMPLETED) {
             for (var market : current) {
-                var owner = latestApplied(market, inMarketOrder);
+                var owner = currentContributor(market, inMarketOrder);
                 if (owner == null || !owner.id().equals(contribution.id())) {
                     continue;
                 }
@@ -92,7 +92,8 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
         return opportunityDomain.releaseProfits(contribution, eligible, at);
     }
 
-    private static Contribution latestApplied(Opportunity market, List<Contribution> ordered) {
+    @Override
+    public Contribution currentContributor(Opportunity market, List<Contribution> ordered) {
         return ordered.reversed().stream().filter(row -> row.status() == ContributionStatus.COMPLETED
                 && row.observationId().equals(market.observationId())
                 && row.integratedAt().equals(market.integratedAt()))

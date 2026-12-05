@@ -7,9 +7,7 @@ import demo.member.application.MemberInput.Key;
 import demo.member.domain.MemberNotification.Decision;
 import demo.member.domain.MemberNotification.Delivery;
 import demo.member.domain.MemberNotification.Rule;
-import demo.opportunity.application.OpportunityInput.ReleaseResult;
-import demo.opportunity.domain.MarketBook.Candidate;
-import demo.opportunity.domain.MarketBook.Status;
+import demo.opportunity.application.ports.input.OpportunityInputPort.ReleaseResult;
 import demo.runner.DemoRuntime.Observation;
 import demo.runner.DemoRuntime.Raw;
 import demo.runner.DemoRuntime.Side;
@@ -46,17 +44,17 @@ final class DemoScenarios {
     private static void normalPublication(PrintStream out) {
         var demo = new DemoRuntime(CLOCK, List.of());
         publish(demo, "판매-초기", "판매1", SELL, 135000);
-        require(demo.market.release("판매-초기").orElseThrow().candidates().isEmpty()
-                && demo.market.notices("판매-초기").isEmpty(), "판매 시장만 있을 때 발행 의무가 생성됐습니다.");
+        require(demo.release("판매-초기").orElseThrow().isEmpty()
+                && demo.notices("판매-초기").isEmpty(), "판매 시장만 있을 때 발행 의무가 생성됐습니다.");
 
         var buy = collect(demo, "매수-1", "구매1", BUY, 129000, -20, UNTIL);
         demo.start("정상", buy);
-        require(demo.stage("정상").orElseThrow() == Stage.STARTED && demo.market.load().current("구매1").isEmpty(),
+        require(demo.stage("정상").orElseThrow() == Stage.STARTED && demo.currentMarket("구매1").isEmpty(),
                 "요청을 기록하자마자 상대 업무가 실행됐습니다.");
         var contribution = demo.runNext();
         require(demo.stage("정상").orElseThrow() == Stage.STARTED
-                        && demo.market.load().current("구매1").orElseThrow().price() == 129000
-                        && demo.query.find(VARIANT).isEmpty(),
+                        && demo.currentMarket("구매1").orElseThrow().price() == 129000
+                        && demo.query(VARIANT).isEmpty(),
                 "기여 후 응답을 전달하기 전에 회차가 전이되었거나 공개 결과가 생겼습니다.");
         demo.runNext();
         require(demo.stage("정상").orElseThrow() == Stage.CONTRIBUTED && !demo.approvals.containsKey("정상"),
@@ -66,18 +64,18 @@ final class DemoScenarios {
                         && demo.approvals.get("정상").isEmpty(),
                 "Product 승인과 Integration 응답 처리가 분리되지 않았습니다.");
         var approval = demo.runNext();
-        require(demo.stage("정상").orElseThrow() == Stage.APPROVED && demo.query.find(VARIANT).isEmpty(),
+        require(demo.stage("정상").orElseThrow() == Stage.APPROVED && demo.query(VARIANT).isEmpty(),
                 "승인만으로 공개됐습니다.");
         var release = demo.runNext();
-        var candidates = demo.query.find(VARIANT);
-        require(candidates.size() == 1 && candidates.getFirst().spread() == 6000
-                        && demo.market.notices("정상").size() == 1
+        var candidates = demo.query(VARIANT);
+        require(candidates.size() == 1 && candidates.getFirst().amount().intValueExact() == 6000
+                        && demo.notices("정상").size() == 1
                         && demo.stage("정상").orElseThrow() == Stage.APPROVED,
                 "공개 상태·합성 후보·발행 의무 또는 단계 분리가 일치하지 않습니다.");
         demo.drain();
         require(demo.stage("정상").orElseThrow() == Stage.RELEASED, "공개 응답이 반영되지 않았습니다.");
         out.printf("S01 정상 공개  %s BUY 129000 / SELL 135000, %s → 조회 0, %s → 조회 0, %s → 차이 %d·발행 의무 1%n",
-                buy.raw().eventId(), contribution, approval, release, candidates.getFirst().spread());
+                buy.raw().eventId(), contribution, approval, release, candidates.getFirst().amount().intValueExact());
 
         publish(demo, "추가-구매", "구매2", BUY, 125000);
         publish(demo, "추가-판매", "판매2", SELL, 138000);
@@ -87,12 +85,12 @@ final class DemoScenarios {
         var trigger = collect(demo, "매수-2", "구매1", BUY, 128000, -10, UNTIL);
         demo.start("전체-평가", trigger);
         demo.drain();
-        var pairs = demo.query.find(VARIANT);
-        require(pairs.stream().map(Candidate::spread).toList().equals(List.of(7000, 10000, 10000, 13000))
-                        && pairs.stream().noneMatch(pair -> pair.sell().listing().equals("판매-만료")),
+        var pairs = demo.query(VARIANT);
+        require(pairs.stream().map(row -> row.amount().intValueExact()).sorted().toList().equals(List.of(7000, 10000, 10000, 13000))
+                        && pairs.stream().noneMatch(pair -> pair.sell().marketProductCode().equals("판매-만료")),
                 "공개를 촉발한 목록 이외의 시장 조합을 누락했거나 만료 시장을 사용했습니다.");
         out.printf("    전체 시장  BUY 128000·125000 / SELL 135000·138000 → 유효 조합 %s, 마감 시각에 도달한 판매 시장 제외%n",
-                pairs.stream().map(Candidate::spread).toList());
+                pairs.stream().map(row -> row.amount().intValueExact()).sorted().toList());
     }
 
     private static void reinterpretation(PrintStream out) {
@@ -107,7 +105,7 @@ final class DemoScenarios {
                 "원본을 바꾸었거나 동일 해석이 버전을 증가시켰습니다.");
         demo.start("재해석", interpreted);
         demo.drain();
-        require(demo.market.load().current("구매").orElseThrow().revision() == 2,
+        require(demo.currentMarket("구매").orElseThrow().revision() == 2,
                 "새 회차가 새 해석 버전을 사용하지 않았습니다.");
         out.printf("S02 재해석  %s 가격 %d 보존, 미식별 → %s, Revision %d → %d, 같은 해석은 %d 유지%n",
                 original.eventId(), original.price(), interpreted.entryId(),
@@ -125,7 +123,7 @@ final class DemoScenarios {
         demo.drain();
         require(demo.approvals.get("구-ID").equals(Set.of("STALE_ID"))
                         && demo.stage("구-ID").orElseThrow() == Stage.CANCELLED
-                        && demo.market.load().current("구매").orElseThrow().observationId().equals("관측-B"),
+                        && demo.currentMarket("구매").orElseThrow().observationId().equals("관측-B"),
                 "관측 ID를 별도로 거절하거나 새 관측의 상태를 보호하지 못했습니다.");
 
         var oldInterpretation = collect(demo, "관측-C", "구매", BUY, 127000, -10, UNTIL);
@@ -138,7 +136,7 @@ final class DemoScenarios {
         demo.drain();
         require(demo.approvals.get("구-Revision").equals(Set.of("STALE_REVISION"))
                         && demo.stage("구-Revision").orElseThrow() == Stage.CANCELLED
-                        && demo.market.load().current("구매").orElseThrow().revision() == 2,
+                        && demo.currentMarket("구매").orElseThrow().revision() == 2,
                 "같은 관측의 오래된 Revision을 별도로 거절하거나 최신 해석을 보호하지 못했습니다.");
         out.printf("S03 구 회차 거절  %s → 취소, 현재 관측 %s 유지 / %s Revision %d → %d, %s → 취소%n",
                 demo.approvals.get("구-ID"), current.raw().eventId(), oldInterpretation.raw().eventId(),
@@ -152,14 +150,14 @@ final class DemoScenarios {
         sequential.runNext();
         sequential.runNext();
         collect(sequential, "C", "구매", BUY, 126000, -5, UNTIL);
-        while (sequential.market.load().status("임시-A").orElseThrow() != Status.CANCELLED) {
+        while (sequential.contributionStatus("임시-A").orElseThrow()  .equals("CANCELLED") == false) {
             sequential.runNext();
         }
-        require(sequential.market.load().current("구매").orElseThrow().observationId().equals("B"),
+        require(sequential.currentMarket("구매").orElseThrow().observationId().equals("B"),
                 "A의 보상이 후속 B를 덮었습니다.");
         sequential.drain();
         require(sequential.stage("임시-B").orElseThrow() == Stage.CANCELLED
-                        && sequential.market.load().current("구매").orElseThrow().observationId().equals("확정-P"),
+                        && sequential.currentMarket("구매").orElseThrow().observationId().equals("확정-P"),
                 "이미 취소한 A가 B 보상 이후 복원됐습니다.");
         out.println("    연속 보상  확정-P → 임시-A → 임시-B → A 취소 후 B 유지 → B 취소 후 확정-P 복원");
     }
@@ -185,30 +183,30 @@ final class DemoScenarios {
         for (int step = 0; step < 4; step++) {
             demo.runNext();
         }
-        demo.market.failNextCommit = true;
+        demo.failNextPublication();
         demo.runNext();
         require(demo.releaseResults.get("복구") == ReleaseResult.RETRY
-                        && demo.market.load().status("복구").orElseThrow() == Status.APPLIED
-                        && demo.market.release("복구").isEmpty()
-                        && demo.query.find(VARIANT).isEmpty()
-                        && demo.market.notices("복구").isEmpty(), "확정 실패 때 일부 상태가 남았습니다.");
+                        && demo.contributionStatus("복구").orElseThrow().equals("COMPLETED")
+                        && demo.release("복구").isEmpty()
+                        && demo.query(VARIANT).isEmpty()
+                        && demo.notices("복구").isEmpty(), "확정 실패 때 일부 상태가 남았습니다.");
         out.println("S05 실패·중복  복구 회차 첫 확정 실패 → 공개 이력 0·조회 0·발행 의무 0");
 
         demo.failNextNotice = true;
         demo.runNext();
         require(demo.releaseResults.get("복구") == ReleaseResult.COMMITTED, "확정 재시도가 반영되지 않았습니다.");
         demo.drain();
-        var notice = demo.market.notices("복구").getFirst();
-        require(!notice.delivered() && demo.query.find(VARIANT).size() == 1
+        var notice = demo.notices("복구").getFirst();
+        require(!notice.delivered() && demo.query(VARIANT).size() == 1
                         && demo.stage("복구").orElseThrow() == Stage.RELEASED,
                 "후속 전달 실패가 공개를 취소했거나 발행 의무를 보존하지 못했습니다.");
         demo.queueApprovalReply("복구", false);
         demo.queuePublication(new PublicationService.Release("복구"));
-        demo.retryNotice(notice.candidate().id());
+        demo.retryNotice(notice.id());
         demo.drain();
         require(demo.releaseResults.get("복구") == ReleaseResult.ALREADY_RELEASED
-                        && demo.market.notices("복구").size() == 1 && demo.market.notices("복구").getFirst().delivered()
-                        && demo.market.release("복구").orElseThrow().candidates().size() == 1
+                        && demo.notices("복구").size() == 1 && demo.notices("복구").getFirst().delivered()
+                        && demo.release("복구").orElseThrow().size() == 1
                         && demo.stage("복구").orElseThrow() == Stage.RELEASED,
                 "재전달 중 공개가 중복되거나 이미 확정된 회차가 취소됐습니다.");
         out.println("    복구  재시도 공개 1 → 후보 전달 실패에도 공개 1 → 중복 승인·공개 요청 이후 발행 의무 1, 전달 완료");
@@ -217,31 +215,33 @@ final class DemoScenarios {
     private static void expirationAndRebinding(PrintStream out) {
         var demo = new DemoRuntime(CLOCK, List.of());
         var id = seedPair(demo);
-        var notice = demo.market.notices("공통-후보").getFirst();
-        var history = demo.market.release("공통-후보").orElseThrow();
+        var notice = demo.notices("공통-후보").getFirst();
+        var history = demo.release("공통-후보").orElseThrow();
         var raw = demo.observation("공통-후보").orElseThrow().raw();
-        require(demo.queryAt(UNTIL.minusNanos(1)).find(VARIANT).size() == 1
-                        && demo.queryAt(UNTIL).find(VARIANT).isEmpty()
-                        && demo.queryAt(UNTIL.plusSeconds(1)).find(VARIANT).isEmpty()
-                        && demo.market.release("공통-후보").orElseThrow().equals(history)
+        require(demo.queryAt(VARIANT, UNTIL.minusNanos(1)).size() == 1
+                        && demo.queryAt(VARIANT, UNTIL).isEmpty()
+                        && demo.queryAt(VARIANT, UNTIL.plusSeconds(1)).isEmpty()
+                        && demo.release("공통-후보").orElseThrow().equals(history)
                         && demo.observation("공통-후보").orElseThrow().raw().equals(raw)
-                        && demo.market.notices("공통-후보").equals(List.of(notice)),
+                        && demo.notices("공통-후보").equals(List.of(notice)),
                 "만료 조회가 경계에 어긋났거나 원본·공개 이력·발행 의무를 변경했습니다.");
         out.printf("S06 만료 조회  후보 %s, validUntil %s 직전 1·경계 0·이후 0, 원본·공개 이력 보존%n",
                 id, UNTIL);
 
         demo.rebind("구매", OTHER_VARIANT);
+        require(demo.query(VARIANT).isEmpty() && demo.query(OTHER_VARIANT).isEmpty(),
+                "이전 커밋 직후 이미 공개된 가격이 노출됐습니다.");
         demo.reinterpret("구매");
-        require(demo.query.find(VARIANT).isEmpty() && demo.query.find(OTHER_VARIANT).isEmpty(),
+        require(demo.query(VARIANT).isEmpty() && demo.query(OTHER_VARIANT).isEmpty(),
                 "재식별 후 이전 상품이 오염됐거나 새 상품이 자동 공개됐습니다.");
         demo.rebind("구매", VARIANT);
-        require(demo.query.find(VARIANT).isEmpty() && demo.observation("공통-후보").orElseThrow().raw().equals(raw),
+        require(demo.query(VARIANT).isEmpty() && demo.observation("공통-후보").orElseThrow().raw().equals(raw),
                 "이전 연결 세대의 가격이 되살아났거나 관측이 바뀌었습니다.");
         var sell = collect(demo, "판매-재평가", "판매", SELL, 136000, -10, UNTIL);
         demo.start("재평가", sell);
         demo.drain();
-        require(demo.market.release("재평가").orElseThrow().candidates().isEmpty()
-                        && demo.market.notices("재평가").isEmpty(),
+        require(demo.release("재평가").orElseThrow().isEmpty()
+                        && demo.notices("재평가").isEmpty(),
                 "새 공개 평가가 이전 연결 세대의 구매 가격을 사용했습니다.");
         out.printf("    재식별  구매 %s → %s → %s, 이전 공개 가격 비노출, 새 회차 필요, 원본 %s 유지%n",
                 VARIANT, OTHER_VARIANT, VARIANT, raw.eventId());
@@ -251,7 +251,7 @@ final class DemoScenarios {
         var demo = new DemoRuntime(CLOCK, List.of(new Rule("A", true, 4000, "가상-높음"),
                 new Rule("B", true, 4000, "가상-낮음"), new Rule("C", true, 4000, "가상-미제공")));
         var id = seedPair(demo);
-        var common = demo.query.find(VARIANT).getFirst();
+        var common = demo.query(VARIANT).getFirst();
         var a = demo.notification(new Key(id, "A"));
         var b = demo.notification(new Key(id, "B"));
         var c = demo.notification(new Key(id, "C"));
@@ -259,10 +259,10 @@ final class DemoScenarios {
                         && c.decision() == Decision.CALCULATION_FAILED
                         && b.delivery() == Delivery.NONE && c.delivery() == Delivery.NONE
                         && demo.sends.size() == 1 && demo.sends.getFirst().key().memberId().equals("A")
-                        && demo.query.find(VARIANT).equals(List.of(common)),
+                        && demo.query(VARIANT).equals(List.of(common)),
                 "회원 조건·계산 실패·발송 자격을 구분하지 못했거나 공통 후보가 변경됐습니다.");
         out.printf("개인화  공통 후보 %s 차이 %d 유지, 기준 4000에서 A 견적 7000 → 적격, B 견적 2000 → 정상 미발송, C 견적 없음 → 계산 실패%n",
-                id, common.spread());
+                id, common.amount().intValueExact());
     }
 
     static void notification(PrintStream out) {
@@ -273,7 +273,7 @@ final class DemoScenarios {
         var a = new Key(id, "A");
         var b = new Key(id, "B");
         require(demo.notification(a).delivery() == Delivery.FAILED && demo.notification(b).delivery() == Delivery.SENT
-                        && demo.query.find(VARIANT).size() == 1, "A 전달 실패가 B 성공 또는 공개에 영향을 주었습니다.");
+                        && demo.query(VARIANT).size() == 1, "A 전달 실패가 B 성공 또는 공개에 영향을 주었습니다.");
         out.printf("알림  후보 %s / 첫 전달 A 실패, B 성공, 공개 결과 1 유지%n", id);
 
         demo.member.onCandidate(new MemberInput.Candidate(id));
@@ -291,7 +291,7 @@ final class DemoScenarios {
     private static String seedPair(DemoRuntime demo) {
         publish(demo, "공통-판매", "판매", SELL, 135000);
         publish(demo, "공통-후보", "구매", BUY, 129000);
-        return demo.query.find(VARIANT).getFirst().id();
+        return demo.query(VARIANT).getFirst().profitId().toString();
     }
 
     private static void publish(DemoRuntime demo, String round, String listing, Side side, int price) {

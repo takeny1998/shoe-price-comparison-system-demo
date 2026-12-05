@@ -28,5 +28,9 @@
         <module>opportunity-service/opportunity-domain/opportunity-application-service</module>
         <module>opportunity-service/opportunity-data-access</module>
         <module>opportunity-service/opportunity-messaging</module>
+        <module>integration-service/integration-domain/integration-domain-core</module>
+        <module>integration-service/integration-domain/integration-application-service</module>
+        <module>integration-service/integration-data-access</module>
+        <module>integration-service/integration-messaging</module>
     </modules>
 </project>

@@ -1,0 +1,54 @@
+package demo.integration.messaging;
+
+import demo.common.domain.CatalogEntryId;
+import demo.common.domain.IntegrationId;
+import demo.common.domain.Money;
+import demo.common.domain.ObservationId;
+import demo.common.domain.ProductId;
+import demo.common.domain.ProductMarketId;
+import demo.common.domain.TradeType;
+import demo.common.messaging.MessageEnvelope;
+import demo.common.messaging.OpportunityMessages;
+import demo.common.messaging.ProductMessages;
+import demo.integration.application.ports.input.IntegrationMessageListener;
+
+public final class IntegrationInboundAdapter {
+    private final IntegrationMessageListener listener;
+
+    public IntegrationInboundAdapter(final IntegrationMessageListener listener) {
+        this.listener = listener;
+    }
+
+    public void receiveCreation(final MessageEnvelope<ProductMessages.IntegrationCreation> message) {
+        final var payload = message.payload();
+        listener.createIntegration(new IntegrationMessageListener.CreationRequest(message.flowId(),
+                new ProductId(payload.productId()), new ObservationId(payload.observationId()), payload.revision(),
+                new ProductMarketId(payload.marketCode(), payload.marketProductCode()), TradeType.valueOf(payload.tradeType()),
+                new CatalogEntryId(payload.catalogEntryId()), new Money(payload.price()),
+                payload.observedAt(), payload.validUntil()));
+    }
+
+    public void receiveContribution(final MessageEnvelope<OpportunityMessages.ContributionResponse> message) {
+        final var payload = message.payload();
+        final var response = new IntegrationMessageListener.ContributionResponse(message.sagaId(),
+                new IntegrationId(payload.integrationId()), payload.contributionId(), payload.failures());
+        switch (payload.status()) {
+            case "COMPLETED" -> listener.onContributionCompleted(response);
+            case "FAILED" -> listener.onContributionFailed(response);
+            case "CANCELLED" -> listener.onContributionCancelled(response);
+            default -> throw new IllegalArgumentException("알 수 없는 기여 응답 상태입니다.");
+        }
+    }
+
+    public void receiveApproval(final MessageEnvelope<ProductMessages.ApprovalResponse> message) {
+        final var payload = message.payload();
+        final var response = new IntegrationMessageListener.ApprovalResponse(message.sagaId(),
+                new IntegrationId(payload.integrationId()), payload.failures());
+        switch (payload.status()) {
+            case "APPROVED" -> listener.onIntegrationApproved(response);
+            case "FAILED" -> listener.onIntegrationFailed(response);
+            case "CANCELLED" -> listener.onIntegrationCancelled(response);
+            default -> throw new IllegalArgumentException("알 수 없는 승인 응답 상태입니다.");
+        }
+    }
+}

@@ -7,6 +7,7 @@ import demo.opportunity.application.ports.output.ContributionCommitPort;
 import demo.opportunity.application.ports.output.ContributionRepository;
 import demo.opportunity.application.ports.output.OpportunityRepository;
 import demo.opportunity.application.ports.output.ProfitRepository;
+import demo.opportunity.application.ports.output.ReleaseRepository;
 import demo.opportunity.domain.ContributionDomainService.ContributionEvent;
 import demo.opportunity.domain.entity.Contribution;
 import demo.opportunity.domain.entity.Opportunity;
@@ -16,85 +17,146 @@ import demo.opportunity.domain.valueobject.OpportunityId;
 import demo.opportunity.domain.valueobject.ProfitId;
 import java.util.HashMap;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
 public final class MemoryOpportunityStore implements
-        ContributionRepository, OpportunityRepository, ProfitRepository, ContributionCommitPort {
+        ContributionRepository, OpportunityRepository, ProfitRepository, ContributionCommitPort, ReleaseRepository {
     private final ContributionDataAccessMapper contributionMapper = new ContributionDataAccessMapper();
     private final OpportunityDataAccessMapper opportunityMapper = new OpportunityDataAccessMapper();
     private final ProfitDataAccessMapper profitMapper = new ProfitDataAccessMapper();
-    private State state = new State(Map.of(), Map.of(), Map.of(), Map.of());
-    private final Map<ResponseKey, ContributionResponse> pending = new HashMap<>();
+    private final AtomicReference<State> state = new AtomicReference<>(
+            new State(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of()));
+    private final Runnable beforeProfitSnapshots;
+    private final Runnable beforeReleaseCommit;
+
+    public MemoryOpportunityStore() {
+        this(() -> {}, () -> {});
+    }
+
+    public MemoryOpportunityStore(final Runnable beforeProfitSnapshots, final Runnable beforeReleaseCommit) {
+        this.beforeProfitSnapshots = beforeProfitSnapshots;
+        this.beforeReleaseCommit = beforeReleaseCommit;
+    }
 
     @Override
     public Optional<Contribution> findByIntegrationId(final IntegrationId id) {
-        return Optional.ofNullable(state.contributions().get(id)).map(contributionMapper::toDomain);
+        return Optional.ofNullable(state.get().contributions().get(id)).map(contributionMapper::toDomain);
     }
 
     @Override
     public List<Opportunity> findAllByMarket(final ProductMarketId marketId) {
-        return state.opportunities().values().stream().filter(snapshot -> snapshot.marketId().equals(marketId))
+        return state.get().opportunities().values().stream().filter(snapshot -> snapshot.marketId().equals(marketId))
                 .map(opportunityMapper::toDomain).toList();
     }
 
     @Override
     public List<Opportunity> findAllByCatalogEntries(final List<CatalogEntryId> entryIds) {
-        return state.opportunities().values().stream().filter(snapshot -> entryIds.contains(snapshot.entryId()))
+        return state.get().opportunities().values().stream().filter(snapshot -> entryIds.contains(snapshot.entryId()))
                 .map(opportunityMapper::toDomain).toList();
     }
 
     @Override
     public List<Opportunity> findAllByIds(final List<OpportunityId> opportunityIds) {
-        return opportunityIds.stream().map(state.opportunities()::get).filter(java.util.Objects::nonNull)
+        return opportunityIds.stream().map(state.get().opportunities()::get).filter(java.util.Objects::nonNull)
                 .map(opportunityMapper::toDomain).toList();
     }
 
     @Override
     public List<Profit> findAll(final CatalogEntryId entryId) {
-        return state.profits().values().stream().filter(profit -> profit.entryId().equals(entryId))
+        return state.get().profits().values().stream().filter(profit -> profit.entryId().equals(entryId))
                 .map(profitMapper::toDomain).toList();
     }
 
     @Override
-    public boolean replayResponse(final UUID sagaId, final boolean cancellation) {
+    public synchronized boolean replayResponse(final UUID sagaId, final boolean cancellation) {
+        final State before = state.get();
         final ResponseKey key = new ResponseKey(sagaId, cancellation);
-        final ContributionResponse response = state.responses().get(key);
+        final ContributionResponse response = before.responses().get(key);
         if (response == null) {
             return false;
         }
-        pending.putIfAbsent(key, response);
+        final var pending = new LinkedHashMap<>(before.pendingResponses());
+        pending.putIfAbsent(response.messageId(), response);
+        state.set(new State(before.contributions(), before.opportunities(), before.profits(),
+                before.responses(), java.util.Collections.unmodifiableMap(pending), before.notices()));
         return true;
     }
 
     @Override
-    public void commit(final ContributionEvent event, final ContributionResponse response) {
-        final var nextContributions = new HashMap<>(state.contributions());
-        final var nextOpportunities = new HashMap<>(state.opportunities());
-        final var nextResponses = new HashMap<>(state.responses());
+    public synchronized void commit(final ContributionEvent event, final ContributionResponse response) {
+        final State before = state.get();
+        final var nextContributions = new HashMap<>(before.contributions());
+        final var nextOpportunities = new HashMap<>(before.opportunities());
+        final var nextResponses = new HashMap<>(before.responses());
+        final var pending = new LinkedHashMap<>(before.pendingResponses());
         final var key = new ResponseKey(response.sagaId(), response.status() == ContributionStatus.CANCELLED);
         nextContributions.put(event.contribution().integrationId(), contributionMapper.toSnapshot(event.contribution()));
         for (final Opportunity opportunity : event.changed()) {
             nextOpportunities.put(opportunity.id(), opportunityMapper.toSnapshot(opportunity));
         }
         nextResponses.put(key, response);
-        state = new State(Map.copyOf(nextContributions), Map.copyOf(nextOpportunities),
-                state.profits(), Map.copyOf(nextResponses));
-        pending.put(key, response);
+        pending.put(response.messageId(), response);
+        state.set(new State(Map.copyOf(nextContributions), Map.copyOf(nextOpportunities), before.profits(),
+                Map.copyOf(nextResponses), java.util.Collections.unmodifiableMap(pending), before.notices()));
     }
 
+    @Override
     public List<ContributionResponse> pendingResponses() {
-        return List.copyOf(pending.values());
+        return List.copyOf(state.get().pendingResponses().values());
     }
 
-    public void markResponsePublished(final ContributionResponse response) {
-        pending.remove(new ResponseKey(response.sagaId(), response.status() == ContributionStatus.CANCELLED));
+    @Override
+    public synchronized void markResponsePublished(final ContributionResponse response) {
+        final State before = state.get();
+        final var pending = new LinkedHashMap<>(before.pendingResponses());
+        pending.remove(response.messageId());
+        state.set(new State(before.contributions(), before.opportunities(), before.profits(), before.responses(),
+                java.util.Collections.unmodifiableMap(pending), before.notices()));
+    }
+
+    @Override
+    public synchronized void commitRelease(final Contribution contribution, final List<Profit> profits,
+                                           final List<NotificationOutboxMessage> messages) {
+        final State before = state.get();
+        final var nextContributions = new HashMap<>(before.contributions());
+        nextContributions.put(contribution.integrationId(), contributionMapper.toSnapshot(contribution));
+        beforeProfitSnapshots.run();
+        final var nextProfits = new HashMap<>(before.profits());
+        for (final Profit profit : profits) {
+            nextProfits.put(profit.id(), profitMapper.toSnapshot(profit));
+        }
+        final var nextNotices = new LinkedHashMap<>(before.notices());
+        for (final NotificationOutboxMessage message : messages) {
+            nextNotices.put(message.messageId(), message);
+        }
+        final State after = new State(Map.copyOf(nextContributions), before.opportunities(), Map.copyOf(nextProfits),
+                before.responses(), before.pendingResponses(), java.util.Collections.unmodifiableMap(nextNotices));
+        beforeReleaseCommit.run();
+        state.set(after);
+    }
+
+    @Override
+    public List<NotificationOutboxMessage> pendingNotices() {
+        return List.copyOf(state.get().notices().values());
+    }
+
+    @Override
+    public synchronized void markNoticePublished(final UUID messageId) {
+        final State before = state.get();
+        final var pending = new LinkedHashMap<>(before.notices());
+        pending.remove(messageId);
+        state.set(new State(before.contributions(), before.opportunities(), before.profits(), before.responses(),
+                before.pendingResponses(), java.util.Collections.unmodifiableMap(pending)));
     }
 
     private record ResponseKey(UUID sagaId, boolean cancellation) {}
 
     private record State(Map<IntegrationId, ContributionSnapshot> contributions,
                          Map<OpportunityId, OpportunitySnapshot> opportunities, Map<ProfitId, ProfitSnapshot> profits,
-                         Map<ResponseKey, ContributionResponse> responses) {}
+                         Map<ResponseKey, ContributionResponse> responses, Map<UUID, ContributionResponse> pendingResponses,
+                         Map<UUID, NotificationOutboxMessage> notices) {}
 }

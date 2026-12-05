@@ -21,4 +21,8 @@ public final class OpportunityMessages {
     }
 
     public record ReleaseRequest(UUID integrationId) {}
+
+    public record ProfitNotice(UUID profitId, UUID entryId, UUID buyingProductId, UUID buyingObservationId,
+                               UUID sellingProductId, UUID sellingObservationId,
+                               BigDecimal buyingPrice, BigDecimal sellingPrice) {}
 }

@@ -12,6 +12,10 @@ public interface ContributionCommitPort {
 
     void commit(ContributionEvent event, ContributionResponse response);
 
+    List<ContributionResponse> pendingResponses();
+
+    void markResponsePublished(ContributionResponse response);
+
     record ContributionResponse(UUID messageId, UUID flowId, UUID sagaId, IntegrationId integrationId, ContributionId contributionId,
                                 ContributionStatus status, List<String> failures) {
         public ContributionResponse {

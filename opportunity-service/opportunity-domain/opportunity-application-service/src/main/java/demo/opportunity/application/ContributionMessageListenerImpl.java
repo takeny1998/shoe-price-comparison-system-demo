@@ -5,7 +5,13 @@ import demo.opportunity.application.ports.output.ContributionCommitPort;
 import demo.opportunity.application.ports.output.ContributionCommitPort.ContributionResponse;
 import demo.opportunity.application.ports.output.ContributionRepository;
 import demo.opportunity.application.ports.output.OpportunityRepository;
+import demo.opportunity.application.ports.output.ReleaseRepository;
+import demo.opportunity.application.ports.output.ReleaseRepository.NotificationOutboxMessage;
 import demo.opportunity.domain.ContributionDomainService;
+import demo.opportunity.domain.entity.Contribution.ContributionReleasedEvent;
+import demo.common.domain.CatalogEntryId;
+import java.util.LinkedHashSet;
+import java.util.List;
 import demo.opportunity.domain.ContributionDomainService.ContributionEvent;
 import demo.opportunity.domain.entity.Contribution;
 import demo.opportunity.domain.entity.OpportunityHistory;
@@ -16,16 +22,18 @@ public final class ContributionMessageListenerImpl implements OpportunityMessage
     private final OpportunityRepository opportunities;
     private final ContributionCommitPort commits;
     private final ContributionDomainService domain;
+    private final ReleaseRepository releases;
     private final ContributionDataMapper mapper = new ContributionDataMapper();
 
     public ContributionMessageListenerImpl(final ContributionRepository contributions,
                                            final OpportunityRepository opportunities,
                                            final ContributionCommitPort commits,
-                                           final ContributionDomainService domain) {
+                                           final ContributionDomainService domain, final ReleaseRepository releases) {
         this.contributions = contributions;
         this.opportunities = opportunities;
         this.commits = commits;
         this.domain = domain;
+        this.releases = releases;
     }
 
     @Override
@@ -54,6 +62,21 @@ public final class ContributionMessageListenerImpl implements OpportunityMessage
 
     @Override
     public void releaseProfits(final ReleaseRequest request) {
-        throw new UnsupportedOperationException("공개 확정 저장 경로는 CP06에서 연결합니다.");
+        final Contribution contribution = contributions.findByIntegrationId(request.integrationId()).orElseThrow();
+        if (!domain.canReleaseProfits(contribution)) {
+            return;
+        }
+        final var affected = new LinkedHashSet<CatalogEntryId>();
+        affected.add(contribution.line().catalogEntryId());
+        for (final OpportunityHistory history : contribution.histories()) {
+            affected.add(history.entryId());
+        }
+        final List<CatalogEntryId> entryIds = List.copyOf(affected);
+        final ContributionReleasedEvent event = domain.releaseProfits(
+                contribution, entryIds, opportunities.findAllByCatalogEntries(entryIds));
+        final List<NotificationOutboxMessage> messages = event.profits().stream()
+                .map(profit -> new NotificationOutboxMessage(UUID.randomUUID(), request.flowId(), request.sagaId(), profit))
+                .toList();
+        releases.commitRelease(event.contribution(), event.profits(), messages);
     }
 }

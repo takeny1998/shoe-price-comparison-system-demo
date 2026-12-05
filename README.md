@@ -18,13 +18,13 @@ java -jar demo-runner/target/demo-runner-1.0.0-standalone.jar --case all
 
 ## 시장 관측에서 공개까지
 
-1. **Catalog**가 외부 목록과 정규 상품·사이즈의 연결을 소유합니다. 최초 연결과 명시적 이전을 구별하며, 같은 목록의 두 번째 귀속 요청을 거절합니다. [연결 규칙](catalog-domain-core/src/main/java/demo/catalog/domain/CatalogBinding.java) · [충돌 테스트](catalog-domain-core/src/test/java/demo/catalog/domain/CatalogBindingTest.java)
+1. **Catalog**가 외부 목록과 정규 상품·사이즈의 연결을 소유합니다. 같은 대상으로 재등록하면 기존 연결을 유지하고, 이미 연결된 목록을 다른 대상으로 등록하려는 요청은 거절합니다. 귀속을 바꾸려면 명시적으로 이전해야 합니다. [연결 규칙](catalog-domain-core/src/main/java/demo/catalog/domain/CatalogBinding.java) · [충돌 테스트](catalog-domain-core/src/test/java/demo/catalog/domain/CatalogBindingTest.java)
 2. **Product**는 시장에서 받아 둔 관측 ID·가격·시각을 보존하고 현재 해석을 갱신합니다. 이미 받은 이벤트의 원본은 다시 들어와도 유지합니다. 시장 반영에 영향이 있는 해석 변경만 Revision을 올립니다. [관측과 승인](product-domain-core/src/main/java/demo/product/domain/Observation.java) · [중복·현재성 테스트](product-application-service/src/test/java/demo/product/application/ProductServiceTest.java)
 3. **Integration**은 기여 응답을 받아 승인 요청을 넣습니다. 승인 응답은 공개 요청 또는 보상 요청으로 이어집니다. 단계와 회차를 함께 확인해 지연·중복 응답의 효과를 막습니다. [요청·응답 입력](integration-application-service/src/main/java/demo/integration/application/PublicationService.java) · [순서·중복 테스트](integration-application-service/src/test/java/demo/integration/application/PublicationServiceTest.java)
 4. **Opportunity**는 목록별 현재 시장 상태를 관리합니다. 현재 상태의 소유 회차만 복구할 수 있고, 복구 대상이 이미 취소됐다면 그 이전의 취소되지 않은 회차를 찾습니다. 공개 시점에 관련 정규 상품·사이즈의 유효 BUY/SELL 조합을 모두 평가합니다. [기여·보상·공개](opportunity-domain-core/src/main/java/demo/opportunity/domain/MarketBook.java) · [시장 상태 테스트](opportunity-domain-core/src/test/java/demo/opportunity/domain/MarketBookTest.java)
 5. **Member**는 공통 후보를 받아 회원 조건으로 Product에 가상 견적을 요청합니다. 견적을 받은 뒤 기준 미달·계산 실패·적격을 구별합니다. 적격이면 후보와 회원을 키로 전달 의무를 기록하고, 실패한 회원의 다음 전달 시도만 진행합니다. [회원 결정](member-domain-core/src/main/java/demo/member/domain/MemberNotification.java) · [후보와 견적 응답](member-application-service/src/main/java/demo/member/application/MemberService.java) · [자격·재시도 테스트](member-domain-core/src/test/java/demo/member/domain/MemberNotificationTest.java)
 
-첫 회차의 기여와 승인이 끝나도 공개 전에는 조회 결과가 비어 있습니다. 후속 회차를 진행하는 동안 조회는 마지막 공개 기록을 사용합니다. 공개 단계가 성공하면 회차·공개 후보·발행 의무가 하나의 메모리 상태 교체로 확정됩니다. 이후 공개 후보 전달이 실패하면 의무가 남습니다. 조회는 마지막 공개의 후보만 읽고, 양쪽 가격 중 하나라도 만료 시각에 도달했거나 연결 세대가 바뀌면 후보를 제외합니다. 원본과 과거 공개 이력은 보관합니다. 재연결된 목록의 가격을 다시 공개하려면 새 해석으로 회차를 진행합니다. [CQRS 조회](opportunity-application-service/src/main/java/demo/opportunity/application/OpportunityQuery.java) · [모의 Outbox 확정](demo-runner/src/main/java/demo/runner/MemoryOpportunityStore.java)
+첫 회차의 기여와 승인이 끝나도 공개 전에는 조회 결과가 비어 있습니다. 후속 회차를 진행하는 동안 조회는 마지막 공개 기록을 사용합니다. Opportunity는 기여 회차의 공개 완료 상태·공개 후보·발행 의무를 하나의 메모리 상태 교체로 확정합니다. Integration은 별도로 공개 응답을 받아 조정 회차를 완료합니다. 이후 공개 후보 전달이 실패하면 의무가 남습니다. 조회는 마지막 공개의 후보만 읽고, 양쪽 가격 중 하나라도 만료 시각에 도달했거나 연결 세대가 바뀌면 후보를 제외합니다. 원본과 과거 공개 이력은 보관합니다. 재연결된 목록의 가격을 다시 공개하려면 새 해석으로 회차를 진행합니다. [CQRS 조회](opportunity-application-service/src/main/java/demo/opportunity/application/OpportunityQuery.java) · [모의 Outbox 확정](demo-runner/src/main/java/demo/runner/MemoryOpportunityStore.java)
 
 ## 시연에서 보는 실패
 
@@ -34,7 +34,7 @@ java -jar demo-runner/target/demo-runner-1.0.0-standalone.jar --case all
 | `publication` S02 | 미식별 관측에 연결을 추가하면 원본이 유지되고 해석 Revision이 바뀝니다. 같은 해석을 반복하면 Revision이 유지됩니다. |
 | `publication` S03 | 오래된 관측 ID와 같은 ID의 오래된 Revision을 각각 거절합니다. B가 반영된 뒤 A와 B를 차례로 취소하면 A의 임시 가격이 부활하지 않습니다. |
 | `publication` S04 | 이미 연결된 외부 목록을 다른 상품에 신규 등록하려 하면 충돌하고 처음 연결이 남습니다. |
-| `publication` S05 | 공개 확정 실패 중 공개 이력·조회·발행 의무가 모두 비어 있습니다. 재시도 후 전달 실패에서는 공개가 남으며 재전달해도 의무가 늘지 않습니다. |
+| `publication` S05 | 확정에 실패한 회차의 공개 이력과 발행 의무는 0건이고, 공개 조회는 직전 결과인 0건을 유지합니다. 재시도 후 전달 실패에서는 공개가 남으며 재전달해도 의무가 늘지 않습니다. |
 | `publication` S06 | 고정 시계에서 만료 직전·경계·이후를 조회합니다. 원본은 보존되며 재식별하고 이전 상품으로 돌아와도 옛 연결 세대의 후보는 노출되지 않습니다. |
 | `personalization` | 공통 후보가 유지됩니다. 기준 4000에 A의 견적 7000은 적격, B의 견적 2000은 정상 미발송, C의 견적 부재는 계산 실패입니다. |
 | `notification` | A와 B 모두 적격입니다. A의 첫 전달 실패 중 B는 성공하고, 재시도 결과 송신 기록은 A1·B1·A2입니다. |

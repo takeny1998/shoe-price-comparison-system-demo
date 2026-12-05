@@ -6,6 +6,7 @@
         <groupId>demo.srs</groupId>
         <artifactId>shoe-price-comparison-demo</artifactId>
         <version>1.0.0</version>
+        <relativePath>../../../pom.xml</relativePath>
     </parent>
     <artifactId>integration-application-service</artifactId>
     <dependencies>

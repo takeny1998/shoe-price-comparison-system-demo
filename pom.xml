@@ -7,17 +7,17 @@
     <version>1.0.0</version>
     <packaging>pom</packaging>
     <modules>
-        <module>catalog-domain-core</module>
-        <module>catalog-application-service</module>
-        <module>product-domain-core</module>
-        <module>product-application-service</module>
-        <module>opportunity-domain-core</module>
-        <module>opportunity-application-service</module>
-        <module>integration-domain-core</module>
-        <module>integration-application-service</module>
-        <module>member-domain-core</module>
-        <module>member-application-service</module>
-        <module>demo-runner</module>
+        <module>catalog-service/catalog-domain/catalog-domain-core</module>
+        <module>catalog-service/catalog-domain/catalog-application-service</module>
+        <module>product-service/product-domain/product-domain-core</module>
+        <module>product-service/product-domain/product-application-service</module>
+        <module>opportunity-service/opportunity-domain/opportunity-domain-core</module>
+        <module>opportunity-service/opportunity-domain/opportunity-application-service</module>
+        <module>integration-service/integration-domain/integration-domain-core</module>
+        <module>integration-service/integration-domain/integration-application-service</module>
+        <module>member-service/member-domain/member-domain-core</module>
+        <module>member-service/member-domain/member-application-service</module>
+        <module>demo-container</module>
     </modules>
     <properties>
         <maven.compiler.release>21</maven.compiler.release>

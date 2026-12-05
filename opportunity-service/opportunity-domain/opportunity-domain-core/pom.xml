@@ -6,9 +6,7 @@
         <groupId>demo.srs</groupId>
         <artifactId>shoe-price-comparison-demo</artifactId>
         <version>1.0.0</version>
+        <relativePath>../../../pom.xml</relativePath>
     </parent>
-    <artifactId>member-application-service</artifactId>
-    <dependencies>
-        <dependency><groupId>demo.srs</groupId><artifactId>member-domain-core</artifactId><version>${project.version}</version></dependency>
-    </dependencies>
+    <artifactId>opportunity-domain-core</artifactId>
 </project>

@@ -31,5 +31,5 @@ jobs:
       - name: 패키지에서 세 시연 및 전체 실행
         run: |
           for scenario in publication personalization notification all; do
-            java -jar demo-runner/target/demo-runner-1.0.0-standalone.jar --case "$scenario"
+            java -jar demo-container/target/demo-container-1.0.0-standalone.jar --case "$scenario"
           done

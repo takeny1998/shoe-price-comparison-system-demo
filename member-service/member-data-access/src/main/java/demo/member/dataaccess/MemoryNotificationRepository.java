@@ -1,0 +1,99 @@
+package demo.member.dataaccess;
+
+import demo.common.domain.MemberId;
+import demo.common.domain.Money;
+import demo.member.application.ports.input.NotificationMessageListener.NotificationCreationRequest;
+import demo.member.application.ports.output.MemberNotificationStore;
+import demo.member.domain.Notification;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+public final class MemoryNotificationRepository implements MemberNotificationStore {
+    private final Map<CandidateKey, UUID> candidateSagas = new HashMap<>();
+    private final Map<UUID, CalculationRequest> started = new HashMap<>();
+    private final Map<UUID, CalculationRequest> pendingCalculations = new LinkedHashMap<>();
+    private final Map<CandidateKey, Receipt> receipts = new HashMap<>();
+    private final Map<UUID, Receipt> pendingReceipts = new LinkedHashMap<>();
+    private final Map<NotificationKey, NotificationSnapshot> notifications = new HashMap<>();
+    private final Map<UUID, Delivery> pendingDeliveries = new LinkedHashMap<>();
+
+    @Override
+    public boolean replayOrStarted(final NotificationCreationRequest request) {
+        final CandidateKey key = new CandidateKey(request.memberId(), request.profitId(), request.flowId());
+        final Receipt receipt = receipts.get(key);
+        if (receipt != null) {
+            pendingReceipts.putIfAbsent(receipt.messageId(), receipt);
+        }
+        return candidateSagas.containsKey(key);
+    }
+
+    @Override
+    public void start(final CalculationRequest request) {
+        final NotificationCreationRequest candidate = request.candidate();
+        candidateSagas.put(new CandidateKey(candidate.memberId(), candidate.profitId(), candidate.flowId()), request.sagaId());
+        started.put(request.sagaId(), request);
+        pendingCalculations.put(request.messageId(), request);
+    }
+
+    @Override
+    public Optional<CalculationRequest> findStarted(final UUID sagaId) {
+        return Optional.ofNullable(started.get(sagaId));
+    }
+
+    @Override
+    public void complete(final CalculationRequest calculation, final Notification notification,
+                         final Receipt receipt, final Optional<Delivery> delivery) {
+        final NotificationCreationRequest candidate = calculation.candidate();
+        final var key = new CandidateKey(candidate.memberId(), candidate.profitId(), candidate.flowId());
+        final var snapshot = new NotificationSnapshot(notification.id(), notification.memberId(), notification.profitId(),
+                notification.status(), notification.minimumAtEvaluation(), notification.profit(),
+                notification.createdAt(), notification.failures());
+        notifications.put(new NotificationKey(candidate.memberId(), candidate.profitId()), snapshot);
+        receipts.put(key, receipt);
+        pendingReceipts.put(receipt.messageId(), receipt);
+        delivery.ifPresent(message -> pendingDeliveries.put(message.messageId(), message));
+        started.remove(calculation.sagaId());
+    }
+
+    @Override
+    public Optional<Notification> findNotification(final MemberId memberId, final UUID profitId) {
+        return Optional.ofNullable(notifications.get(new NotificationKey(memberId, profitId)))
+                .map(NotificationSnapshot::toDomain);
+    }
+
+    @Override
+    public List<CalculationRequest> pendingCalculations() { return List.copyOf(pendingCalculations.values()); }
+
+    @Override
+    public void markCalculationPublished(final UUID messageId) { pendingCalculations.remove(messageId); }
+
+    @Override
+    public List<Receipt> pendingReceipts() { return List.copyOf(pendingReceipts.values()); }
+
+    @Override
+    public void markReceiptPublished(final UUID messageId) { pendingReceipts.remove(messageId); }
+
+    @Override
+    public List<Delivery> pendingDeliveries() { return List.copyOf(pendingDeliveries.values()); }
+
+    @Override
+    public void markDeliveryCompleted(final UUID messageId) { pendingDeliveries.remove(messageId); }
+
+    private record CandidateKey(MemberId memberId, UUID profitId, UUID flowId) {}
+    private record NotificationKey(MemberId memberId, UUID profitId) {}
+    private record NotificationSnapshot(UUID id, MemberId memberId, UUID profitId, Notification.Status status,
+                                        Money minimum, Money profit, Instant createdAt, List<String> failures) {
+        NotificationSnapshot {
+            failures = List.copyOf(failures);
+        }
+
+        Notification toDomain() {
+            return new Notification(id, memberId, profitId, status, minimum, profit, createdAt, failures);
+        }
+    }
+}

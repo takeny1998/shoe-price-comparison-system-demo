@@ -32,5 +32,9 @@
         <module>integration-service/integration-domain/integration-application-service</module>
         <module>integration-service/integration-data-access</module>
         <module>integration-service/integration-messaging</module>
+        <module>member-service/member-domain/member-domain-core</module>
+        <module>member-service/member-domain/member-application-service</module>
+        <module>member-service/member-data-access</module>
+        <module>member-service/member-messaging</module>
     </modules>
 </project>

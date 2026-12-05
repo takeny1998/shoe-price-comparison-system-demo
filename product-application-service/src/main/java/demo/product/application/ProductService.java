@@ -59,6 +59,11 @@ public final class ProductService implements ProductInput {
     }
 
     @Override
+    public Optional<Identity> contributionIdentity(Observation observation) {
+        return observation.contributionIdentity();
+    }
+
+    @Override
     public Set<Rejection> approve(ApprovalCheck check) {
         var observed = store.find(check.eventId());
         if (observed.isEmpty()) {

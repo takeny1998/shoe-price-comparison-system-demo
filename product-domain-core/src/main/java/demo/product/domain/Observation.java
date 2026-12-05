@@ -3,6 +3,7 @@ package demo.product.domain;
 import java.time.Instant;
 import java.util.EnumSet;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 public record Observation(Raw raw, Identity identity, long revision) {
@@ -28,6 +29,10 @@ public record Observation(Raw raw, Identity identity, long revision) {
         }
         // 재고가 없는 관측은 해석을 보존하되 시장 반영 입력을 만들지 않는다.
         return new Observation(raw, resolved, raw.available() ? revision + 1 : revision);
+    }
+
+    public Optional<Identity> contributionIdentity() {
+        return raw.available() ? Optional.ofNullable(identity) : Optional.empty();
     }
 
     public Set<Rejection> approve(Observation current, long requestedRevision) {

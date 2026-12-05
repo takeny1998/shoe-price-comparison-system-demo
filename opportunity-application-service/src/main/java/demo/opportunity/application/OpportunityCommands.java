@@ -1,13 +1,14 @@
 package demo.opportunity.application;
 
 import demo.opportunity.domain.MarketBook;
+import demo.opportunity.domain.MarketBook.ListingIdentity;
 import demo.opportunity.domain.MarketBook.MarketQuote;
 import demo.opportunity.domain.MarketBook.Publication;
 import demo.opportunity.domain.MarketBook.Status;
 
 import java.time.Clock;
+import java.util.HashMap;
 import java.util.Optional;
-import java.util.function.Predicate;
 
 public final class OpportunityCommands implements OpportunityInput {
     public interface Store {
@@ -19,12 +20,12 @@ public final class OpportunityCommands implements OpportunityInput {
     }
 
     private final Store store;
-    private final Predicate<MarketQuote> isIdentified;
+    private final CatalogIdentityLookup catalog;
     private final Clock clock;
 
-    public OpportunityCommands(Store store, Predicate<MarketQuote> isIdentified, Clock clock) {
+    public OpportunityCommands(Store store, CatalogIdentityLookup catalog, Clock clock) {
         this.store = store;
-        this.isIdentified = isIdentified;
+        this.catalog = catalog;
         this.clock = clock;
     }
 
@@ -54,7 +55,12 @@ public final class OpportunityCommands implements OpportunityInput {
         if (book.status(roundId).orElse(null) == Status.RELEASED) {
             return ReleaseResult.ALREADY_RELEASED;
         }
-        return book.release(roundId, clock.instant(), isIdentified)
+        var at = clock.instant();
+        var identities = new HashMap<String, ListingIdentity>();
+        for (var listing : book.releaseListings(roundId, at)) {
+            catalog.find(listing).ifPresent(identity -> identities.put(listing, identity));
+        }
+        return book.release(roundId, at, identities)
                 .map(publication -> store.commit(publication) ? ReleaseResult.COMMITTED : ReleaseResult.RETRY)
                 .orElse(ReleaseResult.UNAVAILABLE);
     }

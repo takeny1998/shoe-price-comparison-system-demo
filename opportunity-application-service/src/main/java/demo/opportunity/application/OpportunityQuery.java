@@ -1,11 +1,9 @@
 package demo.opportunity.application;
 
 import demo.opportunity.domain.MarketBook.Candidate;
-import demo.opportunity.domain.MarketBook.MarketQuote;
 
 import java.time.Clock;
 import java.util.List;
-import java.util.function.Predicate;
 
 public final class OpportunityQuery {
     @FunctionalInterface
@@ -14,12 +12,12 @@ public final class OpportunityQuery {
     }
 
     private final ReleasedCandidates released;
-    private final Predicate<MarketQuote> isIdentified;
+    private final CatalogIdentityLookup catalog;
     private final Clock clock;
 
-    public OpportunityQuery(ReleasedCandidates released, Predicate<MarketQuote> isIdentified, Clock clock) {
+    public OpportunityQuery(ReleasedCandidates released, CatalogIdentityLookup catalog, Clock clock) {
         this.released = released;
-        this.isIdentified = isIdentified;
+        this.catalog = catalog;
         this.clock = clock;
     }
 
@@ -27,7 +25,8 @@ public final class OpportunityQuery {
         var at = clock.instant();
         return released.findByVariant(variant).stream()
                 .filter(candidate -> candidate.buy().validAt(at) && candidate.sell().validAt(at))
-                .filter(candidate -> isIdentified.test(candidate.buy()) && isIdentified.test(candidate.sell()))
+                .filter(candidate -> candidate.buy().matchesIdentity(catalog.find(candidate.buy().listing()).orElse(null))
+                        && candidate.sell().matchesIdentity(catalog.find(candidate.sell().listing()).orElse(null)))
                 .toList();
     }
 }

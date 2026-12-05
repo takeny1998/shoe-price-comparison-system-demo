@@ -237,6 +237,12 @@ final class DemoScenarios {
         demo.catalog.rebind("구매", VARIANT);
         require(demo.query.find(VARIANT).isEmpty() && demo.observation("공통-후보").orElseThrow().raw().equals(raw),
                 "이전 연결 세대의 가격이 되살아났거나 관측이 바뀌었습니다.");
+        var sell = collect(demo, "판매-재평가", "판매", SELL, 136000, -10, UNTIL);
+        demo.start("재평가", sell);
+        demo.drain();
+        require(demo.market.release("재평가").orElseThrow().candidates().isEmpty()
+                        && demo.market.notices("재평가").isEmpty(),
+                "새 공개 평가가 이전 연결 세대의 구매 가격을 사용했습니다.");
         out.printf("    재식별  구매 %s → %s → %s, 이전 공개 가격 비노출, 새 회차 필요, 원본 %s 유지%n",
                 VARIANT, OTHER_VARIANT, VARIANT, raw.eventId());
     }

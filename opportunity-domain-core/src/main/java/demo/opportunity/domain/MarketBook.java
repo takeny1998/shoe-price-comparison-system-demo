@@ -2,15 +2,18 @@ package demo.opportunity.domain;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 public final class MarketBook {
     public enum Side { BUY, SELL }
     public enum Status { APPLIED, STALE, CANCELLED, RELEASED }
+
+    public record ListingIdentity(String variant, long generation) {}
 
     public record MarketQuote(String listing, String variant, long generation, String observationId,
                               long revision, Side side, int price, Instant observedAt, Instant validUntil) {
@@ -21,6 +24,10 @@ public final class MarketBook {
 
         public boolean validAt(Instant at) {
             return !observedAt.isAfter(at) && at.isBefore(validUntil);
+        }
+
+        public boolean matchesIdentity(ListingIdentity current) {
+            return current != null && generation == current.generation() && variant.equals(current.variant());
         }
     }
 
@@ -101,18 +108,24 @@ public final class MarketBook {
         return new MarketBook(nextRounds, nextCurrent);
     }
 
-    public Optional<Publication> release(String roundId, Instant at, Predicate<MarketQuote> isIdentified) {
+    public List<String> releaseListings(String roundId, Instant at) {
+        var entry = rounds.get(roundId);
+        if (entry == null || entry.status != Status.APPLIED) {
+            return List.of();
+        }
+        return effectiveQuotes(entry.quote.variant(), at).map(MarketQuote::listing).toList();
+    }
+
+    public Optional<Publication> release(String roundId, Instant at, Map<String, ListingIdentity> identities) {
         var entry = rounds.get(roundId);
         if (entry == null || entry.status != Status.APPLIED) {
             return Optional.empty();
         }
 
         String variant = entry.quote.variant();
-        var effective = currentByListing.entrySet().stream()
-                .sorted(Map.Entry.comparingByKey())
-                .map(current -> rounds.get(current.getValue()).quote)
-                .filter(quote -> quote.variant().equals(variant) && quote.validAt(at))
-                .filter(isIdentified)
+        var effective = effectiveQuotes(variant, at)
+                .filter(quote -> quote.matchesIdentity(identities.get(quote.listing())))
+                .sorted(Comparator.comparing(MarketQuote::listing))
                 .toList();
         var buys = effective.stream().filter(quote -> quote.side() == Side.BUY).toList();
         var sells = effective.stream().filter(quote -> quote.side() == Side.SELL).toList();
@@ -129,5 +142,11 @@ public final class MarketBook {
         nextRounds.put(roundId, entry.withStatus(Status.RELEASED));
         return Optional.of(new Publication(new MarketBook(nextRounds, currentByListing),
                 new Release(roundId, variant, at, candidates)));
+    }
+
+    private Stream<MarketQuote> effectiveQuotes(String variant, Instant at) {
+        return currentByListing.values().stream()
+                .map(roundId -> rounds.get(roundId).quote)
+                .filter(quote -> quote.variant().equals(variant) && quote.validAt(at));
     }
 }

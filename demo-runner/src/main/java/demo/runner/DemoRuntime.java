@@ -12,10 +12,12 @@ import demo.member.application.MemberService.DeliveryIntent;
 import demo.member.application.MemberInput.Key;
 import demo.member.domain.MemberNotification;
 import demo.member.domain.MemberNotification.Rule;
+import demo.opportunity.application.CatalogIdentityLookup;
 import demo.opportunity.application.OpportunityInput;
 import demo.opportunity.application.OpportunityCommands;
 import demo.opportunity.application.OpportunityInput.ReleaseResult;
 import demo.opportunity.application.OpportunityQuery;
+import demo.opportunity.domain.MarketBook.ListingIdentity;
 import demo.opportunity.domain.MarketBook.MarketQuote;
 import demo.opportunity.domain.MarketBook.Status;
 import demo.product.application.ProductInput;
@@ -63,6 +65,9 @@ final class DemoRuntime {
         }
     });
 
+    private final CatalogIdentityLookup catalogIdentities = listing -> catalog.resolve(listing)
+            .map(binding -> new ListingIdentity(binding.variant(), binding.generation()));
+
     final ProductInput product = new ProductService(new ProductService.Store() {
         public Optional<Observation> find(String eventId) {
             return Optional.ofNullable(observations.get(eventId));
@@ -101,8 +106,8 @@ final class DemoRuntime {
     final MemberInput member;
 
     DemoRuntime(Clock clock, List<Rule> rules) {
-        opportunities = new OpportunityCommands(market, this::matchesCatalog, clock);
-        query = new OpportunityQuery(market, this::matchesCatalog, clock);
+        opportunities = new OpportunityCommands(market, catalogIdentities, clock);
+        query = new OpportunityQuery(market, catalogIdentities, clock);
         var members = List.copyOf(rules);
         member = new MemberService(new MemberService.Store() {
             public List<Rule> members() {
@@ -129,12 +134,13 @@ final class DemoRuntime {
 
     boolean start(String roundId, Observation observation) {
         var raw = observation.raw();
-        var identity = observation.identity();
-        if (identity == null || !raw.available()) {
+        var identity = product.contributionIdentity(observation);
+        if (identity.isEmpty()) {
             return false;
         }
+        var identified = identity.get();
         var side = raw.side() == Observation.Side.BUY ? PublicationRound.Side.BUY : PublicationRound.Side.SELL;
-        publication.start(new PublicationRound.Input(roundId, raw.listing(), identity.variant(), identity.generation(),
+        publication.start(new PublicationRound.Input(roundId, raw.listing(), identified.variant(), identified.generation(),
                 raw.eventId(), observation.revision(), side, raw.price(), raw.observedAt(), raw.validUntil()));
         return true;
     }
@@ -152,13 +158,7 @@ final class DemoRuntime {
     }
 
     OpportunityQuery queryAt(Instant instant) {
-        return new OpportunityQuery(market, this::matchesCatalog, Clock.fixed(instant, ZoneOffset.UTC));
-    }
-
-    private boolean matchesCatalog(MarketQuote quote) {
-        return catalog.resolve(quote.listing())
-                .filter(binding -> binding.generation() == quote.generation() && binding.variant().equals(quote.variant()))
-                .isPresent();
+        return new OpportunityQuery(market, catalogIdentities, Clock.fixed(instant, ZoneOffset.UTC));
     }
 
     void queuePublication(PublicationService.Request request) {

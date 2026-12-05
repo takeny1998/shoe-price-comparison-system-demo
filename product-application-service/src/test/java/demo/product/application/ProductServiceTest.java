@@ -41,12 +41,14 @@ class ProductServiceTest {
         var resolved = service.reinterpret("B", identity);
         assertSame(original, resolved.raw());
         assertEquals(2, resolved.revision());
+        assertEquals(Optional.of(identity), service.contributionIdentity(resolved));
         assertSame(resolved, service.reinterpret("B", identity));
 
         var unavailable = service.record(new Raw("C", "C", BUY, 100, false, time, time.plusSeconds(60)));
         var interpreted = service.reinterpret("C", identity);
         assertEquals(identity, interpreted.identity());
         assertEquals(unavailable.revision(), interpreted.revision());
+        assertTrue(service.contributionIdentity(interpreted).isEmpty());
     }
 
     @Test

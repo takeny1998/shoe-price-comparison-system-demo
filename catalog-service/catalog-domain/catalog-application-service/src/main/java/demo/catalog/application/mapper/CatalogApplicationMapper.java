@@ -1,6 +1,6 @@
 package demo.catalog.application.mapper;
 
-import demo.catalog.application.ports.input.CatalogQueryInputPort.BindingView;
+import demo.catalog.application.model.BindingView;
 import demo.catalog.application.ports.output.message.CatalogOutbox.BindingChanged;
 import demo.catalog.domain.entity.CatalogBinding;
 import demo.catalog.domain.entity.CatalogEntry;

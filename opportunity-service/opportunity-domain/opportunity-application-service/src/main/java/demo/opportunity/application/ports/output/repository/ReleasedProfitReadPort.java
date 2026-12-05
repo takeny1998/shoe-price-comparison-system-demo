@@ -1,6 +1,6 @@
 package demo.opportunity.application.ports.output.repository;
 
-import demo.opportunity.application.ports.input.ProfitQueryHandler.ProfitView;
+import demo.opportunity.application.model.ProfitView;
 
 import java.util.List;
 import java.util.UUID;

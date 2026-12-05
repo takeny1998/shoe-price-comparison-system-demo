@@ -3,7 +3,7 @@ package demo.opportunity.dataaccess.adapter;
 import demo.common.domain.valueobject.CatalogEntryId;
 import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.ProductMarketId;
-import demo.opportunity.application.ports.input.ProfitQueryHandler.ProfitView;
+import demo.opportunity.application.model.ProfitView;
 import demo.opportunity.application.ports.output.message.OpportunityOutbox;
 import demo.opportunity.application.ports.output.message.OpportunityOutbox.ContributionResponse;
 import demo.opportunity.application.ports.output.repository.ContributionCommitPort;

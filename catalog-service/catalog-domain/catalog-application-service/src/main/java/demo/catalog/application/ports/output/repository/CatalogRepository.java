@@ -1,6 +1,6 @@
 package demo.catalog.application.ports.output.repository;
 
-import demo.catalog.application.ports.input.CatalogQueryInputPort.BindingView;
+import demo.catalog.application.model.BindingView;
 import demo.catalog.domain.entity.CatalogEntry;
 import demo.common.domain.valueobject.BindingText;
 import demo.common.domain.valueobject.CatalogEntryId;

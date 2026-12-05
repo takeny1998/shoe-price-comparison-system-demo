@@ -2,7 +2,7 @@ package demo.runner;
 
 import demo.catalog.application.mapper.CatalogApplicationMapper;
 import demo.catalog.application.ports.input.CatalogQueryInputPort;
-import demo.catalog.application.ports.input.CatalogQueryInputPort.BindingView;
+import demo.catalog.application.model.BindingView;
 import demo.catalog.application.ports.output.message.CatalogOutbox.Destination;
 import demo.catalog.application.service.CatalogApplicationServiceImpl;
 import demo.catalog.dataaccess.adapter.MemoryCatalogRepository;
@@ -37,7 +37,7 @@ import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.ProductMarketId;
 import demo.opportunity.application.mapper.OpportunityApplicationMapper;
 import demo.opportunity.application.ports.input.OpportunityMessageListener.ReleaseResult;
-import demo.opportunity.application.ports.input.ProfitQueryHandler.ProfitView;
+import demo.opportunity.application.model.ProfitView;
 import demo.opportunity.application.ports.output.repository.OpportunityEvidenceLookup;
 import demo.opportunity.application.service.ContributionMessageListenerImpl;
 import demo.opportunity.application.service.ProfitApplicationService;

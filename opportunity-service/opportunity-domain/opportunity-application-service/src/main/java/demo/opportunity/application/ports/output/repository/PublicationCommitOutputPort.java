@@ -1,7 +1,7 @@
 package demo.opportunity.application.ports.output.repository;
 
 import demo.common.domain.valueobject.CatalogEntryId;
-import demo.opportunity.application.ports.input.ProfitQueryHandler.ProfitView;
+import demo.opportunity.application.model.ProfitView;
 import demo.opportunity.application.ports.output.message.OpportunityOutbox.Candidate;
 import demo.opportunity.domain.event.ContributionReleasedEvent;
 

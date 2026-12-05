@@ -1,5 +1,7 @@
 package demo.opportunity.application.service;
 
+import demo.opportunity.application.model.ProfitView;
+import demo.opportunity.application.model.ProfitView.Side;
 import demo.opportunity.application.ports.input.ProfitQueryHandler;
 import demo.opportunity.application.ports.output.repository.OpportunityEvidenceLookup;
 import demo.opportunity.application.ports.output.repository.ReleasedProfitReadPort;

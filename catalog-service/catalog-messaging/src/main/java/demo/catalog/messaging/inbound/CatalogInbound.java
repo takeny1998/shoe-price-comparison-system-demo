@@ -1,7 +1,7 @@
 package demo.catalog.messaging.inbound;
 
 import demo.catalog.application.ports.input.CatalogApplicationService;
-import demo.catalog.application.ports.input.CatalogQueryInputPort.BindingView;
+import demo.catalog.application.model.BindingView;
 import demo.catalog.messaging.mapper.CatalogMessagingMapper;
 import demo.catalog.messaging.mapper.CatalogMessagingMapper.Register;
 import demo.catalog.messaging.mapper.CatalogMessagingMapper.Transfer;

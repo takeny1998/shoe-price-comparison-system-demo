@@ -3,7 +3,7 @@ package demo.catalog.application.service;
 import demo.catalog.application.mapper.CatalogApplicationMapper;
 import demo.catalog.application.ports.input.CatalogApplicationService;
 import demo.catalog.application.ports.input.CatalogQueryInputPort;
-import demo.catalog.application.ports.input.CatalogQueryInputPort.BindingView;
+import demo.catalog.application.model.BindingView;
 import demo.catalog.application.ports.output.message.CatalogOutbox;
 import demo.catalog.application.ports.output.message.CatalogOutbox.BindingChanged;
 import demo.catalog.application.ports.output.repository.CatalogCommitPort;

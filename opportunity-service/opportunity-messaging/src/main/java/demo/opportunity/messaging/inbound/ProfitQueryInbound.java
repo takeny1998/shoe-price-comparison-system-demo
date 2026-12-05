@@ -1,7 +1,7 @@
 package demo.opportunity.messaging.inbound;
 
 import demo.opportunity.application.ports.input.ProfitQueryHandler;
-import demo.opportunity.application.ports.input.ProfitQueryHandler.ProfitView;
+import demo.opportunity.application.model.ProfitView;
 
 import java.util.List;
 import java.util.Objects;

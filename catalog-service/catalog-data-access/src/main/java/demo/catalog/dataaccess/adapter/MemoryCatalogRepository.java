@@ -1,6 +1,6 @@
 package demo.catalog.dataaccess.adapter;
 
-import demo.catalog.application.ports.input.CatalogQueryInputPort.BindingView;
+import demo.catalog.application.model.BindingView;
 import demo.catalog.application.ports.output.message.CatalogOutbox;
 import demo.catalog.application.ports.output.message.CatalogOutbox.Destination;
 import demo.catalog.application.ports.output.repository.CatalogCommitPort;

@@ -1,6 +1,7 @@
 package demo.opportunity.domain;
 
 import demo.common.domain.CatalogEntryId;
+import demo.common.domain.IntegrationId;
 import demo.opportunity.domain.entity.Contribution;
 import demo.opportunity.domain.entity.Contribution.ContributionReleasedEvent;
 import demo.opportunity.domain.entity.Opportunity;
@@ -10,6 +11,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public final class ContributionDomainServiceImpl implements ContributionDomainService {
     private final Clock clock;
@@ -39,7 +41,8 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
     }
 
     @Override
-    public ContributionEvent cancelContribution(final Contribution contribution, final List<Opportunity> current) {
+    public ContributionEvent cancelContribution(final Contribution contribution, final List<Opportunity> current,
+                                                 final Map<IntegrationId, ContributionStatus> predecessorStatuses) {
         if (contribution.status() == ContributionStatus.CANCELLED) {
             return new ContributionEvent(contribution, List.of(), List.of());
         }
@@ -50,15 +53,24 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
             }
             final Instant compensatedAt = clock.instant();
             for (final OpportunityHistory history : contribution.histories()) {
-                current.stream()
-                        .filter(opportunity -> opportunity.id().equals(history.opportunityId()))
-                        .filter(opportunity -> contribution.observationId().equals(opportunity.state().observationId())
-                                && contribution.integratedAt().equals(opportunity.state().integratedAt()))
+                final Opportunity opportunity = current.stream()
+                        .filter(candidate -> candidate.id().equals(history.opportunityId()))
+                        .filter(candidate -> contribution.integrationId().equals(candidate.state().integrationId()))
                         .findFirst()
-                        .ifPresent(opportunity -> {
-                            opportunity.restore(history, compensatedAt);
-                            changed.add(opportunity);
-                        });
+                        .orElse(null);
+                if (opportunity == null) {
+                    continue;
+                }
+
+                if (history.active()
+                        && predecessorStatuses.get(history.previous().integrationId()) != ContributionStatus.COMPLETED) {
+                    final Opportunity.State applied = opportunity.state();
+                    opportunity.deactivate(applied.integrationId(), applied.productId(), applied.observationId(),
+                            applied.authorityAt(), applied.integratedAt(), applied.validUntil(), compensatedAt);
+                } else {
+                    opportunity.restore(history, compensatedAt);
+                }
+                changed.add(opportunity);
             }
         } else if (contribution.status() != ContributionStatus.FAILED) {
             throw new IllegalStateException("취소할 수 없는 기여 상태입니다.");

@@ -15,6 +15,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -40,9 +41,9 @@ final class ContributionDomainServiceTest {
 
         final Contribution stale = contribution(buyingMarket, entry, false, 12, NOW.minusSeconds(1), NOW.plusSeconds(60));
         assertEquals(ContributionStatus.FAILED, domain.createContribution(stale, List.of(current)).contribution().status());
-        assertTrue(domain.cancelContribution(first, List.of(current)).changed().isEmpty());
+        assertTrue(domain.cancelContribution(first, List.of(current), Map.of()).changed().isEmpty());
         assertEquals(second.observationId(), current.state().observationId());
-        assertTrue(domain.cancelContribution(first, List.of(current)).changed().isEmpty());
+        assertTrue(domain.cancelContribution(first, List.of(current), Map.of()).changed().isEmpty());
     }
 
     @Test
@@ -51,10 +52,30 @@ final class ContributionDomainServiceTest {
         final Opportunity current = domain.createContribution(first, List.of()).changed().getFirst();
         final Contribution second = contribution(buyingMarket, entry, false, 11, NOW, NOW.plusSeconds(60));
         domain.createContribution(second, List.of(current));
-        domain.cancelContribution(second, List.of(current));
+        domain.cancelContribution(second, List.of(current), Map.of(first.integrationId(), first.status()));
         assertTrue(current.isActive());
         assertEquals(first.observationId(), current.state().observationId());
         assertEquals(first.line().buyingPrice(), current.state().buyingPrice());
+    }
+
+    @Test
+    void cancellingSuccessiveContributionsDoesNotResurrectCancelledPredecessor() {
+        final Contribution first = contribution(buyingMarket, entry, false, 10, NOW.minusSeconds(1), NOW.plusSeconds(60));
+        final Opportunity current = domain.createContribution(first, List.of()).changed().getFirst();
+        final Contribution second = contribution(buyingMarket, entry, false, 11, NOW, NOW.plusSeconds(60));
+        domain.createContribution(second, List.of(current));
+
+        domain.cancelContribution(first, List.of(current), Map.of());
+        assertEquals(second.observationId(), current.state().observationId());
+        assertTrue(current.isActive());
+
+        domain.cancelContribution(second, List.of(current), Map.of(first.integrationId(), first.status()));
+        assertEquals(ContributionStatus.CANCELLED, first.status());
+        assertEquals(ContributionStatus.CANCELLED, second.status());
+        assertFalse(current.isActive());
+        assertEquals(second.observationId(), current.state().observationId());
+        assertEquals(NOW, current.state().invalidatedAt());
+        assertTrue(domain.cancelContribution(second, List.of(current), Map.of(first.integrationId(), first.status())).changed().isEmpty());
     }
 
     @Test
@@ -75,7 +96,7 @@ final class ContributionDomainServiceTest {
         assertEquals(new Money(BigDecimal.valueOf(8)), released.profits().getFirst().amount());
         assertEquals(buying.productId(), released.profits().getFirst().buyingProductId());
         assertFalse(domain.canReleaseProfits(selling));
-        assertThrows(IllegalStateException.class, () -> domain.cancelContribution(selling, market));
+        assertThrows(IllegalStateException.class, () -> domain.cancelContribution(selling, market, Map.of()));
     }
 
     private Contribution contribution(final ProductMarketId market, final CatalogEntryId catalogEntry,

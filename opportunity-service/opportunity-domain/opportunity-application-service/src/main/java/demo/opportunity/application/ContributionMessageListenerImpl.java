@@ -10,12 +10,17 @@ import demo.opportunity.application.ports.output.ReleaseRepository.NotificationO
 import demo.opportunity.domain.ContributionDomainService;
 import demo.opportunity.domain.entity.Contribution.ContributionReleasedEvent;
 import demo.common.domain.CatalogEntryId;
+import demo.common.domain.IntegrationId;
 import java.util.LinkedHashSet;
 import java.util.List;
 import demo.opportunity.domain.ContributionDomainService.ContributionEvent;
 import demo.opportunity.domain.entity.Contribution;
 import demo.opportunity.domain.entity.OpportunityHistory;
+import demo.opportunity.domain.valueobject.ContributionStatus;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 public final class ContributionMessageListenerImpl implements OpportunityMessageListener {
     private final ContributionRepository contributions;
@@ -54,8 +59,15 @@ public final class ContributionMessageListenerImpl implements OpportunityMessage
             return;
         }
         final Contribution contribution = contributions.findByIntegrationId(request.integrationId()).orElseThrow();
+        final Map<IntegrationId, ContributionStatus> predecessorStatuses = contribution.histories().stream()
+                .filter(OpportunityHistory::active)
+                .map(history -> history.previous().integrationId())
+                .distinct()
+                .collect(Collectors.toMap(Function.identity(),
+                        id -> contributions.findByIntegrationId(id).orElseThrow().status()));
         final ContributionEvent event = domain.cancelContribution(contribution,
-                opportunities.findAllByIds(contribution.histories().stream().map(OpportunityHistory::opportunityId).toList()));
+                opportunities.findAllByIds(contribution.histories().stream().map(OpportunityHistory::opportunityId).toList()),
+                predecessorStatuses);
         commits.commit(event, new ContributionResponse(UUID.randomUUID(), request.flowId(), request.sagaId(), request.integrationId(),
                 contribution.id(), contribution.status(), event.failures()));
     }

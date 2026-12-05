@@ -8,6 +8,7 @@ import demo.integration.application.ports.output.message.IntegrationOutbox.Relea
 import demo.integration.application.ports.output.repository.IntegrationCommitPort;
 import demo.integration.application.ports.output.repository.IntegrationRepository;
 import demo.integration.application.ports.output.repository.IntegrationRepository.SagaRow;
+import demo.integration.domain.entity.Integration;
 import demo.integration.domain.service.IntegrationDomainService;
 
 import java.util.Optional;
@@ -26,7 +27,7 @@ public final class IntegrationApprovalSaga implements ApprovalResponseInputPort 
 
     @Override
     public void handle(Response response) {
-        var saved = repository.byIntegration(new IntegrationId(response.integrationId()))
+        Optional<SagaRow> saved = repository.byIntegration(new IntegrationId(response.integrationId()))
                 .filter(row -> row.sagaId().equals(response.sagaId()) && row.status() == SagaStatus.PROCESSING);
         if (saved.isEmpty()) {
             return;
@@ -39,13 +40,13 @@ public final class IntegrationApprovalSaga implements ApprovalResponseInputPort 
     }
 
     private void process(SagaRow row) {
-        var approved = domain.approveIntegration(row.integration()).integration();
+        Integration approved = domain.approveIntegration(row.integration()).integration();
         commits.commit(new SagaRow(approved, row.eventId(), row.sagaId(), SagaStatus.SUCCEEDED),
                 Optional.of(new Release(row.sagaId(), approved.id().value())));
     }
 
     private void rollback(SagaRow row, Response response) {
-        var cancelling = domain.initCancellation(row.integration(), response.reasons());
+        Integration cancelling = domain.initCancellation(row.integration(), response.reasons());
         commits.commit(new SagaRow(cancelling, row.eventId(), row.sagaId(), SagaStatus.COMPENSATING),
                 Optional.of(new Cancel(row.sagaId(), cancelling.id().value())));
     }

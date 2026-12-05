@@ -1,10 +1,13 @@
 package demo.opportunity.messaging.outbound;
 
 import demo.opportunity.application.ports.output.message.OpportunityOutbox;
+import demo.opportunity.application.ports.output.message.OpportunityOutbox.Candidate;
+import demo.opportunity.application.ports.output.message.OpportunityOutbox.ContributionResponse;
 import demo.opportunity.messaging.mapper.OpportunityMessagingMapper;
 import demo.opportunity.messaging.mapper.OpportunityMessagingMapper.CandidateMessage;
 import demo.opportunity.messaging.mapper.OpportunityMessagingMapper.ContributionReply;
 
+import java.util.Optional;
 import java.util.function.Consumer;
 
 public final class OpportunityOutbound {
@@ -17,22 +20,22 @@ public final class OpportunityOutbound {
     }
 
     public boolean publishResponse(Consumer<ContributionReply> receiver) {
-        var pending = outbox.nextResponse();
+        Optional<ContributionResponse> pending = outbox.nextResponse();
         if (pending.isEmpty()) {
             return false;
         }
-        var payload = pending.get();
+        ContributionResponse payload = pending.get();
         receiver.accept(mapper.toMessage(payload));
         outbox.delivered(payload);
         return true;
     }
 
     public boolean publishCandidate(Consumer<CandidateMessage> receiver) {
-        var pending = outbox.nextCandidate();
+        Optional<Candidate> pending = outbox.nextCandidate();
         if (pending.isEmpty()) {
             return false;
         }
-        var payload = pending.get();
+        Candidate payload = pending.get();
         receiver.accept(mapper.toMessage(payload));
         outbox.delivered(payload);
         return true;

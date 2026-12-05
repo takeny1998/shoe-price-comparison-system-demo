@@ -51,8 +51,8 @@ public final class CatalogEntry {
     }
 
     public List<CatalogBinding> upsertBindings(List<CatalogBinding> candidates) {
-        var added = new ArrayList<CatalogBinding>();
-        for (var candidate : candidates) {
+        ArrayList<CatalogBinding> added = new ArrayList<CatalogBinding>();
+        for (CatalogBinding candidate : candidates) {
             if (binding(candidate.bindingText()).isEmpty()) {
                 candidate.initializeIfNot();
                 bindings.add(candidate);

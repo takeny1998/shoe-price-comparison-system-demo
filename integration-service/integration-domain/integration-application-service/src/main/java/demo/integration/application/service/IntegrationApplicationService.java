@@ -7,6 +7,7 @@ import demo.integration.application.ports.output.repository.IntegrationCommitPor
 import demo.integration.application.ports.output.repository.IntegrationRepository;
 import demo.integration.application.ports.output.repository.IntegrationRepository.SagaRow;
 import demo.integration.application.saga.SagaStatus;
+import demo.integration.domain.event.IntegrationCreatedEvent;
 import demo.integration.domain.service.IntegrationDomainService;
 
 import java.util.Optional;
@@ -28,11 +29,11 @@ public final class IntegrationApplicationService implements IntegrationInputPort
 
     @Override
     public IntegrationView start(Start input) {
-        var previous = repository.byEvent(input.eventId());
+        Optional<SagaRow> previous = repository.byEvent(input.eventId());
         if (previous.isPresent()) {
             return mapper.toView(previous.get());
         }
-        var event = domain.createIntegration(mapper.toIntegration(input));
+        IntegrationCreatedEvent event = domain.createIntegration(mapper.toIntegration(input));
         var saga = new SagaRow(event.integration(), input.eventId(), UUID.randomUUID(), SagaStatus.STARTED);
         commits.commit(saga, Optional.of(mapper.toContribution(saga)));
         return mapper.toView(saga);

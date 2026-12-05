@@ -17,7 +17,7 @@ import java.util.List;
 
 public final class IntegrationApplicationMapper {
     public Integration toIntegration(Start input) {
-        var type = input.tradeType().equals("BUY") ? TradeType.BUYING : TradeType.SELLING;
+        TradeType type = input.tradeType().equals("BUY") ? TradeType.BUYING : TradeType.SELLING;
         var money = new Money(input.price());
         var line = new IntegrationLine(null, new CatalogEntryId(input.entryId()),
                 type == TradeType.SELLING ? money : null, type == TradeType.BUYING ? money : null);
@@ -27,14 +27,14 @@ public final class IntegrationApplicationMapper {
     }
 
     public IntegrationView toView(SagaRow row) {
-        var integration = row.integration();
+        Integration integration = row.integration();
         return new IntegrationView(integration.id().value(), integration.trackingId().value(), row.sagaId(),
                 integration.status().name(), row.status().name(), integration.failureMessages());
     }
 
     public Contribute toContribution(SagaRow row) {
-        var integration = row.integration();
-        var line = integration.lines().getFirst();
+        Integration integration = row.integration();
+        IntegrationLine line = integration.lines().getFirst();
         return new Contribute(row.sagaId(), integration.id().value(), integration.observationId().value(),
                 integration.revision(), integration.marketId().marketCode(), integration.marketId().marketProductCode(),
                 line.entryId().value(), line.maxSellingPrice() == null ? null : line.maxSellingPrice().amount(),
@@ -43,7 +43,7 @@ public final class IntegrationApplicationMapper {
     }
 
     public Approve toApproval(SagaRow row) {
-        var integration = row.integration();
+        Integration integration = row.integration();
         return new Approve(row.sagaId(), integration.id().value(), integration.marketId().marketCode(),
                 integration.marketId().marketProductCode(), integration.observationId().value(), integration.revision(),
                 integration.createdAt());

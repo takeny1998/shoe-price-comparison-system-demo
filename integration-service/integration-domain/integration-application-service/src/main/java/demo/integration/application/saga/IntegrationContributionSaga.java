@@ -7,8 +7,10 @@ import demo.integration.application.ports.input.ContributionResponseInputPort;
 import demo.integration.application.ports.output.repository.IntegrationCommitPort;
 import demo.integration.application.ports.output.repository.IntegrationRepository;
 import demo.integration.application.ports.output.repository.IntegrationRepository.SagaRow;
+import demo.integration.domain.event.IntegrationCancelledEvent;
 import demo.integration.domain.service.IntegrationDomainService;
 
+import java.util.List;
 import java.util.Optional;
 
 public final class IntegrationContributionSaga implements ContributionResponseInputPort {
@@ -27,12 +29,12 @@ public final class IntegrationContributionSaga implements ContributionResponseIn
 
     @Override
     public void handle(Response response) {
-        var saved = repository.byIntegration(new IntegrationId(response.integrationId()))
+        Optional<SagaRow> saved = repository.byIntegration(new IntegrationId(response.integrationId()))
                 .filter(row -> row.sagaId().equals(response.sagaId()));
         if (saved.isEmpty()) {
             return;
         }
-        var row = saved.get();
+        SagaRow row = saved.get();
         if (row.status() == SagaStatus.STARTED && response.status() == ContributionStatus.COMPLETED) {
             process(row);
         } else if (row.status() == SagaStatus.STARTED && response.status() == ContributionStatus.FAILED
@@ -47,8 +49,8 @@ public final class IntegrationContributionSaga implements ContributionResponseIn
     }
 
     private void rollback(SagaRow row, Response response) {
-        var failures = row.status() == SagaStatus.STARTED ? response.reasons() : row.integration().failureMessages();
-        var cancelled = domain.cancelIntegration(row.integration(), failures);
+        List<String> failures = row.status() == SagaStatus.STARTED ? response.reasons() : row.integration().failureMessages();
+        IntegrationCancelledEvent cancelled = domain.cancelIntegration(row.integration(), failures);
         commits.commit(new SagaRow(cancelled.integration(), row.eventId(), row.sagaId(), SagaStatus.COMPENSATED),
                 Optional.empty());
     }

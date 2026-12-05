@@ -53,6 +53,7 @@ import demo.opportunity.messaging.mapper.OpportunityMessagingMapper.Contribution
 import demo.opportunity.messaging.mapper.OpportunityMessagingMapper.RoundMessage;
 import demo.opportunity.messaging.outbound.OpportunityOutbound;
 import demo.product.application.mapper.ProductApplicationMapper;
+import demo.product.application.model.ApprovalResult;
 import demo.product.application.model.ObservationView;
 import demo.product.application.ports.input.service.ProductApplicationService;
 import demo.product.application.service.ProductApplicationServiceImpl;
@@ -126,14 +127,14 @@ final class DemoRuntime {
 
     DemoRuntime(Clock clock, List<Rule> rules) {
         this.clock = clock;
-        var catalogRepository = new MemoryCatalogRepository(new CatalogDataAccessMapper());
+        MemoryCatalogRepository catalogRepository = new MemoryCatalogRepository(new CatalogDataAccessMapper());
         CatalogApplicationServiceImpl catalogService = new CatalogApplicationServiceImpl(catalogRepository, catalogRepository, catalogRepository,
                 new CatalogDomainServiceImpl(clock), new CatalogApplicationMapper());
         catalog = catalogService;
-        var catalogMapper = new CatalogMessagingMapper();
+        CatalogMessagingMapper catalogMapper = new CatalogMessagingMapper();
         catalogInbound = new CatalogInbound(catalogService, catalogMapper);
         catalogOutbound = new CatalogOutbound(catalogRepository, catalogMapper);
-        var productRepository = new MemoryProductRepository(new ProductDataAccessMapper());
+        MemoryProductRepository productRepository = new MemoryProductRepository(new ProductDataAccessMapper());
         ProductDomainServiceImpl productDomain = new ProductDomainServiceImpl(clock);
         ProductApplicationMapper productApplicationMapper = new ProductApplicationMapper();
         ProductApplicationService productService = new ProductApplicationServiceImpl(productRepository,
@@ -158,25 +159,25 @@ final class DemoRuntime {
                         new Interpretation(view.entryId(), view.revision(), view.bindingText()));
             }
         };
-        var integrationRepository = new MemoryIntegrationRepository(new IntegrationDataAccessMapper());
-        var integrationDomain = new IntegrationDomainServiceImpl(clock);
-        var integrationMapper = new IntegrationApplicationMapper();
-        var integrationService = new IntegrationApplicationService(integrationRepository, integrationRepository,
+        MemoryIntegrationRepository integrationRepository = new MemoryIntegrationRepository(new IntegrationDataAccessMapper());
+        IntegrationDomainServiceImpl integrationDomain = new IntegrationDomainServiceImpl(clock);
+        IntegrationApplicationMapper integrationMapper = new IntegrationApplicationMapper();
+        IntegrationApplicationService integrationService = new IntegrationApplicationService(integrationRepository, integrationRepository,
                 integrationDomain, integrationMapper);
-        var contributionSaga = new IntegrationContributionSaga(integrationRepository, integrationRepository,
+        IntegrationContributionSaga contributionSaga = new IntegrationContributionSaga(integrationRepository, integrationRepository,
                 integrationDomain, integrationMapper);
-        var approvalSaga = new IntegrationApprovalSaga(integrationRepository, integrationRepository, integrationDomain);
-        var integrationMessaging = new IntegrationMessagingMapper();
+        IntegrationApprovalSaga approvalSaga = new IntegrationApprovalSaga(integrationRepository, integrationRepository, integrationDomain);
+        IntegrationMessagingMapper integrationMessaging = new IntegrationMessagingMapper();
         integrationInbound = new IntegrationInbound(integrationService, contributionSaga, approvalSaga, integrationMessaging);
         integrationOutbound = new IntegrationOutbound(integrationRepository, integrationMessaging);
         integrationRead = integrationService;
-        var opportunityMapper = new OpportunityMessagingMapper();
-        var opportunityService = new ContributionMessageListenerImpl(market, market, market, market, evidence,
+        OpportunityMessagingMapper opportunityMapper = new OpportunityMessagingMapper();
+        ContributionMessageListenerImpl opportunityService = new ContributionMessageListenerImpl(market, market, market, market, evidence,
                 new ContributionDomainServiceImpl(clock, new OpportunityDomainServiceImpl()),
                 new OpportunityApplicationMapper(), clock);
         opportunities = new OpportunityInbound(opportunityService, new ProfitBindingChangeHandler(market), opportunityMapper);
         opportunityOutbound = new OpportunityOutbound(market, opportunityMapper);
-        var members = List.copyOf(rules);
+        List<Rule> members = List.copyOf(rules);
         member = new MemberService(new MemberService.Store() {
             public List<Rule> members() {
                 return members;
@@ -227,7 +228,7 @@ final class DemoRuntime {
 
     Observation record(Raw raw) {
         flushCatalog();
-        var stored = product.observe(new Collection(fixtureId(raw.eventId()), "합성", raw.listing(), raw.side().name(),
+        ObservationView stored = product.observe(new Collection(fixtureId(raw.eventId()), "합성", raw.listing(), raw.side().name(),
                 raw.listing(), BigDecimal.valueOf(raw.price()), raw.available(), raw.observedAt(), raw.validUntil()));
         observationIds.putIfAbsent(raw.eventId(), stored.observationId());
         return observation(raw.eventId(), stored);
@@ -235,7 +236,7 @@ final class DemoRuntime {
 
     Observation reinterpret(String listing) {
         flushCatalog();
-        var observed = productRead.current("합성", listing).orElseThrow();
+        ObservationView observed = productRead.current("합성", listing).orElseThrow();
         var eventId = observationIds.entrySet().stream().filter(row -> row.getValue().equals(observed.observationId()))
                 .map(Map.Entry::getKey).findFirst().orElseThrow();
         return observation(eventId, observed);
@@ -243,7 +244,7 @@ final class DemoRuntime {
 
     boolean start(String roundId, Observation observation) {
         return productOutbound.publishStart(observation.id(), observation.revision(), payload -> {
-            var round = integrationInbound.start(new StartMessage(payload.eventId(), payload.observationId(),
+            IntegrationView round = integrationInbound.start(new StartMessage(payload.eventId(), payload.observationId(),
                     payload.revision(), payload.marketCode(), payload.marketProductCode(), payload.tradeType(),
                     payload.entryId(), payload.price(), payload.observedAt(), payload.validUntil()));
             integrations.put(roundId, round);
@@ -291,7 +292,7 @@ final class DemoRuntime {
     Optional<MarketView> currentMarket(String listing) {
         return market.byMarket(new ProductMarketId("합성", listing)).stream()
                 .filter(row -> row.isActive()).findFirst().map(row -> {
-                    var observed = productRead.interpretation(row.observationId().value()).orElseThrow();
+                    ObservationView observed = productRead.interpretation(row.observationId().value()).orElseThrow();
                     var alias = observationIds.entrySet().stream()
                             .filter(found -> found.getValue().equals(row.observationId().value()))
                             .map(Map.Entry::getKey).findFirst().orElseThrow();
@@ -341,7 +342,7 @@ final class DemoRuntime {
                 enqueue("기여 응답", alias, this::deliverContributionResponse);
             }
             case IntegrationMessagingMapper.ApprovalRequest request -> {
-                var reply = product.approve(new ApprovalRequest(request.sagaId(), request.integrationId(),
+                ApprovalResult reply = product.approve(new ApprovalRequest(request.sagaId(), request.integrationId(),
                         request.marketCode(), request.marketProductCode(), request.observationId(),
                         request.revision(), request.integratedAt()));
                 approvals.put(alias, Set.copyOf(reply.reasons()));
@@ -371,7 +372,7 @@ final class DemoRuntime {
     }
 
     private boolean releaseOpportunity(String alias, RoundMessage message) {
-        var result = opportunities.release(message);
+        ReleaseResult result = opportunities.release(message);
         releaseResults.put(alias, result);
         if (result == ReleaseResult.COMMITTED) {
             notices(alias).forEach(notice -> retryNotice(notice.id()));
@@ -380,13 +381,13 @@ final class DemoRuntime {
     }
 
     void queueApprovalReply(String alias, boolean accepted) {
-        var round = integrations.get(alias);
+        IntegrationView round = integrations.get(alias);
         enqueue("승인 재전달", alias, () -> integrationInbound.approvalResponse(new Reply(
                 round.sagaId(), round.integrationId(), accepted ? "APPROVED" : "FAILED", List.of())));
     }
 
     void queueReleaseAgain(String alias) {
-        var round = integrations.get(alias);
+        IntegrationView round = integrations.get(alias);
         enqueue("공개 재전달", alias, () -> releaseOpportunity(alias, new RoundMessage(round.sagaId(), round.integrationId())));
     }
 

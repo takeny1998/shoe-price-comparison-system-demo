@@ -24,7 +24,7 @@ public final class CatalogDataAccessMapper {
     }
 
     public CatalogEntry toDomain(EntrySnapshot snapshot) {
-        var bindings = snapshot.bindings().stream()
+        List<CatalogBinding> bindings = snapshot.bindings().stream()
                 .map(binding -> new CatalogBinding(new CatalogBindingId(binding.id()), new BindingText(binding.text())))
                 .toList();
         return new CatalogEntry(new CatalogEntryId(snapshot.id()), bindings);

@@ -2,6 +2,7 @@ package demo.catalog.dataaccess.adapter;
 
 import demo.catalog.application.ports.input.CatalogQueryInputPort.BindingView;
 import demo.catalog.application.ports.output.message.CatalogOutbox;
+import demo.catalog.application.ports.output.message.CatalogOutbox.Destination;
 import demo.catalog.application.ports.output.repository.CatalogCommitPort;
 import demo.catalog.application.ports.output.repository.CatalogRepository;
 import demo.catalog.dataaccess.mapper.CatalogDataAccessMapper;
@@ -52,14 +53,14 @@ public final class MemoryCatalogRepository implements CatalogRepository, Catalog
 
     @Override
     public void commit(List<CatalogEntry> entries, Optional<BindingChanged> obligation, UUID eventId, BindingView result) {
-        var nextEntries = new LinkedHashMap<>(state.entries());
-        for (var entry : entries) {
-            var snapshot = mapper.toSnapshot(entry);
+        LinkedHashMap<UUID, EntrySnapshot> nextEntries = new LinkedHashMap<>(state.entries());
+        for (CatalogEntry entry : entries) {
+            EntrySnapshot snapshot = mapper.toSnapshot(entry);
             nextEntries.put(snapshot.id(), snapshot);
         }
-        var results = new LinkedHashMap<>(state.results());
+        LinkedHashMap<UUID, BindingView> results = new LinkedHashMap<>(state.results());
         results.put(eventId, result);
-        var outbox = new LinkedHashMap<>(state.outbox());
+        LinkedHashMap<UUID, Delivery> outbox = new LinkedHashMap<>(state.outbox());
         obligation.ifPresent(payload -> outbox.put(eventId, new Delivery(payload, payload.sourceId() == null
                 ? Set.of(Destination.PRODUCT) : Set.of(Destination.PRODUCT, Destination.OPPORTUNITY))));
         state = new State(Map.copyOf(nextEntries), Map.copyOf(results), Collections.unmodifiableMap(outbox));
@@ -73,13 +74,13 @@ public final class MemoryCatalogRepository implements CatalogRepository, Catalog
 
     @Override
     public void delivered(UUID eventId, Destination destination) {
-        var delivery = state.outbox().get(eventId);
+        Delivery delivery = state.outbox().get(eventId);
         if (delivery == null || !delivery.pending().contains(destination)) {
             return;
         }
-        var pending = EnumSet.copyOf(delivery.pending());
+        EnumSet<Destination> pending = EnumSet.copyOf(delivery.pending());
         pending.remove(destination);
-        var outbox = new LinkedHashMap<>(state.outbox());
+        LinkedHashMap<UUID, Delivery> outbox = new LinkedHashMap<>(state.outbox());
         if (pending.isEmpty()) {
             outbox.remove(eventId);
         } else {

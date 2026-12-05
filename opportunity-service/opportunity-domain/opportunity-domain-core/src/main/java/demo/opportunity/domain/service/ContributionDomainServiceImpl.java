@@ -10,6 +10,7 @@ import demo.opportunity.domain.event.ContributionCompletedEvent;
 import demo.opportunity.domain.event.ContributionEvent;
 import demo.opportunity.domain.event.ContributionFailedEvent;
 import demo.opportunity.domain.event.ContributionReleasedEvent;
+import demo.opportunity.domain.valueobject.ContributionLine;
 import demo.opportunity.domain.valueobject.OpportunityId;
 
 import java.time.Clock;
@@ -32,7 +33,7 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
     @Override
     public ContributionEvent createContribution(Contribution incoming, List<Opportunity> opportunities) {
         var now = clock.instant();
-        var contribution = incoming.initialize(now);
+        Contribution contribution = incoming.initialize(now);
         boolean stale = opportunities.stream().filter(row -> row.authorityAt() != null)
                 .anyMatch(row -> row.authorityAt().isAfter(contribution.authorityAt())
                         || (row.authorityAt().equals(contribution.authorityAt())
@@ -41,7 +42,7 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
             return new ContributionFailedEvent(contribution.updateStatus(ContributionStatus.FAILED, List.of()),
                     List.of("현재 시장의 권위보다 오래된 기여입니다."), now);
         }
-        var histories = opportunityDomain.applyContribution(contribution, opportunities, now);
+        List<OpportunityHistory> histories = opportunityDomain.applyContribution(contribution, opportunities, now);
         return new ContributionCompletedEvent(contribution.updateStatus(ContributionStatus.COMPLETED, histories), now);
     }
 
@@ -53,15 +54,15 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
         }
         var now = clock.instant();
         if (contribution.status() == ContributionStatus.COMPLETED) {
-            for (var market : current) {
-                var owner = currentContributor(market, inMarketOrder);
+            for (Opportunity market : current) {
+                Contribution owner = currentContributor(market, inMarketOrder);
                 if (owner == null || !owner.id().equals(contribution.id())) {
                     continue;
                 }
-                var history = historyOf(contribution, market.id());
+                OpportunityHistory history = historyOf(contribution, market.id());
                 int index = inMarketOrder.lastIndexOf(owner);
                 while (history.observationId() != null) {
-                    var previous = previousApplied(history, inMarketOrder.subList(0, index));
+                    Contribution previous = previousApplied(history, inMarketOrder.subList(0, index));
                     if (previous == null || previous.status() != ContributionStatus.CANCELLED) {
                         break;
                     }
@@ -82,7 +83,7 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
 
     @Override
     public Set<CatalogEntryId> affectedEntries(Contribution contribution) {
-        var entries = new LinkedHashSet<CatalogEntryId>();
+        LinkedHashSet<CatalogEntryId> entries = new LinkedHashSet<CatalogEntryId>();
         contribution.histories().forEach(history -> entries.add(history.entryId()));
         contribution.lines().forEach(line -> entries.add(line.entryId()));
         return Set.copyOf(entries);
@@ -128,7 +129,7 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
         if (before == null) {
             return false;
         }
-        var line = contribution.lines().getFirst();
+        ContributionLine line = contribution.lines().getFirst();
         boolean used = line.entryId().equals(before.entryId());
         return used == active && Objects.equals(used ? line.sellingPrice() : before.maxSellingPrice(), selling)
                 && Objects.equals(used ? line.buyingPrice() : before.minBuyingPrice(), buying);

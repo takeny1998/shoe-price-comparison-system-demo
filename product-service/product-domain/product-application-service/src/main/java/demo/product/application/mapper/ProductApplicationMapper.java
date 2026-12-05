@@ -9,6 +9,7 @@ import demo.product.application.model.ObservationView;
 import demo.product.application.ports.input.message.listener.ProductMessageListener.Quote;
 import demo.product.application.model.QuoteResult;
 import demo.product.application.ports.output.message.ProductOutbox.StartIntegration;
+import demo.product.domain.entity.IntegrationApproval;
 import demo.product.domain.entity.Observation;
 import demo.product.domain.entity.Product;
 import demo.product.domain.event.IntegrationApprovalEvent;
@@ -38,7 +39,7 @@ public final class ProductApplicationMapper {
     }
 
     public ApprovalResult toApproval(UUID sagaId, IntegrationApprovalEvent event) {
-        var approval = event.approval();
+        IntegrationApproval approval = event.approval();
         return new ApprovalResult(approval.id().value(), sagaId, approval.integrationId().value(),
                 approval.status().name(), event.failureMessages());
     }

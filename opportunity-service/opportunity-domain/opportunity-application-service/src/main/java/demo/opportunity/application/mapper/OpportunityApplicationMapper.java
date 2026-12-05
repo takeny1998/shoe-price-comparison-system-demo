@@ -31,8 +31,8 @@ public final class OpportunityApplicationMapper {
     }
 
     public ContributionResponse toResponse(UUID sagaId, ContributionEvent result) {
-        var contribution = result.contribution();
-        var reasons = result instanceof ContributionFailedEvent failed ? failed.failureMessages() : List.<String>of();
+        Contribution contribution = result.contribution();
+        List<String> reasons = result instanceof ContributionFailedEvent failed ? failed.failureMessages() : List.<String>of();
         return new ContributionResponse(sagaId, contribution.integrationId().value(), contribution.status().name(), reasons);
     }
 

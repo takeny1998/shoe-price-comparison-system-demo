@@ -2,6 +2,7 @@ package demo.integration.dataaccess.adapter;
 
 import demo.common.domain.valueobject.IntegrationId;
 import demo.integration.application.ports.output.message.IntegrationOutbox;
+import demo.integration.application.ports.output.message.IntegrationOutbox.Payload;
 import demo.integration.application.ports.output.repository.IntegrationCommitPort;
 import demo.integration.application.ports.output.repository.IntegrationRepository;
 import demo.integration.application.saga.SagaStatus;
@@ -39,10 +40,10 @@ public final class MemoryIntegrationRepository implements IntegrationRepository,
 
     @Override
     public void commit(SagaRow saga, Optional<Payload> newObligation) {
-        var rounds = new LinkedHashMap<>(state.rounds());
-        var events = new LinkedHashMap<>(state.events());
-        var outbox = new ArrayList<>(state.outbox());
-        var id = saga.integration().id();
+        LinkedHashMap<IntegrationId, Saved> rounds = new LinkedHashMap<>(state.rounds());
+        LinkedHashMap<UUID, IntegrationId> events = new LinkedHashMap<>(state.events());
+        ArrayList<Payload> outbox = new ArrayList<>(state.outbox());
+        IntegrationId id = saga.integration().id();
         rounds.put(id, new Saved(mapper.toSnapshot(saga.integration()), saga.eventId(), saga.sagaId(), saga.status()));
         events.put(saga.eventId(), id);
         newObligation.ifPresent(outbox::add);
@@ -56,7 +57,7 @@ public final class MemoryIntegrationRepository implements IntegrationRepository,
 
     @Override
     public void delivered(Payload payload) {
-        var outbox = new ArrayList<>(state.outbox());
+        ArrayList<Payload> outbox = new ArrayList<>(state.outbox());
         outbox.remove(payload);
         state = new State(state.rounds(), state.events(), List.copyOf(outbox));
     }

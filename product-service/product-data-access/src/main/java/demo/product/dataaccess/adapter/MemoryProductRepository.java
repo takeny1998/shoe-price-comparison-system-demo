@@ -6,6 +6,7 @@ import demo.common.domain.valueobject.ProductMarketId;
 import demo.product.application.model.ApprovalResult;
 import demo.product.application.model.QuoteResult;
 import demo.product.application.ports.output.message.ProductOutbox;
+import demo.product.application.ports.output.message.ProductOutbox.Payload;
 import demo.product.application.ports.output.repository.ObservationRepository;
 import demo.product.application.ports.output.repository.ProductCommitPort;
 import demo.product.application.ports.output.repository.ProductRepository;
@@ -83,11 +84,11 @@ public final class MemoryProductRepository implements ProductRepository, Observa
     @Override
     public void commitObservation(UUID eventId, Product product, Observation observation, BindingText binding,
                                   Optional<StartIntegration> obligation) {
-        var products = new LinkedHashMap<>(state.products());
-        var markets = new LinkedHashMap<>(state.markets());
-        var observations = new LinkedHashMap<>(state.observations());
-        var events = new LinkedHashMap<>(state.events());
-        var outbox = new ArrayList<>(state.outbox());
+        LinkedHashMap<UUID, ProductSnapshot> products = new LinkedHashMap<>(state.products());
+        LinkedHashMap<ProductMarketId, UUID> markets = new LinkedHashMap<>(state.markets());
+        LinkedHashMap<UUID, ObservationSnapshot> observations = new LinkedHashMap<>(state.observations());
+        LinkedHashMap<UUID, UUID> events = new LinkedHashMap<>(state.events());
+        ArrayList<Payload> outbox = new ArrayList<>(state.outbox());
         products.put(product.id().value(), mapper.toSnapshot(product, binding.value()));
         markets.put(product.marketId(), product.id().value());
         observations.put(observation.id().value(), mapper.toSnapshot(observation));
@@ -99,11 +100,11 @@ public final class MemoryProductRepository implements ProductRepository, Observa
 
     @Override
     public void commitInterpretations(UUID eventId, List<Observation> changes, List<StartIntegration> obligations) {
-        var observations = new LinkedHashMap<>(state.observations());
+        LinkedHashMap<UUID, ObservationSnapshot> observations = new LinkedHashMap<>(state.observations());
         changes.forEach(row -> observations.put(row.id().value(), mapper.toSnapshot(row)));
-        var interpreted = new HashSet<>(state.reinterpreted());
+        HashSet<UUID> interpreted = new HashSet<>(state.reinterpreted());
         interpreted.add(eventId);
-        var outbox = new ArrayList<>(state.outbox());
+        ArrayList<Payload> outbox = new ArrayList<>(state.outbox());
         outbox.addAll(obligations);
         state = new State(state.products(), state.markets(), Map.copyOf(observations), state.events(),
                 Set.copyOf(interpreted), state.approvals(), state.quotes(), List.copyOf(outbox));
@@ -112,7 +113,7 @@ public final class MemoryProductRepository implements ProductRepository, Observa
     @Override
     public Optional<ApprovalResult> findApprovalResult(UUID integrationId) {
         return Optional.ofNullable(state.approvals().get(integrationId)).map(receipt -> {
-            var restored = mapper.toDomain(receipt.approval());
+            IntegrationApproval restored = mapper.toDomain(receipt.approval());
             return new ApprovalResult(restored.id().value(), receipt.sagaId(), restored.integrationId().value(),
                     restored.status().name(), receipt.reasons());
         });
@@ -120,10 +121,10 @@ public final class MemoryProductRepository implements ProductRepository, Observa
 
     @Override
     public void commitApproval(IntegrationApproval approval, ApprovalResult response) {
-        var approvals = new LinkedHashMap<>(state.approvals());
+        LinkedHashMap<UUID, ApprovalReceipt> approvals = new LinkedHashMap<>(state.approvals());
         approvals.put(response.integrationId(), new ApprovalReceipt(mapper.toSnapshot(approval), response.sagaId(),
                 List.copyOf(response.reasons())));
-        var outbox = new ArrayList<>(state.outbox());
+        ArrayList<Payload> outbox = new ArrayList<>(state.outbox());
         outbox.add(new ApprovalResponse(response));
         state = new State(state.products(), state.markets(), state.observations(), state.events(), state.reinterpreted(),
                 Map.copyOf(approvals), state.quotes(), List.copyOf(outbox));
@@ -136,9 +137,9 @@ public final class MemoryProductRepository implements ProductRepository, Observa
 
     @Override
     public void commitQuote(QuoteResult response) {
-        var quotes = new LinkedHashMap<>(state.quotes());
+        LinkedHashMap<QuoteKey, QuoteResult> quotes = new LinkedHashMap<>(state.quotes());
         quotes.put(new QuoteKey(response.profitId(), response.memberId()), response);
-        var outbox = new ArrayList<>(state.outbox());
+        ArrayList<Payload> outbox = new ArrayList<>(state.outbox());
         outbox.add(new QuoteResponse(response));
         state = new State(state.products(), state.markets(), state.observations(), state.events(), state.reinterpreted(),
                 state.approvals(), Map.copyOf(quotes), List.copyOf(outbox));
@@ -151,7 +152,7 @@ public final class MemoryProductRepository implements ProductRepository, Observa
 
     @Override
     public void delivered(Payload payload) {
-        var outbox = new ArrayList<>(state.outbox());
+        ArrayList<Payload> outbox = new ArrayList<>(state.outbox());
         outbox.remove(payload);
         state = new State(state.products(), state.markets(), state.observations(), state.events(), state.reinterpreted(),
                 state.approvals(), state.quotes(), List.copyOf(outbox));

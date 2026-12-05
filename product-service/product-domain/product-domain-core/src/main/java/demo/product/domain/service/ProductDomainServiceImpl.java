@@ -33,8 +33,8 @@ public final class ProductDomainServiceImpl implements ProductDomainService {
                                                      CatalogEntryId entryId, TradeType requestedTradeType) {
         product.requireTradeType(requestedTradeType);
         var now = clock.instant();
-        var accepted = incoming.initialize(now, entryId);
-        var updated = current == null || accepted.observedAt().isAfter(current.observedAt())
+        Observation accepted = incoming.initialize(now, entryId);
+        Product updated = current == null || accepted.observedAt().isAfter(current.observedAt())
                 ? product.changeCurrentObservation(accepted.id()) : product;
         return new ObservationCreatedEvent(updated, accepted, now);
     }
@@ -43,7 +43,7 @@ public final class ProductDomainServiceImpl implements ProductDomainService {
     public IntegrationApprovalEvent acceptIntegration(Product product, Observation requested, ObservationId observationId,
                                                        long revision, ProductMarketId marketId, IntegrationId integrationId,
                                                        Instant integratedAt) {
-        var failures = new ArrayList<String>();
+        ArrayList<String> failures = new ArrayList<String>();
         if (product == null || requested == null || !product.isCurrent(observationId)) {
             failures.add("STALE_ID");
         }
@@ -51,7 +51,7 @@ public final class ProductDomainServiceImpl implements ProductDomainService {
             failures.add("STALE_REVISION");
         }
         var now = clock.instant();
-        var approval = IntegrationApproval.create(observationId, marketId, requested == null ? null : requested.observedAt(),
+        IntegrationApproval approval = IntegrationApproval.create(observationId, marketId, requested == null ? null : requested.observedAt(),
                 integrationId, integratedAt, failures.isEmpty() ? IntegrationApprovalStatus.APPROVED : IntegrationApprovalStatus.FAILED, now);
         return failures.isEmpty() ? new IntegrationAcceptedEvent(approval, now)
                 : new IntegrationFailedEvent(approval, List.copyOf(failures), now);

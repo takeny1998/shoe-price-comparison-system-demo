@@ -3,10 +3,14 @@ package demo.catalog.application.service;
 import demo.catalog.application.mapper.CatalogApplicationMapper;
 import demo.catalog.application.ports.input.CatalogApplicationService;
 import demo.catalog.application.ports.input.CatalogQueryInputPort;
+import demo.catalog.application.ports.input.CatalogQueryInputPort.BindingView;
 import demo.catalog.application.ports.output.message.CatalogOutbox;
+import demo.catalog.application.ports.output.message.CatalogOutbox.BindingChanged;
 import demo.catalog.application.ports.output.repository.CatalogCommitPort;
 import demo.catalog.application.ports.output.repository.CatalogRepository;
+import demo.catalog.domain.entity.CatalogBinding;
 import demo.catalog.domain.entity.CatalogEntry;
+import demo.catalog.domain.event.CatalogEntryRegisteredEvent;
 import demo.catalog.domain.service.CatalogDomainService;
 import demo.catalog.domain.valueobject.CatalogBindingId;
 import demo.common.domain.valueobject.BindingText;
@@ -34,15 +38,15 @@ public final class CatalogApplicationServiceImpl implements CatalogApplicationSe
 
     @Override
     public BindingView register(RegisterBinding command) {
-        var previous = repository.result(command.eventId());
+        Optional<BindingView> previous = repository.result(command.eventId());
         if (previous.isPresent()) {
             return previous.get();
         }
         var text = new BindingText(command.bindingText());
-        var target = command.targetId() == null ? new CatalogEntry(null, List.of()) : requireEntry(command.targetId());
-        var event = domain.registerEntry(target, repository.findOwners(text), text);
-        var result = mapper.toView(event.catalogEntry(), target.binding(text).orElseThrow());
-        var obligation = event.addedBindings().stream().findFirst()
+        CatalogEntry target = command.targetId() == null ? new CatalogEntry(null, List.of()) : requireEntry(command.targetId());
+        CatalogEntryRegisteredEvent event = domain.registerEntry(target, repository.findOwners(text), text);
+        BindingView result = mapper.toView(event.catalogEntry(), target.binding(text).orElseThrow());
+        Optional<BindingChanged> obligation = event.addedBindings().stream().findFirst()
                 .map(binding -> mapper.toBindingChanged(command.eventId(), null, result));
         commits.commit(obligation.isPresent() ? List.of(target) : List.of(), obligation, command.eventId(), result);
         return result;
@@ -50,17 +54,17 @@ public final class CatalogApplicationServiceImpl implements CatalogApplicationSe
 
     @Override
     public BindingView transfer(TransferBinding command) {
-        var previous = repository.result(command.eventId());
+        Optional<BindingView> previous = repository.result(command.eventId());
         if (previous.isPresent()) {
             return previous.get();
         }
         var text = new BindingText(command.bindingText());
-        var source = requireEntry(command.sourceId());
-        var target = requireEntry(command.targetId());
-        var binding = domain.transferBindings(source, target, repository.findOwners(text),
+        CatalogEntry source = requireEntry(command.sourceId());
+        CatalogEntry target = requireEntry(command.targetId());
+        CatalogBinding binding = domain.transferBindings(source, target, repository.findOwners(text),
                 new CatalogBindingId(command.bindingId()), text);
-        var result = mapper.toView(target, binding);
-        var obligation = mapper.toBindingChanged(command.eventId(), command.sourceId(), result);
+        BindingView result = mapper.toView(target, binding);
+        BindingChanged obligation = mapper.toBindingChanged(command.eventId(), command.sourceId(), result);
         commits.commit(List.of(source, target), Optional.of(obligation), command.eventId(), result);
         return result;
     }

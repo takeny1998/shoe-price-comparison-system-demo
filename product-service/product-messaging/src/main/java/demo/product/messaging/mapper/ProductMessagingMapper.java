@@ -1,5 +1,7 @@
 package demo.product.messaging.mapper;
 
+import demo.product.application.model.ApprovalResult;
+import demo.product.application.model.QuoteResult;
 import demo.product.application.ports.input.message.listener.ProductMessageListener.Approve;
 import demo.product.application.ports.input.service.ProductApplicationService.Observe;
 import demo.product.application.ports.input.message.listener.ProductMessageListener.Quote;
@@ -65,12 +67,12 @@ public final class ProductMessagingMapper {
     }
 
     public Approved toMessage(ApprovalResponse payload) {
-        var response = payload.response();
+        ApprovalResult response = payload.response();
         return new Approved(response.sagaId(), response.integrationId(), response.status(), response.reasons());
     }
 
     public Quoted toMessage(QuoteResponse payload) {
-        var response = payload.response();
+        QuoteResult response = payload.response();
         return new Quoted(response.profitId(), response.memberId(), response.status(), response.amount(), response.reasons());
     }
 

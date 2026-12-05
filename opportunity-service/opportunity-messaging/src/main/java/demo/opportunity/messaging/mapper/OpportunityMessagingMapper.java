@@ -26,8 +26,8 @@ public final class OpportunityMessagingMapper {
                                    UUID buyingObservationId, UUID sellingObservationId) {}
 
     public ContributionRequest toCommand(ContributionMessage message) {
-        var sell = message.sellingPrice();
-        var buy = message.buyingPrice();
+        BigDecimal sell = message.sellingPrice();
+        BigDecimal buy = message.buyingPrice();
         if ((sell == null) == (buy == null) || (sell == null ? buy : sell).signum() <= 0) {
             throw new IllegalArgumentException("양수인 매수 또는 매도 가격 하나가 필요합니다.");
         }

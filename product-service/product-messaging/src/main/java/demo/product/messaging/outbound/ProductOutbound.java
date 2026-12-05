@@ -10,6 +10,7 @@ import demo.product.messaging.mapper.ProductMessagingMapper.Approved;
 import demo.product.messaging.mapper.ProductMessagingMapper.IntegrationStart;
 import demo.product.messaging.mapper.ProductMessagingMapper.Quoted;
 
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -42,11 +43,11 @@ public final class ProductOutbound {
     }
 
     private <T extends Payload> boolean deliver(Class<T> type, Predicate<T> filter, Consumer<T> receiver) {
-        var pending = outbox.next(type, filter);
+        Optional<T> pending = outbox.next(type, filter);
         if (pending.isEmpty()) {
             return false;
         }
-        var payload = pending.get();
+        T payload = pending.get();
         receiver.accept(payload);
         outbox.delivered(payload);
         return true;

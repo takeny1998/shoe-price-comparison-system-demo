@@ -5,6 +5,7 @@ import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.ProductMarketId;
 import demo.opportunity.application.ports.input.ProfitQueryHandler.ProfitView;
 import demo.opportunity.application.ports.output.message.OpportunityOutbox;
+import demo.opportunity.application.ports.output.message.OpportunityOutbox.ContributionResponse;
 import demo.opportunity.application.ports.output.repository.ContributionCommitPort;
 import demo.opportunity.application.ports.output.repository.ContributionRepository;
 import demo.opportunity.application.ports.output.repository.OpportunityRepository;
@@ -82,12 +83,12 @@ public final class MemoryOpportunityRepository implements ContributionRepository
 
     @Override
     public void commit(Contribution contribution, List<Opportunity> changedMarkets, ContributionResponse response) {
-        var contributions = new LinkedHashMap<>(state.contributions());
+        LinkedHashMap<IntegrationId, ContributionRow> contributions = new LinkedHashMap<>(state.contributions());
         contributions.put(contribution.integrationId(),
                 new ContributionRow(mapper.toSnapshot(contribution, contribution.profits()), response.sagaId()));
-        var markets = new LinkedHashMap<>(state.markets());
+        LinkedHashMap<OpportunityId, MarketSnapshot> markets = new LinkedHashMap<>(state.markets());
         changedMarkets.forEach(market -> markets.put(market.id(), mapper.toSnapshot(market)));
-        var responses = new ArrayList<>(state.responses());
+        ArrayList<ContributionResponse> responses = new ArrayList<>(state.responses());
         responses.add(response);
         state = new State(Collections.unmodifiableMap(contributions), Collections.unmodifiableMap(markets),
                 state.projection(), state.published(), List.copyOf(responses), state.candidates(), state.removed());
@@ -96,17 +97,17 @@ public final class MemoryOpportunityRepository implements ContributionRepository
     @Override
     public boolean commit(ContributionReleasedEvent released, Set<CatalogEntryId> entries,
                           List<ProfitView> publishedRows, List<Candidate> noticeRows) {
-        var contribution = released.contribution();
-        var id = contribution.integrationId();
-        var contributions = new LinkedHashMap<>(state.contributions());
+        Contribution contribution = released.contribution();
+        IntegrationId id = contribution.integrationId();
+        LinkedHashMap<IntegrationId, ContributionRow> contributions = new LinkedHashMap<>(state.contributions());
         contributions.put(id, new ContributionRow(mapper.toSnapshot(contribution, released.profits()),
                 contributions.get(id).sagaId()));
-        var projection = new LinkedHashMap<>(state.projection());
+        LinkedHashMap<UUID, List<ProfitView>> projection = new LinkedHashMap<>(state.projection());
         entries.forEach(entry -> projection.put(entry.value(), publishedRows.stream()
                 .filter(row -> row.entryId().equals(entry.value())).toList()));
-        var history = new LinkedHashMap<>(state.published());
+        LinkedHashMap<IntegrationId, List<ProfitView>> history = new LinkedHashMap<>(state.published());
         history.put(id, List.copyOf(publishedRows));
-        var candidates = new LinkedHashMap<>(state.candidates());
+        LinkedHashMap<UUID, CandidateRow> candidates = new LinkedHashMap<>(state.candidates());
         noticeRows.forEach(notice -> candidates.put(notice.profit().profitId(), new CandidateRow(notice, false)));
 
         if (failNextPublication) {
@@ -128,10 +129,10 @@ public final class MemoryOpportunityRepository implements ContributionRepository
         if (state.removed().contains(eventId)) {
             return;
         }
-        var projection = new LinkedHashMap<UUID, List<ProfitView>>();
+        LinkedHashMap<UUID, List<ProfitView>> projection = new LinkedHashMap<UUID, List<ProfitView>>();
         state.projection().forEach((entry, rows) -> projection.put(entry, rows.stream()
                 .filter(row -> !row.buy().bindingText().equals(text) && !row.sell().bindingText().equals(text)).toList()));
-        var removed = new HashSet<>(state.removed());
+        HashSet<UUID> removed = new HashSet<>(state.removed());
         removed.add(eventId);
         state = new State(state.contributions(), state.markets(), Map.copyOf(projection), state.published(), state.responses(),
                 state.candidates(), Set.copyOf(removed));
@@ -144,7 +145,7 @@ public final class MemoryOpportunityRepository implements ContributionRepository
 
     @Override
     public void delivered(ContributionResponse response) {
-        var responses = new ArrayList<>(state.responses());
+        ArrayList<ContributionResponse> responses = new ArrayList<>(state.responses());
         responses.remove(response);
         state = new State(state.contributions(), state.markets(), state.projection(), state.published(),
                 List.copyOf(responses), state.candidates(), state.removed());
@@ -157,7 +158,7 @@ public final class MemoryOpportunityRepository implements ContributionRepository
 
     @Override
     public void delivered(Candidate candidate) {
-        var candidates = new LinkedHashMap<>(state.candidates());
+        LinkedHashMap<UUID, CandidateRow> candidates = new LinkedHashMap<>(state.candidates());
         candidates.put(candidate.profit().profitId(), new CandidateRow(candidate, true));
         state = new State(state.contributions(), state.markets(), state.projection(), state.published(),
                 state.responses(), Collections.unmodifiableMap(candidates), state.removed());

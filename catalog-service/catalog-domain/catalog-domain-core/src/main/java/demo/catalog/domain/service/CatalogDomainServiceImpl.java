@@ -23,21 +23,21 @@ public final class CatalogDomainServiceImpl implements CatalogDomainService {
             throw new IllegalStateException("이미 다른 상품에 연결된 외부 상품입니다.");
         }
         target.initializeIfNot();
-        var added = target.upsertBindings(List.of(new CatalogBinding(null, text)));
+        List<CatalogBinding> added = target.upsertBindings(List.of(new CatalogBinding(null, text)));
         return new CatalogEntryRegisteredEvent(target, added, clock.instant());
     }
 
     @Override
     public CatalogBinding transferBindings(CatalogEntry source, CatalogEntry target, List<CatalogEntry> owners,
                                            CatalogBindingId bindingId, BindingText text) {
-        var owner = CatalogEntry.registrationTarget(owners).orElseThrow(
+        CatalogEntry owner = CatalogEntry.registrationTarget(owners).orElseThrow(
                 () -> new IllegalStateException("등록된 소유 상품이 필요합니다."));
         if (!owner.id().equals(source.id()) || target.binding(text).isPresent()) {
             throw new IllegalStateException("바인딩의 현재 소유 또는 이전 대상이 일치하지 않습니다.");
         }
-        var binding = source.binding(text).filter(candidate -> candidate.id().equals(bindingId)).orElseThrow(
+        CatalogBinding binding = source.binding(text).filter(candidate -> candidate.id().equals(bindingId)).orElseThrow(
                 () -> new IllegalStateException("이전할 바인딩이 원본 상품에 없습니다."));
-        var moved = List.of(binding);
+        List<CatalogBinding> moved = List.of(binding);
         source.removeBindings(moved);
         target.addBindings(moved);
         return binding;

@@ -6,7 +6,9 @@ import demo.opportunity.domain.entity.Opportunity;
 import demo.opportunity.domain.entity.OpportunityHistory;
 import demo.opportunity.domain.entity.Profit;
 import demo.opportunity.domain.event.ContributionReleasedEvent;
+import demo.opportunity.domain.valueobject.ContributionLine;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,9 +16,9 @@ import java.util.List;
 public final class OpportunityDomainServiceImpl implements OpportunityDomainService {
     @Override
     public List<OpportunityHistory> applyContribution(Contribution contribution, List<Opportunity> opportunities, Instant at) {
-        var histories = new ArrayList<OpportunityHistory>();
-        var line = contribution.lines().getFirst();
-        for (var market : opportunities) {
+        ArrayList<OpportunityHistory> histories = new ArrayList<OpportunityHistory>();
+        ContributionLine line = contribution.lines().getFirst();
+        for (Opportunity market : opportunities) {
             if (market.entryId().equals(line.entryId())) {
                 if (!market.matches(contribution.observationId(), line)) {
                     histories.add(OpportunityHistory.capture(market).initialize(contribution.id()));
@@ -33,17 +35,17 @@ public final class OpportunityDomainServiceImpl implements OpportunityDomainServ
 
     @Override
     public ContributionReleasedEvent releaseProfits(Contribution contribution, List<Opportunity> eligible, Instant at) {
-        var current = eligible.stream().filter(row -> row.isActive() && !row.authorityAt().isAfter(at)
+        List<Opportunity> current = eligible.stream().filter(row -> row.isActive() && !row.authorityAt().isAfter(at)
                 && row.validUntil().isAfter(at)).toList();
-        var buys = current.stream().filter(row -> row.minBuyingPrice() != null).toList();
-        var sells = current.stream().filter(row -> row.maxSellingPrice() != null).toList();
-        var profits = new ArrayList<Profit>();
-        for (var buy : buys) {
-            for (var sell : sells) {
+        List<Opportunity> buys = current.stream().filter(row -> row.minBuyingPrice() != null).toList();
+        List<Opportunity> sells = current.stream().filter(row -> row.maxSellingPrice() != null).toList();
+        ArrayList<Profit> profits = new ArrayList<Profit>();
+        for (Opportunity buy : buys) {
+            for (Opportunity sell : sells) {
                 if (!buy.entryId().equals(sell.entryId())) {
                     continue;
                 }
-                var amount = sell.maxSellingPrice().amount().subtract(buy.minBuyingPrice().amount());
+                BigDecimal amount = sell.maxSellingPrice().amount().subtract(buy.minBuyingPrice().amount());
                 if (amount.signum() > 0) {
                     profits.add(Profit.create(contribution.id(), sell, buy, new Money(amount), at));
                 }

@@ -1,8 +1,17 @@
 package demo.runner;
 
-import demo.catalog.application.CatalogInput;
-import demo.catalog.application.CatalogService;
-import demo.catalog.domain.CatalogBinding;
+import demo.catalog.application.mapper.CatalogApplicationMapper;
+import demo.catalog.application.ports.input.CatalogQueryInputPort.BindingView;
+import demo.catalog.application.ports.output.message.CatalogOutbox.Destination;
+import demo.catalog.application.service.CatalogApplicationService;
+import demo.catalog.dataaccess.adapter.MemoryCatalogRepository;
+import demo.catalog.dataaccess.mapper.CatalogDataAccessMapper;
+import demo.catalog.domain.service.CatalogDomainServiceImpl;
+import demo.catalog.messaging.inbound.CatalogInbound;
+import demo.catalog.messaging.mapper.CatalogMessagingMapper;
+import demo.catalog.messaging.mapper.CatalogMessagingMapper.Register;
+import demo.catalog.messaging.mapper.CatalogMessagingMapper.Transfer;
+import demo.catalog.messaging.outbound.CatalogOutbound;
 import demo.integration.application.PublicationInput;
 import demo.integration.application.PublicationService;
 import demo.integration.domain.PublicationRound;
@@ -36,12 +45,13 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.UUID;
 
 final class DemoRuntime {
     private record Step(String name, String key, Runnable deliver) {}
 
     private final ArrayDeque<Step> queue = new ArrayDeque<>();
-    private final Map<String, CatalogBinding> bindings = new LinkedHashMap<>();
+    private final Map<String, UUID> catalogEntries = new LinkedHashMap<>();
     private final Map<String, Observation> observations = new LinkedHashMap<>();
     private final Map<String, String> currentObservations = new LinkedHashMap<>();
     private final Map<String, PublicationRound> rounds = new LinkedHashMap<>();
@@ -55,18 +65,10 @@ final class DemoRuntime {
     boolean failNextNotice;
     boolean failFirstDeliveryToA;
 
-    final CatalogInput catalog = new CatalogService(new CatalogService.Store() {
-        public Optional<CatalogBinding> find(String listing) {
-            return Optional.ofNullable(bindings.get(listing));
-        }
-
-        public void save(String listing, CatalogBinding binding) {
-            bindings.put(listing, binding);
-        }
-    });
-
-    private final CatalogIdentityLookup catalogIdentities = listing -> catalog.resolve(listing)
-            .map(binding -> new ListingIdentity(binding.variant(), binding.generation()));
+    private final CatalogApplicationService catalog;
+    private final CatalogInbound catalogInbound;
+    private final CatalogOutbound catalogOutbound;
+    private final CatalogIdentityLookup catalogIdentities;
 
     final ProductInput product = new ProductService(new ProductService.Store() {
         public Optional<Observation> find(String eventId) {
@@ -106,6 +108,17 @@ final class DemoRuntime {
     final MemberInput member;
 
     DemoRuntime(Clock clock, List<Rule> rules) {
+        var catalogRepository = new MemoryCatalogRepository(new CatalogDataAccessMapper());
+        catalog = new CatalogApplicationService(catalogRepository, catalogRepository, catalogRepository,
+                new CatalogDomainServiceImpl(clock), new CatalogApplicationMapper());
+        var catalogMapper = new CatalogMessagingMapper();
+        catalogInbound = new CatalogInbound(catalog, catalogMapper);
+        catalogOutbound = new CatalogOutbound(catalogRepository, catalogMapper);
+        catalogIdentities = listing -> catalog.resolve(listing)
+                .filter(binding -> !catalog.hasPendingTransfer(listing))
+                .filter(binding -> market.load().current(listing).map(quote ->
+                        observations.get(quote.observationId()).revision() == quote.revision()).orElse(true))
+                .map(binding -> new ListingIdentity(catalogAlias(binding), 1));
         opportunities = new OpportunityCommands(market, catalogIdentities, clock);
         query = new OpportunityQuery(market, catalogIdentities, clock);
         var members = List.copyOf(rules);
@@ -125,9 +138,49 @@ final class DemoRuntime {
         });
     }
 
+    BindingView bind(String listing, String alias) {
+        UUID target = catalogEntries.get(alias);
+        var registered = catalogInbound.register(new Register(UUID.randomUUID(), target, listing));
+        catalogEntries.putIfAbsent(alias, registered.entryId());
+        return registered;
+    }
+
+    void rebind(String listing, String alias) {
+        var target = catalogEntries.get(alias);
+        if (target == null) {
+            target = bind("합성 상품 " + alias, alias).entryId();
+        }
+        var existing = catalog.resolve(listing).orElseThrow();
+        catalogInbound.transfer(new Transfer(UUID.randomUUID(), existing.entryId(), target, existing.bindingId(), listing));
+    }
+
+    Optional<BindingView> resolve(String listing) {
+        return catalog.resolve(listing);
+    }
+
+    private String catalogAlias(BindingView binding) {
+        return catalogEntries.entrySet().stream().filter(entry -> entry.getValue().equals(binding.entryId()))
+                .map(Map.Entry::getKey).findFirst().orElseThrow();
+    }
+
+    void flushCatalog() {
+        while (catalogOutbound.publishNext(Destination.PRODUCT, message -> currentObservations.keySet().stream()
+                .filter(listing -> listing.equalsIgnoreCase(message.bindingText())).findFirst()
+                .ifPresent(listing -> product.reinterpret(listing,
+                        new Observation.Identity(catalogAlias(new BindingView(
+                                message.targetId(), message.bindingId(), message.bindingText())), 1))))) {
+            // 각 발행은 수신 처리 후 완료 표시한다.
+        }
+        while (catalogOutbound.publishNext(Destination.OPPORTUNITY,
+                message -> market.invalidateBinding(message.bindingText()))) {
+            // 현재 공개 인덱스에서만 해당 외부 목록을 제거한다.
+        }
+    }
+
     Observation reinterpret(String listing) {
+        flushCatalog();
         var identity = catalog.resolve(listing)
-                .map(binding -> new Observation.Identity(binding.variant(), binding.generation()))
+                .map(binding -> new Observation.Identity(catalogAlias(binding), 1))
                 .orElse(null);
         return product.reinterpret(listing, identity);
     }

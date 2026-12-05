@@ -56,6 +56,16 @@ final class MemoryOpportunityStore implements OpportunityCommands.Store, Opportu
         return Optional.ofNullable(state.projection().get(variant)).map(Release::candidates).orElse(List.of());
     }
 
+    void invalidateBinding(String text) {
+        var projection = new LinkedHashMap<String, Release>();
+        state.projection().forEach((key, release) -> projection.put(key,
+                new Release(release.roundId(), release.variant(), release.at(), release.candidates().stream()
+                        .filter(candidate -> !candidate.buy().listing().equalsIgnoreCase(text)
+                                && !candidate.sell().listing().equalsIgnoreCase(text))
+                        .toList())));
+        state = new State(state.book(), state.history(), Map.copyOf(projection), state.outbox());
+    }
+
     Optional<Release> release(String roundId) {
         return Optional.ofNullable(state.history().get(roundId));
     }

@@ -101,7 +101,7 @@ final class DemoScenarios {
         var original = new Raw("해석-원본", "구매", BUY, 129000, true, NOW.minusSeconds(20), UNTIL);
         var unresolved = demo.product.record(original);
         require(!demo.start("미식별", unresolved) && !demo.hasPendingSteps(), "미식별 관측이 시장에 반영됐습니다.");
-        demo.catalog.bind("구매", VARIANT);
+        demo.bind("구매", VARIANT);
         var interpreted = demo.reinterpret("구매");
         require(interpreted.raw().equals(original) && interpreted.revision() == 2
                         && demo.reinterpret("구매").equals(interpreted),
@@ -133,7 +133,7 @@ final class DemoScenarios {
         demo.start("구-Revision", oldInterpretation);
         demo.runNext();
         demo.runNext();
-        demo.catalog.rebind("구매", OTHER_VARIANT);
+        demo.rebind("구매", OTHER_VARIANT);
         var latestInterpretation = demo.reinterpret("구매");
         demo.start("신-Revision", latestInterpretation);
         demo.drain();
@@ -167,14 +167,15 @@ final class DemoScenarios {
 
     private static void conflictingBinding(PrintStream out) {
         var demo = new DemoRuntime(CLOCK, List.of());
-        var first = demo.catalog.bind("목록-충돌", VARIANT);
+        var first = demo.bind("목록-충돌", VARIANT);
+        demo.bind("다른 상품의 목록", OTHER_VARIANT);
         try {
-            demo.catalog.bind("목록-충돌", OTHER_VARIANT);
+            demo.bind("목록-충돌", OTHER_VARIANT);
             throw new AssertionError("이중 귀속을 허용했습니다.");
         } catch (IllegalStateException expected) {
-            require(demo.catalog.resolve("목록-충돌").orElseThrow().equals(first), "충돌이 기존 연결을 변경했습니다.");
-            out.printf("S04 연결 충돌  목록-충돌 %s → %s 요청 거절, 기존 세대 %d 유지%n",
-                    VARIANT, OTHER_VARIANT, first.generation());
+            require(demo.resolve("목록-충돌").orElseThrow().equals(first), "충돌이 기존 연결을 변경했습니다.");
+            out.printf("S04 연결 충돌  목록-충돌 %s → %s 요청 거절, 기존 바인딩 %s 유지%n",
+                    VARIANT, OTHER_VARIANT, first.bindingId());
         }
     }
 
@@ -230,11 +231,11 @@ final class DemoScenarios {
         out.printf("S06 만료 조회  후보 %s, validUntil %s 직전 1·경계 0·이후 0, 원본·공개 이력 보존%n",
                 id, UNTIL);
 
-        demo.catalog.rebind("구매", OTHER_VARIANT);
+        demo.rebind("구매", OTHER_VARIANT);
         demo.reinterpret("구매");
         require(demo.query.find(VARIANT).isEmpty() && demo.query.find(OTHER_VARIANT).isEmpty(),
                 "재식별 후 이전 상품이 오염됐거나 새 상품이 자동 공개됐습니다.");
-        demo.catalog.rebind("구매", VARIANT);
+        demo.rebind("구매", VARIANT);
         require(demo.query.find(VARIANT).isEmpty() && demo.observation("공통-후보").orElseThrow().raw().equals(raw),
                 "이전 연결 세대의 가격이 되살아났거나 관측이 바뀌었습니다.");
         var sell = collect(demo, "판매-재평가", "판매", SELL, 136000, -10, UNTIL);
@@ -301,8 +302,8 @@ final class DemoScenarios {
 
     private static Observation collect(DemoRuntime demo, String event, String listing, Side side,
                                        int price, long secondsFromNow, Instant validUntil) {
-        if (demo.catalog.resolve(listing).isEmpty()) {
-            demo.catalog.bind(listing, VARIANT);
+        if (demo.resolve(listing).isEmpty()) {
+            demo.bind(listing, VARIANT);
         }
         demo.product.record(new Raw(event, listing, side, price, true, NOW.plusSeconds(secondsFromNow), validUntil));
         return demo.reinterpret(listing);

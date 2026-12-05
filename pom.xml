@@ -17,6 +17,9 @@
         <module>integration-service/integration-domain/integration-application-service</module>
         <module>member-service/member-domain/member-domain-core</module>
         <module>member-service/member-domain/member-application-service</module>
+        <module>common/common-domain</module>
+        <module>catalog-service/catalog-data-access</module>
+        <module>catalog-service/catalog-messaging</module>
         <module>demo-container</module>
     </modules>
     <properties>

@@ -24,6 +24,8 @@
         <module>product-service/product-messaging</module>
         <module>opportunity-service/opportunity-data-access</module>
         <module>opportunity-service/opportunity-messaging</module>
+        <module>integration-service/integration-data-access</module>
+        <module>integration-service/integration-messaging</module>
         <module>demo-container</module>
     </modules>
     <properties>

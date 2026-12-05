@@ -12,9 +12,20 @@ import demo.catalog.messaging.mapper.CatalogMessagingMapper;
 import demo.catalog.messaging.mapper.CatalogMessagingMapper.Register;
 import demo.catalog.messaging.mapper.CatalogMessagingMapper.Transfer;
 import demo.catalog.messaging.outbound.CatalogOutbound;
-import demo.integration.application.PublicationInput;
-import demo.integration.application.PublicationService;
-import demo.integration.domain.PublicationRound;
+import demo.integration.application.mapper.IntegrationApplicationMapper;
+import demo.integration.application.ports.input.IntegrationInputPort;
+import demo.integration.application.ports.input.IntegrationInputPort.IntegrationView;
+import demo.integration.application.saga.IntegrationApprovalSaga;
+import demo.integration.application.saga.IntegrationContributionSaga;
+import demo.integration.application.service.IntegrationApplicationService;
+import demo.integration.dataaccess.adapter.MemoryIntegrationRepository;
+import demo.integration.dataaccess.mapper.IntegrationDataAccessMapper;
+import demo.integration.domain.service.IntegrationDomainServiceImpl;
+import demo.integration.messaging.inbound.IntegrationInbound;
+import demo.integration.messaging.mapper.IntegrationMessagingMapper;
+import demo.integration.messaging.mapper.IntegrationMessagingMapper.Reply;
+import demo.integration.messaging.mapper.IntegrationMessagingMapper.StartMessage;
+import demo.integration.messaging.outbound.IntegrationOutbound;
 import demo.member.application.MemberInput;
 import demo.member.application.MemberService;
 import demo.member.application.MemberService.DeliveryIntent;
@@ -80,9 +91,8 @@ final class DemoRuntime {
     private final ArrayDeque<Step> queue = new ArrayDeque<>();
     private final Map<String, UUID> catalogEntries = new LinkedHashMap<>();
     private final Map<String, UUID> observationIds = new LinkedHashMap<>();
-    private final Map<String, UUID> integrationIds = new LinkedHashMap<>();
+    private final Map<String, IntegrationView> integrations = new LinkedHashMap<>();
     private final Clock clock;
-    private final Map<String, PublicationRound> rounds = new LinkedHashMap<>();
     private final Map<Key, MemberNotification> notifications = new LinkedHashMap<>();
 
     final Map<String, Set<String>> approvals = new LinkedHashMap<>();
@@ -103,16 +113,10 @@ final class DemoRuntime {
     private final ProductReadInputPort productRead;
     private final ProductOutbound productOutbound;
 
-    final PublicationInput publication = new PublicationService(new PublicationService.Store() {
-        public Optional<PublicationRound> find(String roundId) {
-            return Optional.ofNullable(rounds.get(roundId));
-        }
-
-        public void commit(PublicationRound round, Optional<PublicationService.Request> request) {
-            rounds.put(round.input().roundId(), round);
-            request.ifPresent(DemoRuntime.this::queuePublication);
-        }
-    });
+    private final IntegrationInbound integrationInbound;
+    private final IntegrationOutbound integrationOutbound;
+    private final IntegrationInputPort integrationRead;
+    private boolean integrationScheduled;
 
     private final OpportunityInbound opportunities;
     final MemberInput member;
@@ -146,6 +150,18 @@ final class DemoRuntime {
                         new Interpretation(view.entryId(), view.revision(), view.bindingText()));
             }
         };
+        var integrationRepository = new MemoryIntegrationRepository(new IntegrationDataAccessMapper());
+        var integrationDomain = new IntegrationDomainServiceImpl(clock);
+        var integrationMapper = new IntegrationApplicationMapper();
+        var integrationService = new IntegrationApplicationService(integrationRepository, integrationRepository,
+                integrationDomain, integrationMapper);
+        var contributionSaga = new IntegrationContributionSaga(integrationRepository, integrationRepository,
+                integrationDomain, integrationMapper);
+        var approvalSaga = new IntegrationApprovalSaga(integrationRepository, integrationRepository, integrationDomain);
+        var integrationMessaging = new IntegrationMessagingMapper();
+        integrationInbound = new IntegrationInbound(integrationService, contributionSaga, approvalSaga, integrationMessaging);
+        integrationOutbound = new IntegrationOutbound(integrationRepository, integrationMessaging);
+        integrationRead = integrationService;
         var opportunityMapper = new OpportunityMessagingMapper();
         var opportunityService = new ContributionMessageListenerImpl(market, market, market, market, market, evidence,
                 new ContributionDomainServiceImpl(clock, new OpportunityDomainServiceImpl()),
@@ -189,11 +205,6 @@ final class DemoRuntime {
         return catalog.resolve(listing);
     }
 
-    private String catalogAlias(UUID id) {
-        return catalogEntries.entrySet().stream().filter(entry -> entry.getValue().equals(id))
-                .map(Map.Entry::getKey).findFirst().orElseThrow();
-    }
-
     void flushCatalog() {
         while (catalogOutbound.publishNext(Destination.PRODUCT, message ->
                 product.bindingChanged(new BindingChanged(message.eventId(), message.targetId(), message.bindingText())))) {
@@ -224,16 +235,17 @@ final class DemoRuntime {
 
     boolean start(String roundId, Observation observation) {
         return productOutbound.publishStart(observation.id(), observation.revision(), payload -> {
-            var raw = observation.raw();
-            var side = raw.side() == Side.BUY ? PublicationRound.Side.BUY : PublicationRound.Side.SELL;
-            publication.start(new PublicationRound.Input(roundId, payload.marketProductCode(), catalogAlias(payload.entryId()),
-                    1, raw.eventId(), payload.revision(), side, payload.price().intValueExact(),
-                    payload.observedAt(), payload.validUntil()));
+            var round = integrationInbound.start(new StartMessage(payload.eventId(), payload.observationId(),
+                    payload.revision(), payload.marketCode(), payload.marketProductCode(), payload.tradeType(),
+                    payload.entryId(), payload.price(), payload.observedAt(), payload.validUntil()));
+            integrations.put(roundId, round);
+            scheduleIntegration();
         });
     }
 
-    Optional<PublicationRound.Stage> stage(String roundId) {
-        return Optional.ofNullable(rounds.get(roundId)).map(PublicationRound::stage);
+    Optional<String> stage(String roundId) {
+        return Optional.ofNullable(integrations.get(roundId)).flatMap(view -> integrationRead.find(view.integrationId()))
+                .map(IntegrationView::status);
     }
 
     Optional<Observation> observation(String eventId) {
@@ -280,11 +292,11 @@ final class DemoRuntime {
     }
 
     Optional<String> contributionStatus(String alias) {
-        return market.byIntegration(new IntegrationId(fixtureId(alias))).map(row -> row.status().name());
+        return market.byIntegration(new IntegrationId(integrations.get(alias).integrationId())).map(row -> row.status().name());
     }
 
     Optional<List<ProfitView>> release(String alias) {
-        return market.published(new IntegrationId(fixtureId(alias)));
+        return market.published(new IntegrationId(integrations.get(alias).integrationId()));
     }
 
     List<Notice> notices(String alias) {
@@ -296,55 +308,78 @@ final class DemoRuntime {
         market.failNextPublication();
     }
 
-    void queuePublication(PublicationService.Request request) {
-        switch (request) {
-            case PublicationService.Contribute(var input) -> enqueue("기여 요청", input.roundId(), () -> {
-                var id = fixtureId(input.roundId());
-                var price = BigDecimal.valueOf(input.price());
-                opportunities.contribute(new ContributionMessage(id, id, observationIds.get(input.observationId()),
-                        input.revision(), "합성", input.listing(), catalogEntries.get(input.variant()),
-                        input.side() == PublicationRound.Side.SELL ? price : null,
-                        input.side() == PublicationRound.Side.BUY ? price : null,
-                        input.observedAt(), clock.instant(), input.validUntil()));
-                opportunityOutbound.publishResponse(reply -> enqueue("기여 응답", input.roundId(),
-                        () -> publication.onContribution(input.roundId(), reply.status().equals("COMPLETED"))));
-            });
-            case PublicationService.CheckApproval(var roundId, var listing, var observationId, var revision) ->
-                    enqueue("승인 요청", roundId, () -> {
-                        var id = integrationIds.computeIfAbsent(roundId, DemoRuntime::fixtureId);
-                        product.approve(new ApprovalRequest(id, id, "합성", listing, observationIds.get(observationId),
-                                revision, clock.instant()));
-                        productOutbound.publishApproval(reply -> {
-                            approvals.put(roundId, Set.copyOf(reply.reasons()));
-                            queueApprovalReply(roundId, reply.status().equals("APPROVED"));
-                        });
-                    });
-            case PublicationService.Release(var roundId) -> enqueue("공개 요청", roundId, () -> {
-                var id = fixtureId(roundId);
-                var result = opportunities.release(new RoundMessage(id, id));
-                releaseResults.put(roundId, result);
-                switch (result) {
-                    case RETRY -> queuePublication(request);
-                    case UNAVAILABLE -> throw new IllegalStateException("공개 가능한 기여를 찾을 수 없습니다.");
-                    case COMMITTED, ALREADY_RELEASED -> {
-                        enqueue("공개 응답", roundId, () -> publication.onRelease(roundId));
-                        if (result == ReleaseResult.COMMITTED) {
-                            notices(roundId).forEach(notice -> retryNotice(notice.id()));
-                        }
-                    }
-                }
-            });
-            case PublicationService.Compensate(var roundId) -> enqueue("보상 요청", roundId, () -> {
-                var id = fixtureId(roundId);
-                opportunities.cancel(new RoundMessage(id, id));
-                opportunityOutbound.publishResponse(reply -> enqueue("보상 응답", roundId,
-                        () -> publication.onCompensation(roundId)));
-            });
+    private void scheduleIntegration() {
+        if (integrationScheduled || !integrationOutbound.hasPending()) {
+            return;
         }
+        integrationScheduled = true;
+        enqueue("통합 발행 의무 전달", "통합", () -> {
+            integrationScheduled = false;
+            integrationOutbound.publishNext(this::dispatchIntegration);
+            scheduleIntegration();
+        });
     }
 
-    void queueApprovalReply(String roundId, boolean accepted) {
-        enqueue("승인 응답", roundId, () -> publication.onApproval(roundId, accepted));
+    private boolean dispatchIntegration(IntegrationMessagingMapper.Message message) {
+        var alias = integrations.entrySet().stream()
+                .filter(entry -> entry.getValue().integrationId().equals(message.integrationId()))
+                .map(Map.Entry::getKey).findFirst().orElseThrow();
+        switch (message) {
+            case IntegrationMessagingMapper.ContributionRequest request -> {
+                opportunities.contribute(new ContributionMessage(request.sagaId(), request.integrationId(),
+                        request.observationId(), request.revision(), request.marketCode(), request.marketProductCode(),
+                        request.entryId(), request.sellingPrice(), request.buyingPrice(), request.observedAt(),
+                        request.integratedAt(), request.validUntil()));
+                enqueue("기여 응답", alias, this::deliverContributionResponse);
+            }
+            case IntegrationMessagingMapper.ApprovalRequest request -> {
+                var reply = product.approve(new ApprovalRequest(request.sagaId(), request.integrationId(),
+                        request.marketCode(), request.marketProductCode(), request.observationId(),
+                        request.revision(), request.integratedAt()));
+                approvals.put(alias, Set.copyOf(reply.reasons()));
+                enqueue("승인 응답", alias, () -> productOutbound.publishApproval(response -> {
+                    integrationInbound.approvalResponse(new Reply(response.sagaId(), response.integrationId(),
+                            response.status(), response.reasons()));
+                    scheduleIntegration();
+                }));
+            }
+            case IntegrationMessagingMapper.CancellationRequest request -> {
+                opportunities.cancel(new RoundMessage(request.sagaId(), request.integrationId()));
+                enqueue("보상 응답", alias, this::deliverContributionResponse);
+            }
+            case IntegrationMessagingMapper.ReleaseRequest request -> {
+                return releaseOpportunity(alias, new RoundMessage(request.sagaId(), request.integrationId()));
+            }
+        }
+        return true;
+    }
+
+    private void deliverContributionResponse() {
+        opportunityOutbound.publishResponse(response -> {
+            integrationInbound.contributionResponse(new Reply(response.sagaId(), response.integrationId(),
+                    response.status(), response.reasons()));
+            scheduleIntegration();
+        });
+    }
+
+    private boolean releaseOpportunity(String alias, RoundMessage message) {
+        var result = opportunities.release(message);
+        releaseResults.put(alias, result);
+        if (result == ReleaseResult.COMMITTED) {
+            notices(alias).forEach(notice -> retryNotice(notice.id()));
+        }
+        return result != ReleaseResult.RETRY;
+    }
+
+    void queueApprovalReply(String alias, boolean accepted) {
+        var round = integrations.get(alias);
+        enqueue("승인 재전달", alias, () -> integrationInbound.approvalResponse(new Reply(
+                round.sagaId(), round.integrationId(), accepted ? "APPROVED" : "FAILED", List.of())));
+    }
+
+    void queueReleaseAgain(String alias) {
+        var round = integrations.get(alias);
+        enqueue("공개 재전달", alias, () -> releaseOpportunity(alias, new RoundMessage(round.sagaId(), round.integrationId())));
     }
 
     void retryNotice(String candidateId) {

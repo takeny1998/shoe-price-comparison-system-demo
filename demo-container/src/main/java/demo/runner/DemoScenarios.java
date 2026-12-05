@@ -1,7 +1,5 @@
 package demo.runner;
 
-import demo.integration.application.PublicationService;
-import demo.integration.domain.PublicationRound.Stage;
 import demo.member.application.MemberInput;
 import demo.member.application.MemberInput.Key;
 import demo.member.domain.MemberNotification.Decision;
@@ -49,31 +47,31 @@ final class DemoScenarios {
 
         var buy = collect(demo, "매수-1", "구매1", BUY, 129000, -20, UNTIL);
         demo.start("정상", buy);
-        require(demo.stage("정상").orElseThrow() == Stage.STARTED && demo.currentMarket("구매1").isEmpty(),
+        require(demo.stage("정상").orElseThrow().equals("PENDING") && demo.currentMarket("구매1").isEmpty(),
                 "요청을 기록하자마자 상대 업무가 실행됐습니다.");
         var contribution = demo.runNext();
-        require(demo.stage("정상").orElseThrow() == Stage.STARTED
+        require(demo.stage("정상").orElseThrow().equals("PENDING")
                         && demo.currentMarket("구매1").orElseThrow().price() == 129000
                         && demo.query(VARIANT).isEmpty(),
                 "기여 후 응답을 전달하기 전에 회차가 전이되었거나 공개 결과가 생겼습니다.");
         demo.runNext();
-        require(demo.stage("정상").orElseThrow() == Stage.CONTRIBUTED && !demo.approvals.containsKey("정상"),
+        require(demo.stage("정상").orElseThrow().equals("CONTRIBUTED") && !demo.approvals.containsKey("정상"),
                 "기여 응답과 승인 요청이 한 단계에서 처리됐습니다.");
         demo.runNext();
-        require(demo.stage("정상").orElseThrow() == Stage.CONTRIBUTED
+        require(demo.stage("정상").orElseThrow().equals("CONTRIBUTED")
                         && demo.approvals.get("정상").isEmpty(),
                 "Product 승인과 Integration 응답 처리가 분리되지 않았습니다.");
         var approval = demo.runNext();
-        require(demo.stage("정상").orElseThrow() == Stage.APPROVED && demo.query(VARIANT).isEmpty(),
+        require(demo.stage("정상").orElseThrow().equals("APPROVED") && demo.query(VARIANT).isEmpty(),
                 "승인만으로 공개됐습니다.");
         var release = demo.runNext();
         var candidates = demo.query(VARIANT);
         require(candidates.size() == 1 && candidates.getFirst().amount().intValueExact() == 6000
                         && demo.notices("정상").size() == 1
-                        && demo.stage("정상").orElseThrow() == Stage.APPROVED,
+                        && demo.stage("정상").orElseThrow().equals("APPROVED"),
                 "공개 상태·합성 후보·발행 의무 또는 단계 분리가 일치하지 않습니다.");
         demo.drain();
-        require(demo.stage("정상").orElseThrow() == Stage.RELEASED, "공개 응답이 반영되지 않았습니다.");
+        require(demo.stage("정상").orElseThrow().equals("APPROVED"), "공개가 통합의 승인 상태를 바꿨습니다.");
         out.printf("S01 정상 공개  %s BUY 129000 / SELL 135000, %s → 조회 0, %s → 조회 0, %s → 차이 %d·발행 의무 1%n",
                 buy.raw().eventId(), contribution, approval, release, candidates.getFirst().amount().intValueExact());
 
@@ -122,7 +120,7 @@ final class DemoScenarios {
         demo.start("신-ID", current);
         demo.drain();
         require(demo.approvals.get("구-ID").equals(Set.of("STALE_ID"))
-                        && demo.stage("구-ID").orElseThrow() == Stage.CANCELLED
+                        && demo.stage("구-ID").orElseThrow().equals("CANCELLED")
                         && demo.currentMarket("구매").orElseThrow().observationId().equals("관측-B"),
                 "관측 ID를 별도로 거절하거나 새 관측의 상태를 보호하지 못했습니다.");
 
@@ -135,7 +133,7 @@ final class DemoScenarios {
         demo.start("신-Revision", latestInterpretation);
         demo.drain();
         require(demo.approvals.get("구-Revision").equals(Set.of("STALE_REVISION"))
-                        && demo.stage("구-Revision").orElseThrow() == Stage.CANCELLED
+                        && demo.stage("구-Revision").orElseThrow().equals("CANCELLED")
                         && demo.currentMarket("구매").orElseThrow().revision() == 2,
                 "같은 관측의 오래된 Revision을 별도로 거절하거나 최신 해석을 보호하지 못했습니다.");
         out.printf("S03 구 회차 거절  %s → 취소, 현재 관측 %s 유지 / %s Revision %d → %d, %s → 취소%n",
@@ -156,7 +154,7 @@ final class DemoScenarios {
         require(sequential.currentMarket("구매").orElseThrow().observationId().equals("B"),
                 "A의 보상이 후속 B를 덮었습니다.");
         sequential.drain();
-        require(sequential.stage("임시-B").orElseThrow() == Stage.CANCELLED
+        require(sequential.stage("임시-B").orElseThrow().equals("CANCELLED")
                         && sequential.currentMarket("구매").orElseThrow().observationId().equals("확정-P"),
                 "이미 취소한 A가 B 보상 이후 복원됐습니다.");
         out.println("    연속 보상  확정-P → 임시-A → 임시-B → A 취소 후 B 유지 → B 취소 후 확정-P 복원");
@@ -198,16 +196,16 @@ final class DemoScenarios {
         demo.drain();
         var notice = demo.notices("복구").getFirst();
         require(!notice.delivered() && demo.query(VARIANT).size() == 1
-                        && demo.stage("복구").orElseThrow() == Stage.RELEASED,
+                        && demo.stage("복구").orElseThrow().equals("APPROVED"),
                 "후속 전달 실패가 공개를 취소했거나 발행 의무를 보존하지 못했습니다.");
         demo.queueApprovalReply("복구", false);
-        demo.queuePublication(new PublicationService.Release("복구"));
+        demo.queueReleaseAgain("복구");
         demo.retryNotice(notice.id());
         demo.drain();
         require(demo.releaseResults.get("복구") == ReleaseResult.ALREADY_RELEASED
                         && demo.notices("복구").size() == 1 && demo.notices("복구").getFirst().delivered()
                         && demo.release("복구").orElseThrow().size() == 1
-                        && demo.stage("복구").orElseThrow() == Stage.RELEASED,
+                        && demo.stage("복구").orElseThrow().equals("APPROVED"),
                 "재전달 중 공개가 중복되거나 이미 확정된 회차가 취소됐습니다.");
         out.println("    복구  재시도 공개 1 → 후보 전달 실패에도 공개 1 → 중복 승인·공개 요청 이후 발행 의무 1, 전달 완료");
     }

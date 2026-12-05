@@ -20,6 +20,8 @@
         <module>common/common-domain</module>
         <module>catalog-service/catalog-data-access</module>
         <module>catalog-service/catalog-messaging</module>
+        <module>product-service/product-data-access</module>
+        <module>product-service/product-messaging</module>
         <module>demo-container</module>
     </modules>
     <properties>

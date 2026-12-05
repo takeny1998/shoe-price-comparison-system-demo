@@ -10,10 +10,9 @@ import demo.member.domain.MemberNotification.Rule;
 import demo.opportunity.application.OpportunityInput.ReleaseResult;
 import demo.opportunity.domain.MarketBook.Candidate;
 import demo.opportunity.domain.MarketBook.Status;
-import demo.product.domain.Observation;
-import demo.product.domain.Observation.Raw;
-import demo.product.domain.Observation.Rejection;
-import demo.product.domain.Observation.Side;
+import demo.runner.DemoRuntime.Observation;
+import demo.runner.DemoRuntime.Raw;
+import demo.runner.DemoRuntime.Side;
 
 import java.io.PrintStream;
 import java.time.Clock;
@@ -22,8 +21,8 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Set;
 
-import static demo.product.domain.Observation.Side.BUY;
-import static demo.product.domain.Observation.Side.SELL;
+import static demo.runner.DemoRuntime.Side.BUY;
+import static demo.runner.DemoRuntime.Side.SELL;
 
 final class DemoScenarios {
     private static final String VARIANT = "별빛/270";
@@ -99,7 +98,7 @@ final class DemoScenarios {
     private static void reinterpretation(PrintStream out) {
         var demo = new DemoRuntime(CLOCK, List.of());
         var original = new Raw("해석-원본", "구매", BUY, 129000, true, NOW.minusSeconds(20), UNTIL);
-        var unresolved = demo.product.record(original);
+        var unresolved = demo.record(original);
         require(!demo.start("미식별", unresolved) && !demo.hasPendingSteps(), "미식별 관측이 시장에 반영됐습니다.");
         demo.bind("구매", VARIANT);
         var interpreted = demo.reinterpret("구매");
@@ -111,7 +110,7 @@ final class DemoScenarios {
         require(demo.market.load().current("구매").orElseThrow().revision() == 2,
                 "새 회차가 새 해석 버전을 사용하지 않았습니다.");
         out.printf("S02 재해석  %s 가격 %d 보존, 미식별 → %s, Revision %d → %d, 같은 해석은 %d 유지%n",
-                original.eventId(), original.price(), interpreted.identity().variant(),
+                original.eventId(), original.price(), interpreted.entryId(),
                 unresolved.revision(), interpreted.revision(), interpreted.revision());
     }
 
@@ -124,7 +123,7 @@ final class DemoScenarios {
         var current = collect(demo, "관측-B", "구매", BUY, 128000, -20, UNTIL);
         demo.start("신-ID", current);
         demo.drain();
-        require(demo.approvals.get("구-ID").equals(Set.of(Rejection.STALE_ID))
+        require(demo.approvals.get("구-ID").equals(Set.of("STALE_ID"))
                         && demo.stage("구-ID").orElseThrow() == Stage.CANCELLED
                         && demo.market.load().current("구매").orElseThrow().observationId().equals("관측-B"),
                 "관측 ID를 별도로 거절하거나 새 관측의 상태를 보호하지 못했습니다.");
@@ -137,9 +136,9 @@ final class DemoScenarios {
         var latestInterpretation = demo.reinterpret("구매");
         demo.start("신-Revision", latestInterpretation);
         demo.drain();
-        require(demo.approvals.get("구-Revision").equals(Set.of(Rejection.STALE_REVISION))
+        require(demo.approvals.get("구-Revision").equals(Set.of("STALE_REVISION"))
                         && demo.stage("구-Revision").orElseThrow() == Stage.CANCELLED
-                        && demo.market.load().current("구매").orElseThrow().revision() == 3,
+                        && demo.market.load().current("구매").orElseThrow().revision() == 2,
                 "같은 관측의 오래된 Revision을 별도로 거절하거나 최신 해석을 보호하지 못했습니다.");
         out.printf("S03 구 회차 거절  %s → 취소, 현재 관측 %s 유지 / %s Revision %d → %d, %s → 취소%n",
                 demo.approvals.get("구-ID"), current.raw().eventId(), oldInterpretation.raw().eventId(),
@@ -305,7 +304,7 @@ final class DemoScenarios {
         if (demo.resolve(listing).isEmpty()) {
             demo.bind(listing, VARIANT);
         }
-        demo.product.record(new Raw(event, listing, side, price, true, NOW.plusSeconds(secondsFromNow), validUntil));
+        demo.record(new Raw(event, listing, side, price, true, NOW.plusSeconds(secondsFromNow), validUntil));
         return demo.reinterpret(listing);
     }
 

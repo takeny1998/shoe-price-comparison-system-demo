@@ -29,11 +29,22 @@ import demo.opportunity.application.OpportunityQuery;
 import demo.opportunity.domain.MarketBook.ListingIdentity;
 import demo.opportunity.domain.MarketBook.MarketQuote;
 import demo.opportunity.domain.MarketBook.Status;
-import demo.product.application.ProductInput;
-import demo.product.application.ProductService;
-import demo.product.domain.Observation;
-import demo.product.domain.Observation.Rejection;
+import demo.product.application.mapper.ProductApplicationMapper;
+import demo.product.application.ports.input.ProductInputPort.ObservationView;
+import demo.product.application.ports.input.ProductReadInputPort;
+import demo.product.application.service.ProductApplicationService;
+import demo.product.dataaccess.adapter.MemoryProductRepository;
+import demo.product.dataaccess.mapper.ProductDataAccessMapper;
+import demo.product.domain.service.ProductDomainServiceImpl;
+import demo.product.messaging.inbound.ProductInbound;
+import demo.product.messaging.mapper.ProductMessagingMapper;
+import demo.product.messaging.mapper.ProductMessagingMapper.ApprovalRequest;
+import demo.product.messaging.mapper.ProductMessagingMapper.BindingChanged;
+import demo.product.messaging.mapper.ProductMessagingMapper.Collection;
+import demo.product.messaging.mapper.ProductMessagingMapper.QuoteRequest;
+import demo.product.messaging.outbound.ProductOutbound;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -50,14 +61,21 @@ import java.util.UUID;
 final class DemoRuntime {
     private record Step(String name, String key, Runnable deliver) {}
 
+    enum Side { BUY, SELL }
+    record Raw(String eventId, String listing, Side side, int price, boolean available,
+               Instant observedAt, Instant validUntil) {}
+    record Observation(Raw raw, UUID id, UUID entryId, long revision) {}
+
+
     private final ArrayDeque<Step> queue = new ArrayDeque<>();
     private final Map<String, UUID> catalogEntries = new LinkedHashMap<>();
-    private final Map<String, Observation> observations = new LinkedHashMap<>();
-    private final Map<String, String> currentObservations = new LinkedHashMap<>();
+    private final Map<String, UUID> observationIds = new LinkedHashMap<>();
+    private final Map<String, UUID> integrationIds = new LinkedHashMap<>();
+    private final Clock clock;
     private final Map<String, PublicationRound> rounds = new LinkedHashMap<>();
     private final Map<Key, MemberNotification> notifications = new LinkedHashMap<>();
 
-    final Map<String, Set<Rejection>> approvals = new LinkedHashMap<>();
+    final Map<String, Set<String>> approvals = new LinkedHashMap<>();
     final Map<String, ReleaseResult> releaseResults = new LinkedHashMap<>();
     final List<DeliveryIntent> sends = new ArrayList<>();
     final MemoryOpportunityStore market = new MemoryOpportunityStore();
@@ -70,27 +88,9 @@ final class DemoRuntime {
     private final CatalogOutbound catalogOutbound;
     private final CatalogIdentityLookup catalogIdentities;
 
-    final ProductInput product = new ProductService(new ProductService.Store() {
-        public Optional<Observation> find(String eventId) {
-            return Optional.ofNullable(observations.get(eventId));
-        }
-
-        public Optional<Observation> current(String listing) {
-            return find(currentObservations.get(listing));
-        }
-
-        public void save(Observation observation, boolean makeCurrent) {
-            var raw = observation.raw();
-            observations.put(raw.eventId(), observation);
-            if (makeCurrent) {
-                currentObservations.put(raw.listing(), raw.eventId());
-            }
-        }
-    }, request -> switch (request.condition()) {
-        case "가상-높음" -> OptionalInt.of(7000);
-        case "가상-낮음" -> OptionalInt.of(2000);
-        default -> OptionalInt.empty();
-    });
+    private final ProductInbound product;
+    private final ProductReadInputPort productRead;
+    private final ProductOutbound productOutbound;
 
     final PublicationInput publication = new PublicationService(new PublicationService.Store() {
         public Optional<PublicationRound> find(String roundId) {
@@ -108,17 +108,26 @@ final class DemoRuntime {
     final MemberInput member;
 
     DemoRuntime(Clock clock, List<Rule> rules) {
+        this.clock = clock;
         var catalogRepository = new MemoryCatalogRepository(new CatalogDataAccessMapper());
         catalog = new CatalogApplicationService(catalogRepository, catalogRepository, catalogRepository,
                 new CatalogDomainServiceImpl(clock), new CatalogApplicationMapper());
         var catalogMapper = new CatalogMessagingMapper();
         catalogInbound = new CatalogInbound(catalog, catalogMapper);
         catalogOutbound = new CatalogOutbound(catalogRepository, catalogMapper);
+        var productRepository = new MemoryProductRepository(new ProductDataAccessMapper());
+        var productService = new ProductApplicationService(productRepository, productRepository, productRepository,
+                text -> catalog.resolve(text).map(BindingView::entryId), new ProductDomainServiceImpl(clock),
+                new ProductApplicationMapper());
+        var productMapper = new ProductMessagingMapper();
+        product = new ProductInbound(productService, productMapper);
+        productRead = productService;
+        productOutbound = new ProductOutbound(productRepository, productMapper);
         catalogIdentities = listing -> catalog.resolve(listing)
                 .filter(binding -> !catalog.hasPendingTransfer(listing))
                 .filter(binding -> market.load().current(listing).map(quote ->
-                        observations.get(quote.observationId()).revision() == quote.revision()).orElse(true))
-                .map(binding -> new ListingIdentity(catalogAlias(binding), 1));
+                        observation(quote.observationId()).orElseThrow().revision() == quote.revision()).orElse(true))
+                .map(binding -> new ListingIdentity(catalogAlias(binding.entryId()), 1));
         opportunities = new OpportunityCommands(market, catalogIdentities, clock);
         query = new OpportunityQuery(market, catalogIdentities, clock);
         var members = List.copyOf(rules);
@@ -158,17 +167,14 @@ final class DemoRuntime {
         return catalog.resolve(listing);
     }
 
-    private String catalogAlias(BindingView binding) {
-        return catalogEntries.entrySet().stream().filter(entry -> entry.getValue().equals(binding.entryId()))
+    private String catalogAlias(UUID id) {
+        return catalogEntries.entrySet().stream().filter(entry -> entry.getValue().equals(id))
                 .map(Map.Entry::getKey).findFirst().orElseThrow();
     }
 
     void flushCatalog() {
-        while (catalogOutbound.publishNext(Destination.PRODUCT, message -> currentObservations.keySet().stream()
-                .filter(listing -> listing.equalsIgnoreCase(message.bindingText())).findFirst()
-                .ifPresent(listing -> product.reinterpret(listing,
-                        new Observation.Identity(catalogAlias(new BindingView(
-                                message.targetId(), message.bindingId(), message.bindingText())), 1))))) {
+        while (catalogOutbound.publishNext(Destination.PRODUCT, message ->
+                product.bindingChanged(new BindingChanged(message.eventId(), message.targetId(), message.bindingText())))) {
             // 각 발행은 수신 처리 후 완료 표시한다.
         }
         while (catalogOutbound.publishNext(Destination.OPPORTUNITY,
@@ -177,25 +183,30 @@ final class DemoRuntime {
         }
     }
 
+    Observation record(Raw raw) {
+        flushCatalog();
+        var stored = product.observe(new Collection(fixtureId(raw.eventId()), "합성", raw.listing(), raw.side().name(),
+                raw.listing(), BigDecimal.valueOf(raw.price()), raw.available(), raw.observedAt(), raw.validUntil()));
+        observationIds.putIfAbsent(raw.eventId(), stored.observationId());
+        return observation(raw.eventId(), stored);
+    }
+
     Observation reinterpret(String listing) {
         flushCatalog();
-        var identity = catalog.resolve(listing)
-                .map(binding -> new Observation.Identity(catalogAlias(binding), 1))
-                .orElse(null);
-        return product.reinterpret(listing, identity);
+        var observed = productRead.current("합성", listing).orElseThrow();
+        var eventId = observationIds.entrySet().stream().filter(row -> row.getValue().equals(observed.observationId()))
+                .map(Map.Entry::getKey).findFirst().orElseThrow();
+        return observation(eventId, observed);
     }
 
     boolean start(String roundId, Observation observation) {
-        var raw = observation.raw();
-        var identity = product.contributionIdentity(observation);
-        if (identity.isEmpty()) {
-            return false;
-        }
-        var identified = identity.get();
-        var side = raw.side() == Observation.Side.BUY ? PublicationRound.Side.BUY : PublicationRound.Side.SELL;
-        publication.start(new PublicationRound.Input(roundId, raw.listing(), identified.variant(), identified.generation(),
-                raw.eventId(), observation.revision(), side, raw.price(), raw.observedAt(), raw.validUntil()));
-        return true;
+        return productOutbound.publishStart(observation.id(), observation.revision(), payload -> {
+            var raw = observation.raw();
+            var side = raw.side() == Side.BUY ? PublicationRound.Side.BUY : PublicationRound.Side.SELL;
+            publication.start(new PublicationRound.Input(roundId, payload.marketProductCode(), catalogAlias(payload.entryId()),
+                    1, raw.eventId(), payload.revision(), side, payload.price().intValueExact(),
+                    payload.observedAt(), payload.validUntil()));
+        });
     }
 
     Optional<PublicationRound.Stage> stage(String roundId) {
@@ -203,7 +214,18 @@ final class DemoRuntime {
     }
 
     Optional<Observation> observation(String eventId) {
-        return Optional.ofNullable(observations.get(eventId));
+        return Optional.ofNullable(observationIds.get(eventId)).flatMap(productRead::interpretation)
+                .map(observed -> observation(eventId, observed));
+    }
+
+    private Observation observation(String eventId, ObservationView observed) {
+        var raw = new Raw(eventId, observed.marketProductCode(), Side.valueOf(observed.tradeType()),
+                observed.price().intValueExact(), observed.inStock(), observed.observedAt(), observed.validUntil());
+        return new Observation(raw, observed.observationId(), observed.entryId(), observed.revision());
+    }
+
+    private static UUID fixtureId(String value) {
+        return UUID.nameUUIDFromBytes(value.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     MemberNotification notification(Key key) {
@@ -227,9 +249,13 @@ final class DemoRuntime {
             });
             case PublicationService.CheckApproval(var roundId, var listing, var observationId, var revision) ->
                     enqueue("승인 요청", roundId, () -> {
-                        var rejection = product.approve(new ProductInput.ApprovalCheck(listing, observationId, revision));
-                        approvals.put(roundId, rejection);
-                        queueApprovalReply(roundId, rejection.isEmpty());
+                        var id = integrationIds.computeIfAbsent(roundId, DemoRuntime::fixtureId);
+                        product.approve(new ApprovalRequest(id, id, "합성", listing, observationIds.get(observationId),
+                                revision, clock.instant()));
+                        productOutbound.publishApproval(reply -> {
+                            approvals.put(roundId, Set.copyOf(reply.reasons()));
+                            queueApprovalReply(roundId, reply.status().equals("APPROVED"));
+                        });
                     });
             case PublicationService.Release(var roundId) -> enqueue("공개 요청", roundId, () -> {
                 var result = opportunities.release(roundId);
@@ -272,8 +298,15 @@ final class DemoRuntime {
     private void queueMember(MemberService.Task task) {
         switch (task) {
             case MemberService.QuoteRequest(var key, var condition) -> enqueue("견적 요청", key.toString(), () -> {
-                var quote = product.quote(new ProductInput.QuoteRequest(key.candidateId(), key.memberId(), condition));
-                enqueue("견적 응답", key.toString(), () -> member.onQuote(key, quote));
+                if (condition.equals("가상-미제공")) {
+                    enqueue("견적 응답", key.toString(), () -> member.onQuote(key, OptionalInt.empty()));
+                } else {
+                    int grade = condition.equals("가상-높음") ? 2 : 0;
+                    product.quote(new QuoteRequest(fixtureId(key.candidateId()), fixtureId(key.memberId()), grade,
+                            BigDecimal.valueOf(129000), BigDecimal.valueOf(131000)));
+                    productOutbound.publishQuote(reply -> enqueue("견적 응답", key.toString(),
+                            () -> member.onQuote(key, OptionalInt.of(reply.amount().intValueExact()))));
+                }
             });
             case DeliveryIntent intent -> enqueue("회원 전달 요청", intent.key().toString(), () -> {
                 sends.add(intent);

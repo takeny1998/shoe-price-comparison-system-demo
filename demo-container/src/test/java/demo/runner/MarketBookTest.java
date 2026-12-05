@@ -67,7 +67,19 @@ class MarketBookTest {
         assertEquals(90, price("구매"));
         var standalone = contribute("초기값 없음", true, 105, -10, now.plusSeconds(60));
         inbound.cancel(standalone);
-        assertFalse(repository.byMarket(new ProductMarketId("시장", "초기값 없음")).getFirst().isActive());
+        var firstHistory = repository.byIntegration(new IntegrationId(standalone.integrationId())).orElseThrow()
+                .histories().getFirst();
+        assertNull(firstHistory.observationId());
+        assertNull(firstHistory.createdAt());
+        var inactive = repository.byMarket(new ProductMarketId("시장", "초기값 없음")).getFirst();
+        assertFalse(inactive.isActive());
+        assertEquals(now.minusSeconds(10), inactive.authorityAt());
+        assertEquals(now, inactive.invalidatedAt());
+        var older = contribute("초기값 없음", true, 101, -11, now.plusSeconds(60));
+        assertEquals("FAILED", repository.byIntegration(new IntegrationId(older.integrationId())).orElseThrow()
+                .status().name());
+        assertEquals(now, repository.byIntegration(new IntegrationId(b.integrationId())).orElseThrow()
+                .histories().getFirst().createdAt());
         assertThrows(IllegalStateException.class, () -> inbound.cancel(original));
         assertEquals(90, price("구매"));
 
@@ -76,7 +88,7 @@ class MarketBookTest {
             // 응답의 순서와 배달 의무 수를 확인한다.
         }
         assertEquals(List.of("COMPLETED", "COMPLETED", "COMPLETED", "FAILED", "CANCELLED", "CANCELLED",
-                "COMPLETED", "CANCELLED"), seen);
+                "COMPLETED", "CANCELLED", "FAILED"), seen);
     }
 
     @Test

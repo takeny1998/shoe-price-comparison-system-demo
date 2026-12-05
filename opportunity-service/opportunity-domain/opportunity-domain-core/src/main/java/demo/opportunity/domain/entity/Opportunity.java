@@ -82,12 +82,14 @@ public final class Opportunity {
     }
 
     public void restore(OpportunityHistory history, Instant compensatedAt) {
-        observationId = history.observationId();
-        maxSellingPrice = history.maxSellingPrice();
-        minBuyingPrice = history.minBuyingPrice();
-        authorityAt = history.authorityAt();
-        integratedAt = history.integratedAt();
-        validUntil = history.validUntil();
+        if (history.observationId() != null) {
+            observationId = history.observationId();
+            maxSellingPrice = history.maxSellingPrice();
+            minBuyingPrice = history.minBuyingPrice();
+            authorityAt = history.authorityAt();
+            integratedAt = history.integratedAt();
+            validUntil = history.validUntil();
+        }
         invalidatedAt = history.active() ? null : (history.createdAt() == null ? compensatedAt : history.createdAt());
     }
 }

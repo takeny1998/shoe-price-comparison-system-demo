@@ -21,11 +21,11 @@ public final class OpportunityDomainServiceImpl implements OpportunityDomainServ
         for (Opportunity market : opportunities) {
             if (market.entryId().equals(line.entryId())) {
                 if (!market.matches(contribution.observationId(), line)) {
-                    histories.add(OpportunityHistory.capture(market).initialize(contribution.id()));
+                    histories.add(OpportunityHistory.capture(market, at).initialize(contribution.id()));
                     market.apply(contribution.observationId(), contribution.integratedAt(), line);
                 }
             } else if (market.isActive()) {
-                histories.add(OpportunityHistory.capture(market).initialize(contribution.id()));
+                histories.add(OpportunityHistory.capture(market, at).initialize(contribution.id()));
                 market.deactivate(contribution.observationId(), contribution.authorityAt(),
                         contribution.integratedAt(), contribution.validUntil(), at);
             }

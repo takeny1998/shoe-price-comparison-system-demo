@@ -15,10 +15,11 @@ public record OpportunityHistory(OpportunityHistoryId id, ContributionId contrib
                                  ObservationId observationId, ProductMarketId marketId, CatalogEntryId entryId,
                                  boolean active, Money maxSellingPrice, Money minBuyingPrice, Instant authorityAt,
                                  Instant integratedAt, Instant validUntil, Instant createdAt) {
-    public static OpportunityHistory capture(Opportunity opportunity) {
+    public static OpportunityHistory capture(Opportunity opportunity, Instant capturedAt) {
         return new OpportunityHistory(null, null, opportunity.id(), opportunity.observationId(), opportunity.marketId(),
                 opportunity.entryId(), opportunity.isActive(), opportunity.maxSellingPrice(), opportunity.minBuyingPrice(),
-                opportunity.authorityAt(), opportunity.integratedAt(), opportunity.validUntil(), opportunity.invalidatedAt());
+                opportunity.authorityAt(), opportunity.integratedAt(), opportunity.validUntil(),
+                opportunity.isActive() ? capturedAt : opportunity.invalidatedAt());
     }
 
     public OpportunityHistory initialize(ContributionId contribution) {

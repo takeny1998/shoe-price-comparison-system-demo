@@ -1,0 +1,20 @@
+# SRS 공개 데모
+
+Java 21로 가상 시장 두 곳의 가격 관측부터 공개 수익 조회, 회원별 견적과 모의 전달까지 실행합니다. 운영 SRS에서 선택한 식별권, 독립 관측, 비동기 승인, 조건부 보상, 수익 공개의 책임 경계를 따라갈 수 있습니다.
+
+```sh
+./mvnw -B -ntp install
+java -jar demo-container/target/demo-container-1.0.0-SNAPSHOT.jar
+```
+
+구매 시장의 관측 가격은 100,000원이고 판매 시장의 관측 가격은 150,000원입니다. 두 시장을 각각 반영한 뒤 공개 차액 50,000원을 조회합니다. 등급 2인 회원 A의 개인화 차액은 55,000원으로 전달 기준을 충족합니다. 등급 0인 회원 B의 개인화 차액은 50,000원으로 회원이 설정한 최소 기준에 미달합니다.
+
+| 업무 영역 | 시작할 코드 |
+| --- | --- |
+| Catalog 식별권, 중복 바인딩과 이전 | [CatalogApplicationServiceImpl](catalog-service/catalog-domain/catalog-application-service/src/main/java/demo/catalog/application/CatalogApplicationServiceImpl.java) |
+| Product 관측, 해석 변경, 승인과 견적 | [ProductApplicationServiceImpl](product-service/product-domain/product-application-service/src/main/java/demo/product/application/ProductApplicationServiceImpl.java), [ProductMessageListenerImpl](product-service/product-domain/product-application-service/src/main/java/demo/product/application/ProductMessageListenerImpl.java) |
+| Integration 회차와 두 Saga | [IntegrationMessageListenerImpl](integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/IntegrationMessageListenerImpl.java) |
+| Opportunity 기여·보상·공개 및 공개 Profit 조회 | [ContributionMessageListenerImpl](opportunity-service/opportunity-domain/opportunity-application-service/src/main/java/demo/opportunity/application/ContributionMessageListenerImpl.java), [ProfitApplicationService](opportunity-service/opportunity-domain/opportunity-application-service/src/main/java/demo/opportunity/application/ProfitApplicationService.java) |
+| Member 견적 응답, 적격 판단과 전달 의무 | [MemberProfitCalculationSaga](member-service/member-domain/member-application-service/src/main/java/demo/member/application/MemberProfitCalculationSaga.java) |
+
+실행은 합성 입력과 단일 JVM의 메모리 저장소·모의 큐를 사용합니다. 연속 취소 순서에서 이미 취소된 회차가 복원되는 반례가 확인되어 인수 판정은 보류입니다. [아키텍처](docs/ARCHITECTURE.md), [데이터 생명주기](docs/DATA_LIFECYCLE.md), [설계 판단과 한계](docs/DECISIONS_AND_LIMITATIONS.md), [검증 기록](docs/VERIFICATION.md)

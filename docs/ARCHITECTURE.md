@@ -1,0 +1,19 @@
+# 아키텍처
+
+| 업무 영역 | 상태 소유자 | 업무 판단 | 외부 협력 |
+| --- | --- | --- | --- |
+| Catalog | `CatalogEntry`, `CatalogBinding` | 등록 대상, 바인딩 중복과 이전 | Product 해석 |
+| Product | `Product`, `Observation`, `IntegrationApproval` | 최신 관측 선별, 해석 변경, 관측 ID와 Revision 승인, 합성 견적 | Catalog, Integration, Member |
+| Integration | `Integration`, `IntegrationLine` | 통합 회차와 업무 상태 전이 | Product, Opportunity |
+| Opportunity | `Contribution`, `Opportunity`, `OpportunityHistory`, `Profit` | 지연 기여 거절, 조건부 복원, 유효 시장 재평가 | Integration, Member |
+| Member | `Member`, `Notification`, `NotificationSettings` | 구독과 최소 수익 기준, 모의 전달 대상 적격성 | Product, 모의 전달 |
+
+업무 영역마다 `domain-core`, `application-service`, `data-access`, `messaging`을 Maven 모듈로 분리합니다. 도메인은 공통 값 타입에 의존합니다. 응용 계층은 자기 업무 영역의 도메인과 출력 포트를 사용합니다. 데이터 어댑터가 전체 상태를 메모리 스냅샷으로 쓰고 복원합니다. 메시지 어댑터가 전송 자료와 입력 계약 사이를 변환합니다. 조립은 `DemoConfiguration.assemble`에서 수행합니다. [루트 Maven 구성](../pom.xml), [실행 조립](../demo-container/src/main/java/demo/DemoConfiguration.java)
+
+- Catalog의 `CatalogApplicationServiceImpl.registerEntry`가 후보 상태를 읽고 `CatalogEntry.registrationTarget`을 호출합니다. `transferBindings`에서는 `CatalogDomainServiceImpl`이 기존 바인딩 ID를 유지한 채 소유권을 이전합니다. [Catalog 도메인](../catalog-service/catalog-domain/catalog-domain-core/src/main/java/demo/catalog/domain/CatalogDomainServiceImpl.java)
+- Product 입력은 `ProductApplicationService`와 `ProductMessageListener`를 사용합니다. 관측 수용은 `ProductDomainServiceImpl.acceptCollection`, 해석 변경은 `ResolutionMessageListenerImpl`과 `Observation.updateCatalogEntry`, 승인은 `ProductApprovalRequestHelper`를 거칩니다. [Product 도메인](../product-service/product-domain/product-domain-core/src/main/java/demo/product/domain/ProductDomainServiceImpl.java)
+- Integration의 `IntegrationContributionSaga`와 `IntegrationApprovalSaga`는 처리 단계별 응답을 소비합니다. 응답은 Saga와 회차 ID로 대조하며 진행 상태는 `Integration`의 상태와 따로 기록합니다. [기여 Saga](../integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/IntegrationContributionSaga.java), [승인 Saga](../integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/IntegrationApprovalSaga.java)
+- Opportunity 명령은 `OpportunityMessageListener`로 들어갑니다. 조회는 `ProfitQueryHandler`와 `ProfitApplicationService`를 거쳐 공개 확정에 사용한 동일 메모리 상태를 읽습니다. [Opportunity 수신](../opportunity-service/opportunity-domain/opportunity-application-service/src/main/java/demo/opportunity/application/ContributionMessageListenerImpl.java), [메모리 저장](../opportunity-service/opportunity-data-access/src/main/java/demo/opportunity/dataaccess/MemoryOpportunityStore.java)
+- Member의 알림 후보는 큐에서 회원별로 분배됩니다. `MemberProfitCalculationSaga`가 견적 응답과 최초 요청을 연결하고, 도메인이 적격으로 판단한 경우 전달 의무를 저장합니다. [회원별 라우팅](../member-service/member-messaging/src/main/java/demo/member/messaging/MemberNotificationMessageAdapter.java), [알림 도메인](../member-service/member-domain/member-domain-core/src/main/java/demo/member/domain/NotificationDomainServiceImpl.java)
+
+`MemoryMessageBus.enqueue`는 메시지를 보관합니다. `dispatchNext`가 별도 단계에서 어댑터를 호출하며, 수신 처리에 실패한 메시지는 같은 ID로 다시 큐에 넣을 수 있습니다. [메모리 메시지 큐](../common/common-messaging/src/main/java/demo/common/messaging/MemoryMessageBus.java)

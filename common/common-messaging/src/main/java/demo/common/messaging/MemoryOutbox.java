@@ -6,17 +6,19 @@ import java.util.Map;
 import java.util.UUID;
 
 public final class MemoryOutbox {
-    private final Map<UUID, MessageEnvelope<?>> pending = new LinkedHashMap<>();
+    private final Map<UUID, MemoryOutboxMessage> messages = new LinkedHashMap<>();
 
     public void append(final MessageEnvelope<?> message) {
-        pending.putIfAbsent(message.messageId(), message);
+        messages.put(message.messageId(), new MemoryOutboxMessage(message, OutboxStatus.STARTED));
     }
 
     public List<MessageEnvelope<?>> pending() {
-        return List.copyOf(pending.values());
+        return messages.values().stream().filter(item -> item.status() == OutboxStatus.STARTED)
+                .map(MemoryOutboxMessage::message).toList();
     }
 
     public void markPublished(final UUID messageId) {
-        pending.remove(messageId);
+        messages.computeIfPresent(messageId, (id, item) ->
+                new MemoryOutboxMessage(item.message(), OutboxStatus.COMPLETED));
     }
 }

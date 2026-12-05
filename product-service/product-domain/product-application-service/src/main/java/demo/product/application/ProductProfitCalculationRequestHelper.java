@@ -27,9 +27,11 @@ public final class ProductProfitCalculationRequestHelper {
             return;
         }
         final Optional<Observation> buying = observations.findById(request.buyingObservationId())
-                .filter(observation -> observation.productId().equals(request.buyingProductId()));
+                .filter(observation -> observation.productId().equals(request.buyingProductId())
+                        && observation.observedPrice().equals(request.buyingPrice()));
         final Optional<Observation> selling = observations.findById(request.sellingObservationId())
-                .filter(observation -> observation.productId().equals(request.sellingProductId()));
+                .filter(observation -> observation.productId().equals(request.sellingProductId())
+                        && observation.observedPrice().equals(request.sellingPrice()));
         if (buying.isEmpty() || selling.isEmpty()) {
             outbox.saveProfitResponse(new ProfitResponse(request.flowId(), request.sagaId(), request.profitId(),
                     request.memberId(), null, List.of("견적 근거가 되는 관측을 찾을 수 없습니다.")));

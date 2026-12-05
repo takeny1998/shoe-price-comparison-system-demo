@@ -23,7 +23,8 @@ public final class MemberOutboundAdapter {
             final var candidate = request.candidate();
             final var payload = new ProfitCalculationRequest(candidate.profitId(), candidate.memberId().value(),
                     candidate.buyingProductId().value(), candidate.buyingObservationId().value(),
-                    candidate.sellingProductId().value(), candidate.sellingObservationId().value(), request.grade());
+                    candidate.sellingProductId().value(), candidate.sellingObservationId().value(),
+                    candidate.buyingPrice().amount(), candidate.sellingPrice().amount(), request.grade());
             publish.accept(new MessageEnvelope<>(request.messageId(), candidate.flowId(), request.sagaId(), payload));
             store.markCalculationPublished(request.messageId());
         }

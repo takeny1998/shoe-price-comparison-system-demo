@@ -1,6 +1,7 @@
 package demo.member.messaging;
 
 import demo.common.domain.MemberId;
+import demo.common.domain.Money;
 import demo.common.domain.ObservationId;
 import demo.common.domain.ProductId;
 import demo.common.messaging.MemberMessages.NotificationCandidate;
@@ -43,6 +44,7 @@ public final class MemberNotificationMessageAdapter {
         listener.createNotification(new NotificationMessageListener.NotificationCreationRequest(
                 message.flowId(), profit.profitId(), new MemberId(payload.memberId()),
                 new ProductId(profit.buyingProductId()), new ObservationId(profit.buyingObservationId()),
-                new ProductId(profit.sellingProductId()), new ObservationId(profit.sellingObservationId())));
+                new ProductId(profit.sellingProductId()), new ObservationId(profit.sellingObservationId()),
+                new Money(profit.buyingPrice()), new Money(profit.sellingPrice())));
     }
 }

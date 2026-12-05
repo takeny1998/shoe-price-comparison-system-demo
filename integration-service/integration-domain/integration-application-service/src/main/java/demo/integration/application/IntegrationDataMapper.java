@@ -14,7 +14,7 @@ import java.util.UUID;
 
 public final class IntegrationDataMapper {
     public Integration toIntegration(final CreationRequest request) {
-        final var line = new IntegrationLine(null, request.entryId(),
+        final var line = new IntegrationLine(null, request.productId(), request.entryId(),
                 request.tradeType() == TradeType.SELLING ? request.price() : null,
                 request.tradeType() == TradeType.BUYING ? request.price() : null);
         return new Integration(null, request.productId(), request.observationId(), request.revision(),
@@ -23,7 +23,7 @@ public final class IntegrationDataMapper {
     }
 
     public Contribution toContribution(final Integration integration) {
-        return new Contribution(integration.id(), integration.productId(), integration.observationId(),
+        return new Contribution(integration.id(), integration.line().productId(), integration.observationId(),
                 integration.revision(), integration.market(), integration.line().entryId(),
                 integration.line().sellingPrice(), integration.line().buyingPrice(), integration.observedAt(),
                 integration.createdAt(), integration.validUntil());

@@ -3,6 +3,7 @@ package demo.product.application.ports.input;
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
 import demo.common.domain.MemberId;
+import demo.common.domain.Money;
 import demo.common.domain.ObservationId;
 import demo.common.domain.ProductId;
 import java.time.Instant;
@@ -30,5 +31,6 @@ public interface ProductMessageListener {
 
     record ProfitCalculationRequest(UUID flowId, UUID sagaId, UUID profitId, MemberId memberId,
                                     ProductId buyingProductId, ObservationId buyingObservationId,
-                                    ProductId sellingProductId, ObservationId sellingObservationId, int gradeLevel) {}
+                                    ProductId sellingProductId, ObservationId sellingObservationId,
+                                    Money buyingPrice, Money sellingPrice, int gradeLevel) {}
 }

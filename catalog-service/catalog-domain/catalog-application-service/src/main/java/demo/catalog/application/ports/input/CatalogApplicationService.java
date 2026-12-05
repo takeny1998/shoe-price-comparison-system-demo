@@ -14,6 +14,8 @@ public interface CatalogApplicationService {
 
     Optional<CatalogEntryResult> findEntry(CatalogEntryId id);
 
+    Optional<CatalogEntryResult> findBindingOwner(BindingText text);
+
     record RegisterCommand(List<BindingText> bindings) {
         public RegisterCommand {
             bindings = List.copyOf(bindings);

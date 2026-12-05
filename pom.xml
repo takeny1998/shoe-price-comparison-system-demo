@@ -36,5 +36,6 @@
         <module>member-service/member-domain/member-application-service</module>
         <module>member-service/member-data-access</module>
         <module>member-service/member-messaging</module>
+        <module>demo-container</module>
     </modules>
 </project>

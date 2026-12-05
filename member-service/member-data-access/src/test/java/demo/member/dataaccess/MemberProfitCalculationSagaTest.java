@@ -66,6 +66,7 @@ final class MemberProfitCalculationSagaTest {
 
     private NotificationCreationRequest candidate(final MemberId member, final UUID profit, final UUID flow) {
         return new NotificationCreationRequest(flow, profit, member, new ProductId(UUID.randomUUID()),
-                new ObservationId(UUID.randomUUID()), new ProductId(UUID.randomUUID()), new ObservationId(UUID.randomUUID()));
+                new ObservationId(UUID.randomUUID()), new ProductId(UUID.randomUUID()), new ObservationId(UUID.randomUUID()),
+                new Money(BigDecimal.TEN), new Money(BigDecimal.valueOf(20)));
     }
 }

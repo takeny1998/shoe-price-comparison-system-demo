@@ -24,7 +24,8 @@ public final class ProductMessages {
 
     public record ProfitCalculationRequest(UUID profitId, UUID memberId, UUID buyingProductId,
                                            UUID buyingObservationId, UUID sellingProductId,
-                                           UUID sellingObservationId, int gradeLevel) {
+                                           UUID sellingObservationId, BigDecimal buyingPrice,
+                                           BigDecimal sellingPrice, int gradeLevel) {
         public ProfitCalculationRequest {
             if (gradeLevel < 0 || gradeLevel > 2) {
                 throw new IllegalArgumentException("지원하지 않는 회원 등급입니다.");

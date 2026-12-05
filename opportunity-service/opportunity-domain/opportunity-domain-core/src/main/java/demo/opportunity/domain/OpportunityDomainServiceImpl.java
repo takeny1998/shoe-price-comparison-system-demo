@@ -28,7 +28,7 @@ public final class OpportunityDomainServiceImpl implements OpportunityDomainServ
                 .map(opportunity -> OpportunityHistory.capture(opportunity, contribution.id(), createdAt)).toList());
         for (final Opportunity opportunity : changed) {
             if (opportunity.entryId().equals(line.catalogEntryId())) {
-                opportunity.apply(contribution.productId(), contribution.observationId(), contribution.integratedAt(), line);
+                opportunity.apply(line.productId(), contribution.observationId(), contribution.integratedAt(), line);
             } else {
                 opportunity.deactivate(contribution.productId(), contribution.observationId(), contribution.authorityAt(),
                         contribution.integratedAt(), contribution.validUntil(), createdAt);

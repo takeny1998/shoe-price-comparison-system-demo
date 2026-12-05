@@ -81,8 +81,9 @@ final class ContributionDomainServiceTest {
     private Contribution contribution(final ProductMarketId market, final CatalogEntryId catalogEntry,
                                       final boolean selling, final long price, final Instant time, final Instant expiry) {
         final Money money = new Money(BigDecimal.valueOf(price));
-        final var line = new ContributionLine(catalogEntry, selling ? money : null, selling ? null : money, time, expiry);
-        return new Contribution(null, new IntegrationId(UUID.randomUUID()), new ProductId(UUID.randomUUID()),
+        final var productId = new ProductId(UUID.randomUUID());
+        final var line = new ContributionLine(productId, catalogEntry, selling ? money : null, selling ? null : money, time, expiry);
+        return new Contribution(null, new IntegrationId(UUID.randomUUID()), productId,
                 new ObservationId(UUID.randomUUID()), 1, market, time, time, expiry, line, List.of(), null, null, null);
     }
 }

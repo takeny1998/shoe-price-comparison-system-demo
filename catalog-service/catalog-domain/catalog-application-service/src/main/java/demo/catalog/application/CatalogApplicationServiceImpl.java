@@ -8,6 +8,7 @@ import demo.catalog.domain.entity.CatalogBinding;
 import demo.catalog.domain.entity.CatalogEntry;
 import demo.catalog.domain.event.CatalogBindingsTransferredEvent;
 import demo.catalog.domain.event.CatalogEntryRegisteredEvent;
+import demo.common.domain.BindingText;
 import demo.common.domain.CatalogEntryId;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -50,5 +51,12 @@ public final class CatalogApplicationServiceImpl implements CatalogApplicationSe
     @Override
     public Optional<CatalogEntryResult> findEntry(final CatalogEntryId id) {
         return repository.findById(id).map(mapper::toEntryResult);
+    }
+
+    @Override
+    public Optional<CatalogEntryResult> findBindingOwner(final BindingText text) {
+        return repository.findByBindings(List.of(new CatalogBinding(null, text))).stream()
+                .findFirst()
+                .map(mapper::toEntryResult);
     }
 }

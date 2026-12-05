@@ -7,10 +7,12 @@ import demo.member.application.ports.output.MemberNotificationStore;
 import demo.member.domain.Notification;
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 public final class MemoryNotificationRepository implements MemberNotificationStore {
@@ -21,6 +23,7 @@ public final class MemoryNotificationRepository implements MemberNotificationSto
     private final Map<UUID, Receipt> pendingReceipts = new LinkedHashMap<>();
     private final Map<NotificationKey, NotificationSnapshot> notifications = new HashMap<>();
     private final Map<UUID, Delivery> pendingDeliveries = new LinkedHashMap<>();
+    private final Set<UUID> completedDeliveries = new HashSet<>();
 
     @Override
     public boolean replayOrStarted(final NotificationCreationRequest request) {
@@ -82,7 +85,16 @@ public final class MemoryNotificationRepository implements MemberNotificationSto
     public List<Delivery> pendingDeliveries() { return List.copyOf(pendingDeliveries.values()); }
 
     @Override
-    public void markDeliveryCompleted(final UUID messageId) { pendingDeliveries.remove(messageId); }
+    public void markDeliveryCompleted(final UUID messageId) {
+        if (pendingDeliveries.remove(messageId) != null) {
+            completedDeliveries.add(messageId);
+        }
+    }
+
+    @Override
+    public boolean deliveryCompleted(final UUID messageId) {
+        return completedDeliveries.contains(messageId);
+    }
 
     private record CandidateKey(MemberId memberId, UUID profitId, UUID flowId) {}
     private record NotificationKey(MemberId memberId, UUID profitId) {}

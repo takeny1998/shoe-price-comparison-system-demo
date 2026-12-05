@@ -3,6 +3,7 @@ package demo.product.messaging;
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
 import demo.common.domain.MemberId;
+import demo.common.domain.Money;
 import demo.common.domain.ObservationId;
 import demo.common.domain.ProductId;
 import demo.common.messaging.MessageEnvelope;
@@ -41,6 +42,7 @@ public final class ProductInboundAdapter {
         listener.calculateProfit(new ProductMessageListener.ProfitCalculationRequest(message.flowId(), message.sagaId(),
                 payload.profitId(), new MemberId(payload.memberId()), new ProductId(payload.buyingProductId()),
                 new ObservationId(payload.buyingObservationId()), new ProductId(payload.sellingProductId()),
-                new ObservationId(payload.sellingObservationId()), payload.gradeLevel()));
+                new ObservationId(payload.sellingObservationId()), new Money(payload.buyingPrice()),
+                new Money(payload.sellingPrice()), payload.gradeLevel()));
     }
 }

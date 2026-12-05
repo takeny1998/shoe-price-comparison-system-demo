@@ -16,7 +16,8 @@ public interface NotificationMessageListener {
 
     record NotificationCreationRequest(UUID flowId, UUID profitId, MemberId memberId,
                                        ProductId buyingProductId, ObservationId buyingObservationId,
-                                       ProductId sellingProductId, ObservationId sellingObservationId) {}
+                                       ProductId sellingProductId, ObservationId sellingObservationId,
+                                       Money buyingPrice, Money sellingPrice) {}
 
     record ProfitCalculationResponse(UUID sagaId, UUID profitId, MemberId memberId, Money profit,
                                      List<String> failures) {

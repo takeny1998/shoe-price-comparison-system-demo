@@ -29,6 +29,8 @@ public interface MemberNotificationStore {
 
     void markDeliveryCompleted(UUID messageId);
 
+    boolean deliveryCompleted(UUID messageId);
+
     Optional<Notification> findNotification(MemberId memberId, UUID profitId);
 
     record CalculationRequest(UUID messageId, UUID sagaId, NotificationCreationRequest candidate, int grade) {}

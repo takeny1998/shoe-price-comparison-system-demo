@@ -6,7 +6,6 @@ import lombok.RequiredArgsConstructor;
 
 import demo.common.domain.MembershipGrade;
 import demo.common.domain.Money;
-import demo.common.domain.ObservationId;
 import demo.product.domain.entity.IntegrationApproval;
 import demo.product.domain.entity.Observation;
 import demo.product.domain.entity.Product;
@@ -14,6 +13,7 @@ import demo.product.domain.event.IntegrationAcceptedEvent;
 import demo.product.domain.event.IntegrationApprovalEvent;
 import demo.product.domain.event.IntegrationCancelledEvent;
 import demo.product.domain.event.IntegrationFailedEvent;
+import demo.product.domain.event.ObservationCreatedEvent;
 import demo.product.domain.valueobject.IntegrationApprovalStatus;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -26,16 +26,17 @@ public final class ProductDomainServiceImpl implements ProductDomainService {
     private final Clock clock;
 
     @Override
-    public Observation acceptCollection(final Product product, final Optional<Observation> current,
-                                        final ObservationId observationId, final Money price,
-                                        final Instant observedAt, final Instant validUntil) {
-        if (current.filter(observation -> !observedAt.isAfter(observation.observedAt())).isPresent()) {
+    public ObservationCreatedEvent acceptCollection(final Product product, final Observation.Draft draft,
+                                                     final Optional<Observation> current) {
+        if (!product.id().equals(draft.productId())) {
+            throw new ProductDomainException("관측이 해당 상품에 속하지 않습니다.");
+        }
+        if (current.filter(observation -> !draft.observedAt().isAfter(observation.observedAt())).isPresent()) {
             throw new ProductDomainException("현재 관측보다 최신 관측만 수용할 수 있습니다.");
         }
-        final Observation observation = new Observation(
-                observationId, product.id(), price, observedAt, validUntil, clock.instant(), 0, Optional.empty());
+        final Observation observation = draft.initialize(clock.instant());
         product.changeCurrentObservation(observation.id());
-        return observation;
+        return new ObservationCreatedEvent(observation, observation.createdAt());
     }
 
     @Override

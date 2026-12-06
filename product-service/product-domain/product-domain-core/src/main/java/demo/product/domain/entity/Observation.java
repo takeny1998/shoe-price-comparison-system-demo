@@ -32,6 +32,13 @@ public final class Observation {
     @Getter
     private Optional<CatalogEntryId> catalogEntryId;
 
+    public record Draft(ObservationId id, ProductId productId, Money observedPrice,
+                        Instant observedAt, Instant validUntil) {
+        public Observation initialize(final Instant createdAt) {
+            return new Observation(id, productId, observedPrice, observedAt, validUntil, createdAt, 0, Optional.empty());
+        }
+    }
+
     public boolean updateCatalogEntry(final CatalogEntryId interpretedEntryId) {
         if (catalogEntryId.filter(interpretedEntryId::equals).isPresent()) {
             return false;

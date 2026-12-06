@@ -36,19 +36,17 @@ final class ProductDomainServiceTest {
 
     @Test
     void rejectsAnOlderObservationWithoutChangingTheCurrentReference() {
-        final Product product = Product.initialize(MARKET, TradeType.BUYING);
-        final Observation current = domain.acceptCollection(product, Optional.empty(), new ObservationId(UUID.randomUUID()),
-                PRICE, TIME, TIME.plusSeconds(100));
-        assertThrows(ProductDomainException.class, () -> domain.acceptCollection(product, Optional.of(current),
-                new ObservationId(UUID.randomUUID()), PRICE, TIME.minusSeconds(1), TIME.plusSeconds(100)));
+        final Product product = new Product.Draft(MARKET, TradeType.BUYING).initialize();
+        final Observation current = domain.acceptCollection(product, observationFor(product, TIME), Optional.empty()).observation();
+        assertThrows(ProductDomainException.class, () -> domain.acceptCollection(
+                product, observationFor(product, TIME.minusSeconds(1)), Optional.of(current)));
         assertEquals(Optional.of(current.id()), product.currentObservationId());
     }
 
     @Test
     void interpretationChangesRevisionWithoutChangingTheFactAndApprovalReportsBothMismatches() {
-        final Product product = Product.initialize(MARKET, TradeType.BUYING);
-        final Observation observation = domain.acceptCollection(product, Optional.empty(), new ObservationId(UUID.randomUUID()),
-                PRICE, TIME, TIME.plusSeconds(100));
+        final Product product = new Product.Draft(MARKET, TradeType.BUYING).initialize();
+        final Observation observation = domain.acceptCollection(product, observationFor(product, TIME), Optional.empty()).observation();
         final CatalogEntryId catalogEntry = new CatalogEntryId(UUID.randomUUID());
 
         assertTrue(observation.updateCatalogEntry(catalogEntry));
@@ -63,8 +61,7 @@ final class ProductDomainServiceTest {
         assertEquals(IntegrationApprovalStatus.APPROVED, domain.acceptIntegration(product, observation, correct).approval().status());
         assertEquals(1, domain.acceptIntegration(product, observation, wrongRevision).failures().size());
 
-        domain.acceptCollection(product, Optional.of(observation), new ObservationId(UUID.randomUUID()), PRICE,
-                TIME.plusSeconds(10), TIME.plusSeconds(100));
+        domain.acceptCollection(product, observationFor(product, TIME.plusSeconds(10)), Optional.of(observation));
         assertEquals(1, domain.acceptIntegration(product, observation, correct).failures().size());
         final IntegrationFailedEvent rejected = assertInstanceOf(IntegrationFailedEvent.class,
                 domain.acceptIntegration(product, observation, wrongRevision));
@@ -73,16 +70,29 @@ final class ProductDomainServiceTest {
 
     @Test
     void approvalChecksTheObservationActuallyPassedToTheDomain() {
-        final Product product = Product.initialize(MARKET, TradeType.BUYING);
-        final Observation previous = domain.acceptCollection(product, Optional.empty(), new ObservationId(UUID.randomUUID()),
-                PRICE, TIME, TIME.plusSeconds(100));
-        final Observation current = domain.acceptCollection(product, Optional.of(previous), new ObservationId(UUID.randomUUID()),
-                PRICE, TIME.plusSeconds(10), TIME.plusSeconds(100));
+        final Product product = new Product.Draft(MARKET, TradeType.BUYING).initialize();
+        final Observation previous = domain.acceptCollection(product, observationFor(product, TIME), Optional.empty()).observation();
+        final Observation current = domain.acceptCollection(
+                product, observationFor(product, TIME.plusSeconds(10)), Optional.of(previous)).observation();
         final IncomingIntegration request = new IncomingIntegration(new IntegrationId(UUID.randomUUID()),
                 current.id(), previous.revision());
 
         assertEquals(IntegrationApprovalStatus.FAILED, domain.acceptIntegration(product, previous, request).approval().status());
         assertFalse(domain.acceptIntegration(product, previous, request).failures().isEmpty());
+    }
+
+    @Test
+    void rejectsAnObservationBelongingToAnotherProduct() {
+        final Product owner = new Product.Draft(MARKET, TradeType.BUYING).initialize();
+        final Product other = new Product.Draft(MARKET, TradeType.BUYING).initialize();
+        assertThrows(ProductDomainException.class,
+                () -> domain.acceptCollection(owner, observationFor(other, TIME), Optional.empty()));
+        assertTrue(owner.currentObservationId().isEmpty());
+    }
+
+    private Observation.Draft observationFor(final Product product, final Instant observedAt) {
+        return new Observation.Draft(new ObservationId(UUID.randomUUID()), product.id(), PRICE,
+                observedAt, TIME.plusSeconds(100));
     }
 
     @Test

@@ -23,8 +23,10 @@ public final class Product {
     @Getter
     private Optional<ObservationId> currentObservationId;
 
-    public static Product initialize(final ProductMarketId market, final TradeType tradeType) {
-        return new Product(new ProductId(UUID.randomUUID()), market, tradeType, Optional.empty());
+    public record Draft(ProductMarketId market, TradeType tradeType) {
+        public Product initialize() {
+            return new Product(new ProductId(UUID.randomUUID()), market, tradeType, Optional.empty());
+        }
     }
 
     public void changeCurrentObservation(final ObservationId id) {

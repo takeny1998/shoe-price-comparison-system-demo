@@ -1,5 +1,7 @@
 package demo.product.application.mapper;
 
+import demo.common.domain.ProductId;
+import demo.product.application.ports.input.ProductApplicationService.CollectionCommand;
 import demo.product.application.ports.input.ProductApplicationService.ObservationResult;
 import demo.product.application.ports.input.ProductMessageListener.ReintegrationRequest;
 import demo.product.application.ports.output.ProductOutbox.IntegrationRequest;
@@ -7,6 +9,14 @@ import demo.product.domain.entity.Observation;
 import demo.product.domain.entity.Product;
 
 public final class ProductDataMapper {
+    public Product.Draft toProduct(final CollectionCommand command) {
+        return new Product.Draft(command.market(), command.tradeType());
+    }
+
+    public Observation.Draft toObservation(final CollectionCommand command, final ProductId productId) {
+        return new Observation.Draft(command.observationId(), productId, command.price(), command.observedAt(), command.validUntil());
+    }
+
     public ObservationResult toObservationResult(final Observation observation) {
         return new ObservationResult(observation.productId(), observation.id(), observation.observedPrice(),
                 observation.observedAt(), observation.validUntil(), observation.revision(), observation.catalogEntryId());

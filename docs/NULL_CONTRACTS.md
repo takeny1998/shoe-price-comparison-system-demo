@@ -31,8 +31,8 @@ Maven은 생산 코드를 JSpecify `@NullMarked` 패키지에서 컴파일하고
 | --- | --- | --- |
 | 바인딩·상품 식별권 | `CatalogEntry.Draft.initialize` 및 `CatalogBinding.Draft.initialize` → 등록 결과와 `CatalogEntryDataAccessMapper` → 바인딩 소유권 조회 | 등록 전에는 식별 객체 대신 바인딩 텍스트를 전달 |
 | 현재 관측과 해석 | `Product.changeCurrentObservation` → `ProductDataAccessMapper` → `ProductApplicationServiceImpl.collect` → `ProductDomainService.acceptCollection`. `Observation.updateCatalogEntry` → `ObservationDataAccessMapper`/조회 | 최초 관측 전과 해석 전은 N3. 현재 관측 ID가 있는데 저장소가 비었으면 N4. 해석 직후에는 요청의 확립된 ID를 통합 발행에 전달 |
-| 통합 회차 | `IntegrationDataMapper.toIntegration` → `Integration.Draft.initialize` 및 `IntegrationDataAccessMapper`. `ContributionSaga`와 `ApprovalSaga` → 각 사가의 조회와 저장 | 회차는 ID, 생성 시각, 상태, 회차 행과 함께 생성. 아직 시작되지 않은 승인과 기여 응답의 부재는 N3 |
-| 기여 및 공개 | `Contribution.Draft.initialize`에서 기여 초기 상태 확립 → `ContributionCommitPort` → `MemoryOpportunityStore`. `Opportunity.State` → `OpportunityHistory` → 취소·공개 | 회차가 없는 시장과 공개 전 `releasedAt`은 N3. 저장된 선행 기여 조회가 비어 있으면 N4 |
+| 통합 회차 | `IntegrationDataMapper.toIntegration` → `Integration.Draft.initialize` 및 `IntegrationDataAccessMapper`. `IntegrationContributionOutbox`와 `IntegrationObservationOutbox` → 각 사가의 조회와 저장 | 회차는 ID, 생성 시각, 상태, 회차 행과 함께 생성. 아직 시작되지 않은 승인과 기여 응답의 부재는 N3 |
+| 기여 및 공개 | `Contribution.Draft.initialize`에서 기여 초기 상태 확립 → `ContributionRepository`·`OpportunityRepository`·`ContributionResponseOutbox` → `MemoryOpportunityStore`. `Opportunity.State` → `OpportunityHistory` → 취소·공개 | 회차가 없는 시장과 공개 전 `releasedAt`은 N3. 저장된 선행 기여 조회가 비어 있으면 N4 |
 | 회원별 견적 | `Member.Draft.initialize` → 회원 저장 및 등록 결과. 견적 응답 → `MemberProfitCalculationSaga` → `NotificationDomainService` → 알림 저장과 전달 | 실패 시 견적 금액 부재는 N2. 적격 금액은 `NotificationCalculatedEvent`를 통해 전달 |
 
 ## 비동기 경계

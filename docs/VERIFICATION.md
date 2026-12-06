@@ -36,6 +36,16 @@ V9 증분 보정에서 기존 기준 `91416fb94d7c36c4883c43ba99eecb2dc98e93f3`�
 운영 예외와 공개 데모의 계약, 회귀 반례와 실행 방법은 [실패 처리와 전파](FAILURE_HANDLING.md)에 기록합니다.
 
 
+## 쓰기와 발행 의무의 실패 일관성
+
+| 저장 영역 | 실제 반례 | 검증 메서드 |
+| --- | --- | --- |
+| Catalog | 이전과 재해석 기록 뒤 예외를 주입하면 원 소유권으로 돌아가고 추가 발행 의무가 남지 않습니다. | `CatalogOwnershipTest.restoresOwnershipAndPendingInterpretationsWhenTheTransactionFails` |
+| Product | 재해석 처리 뒤 예외를 주입하면 이전 Revision과 Outbox로 돌아갑니다. 같은 입력으로 재시도하면 Revision과 발행 의무가 한 번 반영됩니다. | `ProductObservationTest.restoresObservationRevisionAndIntegrationOutboxTogetherOnFailure` |
+| Integration | 회차·두 사가의 상태 수정과 승인/공개 의무 변경 뒤 예외를 주입하면 기존 상태 및 발행 ID가 함께 복원됩니다. | `IntegrationTransactionTest.restoresTheRoundBothSagaStatesAndOutboxWhenACommitFails` |
+| Opportunity | Profit 매핑 전과 전체 확정 전 실패가 공개 시각·Profit·알림 의무를 남기지 않습니다. | `OpportunityReleaseApplicationTest.eachFailureBeforeTheStateSwapLeavesReleaseProfitAndNoticeAbsent` |
+| Member | 알림과 발행 의무를 쓴 뒤 실패하면 견적 사가는 시작 상태이며 저장된 알림과 응답·전달 의무가 없습니다. | `MemberNotificationStorageTest` |
+
 ## 도메인 테스트의 소유 범위
 
 `ProductDomainServiceTest.rejectsAnObservationBelongingToAnotherProduct`는 실제 수집에 쓰는 도메인 서비스가 다른 상품의 관측을 차단하고 현재 참조를 유지하는지 확인합니다. 승인·기여·회원 알림의 기존 테스트에 구체 결과 이벤트 단언을 추가했습니다. Catalog 및 알림 엔티티의 기존 테스트는 생성 입력 변경에 맞게 자료를 조립합니다.

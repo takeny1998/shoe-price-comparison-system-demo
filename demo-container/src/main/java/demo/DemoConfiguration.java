@@ -101,7 +101,8 @@ public final class DemoConfiguration {
         final IntegrationMessageListenerImpl integrationListener = new IntegrationMessageListenerImpl(integrations,
                 new IntegrationCreateHelper(integrations, integrationDomain, integrationMapper),
                 new IntegrationContributionSaga(integrations, integrations, integrationMapper),
-                new IntegrationApprovalSaga(integrations, integrations, integrationDomain, integrationMapper));
+                new IntegrationApprovalSaga(integrations, integrations, integrationDomain, integrationMapper),
+                VALIDATION.getValidator());
         final IntegrationInboundAdapter integrationInbound = new IntegrationInboundAdapter(integrationListener);
         final IntegrationOutboundAdapter integrationOutbound = new IntegrationOutboundAdapter(integrations, bus::enqueue);
 

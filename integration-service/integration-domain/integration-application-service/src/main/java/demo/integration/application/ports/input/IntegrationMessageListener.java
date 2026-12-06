@@ -7,6 +7,7 @@ import demo.common.domain.ObservationId;
 import demo.common.domain.ProductId;
 import demo.common.domain.ProductMarketId;
 import demo.common.domain.TradeType;
+import jakarta.validation.constraints.AssertTrue;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -29,10 +30,9 @@ public interface IntegrationMessageListener {
     record CreationRequest(UUID flowId, ProductId productId, ObservationId observationId, long revision,
                            ProductMarketId market, TradeType tradeType, CatalogEntryId entryId,
                            Money price, Instant observedAt, Instant validUntil) {
-        public CreationRequest {
-            if (!price.isPositive()) {
-                throw new IllegalArgumentException("통합 회차의 관측 가격은 양수여야 합니다.");
-            }
+        @AssertTrue(message = "통합 회차의 관측 가격은 양수여야 합니다.")
+        public boolean isObservedPricePositive() {
+            return price.isPositive();
         }
     }
 

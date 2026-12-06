@@ -19,7 +19,12 @@ import demo.integration.application.ports.output.IntegrationWorkflowStore.Transm
 import demo.integration.domain.IntegrationDomainServiceImpl;
 import demo.integration.domain.entity.Integration;
 import demo.integration.domain.valueobject.IntegrationStatus;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Validation;
+import jakarta.validation.ValidatorFactory;
 import java.math.BigDecimal;
+import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
+import org.junit.jupiter.api.AfterAll;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -31,15 +36,36 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class IntegrationSagaTest {
+    private static final ValidatorFactory VALIDATION = Validation.byDefaultProvider().configure()
+            .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
+
+    @AfterAll
+    static void closeValidator() {
+        VALIDATION.close();
+    }
+
     private static final Instant NOW = Instant.parse("2026-12-05T03:00:00Z");
     private final WorkflowRecorder store = new WorkflowRecorder();
     private final IntegrationDomainServiceImpl domain = new IntegrationDomainServiceImpl(Clock.fixed(NOW, ZoneOffset.UTC));
     private final IntegrationDataMapper mapper = new IntegrationDataMapper();
     private final IntegrationMessageListenerImpl listener = new IntegrationMessageListenerImpl(store,
             new IntegrationCreateHelper(store, domain, mapper), new IntegrationContributionSaga(store, store, mapper),
-            new IntegrationApprovalSaga(store, store, domain, mapper));
+            new IntegrationApprovalSaga(store, store, domain, mapper), VALIDATION.getValidator());
+
+    @Test
+    void rejectsNonPositivePriceBeforeCreatingRoundOrTransmission() {
+        final CreationRequest request = request();
+        final CreationRequest invalid = new CreationRequest(request.flowId(), request.productId(),
+                request.observationId(), request.revision(), request.market(), request.tradeType(), request.entryId(),
+                new Money(BigDecimal.ZERO), request.observedAt(), request.validUntil());
+        assertThrows(ConstraintViolationException.class, () -> listener.createIntegration(invalid));
+        assertTrue(store.findByFlowId(invalid.flowId()).isEmpty());
+        assertTrue(store.pending().isEmpty());
+    }
 
     @Test
     void duplicateCreationAndResponsesProduceOneApprovalAndOneRelease() {

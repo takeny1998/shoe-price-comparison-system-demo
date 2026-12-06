@@ -1,5 +1,9 @@
 package demo.integration.application;
 
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Validator;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 
 import demo.integration.application.ports.input.IntegrationMessageListener;
@@ -11,9 +15,14 @@ public final class IntegrationMessageListenerImpl implements IntegrationMessageL
     private final IntegrationCreateHelper creation;
     private final IntegrationContributionSaga contribution;
     private final IntegrationApprovalSaga approval;
+    private final Validator validator;
 
     @Override
     public void createIntegration(final CreationRequest request) {
+        final Set<ConstraintViolation<CreationRequest>> violations = validator.validate(request);
+        if (!violations.isEmpty()) {
+            throw new ConstraintViolationException(violations);
+        }
         if (repository.findByFlowId(request.flowId()).isEmpty()) {
             creation.createIntegration(request);
         }

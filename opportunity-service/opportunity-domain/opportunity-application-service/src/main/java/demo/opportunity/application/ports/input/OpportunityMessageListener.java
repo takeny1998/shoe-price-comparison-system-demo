@@ -23,12 +23,6 @@ public interface OpportunityMessageListener {
                                CatalogEntryId entryId, @Nullable Money sellingPrice, @Nullable Money buyingPrice, Instant authorityAt,
                                Instant integratedAt, Instant validUntil) {
         public ContributionRequest {
-            Objects.requireNonNull(sagaId);
-            Objects.requireNonNull(integrationId);
-            Objects.requireNonNull(productId);
-            Objects.requireNonNull(observationId);
-            Objects.requireNonNull(marketId);
-            Objects.requireNonNull(entryId);
             Objects.requireNonNull(authorityAt);
             Objects.requireNonNull(integratedAt);
             Objects.requireNonNull(validUntil);

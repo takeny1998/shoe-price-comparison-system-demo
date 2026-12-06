@@ -53,3 +53,13 @@ Maven은 생산 코드를 JSpecify `@NullMarked` 패키지에서 컴파일합니
 | 구현에서 허용 입력을 좁힘 | `product-domain-core`의 `ProductDomainService.acceptCollection` | `NullAway` |
 | 범위 표기 없이 생산 클래스 추가 | 어노테이션이 없는 별도 소비 패키지 | `RequireExplicitNullMarking` |
 | Lombok 생성 접근자의 선택 반환을 검사 없이 역참조 | `product-domain-core`의 `Product.currentObservationId()` | `NullAway` |
+
+## 중복 검사 삭제 원장
+
+| 최초 런타임 검증이나 값의 확립 | 전달 경로 | 삭제한 검사 | 기존 실패 경계 |
+| --- | --- | --- | --- |
+| `MessageEnvelope`의 `flowId`, 원시 식별자를 검사하는 값 객체 생성자, `TradeType.valueOf` | `IntegrationInboundAdapter.receiveCreation` → `IntegrationMessageListener.CreationRequest` | `flowId`, `productId`, `observationId`, `market`, `tradeType`, `entryId`의 재검사 | 봉투 생성, 값 객체 생성, 열거값 변환. `CreationRequest`는 양수 가격과 관측·유효 시각을 검사 |
+| `OpportunityInboundAdapter.receiveContribution`의 `sagaId` 확인, 원시 식별자를 검사하는 값 객체 생성자 | `OpportunityMessageListener.ContributionRequest` | `sagaId`, `integrationId`, `productId`, `observationId`, `marketId`, `entryId`의 재검사 | 사가 수신 경계와 값 객체 생성. `ContributionRequest`는 원시 시각을 검사하고 한쪽 가격의 부재를 허용 |
+| `CatalogEntryId` 생성자 및 `MembershipGrade.fromLevel` | `ProductInboundAdapter` → `ReintegrationRequest`, `ProfitCalculationRequest` | 확립된 `catalogEntryId`와 등급 재검사 | 원시 ID는 값 객체에서 거절. 범위를 벗어난 등급은 `MembershipGrade.fromLevel`에서 거절 |
+
+삭제한 검사의 응용 포트는 필수 타입 계약을 유지합니다. 그 포트를 검사 범위 밖에서 직접 호출한다면 호출자가 계약을 지켜야 합니다. 독립적인 공개 입력인 상품 수집, 식별권 이전, 수익 조회와 회원 설정의 생성 전제조건은 유지합니다. `Optional.empty()`, 최초 관측 부재, 한쪽 거래 가격 부재, 계산 실패, 저장 참조 불일치의 처리도 유지합니다.

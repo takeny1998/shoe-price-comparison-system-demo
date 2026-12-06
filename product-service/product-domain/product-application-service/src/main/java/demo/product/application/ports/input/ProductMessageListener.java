@@ -8,7 +8,6 @@ import demo.common.domain.Money;
 import demo.common.domain.ObservationId;
 import demo.common.domain.ProductId;
 import java.time.Instant;
-import java.util.Objects;
 import java.util.UUID;
 
 public interface ProductMessageListener {
@@ -24,20 +23,12 @@ public interface ProductMessageListener {
                            ObservationId observationId, long revision) {}
 
     record ReintegrationRequest(UUID eventId, UUID flowId, ProductId productId, ObservationId observationId,
-                                 CatalogEntryId catalogEntryId, Instant changedAt) {
-        public ReintegrationRequest {
-            Objects.requireNonNull(catalogEntryId);
-        }
-    }
+                                 CatalogEntryId catalogEntryId, Instant changedAt) {}
 
     record ProfitCalculationRequest(UUID flowId, UUID sagaId, UUID profitId, MemberId memberId,
                                     ProductId buyingProductId, ObservationId buyingObservationId,
                                     ProductId sellingProductId, ObservationId sellingObservationId,
                                     Money buyingPrice, Money sellingPrice, MembershipGrade grade) {
-        public ProfitCalculationRequest {
-            Objects.requireNonNull(grade);
-        }
-
         public ProfitCalculationRequest(final UUID flowId, final UUID sagaId, final UUID profitId,
                                         final MemberId memberId, final ProductId buyingProductId,
                                         final ObservationId buyingObservationId, final ProductId sellingProductId,

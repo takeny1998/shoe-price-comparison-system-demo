@@ -31,13 +31,7 @@ public interface IntegrationMessageListener {
                            ProductMarketId market, TradeType tradeType, CatalogEntryId entryId,
                            Money price, Instant observedAt, Instant validUntil) {
         public CreationRequest {
-            Objects.requireNonNull(flowId);
-            Objects.requireNonNull(productId);
-            Objects.requireNonNull(observationId);
-            Objects.requireNonNull(market);
-            Objects.requireNonNull(tradeType);
-            Objects.requireNonNull(entryId);
-            if (!Objects.requireNonNull(price).isPositive()) {
+            if (!price.isPositive()) {
                 throw new IllegalArgumentException("통합 회차의 관측 가격은 양수여야 합니다.");
             }
             Objects.requireNonNull(observedAt);

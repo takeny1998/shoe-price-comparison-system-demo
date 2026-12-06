@@ -1,19 +1,19 @@
 package demo.common.domain;
 
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.Accessors;
+
+@Getter
+@Accessors(fluent = true)
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public enum MembershipGrade {
     LEVEL_0(0),
     LEVEL_1(1),
     LEVEL_2(2);
 
     private final int level;
-
-    MembershipGrade(final int level) {
-        this.level = level;
-    }
-
-    public int level() {
-        return level;
-    }
 
     public static MembershipGrade fromLevel(final int level) {
         return switch (level) {

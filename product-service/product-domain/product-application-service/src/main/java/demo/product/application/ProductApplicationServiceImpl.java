@@ -1,6 +1,5 @@
 package demo.product.application;
 
-import demo.common.domain.ObservationId;
 import lombok.RequiredArgsConstructor;
 
 import demo.common.domain.ObservationId;

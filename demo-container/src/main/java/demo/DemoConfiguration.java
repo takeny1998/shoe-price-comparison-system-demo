@@ -18,6 +18,7 @@ import demo.integration.application.IntegrationApprovalSaga;
 import demo.integration.application.IntegrationContributionSaga;
 import demo.integration.application.IntegrationCreateHelper;
 import demo.integration.application.IntegrationMessageListenerImpl;
+import demo.integration.application.IntegrationSagaHelper;
 import demo.integration.application.mapper.IntegrationDataMapper;
 import demo.integration.application.outbox.scheduler.IntegrationCreateResponseOutboxScheduler;
 import demo.integration.application.outbox.scheduler.IntegrationOutboxScheduler;
@@ -174,10 +175,11 @@ public final class DemoConfiguration {
         final IntegrationDataMapper integrationMapper = new IntegrationDataMapper();
         final IntegrationContributionOutboxHelper integrationContributionHelper = new IntegrationContributionOutboxHelper(integrationContributions);
         final ObservationOutboxHelper integrationObservationHelper = new ObservationOutboxHelper(integrationObservations);
+        final IntegrationSagaHelper integrationSagaHelper = new IntegrationSagaHelper(integrations);
         final IntegrationMessageListenerImpl integrationListener = new IntegrationMessageListenerImpl(integrations,
                 new IntegrationCreateHelper(integrations, integrationContributionHelper, integrationDomain, integrationMapper),
-                new IntegrationContributionSaga(integrations, integrationContributionHelper, integrationObservationHelper, integrationTransaction, integrationMapper),
-                new IntegrationApprovalSaga(integrations, integrationContributionHelper, integrationObservationHelper, integrationTransaction, integrationDomain),
+                new IntegrationContributionSaga(integrations, integrationContributionHelper, integrationObservationHelper, integrationTransaction, integrationMapper, integrationSagaHelper),
+                new IntegrationApprovalSaga(integrations, integrationContributionHelper, integrationObservationHelper, integrationTransaction, integrationDomain, integrationSagaHelper),
                 VALIDATION.getValidator(), integrationObservationHelper, integrationTransaction, integrationMapper);
         final IntegrationRequestMemoryListener integrationRequestListener = new IntegrationRequestMemoryListener(integrationListener);
         final ContributionResponseMemoryListener contributionResponseListener = new ContributionResponseMemoryListener(integrationListener);

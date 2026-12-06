@@ -5,6 +5,7 @@ import demo.member.application.outbox.model.product.ProductEventPayload;
 import demo.member.application.ports.input.message.listener.NotificationMessageListener.CreationRequest;
 import demo.member.application.ports.output.repository.ProductOutboxRepository;
 import demo.outbox.OutboxStatus;
+import demo.saga.SagaStatus;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -27,14 +28,14 @@ public final class ProductOutboxHelper {
     }
 
     public void saveRequestOutboxMessage(final ProductEventPayload payload) {
-        repository.start(new CalculationRequest(UUID.randomUUID(), UUID.randomUUID(), payload));
+        repository.start(new CalculationRequest(UUID.randomUUID(), UUID.randomUUID(), payload, SagaStatus.STARTED));
     }
 
     public Optional<CalculationRequest> findStarted(final UUID sagaId) {
-        return repository.findStarted(sagaId);
+        return repository.findBySagaIdAndSagaStatus(sagaId, SagaStatus.STARTED);
     }
 
-    public void markCompleted(final UUID sagaId) {
-        repository.markCompleted(sagaId);
+    public void updateSagaStatus(final CalculationRequest calculation, final SagaStatus status) {
+        repository.saveSaga(new CalculationRequest(calculation.messageId(), calculation.sagaId(), calculation.payload(), status));
     }
 }

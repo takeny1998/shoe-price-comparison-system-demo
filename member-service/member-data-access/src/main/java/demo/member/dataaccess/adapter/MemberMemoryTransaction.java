@@ -29,7 +29,7 @@ public final class MemberMemoryTransaction implements MemberNotificationTransact
         }
     }
 
-    record State(Map<CandidateKey, UUID> candidateSagas, Map<UUID, CalculationRequest> started,
+    record State(Map<CandidateKey, UUID> candidateSagas, Map<UUID, CalculationRequest> calculations,
                          MemoryOutbox<CalculationRequest> pendingCalculations, Map<CandidateKey, Receipt> receipts,
                          MemoryOutbox<Receipt> pendingReceipts, Map<NotificationKey, NotificationSnapshot> notifications,
                          MemoryOutbox<Delivery> pendingDeliveries) {
@@ -39,7 +39,7 @@ public final class MemberMemoryTransaction implements MemberNotificationTransact
         }
 
         private State copy() {
-            return new State(new HashMap<>(candidateSagas), new HashMap<>(started), pendingCalculations.copy(),
+            return new State(new HashMap<>(candidateSagas), new HashMap<>(calculations), pendingCalculations.copy(),
                     new HashMap<>(receipts), pendingReceipts.copy(), new HashMap<>(notifications),
                     pendingDeliveries.copy());
         }

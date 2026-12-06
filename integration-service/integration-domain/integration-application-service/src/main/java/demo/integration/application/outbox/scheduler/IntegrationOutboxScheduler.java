@@ -14,6 +14,7 @@ import demo.integration.application.ports.output.message.publisher.ProfitRelease
 import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository;
 import demo.outbox.OutboxScheduler;
 import demo.outbox.OutboxStatus;
+import demo.saga.SagaStatus;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -31,9 +32,21 @@ public final class IntegrationOutboxScheduler implements OutboxScheduler {
     public void processOutboxMessage() {
         for (final IntegrationRequestOutboxMessage<?> message : outbox.findByOutboxStatus(OutboxStatus.STARTED)) {
             switch (message.payload()) {
-                case Contribution payload -> contributions.publish(message.withPayload(payload), contributionOutbox::updateOutboxMessage);
-                case Approval payload -> approvals.publish(message.withPayload(payload), observationOutbox::updateOutboxMessage);
-                case Cancellation payload -> cancellations.publish(message.withPayload(payload), contributionOutbox::updateOutboxMessage);
+                case Contribution payload -> {
+                    if (contributionOutbox.canPublish(message.sagaId(), SagaStatus.STARTED)) {
+                        contributions.publish(message.withPayload(payload), contributionOutbox::updateOutboxMessage);
+                    }
+                }
+                case Approval payload -> {
+                    if (observationOutbox.canPublishApproval(message.sagaId())) {
+                        approvals.publish(message.withPayload(payload), observationOutbox::updateOutboxMessage);
+                    }
+                }
+                case Cancellation payload -> {
+                    if (contributionOutbox.canPublish(message.sagaId(), SagaStatus.COMPENSATING)) {
+                        cancellations.publish(message.withPayload(payload), contributionOutbox::updateOutboxMessage);
+                    }
+                }
                 case Release payload -> releases.publish(message.withPayload(payload), observationOutbox::updateOutboxMessage);
             }
         }

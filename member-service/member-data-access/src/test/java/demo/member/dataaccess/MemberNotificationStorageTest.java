@@ -21,6 +21,7 @@ import demo.member.domain.entity.Notification;
 import demo.member.domain.valueobject.NotificationId;
 import demo.member.domain.valueobject.NotificationStatus;
 import demo.outbox.OutboxStatus;
+import demo.saga.SagaStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -44,18 +45,22 @@ final class MemberNotificationStorageTest {
         final UUID profit = UUID.randomUUID();
         final CreationRequest candidate = candidate(member, profit, UUID.randomUUID());
         final CalculationRequest calculation = new CalculationRequest(UUID.randomUUID(), UUID.randomUUID(),
-                new ProductEventPayload(candidate, MembershipGrade.LEVEL_1));
+                new ProductEventPayload(candidate, MembershipGrade.LEVEL_1), SagaStatus.STARTED);
         final Notification notification = new Notification(new NotificationId(UUID.randomUUID()), member, profit, NotificationStatus.SATISFIED,
                 Optional.of(candidate.buyingPrice()), Optional.of(candidate.sellingPrice()), Instant.parse("2026-12-05T04:00:00Z"), List.of());
         final Receipt receipt = new Receipt(UUID.randomUUID(), candidate.flowId(), calculation.sagaId(), new OpportunityPayload(profit, member,
                 notification.id().value(), notification.status()));
         final Delivery delivery = new Delivery(UUID.randomUUID(), new DiscordDeliveryPayload(notification.id().value(), member, notification.profit().orElseThrow()));
         memberCalculations.start(calculation);
+        memberCalculations.updateCalculationStatus(calculation.messageId(), OutboxStatus.COMPLETED);
+        assertEquals(List.of(calculation), memberCalculations.findCalculationsByOutboxStatus(OutboxStatus.COMPLETED));
+        final CalculationRequest succeeded = new CalculationRequest(calculation.messageId(), calculation.sagaId(), calculation.payload(),
+                SagaStatus.SUCCEEDED);
         final Runnable writes = () -> {
             notificationRepository.save(notification);
             memberDeliveries.saveDelivery(delivery);
             memberReceipts.saveReceipt(receipt);
-            memberCalculations.markCompleted(calculation.sagaId());
+            memberCalculations.saveSaga(succeeded);
         };
         assertThrows(IllegalStateException.class, () -> transaction.execute(() -> {
             writes.run();
@@ -65,11 +70,12 @@ final class MemberNotificationStorageTest {
         assertTrue(memberReceipts.findReceipt(candidate).isEmpty());
         assertTrue(memberReceipts.findReceiptsByOutboxStatus(OutboxStatus.STARTED).isEmpty());
         assertTrue(memberDeliveries.findDeliveriesByOutboxStatus(OutboxStatus.STARTED).isEmpty());
-        assertEquals(Optional.of(calculation), memberCalculations.findStarted(calculation.sagaId()));
+        assertEquals(Optional.of(calculation), memberCalculations.findBySagaIdAndSagaStatus(calculation.sagaId(), SagaStatus.STARTED));
 
         transaction.execute(writes);
         assertEquals(notification.id(), notificationRepository.findNotification(member, profit).orElseThrow().id());
-        assertTrue(memberCalculations.findStarted(calculation.sagaId()).isEmpty());
+        assertTrue(memberCalculations.findBySagaIdAndSagaStatus(calculation.sagaId(), SagaStatus.STARTED).isEmpty());
+        assertEquals(Optional.of(succeeded), memberCalculations.findBySagaIdAndSagaStatus(calculation.sagaId(), SagaStatus.SUCCEEDED));
         assertEquals(List.of(delivery), memberDeliveries.findDeliveriesByOutboxStatus(OutboxStatus.STARTED));
         memberDeliveries.updateDeliveryStatus(delivery.messageId(), OutboxStatus.COMPLETED);
         memberDeliveries.updateDeliveryStatus(delivery.messageId(), OutboxStatus.COMPLETED);

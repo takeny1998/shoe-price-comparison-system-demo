@@ -5,6 +5,7 @@ import demo.member.application.ports.input.message.listener.NotificationMessageL
 import demo.member.application.ports.output.repository.ProductOutboxRepository;
 import demo.member.dataaccess.adapter.MemberMemoryTransaction.CandidateKey;
 import demo.outbox.OutboxStatus;
+import demo.saga.SagaStatus;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -26,22 +27,23 @@ public final class ProductOutboxRepositoryImpl implements ProductOutboxRepositor
         synchronized (transaction) {
             final CreationRequest candidate = request.payload().candidate();
             transaction.state.candidateSagas().put(new CandidateKey(candidate.memberId(), candidate.profitId(), candidate.flowId()), request.sagaId());
-            transaction.state.started().put(request.sagaId(), request);
+            transaction.state.calculations().put(request.sagaId(), request);
             transaction.state.pendingCalculations().save(request.messageId(), request);
         }
     }
 
     @Override
-    public Optional<CalculationRequest> findStarted(final UUID sagaId) {
+    public Optional<CalculationRequest> findBySagaIdAndSagaStatus(final UUID sagaId, final SagaStatus status) {
         synchronized (transaction) {
-            return Optional.ofNullable(transaction.state.started().get(sagaId));
+            return Optional.ofNullable(transaction.state.calculations().get(sagaId))
+                    .filter(calculation -> calculation.sagaStatus() == status);
         }
     }
 
     @Override
-    public void markCompleted(final UUID sagaId) {
+    public void saveSaga(final CalculationRequest calculation) {
         synchronized (transaction) {
-            transaction.state.started().remove(sagaId);
+            transaction.state.calculations().put(calculation.sagaId(), calculation);
         }
     }
 

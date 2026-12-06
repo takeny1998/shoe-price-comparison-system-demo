@@ -47,12 +47,12 @@ public final class IntegrationMessageListenerImpl implements IntegrationMessageL
 
     @Override
     public void onContributionFailed(final ContributionResponse response) {
-        contribution.rollback(response, false);
+        contribution.rollback(response);
     }
 
     @Override
     public void onContributionCancelled(final ContributionResponse response) {
-        contribution.rollback(response, true);
+        contribution.rollback(response);
     }
 
     @Override
@@ -62,11 +62,11 @@ public final class IntegrationMessageListenerImpl implements IntegrationMessageL
 
     @Override
     public void onIntegrationCancelled(final ApprovalResponse response) {
-        approval.rollback(response, true);
+        approval.rollback(response);
     }
 
     @Override
     public void onIntegrationFailed(final ApprovalResponse response) {
-        approval.rollback(response, false);
+        approval.rollback(response);
     }
 }

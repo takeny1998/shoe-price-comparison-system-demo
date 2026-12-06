@@ -8,6 +8,7 @@ import demo.integration.application.outbox.model.observation.CreationResponse;
 import demo.integration.application.outbox.model.observation.IntegrationCreatedPayload;
 import demo.integration.application.ports.output.repository.ObservationOutboxRepository;
 import demo.outbox.OutboxStatus;
+import demo.saga.SagaStatus;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -52,5 +53,9 @@ public final class ObservationOutboxHelper {
         final Optional<CreationResponse> response = repository.findCreationResponse(flowId);
         response.ifPresent(repository::queueCreationResponse);
         return response.isPresent();
+    }
+
+    public boolean canPublishApproval(final UUID sagaId) {
+        return repository.findApprovalSaga(sagaId).filter(saga -> saga.status() == SagaStatus.PROCESSING).isPresent();
     }
 }

@@ -1,6 +1,8 @@
 package demo.integration.messaging.mapper;
 
 import demo.common.domain.valueobject.CatalogEntryId;
+import demo.common.domain.valueobject.ContributionStatus;
+import demo.common.domain.valueobject.IntegrationApprovalStatus;
 import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ObservationId;
@@ -59,13 +61,23 @@ public final class IntegrationMessagingDataMapper {
         final demo.common.messaging.OpportunityMessages.ContributionResponse payload = message.payload();
         return new IntegrationMessageListener.ContributionResponse(
                 sagaId,
-                new IntegrationId(payload.integrationId()), payload.contributionId(), payload.failures());
+                new IntegrationId(payload.integrationId()), payload.contributionId(), switch (payload.status()) {
+                    case "COMPLETED" -> ContributionStatus.COMPLETED;
+                    case "FAILED" -> ContributionStatus.FAILED;
+                    case "CANCELLED" -> ContributionStatus.CANCELLED;
+                    case null, default -> throw new IntegrationMessagingException("알 수 없는 기여 응답 상태입니다.");
+                }, payload.failures());
     }
 
     public IntegrationMessageListener.ApprovalResponse toApprovalResponse(final MessageEnvelope<ProductMessages.ApprovalResponse> message, final UUID sagaId) {
         final demo.common.messaging.ProductMessages.ApprovalResponse payload = message.payload();
         return new IntegrationMessageListener.ApprovalResponse(
                 sagaId,
-                new IntegrationId(payload.integrationId()), payload.failures());
+                new IntegrationId(payload.integrationId()), switch (payload.status()) {
+                    case "APPROVED" -> IntegrationApprovalStatus.APPROVED;
+                    case "FAILED" -> IntegrationApprovalStatus.FAILED;
+                    case "CANCELLED" -> IntegrationApprovalStatus.CANCELLED;
+                    case null, default -> throw new IntegrationMessagingException("알 수 없는 승인 응답 상태입니다.");
+                }, payload.failures());
     }
 }

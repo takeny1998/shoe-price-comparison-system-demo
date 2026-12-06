@@ -22,6 +22,7 @@ import demo.member.domain.NotificationDomainServiceImpl;
 import demo.member.domain.entity.Member;
 import demo.member.domain.valueobject.NotificationSettings;
 import demo.member.domain.valueobject.NotificationStatus;
+import demo.saga.SagaStatus;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
 import jakarta.validation.ValidatorFactory;
@@ -77,7 +78,7 @@ final class MemberProfitCalculationSagaTest {
                 new ProfitCalculationResponse(sagaId, profit, member, ProfitCalculationStatus.FAILED, null, List.of("정상 사유", " ")),
                 new ProfitCalculationResponse(sagaId, profit, member, ProfitCalculationStatus.FAILED, amount, List.of("실패")),
                 new ProfitCalculationResponse(sagaId, profit, member, ProfitCalculationStatus.PENDING, null, List.of()))) {
-            assertThrows(ConstraintViolationException.class, () -> saga.complete(invalid));
+            assertThrows(ConstraintViolationException.class, () -> saga.process(invalid));
         }
         verifyNoInteractions(members, notifications, calculations, receipts, deliveries);
     }
@@ -112,8 +113,8 @@ final class MemberProfitCalculationSagaTest {
         assertNotEquals(aRequest.sagaId(), bRequest.sagaId());
         assertEquals(a, aRequest.payload().candidate().memberId());
         assertEquals(b, bRequest.payload().candidate().memberId());
-        when(calculations.findStarted(aRequest.sagaId())).thenReturn(Optional.of(aRequest));
-        when(calculations.findStarted(bRequest.sagaId())).thenReturn(Optional.of(bRequest), Optional.empty());
+        when(calculations.findBySagaIdAndSagaStatus(aRequest.sagaId(), SagaStatus.STARTED)).thenReturn(Optional.of(aRequest));
+        when(calculations.findBySagaIdAndSagaStatus(bRequest.sagaId(), SagaStatus.STARTED)).thenReturn(Optional.of(bRequest), Optional.empty());
 
         listener.onProfitCalculationFailed(new ProfitCalculationResponse(aRequest.sagaId(), profit, a, ProfitCalculationStatus.FAILED, null, List.of("모의 견적 실패")));
         final ProfitCalculationResponse success = new ProfitCalculationResponse(bRequest.sagaId(), profit, b, ProfitCalculationStatus.COMPLETED, settings.minimumProfit(), List.of());
@@ -124,11 +125,11 @@ final class MemberProfitCalculationSagaTest {
         completion.verify(notifications).save(argThat(n -> n.memberId().equals(a)
                 && n.status() == NotificationStatus.FAILED && n.failures().equals(List.of("모의 견적 실패"))));
         completion.verify(receipts).saveReceipt(argThat(r -> r.payload().memberId().equals(a) && r.flowId().equals(flow)));
-        completion.verify(calculations).markCompleted(aRequest.sagaId());
+        completion.verify(calculations).saveSaga(new CalculationRequest(aRequest.messageId(), aRequest.sagaId(), aRequest.payload(), SagaStatus.FAILED));
         completion.verify(notifications).save(argThat(n -> n.memberId().equals(b) && n.status() == NotificationStatus.SATISFIED));
         completion.verify(deliveries).saveDelivery(argThat(d -> d.payload().memberId().equals(b)));
         completion.verify(receipts).saveReceipt(argThat(r -> r.payload().memberId().equals(b) && r.sagaId().equals(bRequest.sagaId())));
-        completion.verify(calculations).markCompleted(bRequest.sagaId());
+        completion.verify(calculations).saveSaga(new CalculationRequest(bRequest.messageId(), bRequest.sagaId(), bRequest.payload(), SagaStatus.SUCCEEDED));
         verify(deliveries, times(1)).saveDelivery(org.mockito.ArgumentMatchers.any());
     }
 

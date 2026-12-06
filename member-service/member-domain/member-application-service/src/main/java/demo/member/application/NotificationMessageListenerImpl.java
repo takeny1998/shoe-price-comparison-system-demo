@@ -16,11 +16,11 @@ public final class NotificationMessageListenerImpl implements NotificationMessag
 
     @Override
     public void onProfitCalculationCompleted(final ProfitCalculationResponse response) {
-        saga.complete(response);
+        saga.process(response);
     }
 
     @Override
     public void onProfitCalculationFailed(final ProfitCalculationResponse response) {
-        saga.complete(response);
+        saga.rollback(response);
     }
 }

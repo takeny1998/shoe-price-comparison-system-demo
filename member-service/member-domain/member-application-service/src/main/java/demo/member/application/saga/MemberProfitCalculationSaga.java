@@ -1,6 +1,7 @@
 package demo.member.application.saga;
 
 import demo.common.domain.valueobject.ProfitCalculationStatus;
+import demo.member.application.MemberSagaHelper;
 import demo.member.application.mapper.NotificationDataMapper;
 import demo.member.application.outbox.model.delivery.DiscordDeliveryPayload;
 import demo.member.application.outbox.model.opportunity.OpportunityPayload;
@@ -20,6 +21,7 @@ import demo.member.domain.entity.Notification;
 import demo.member.domain.event.NotificationCalculatedEvent;
 import demo.member.domain.event.NotificationEvent;
 import demo.member.domain.valueobject.NotificationStatus;
+import demo.saga.SagaStep;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
@@ -28,7 +30,7 @@ import java.util.Set;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public final class MemberProfitCalculationSaga {
+public final class MemberProfitCalculationSaga implements SagaStep<ProfitCalculationResponse> {
     private final MemberRepository members;
     private final NotificationRepository notifications;
     private final ProductOutboxHelper calculations;
@@ -40,7 +42,19 @@ public final class MemberProfitCalculationSaga {
     private final Validator validator;
     private final NotificationDataMapper mapper = new NotificationDataMapper();
 
-    public void complete(final ProfitCalculationResponse response) {
+    private final MemberSagaHelper sagaHelper = new MemberSagaHelper();
+
+    @Override
+    public void process(final ProfitCalculationResponse response) {
+        complete(response);
+    }
+
+    @Override
+    public void rollback(final ProfitCalculationResponse response) {
+        complete(response);
+    }
+
+    private void complete(final ProfitCalculationResponse response) {
         final Set<ConstraintViolation<ProfitCalculationResponse>> violations = validator.validate(response);
         if (!violations.isEmpty()) {
             throw new ConstraintViolationException(violations);
@@ -67,7 +81,7 @@ public final class MemberProfitCalculationSaga {
             notifications.save(notification);
             delivery.ifPresent(deliveries::saveDiscordDelivery);
             receipts.saveOpportunityOutboxMessage(candidate.flowId(), calculation.sagaId(), receipt);
-            calculations.markCompleted(calculation.sagaId());
+            calculations.updateSagaStatus(calculation, sagaHelper.notificationStatusToSagaStatus(notification.status()));
         });
     }
 }

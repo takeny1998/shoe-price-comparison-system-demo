@@ -6,6 +6,7 @@ import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage
 import demo.integration.application.outbox.model.contribution.ContributionSaga;
 import demo.integration.application.ports.output.repository.IntegrationContributionOutboxRepository;
 import demo.outbox.OutboxStatus;
+import demo.saga.SagaStatus;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -32,5 +33,9 @@ public final class IntegrationContributionOutboxHelper {
 
     public void saveContributionSaga(final ContributionSaga saga) {
         repository.saveContributionSaga(saga);
+    }
+
+    public boolean canPublish(final UUID sagaId, final SagaStatus status) {
+        return repository.findContributionSaga(sagaId).filter(saga -> saga.status() == status).isPresent();
     }
 }

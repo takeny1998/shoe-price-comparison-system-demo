@@ -1,6 +1,8 @@
 package demo.integration.application.ports.input.message.listener;
 
 import demo.common.domain.valueobject.CatalogEntryId;
+import demo.common.domain.valueobject.ContributionStatus;
+import demo.common.domain.valueobject.IntegrationApprovalStatus;
 import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ObservationId;
@@ -37,13 +39,14 @@ public interface IntegrationMessageListener {
     }
 
     record ContributionResponse(UUID sagaId, IntegrationId integrationId, UUID contributionId,
-                                List<String> failures) {
+                                ContributionStatus contributionStatus, List<String> failures) {
         public ContributionResponse {
             failures = List.copyOf(failures);
         }
     }
 
-    record ApprovalResponse(UUID sagaId, IntegrationId integrationId, List<String> failures) {
+    record ApprovalResponse(UUID sagaId, IntegrationId integrationId,
+                            IntegrationApprovalStatus acceptanceStatus, List<String> failures) {
         public ApprovalResponse {
             failures = List.copyOf(failures);
         }

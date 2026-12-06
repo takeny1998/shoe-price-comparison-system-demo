@@ -19,11 +19,10 @@ public final class ProductApprovalResponseMemoryListener {
             throw new IntegrationMessagingException("사가 메시지에는 sagaId가 필요합니다.");
         }
         final IntegrationMessageListener.ApprovalResponse response = mapper.toApprovalResponse(message, sagaId);
-        switch (message.payload().status()) {
-            case "APPROVED" -> listener.onIntegrationApproved(response);
-            case "FAILED" -> listener.onIntegrationFailed(response);
-            case "CANCELLED" -> listener.onIntegrationCancelled(response);
-            case null, default -> throw new IntegrationMessagingException("알 수 없는 승인 응답 상태입니다.");
+        switch (response.acceptanceStatus()) {
+            case APPROVED -> listener.onIntegrationApproved(response);
+            case FAILED -> listener.onIntegrationFailed(response);
+            case CANCELLED -> listener.onIntegrationCancelled(response);
         }
     }
 }

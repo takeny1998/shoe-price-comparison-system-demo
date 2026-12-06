@@ -91,6 +91,7 @@
     </build>
 
     <modules>
+        <module>infrastructure/saga</module>
         <module>infrastructure/outbox</module>
         <module>common/common-domain</module>
         <module>catalog-service/catalog-domain/catalog-domain-core</module>

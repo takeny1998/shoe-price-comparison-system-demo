@@ -3,6 +3,7 @@ package demo.member.application.ports.output.repository;
 import demo.member.application.outbox.model.product.CalculationRequest;
 import demo.member.application.ports.input.message.listener.NotificationMessageListener.CreationRequest;
 import demo.outbox.OutboxStatus;
+import demo.saga.SagaStatus;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -12,9 +13,9 @@ public interface ProductOutboxRepository {
 
     void start(CalculationRequest request);
 
-    Optional<CalculationRequest> findStarted(UUID sagaId);
+    Optional<CalculationRequest> findBySagaIdAndSagaStatus(UUID sagaId, SagaStatus status);
 
-    void markCompleted(UUID sagaId);
+    void saveSaga(CalculationRequest calculation);
 
     List<CalculationRequest> findCalculationsByOutboxStatus(OutboxStatus status);
 

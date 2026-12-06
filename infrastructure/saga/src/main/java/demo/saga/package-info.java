@@ -1,4 +1,4 @@
 @NullMarked
-package demo.integration.application.saga;
+package demo.saga;
 
 import org.jspecify.annotations.NullMarked;

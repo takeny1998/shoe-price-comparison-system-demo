@@ -1,5 +1,6 @@
 package demo.integration.application;
 
+import demo.common.domain.valueobject.IntegrationApprovalStatus;
 import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Cancellation;
 import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Release;
 import demo.integration.application.outbox.model.contribution.ContributionSaga;
@@ -9,21 +10,24 @@ import demo.integration.application.outbox.scheduler.observation.ObservationOutb
 import demo.integration.application.ports.input.message.listener.IntegrationMessageListener.ApprovalResponse;
 import demo.integration.application.ports.output.repository.IntegrationRepository;
 import demo.integration.application.ports.output.transaction.IntegrationTransaction;
-import demo.integration.application.saga.SagaStatus;
 import demo.integration.domain.IntegrationDomainService;
 import demo.integration.domain.entity.Integration;
-import demo.integration.domain.exception.IntegrationNotFoundException;
+import demo.saga.SagaStatus;
+import demo.saga.SagaStep;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public final class IntegrationApprovalSaga {
+public final class IntegrationApprovalSaga implements SagaStep<ApprovalResponse> {
     private final IntegrationRepository repository;
     private final IntegrationContributionOutboxHelper contributions;
     private final ObservationOutboxHelper observations;
     private final IntegrationTransaction transaction;
     private final IntegrationDomainService domain;
 
+    private final IntegrationSagaHelper sagaHelper;
+
+    @Override
     public void process(final ApprovalResponse response) {
         transaction.execute(() -> {
             final Optional<ApprovalSaga> current = pending(response, SagaStatus.PROCESSING);
@@ -31,32 +35,32 @@ public final class IntegrationApprovalSaga {
                 return;
             }
             final ApprovalSaga saga = current.get();
-            final Integration integration = repository.findById(saga.integrationId()).orElseThrow(
-                    () -> new IntegrationNotFoundException("통합 회차를 찾을 수 없습니다. ID=" + saga.integrationId()));
+            final Integration integration = sagaHelper.findIntegration(saga.integrationId());
             domain.approveIntegration(integration);
             final ApprovalSaga approved = new ApprovalSaga(saga.sagaId(), saga.flowId(), saga.integrationId(),
-                    saga.contributionId(), SagaStatus.COMPLETED);
+                    saga.contributionId(), sagaHelper.integrationStatusToSagaStatus(integration.status()));
             repository.save(integration);
             observations.saveApprovalSaga(approved);
             observations.saveReleaseRequest(approved, new Release(saga.integrationId()));
         });
     }
 
-    public void rollback(final ApprovalResponse response, final boolean cancelled) {
+    @Override
+    public void rollback(final ApprovalResponse response) {
+        final boolean cancelled = response.acceptanceStatus() == IntegrationApprovalStatus.CANCELLED;
         transaction.execute(() -> {
             final Optional<ApprovalSaga> current = pending(response, cancelled ? SagaStatus.COMPENSATING : SagaStatus.PROCESSING);
             if (current.isEmpty()) {
                 return;
             }
             final ApprovalSaga saga = current.get();
-            final Integration integration = repository.findById(saga.integrationId()).orElseThrow(
-                    () -> new IntegrationNotFoundException("통합 회차를 찾을 수 없습니다. ID=" + saga.integrationId()));
+            final Integration integration = sagaHelper.findIntegration(saga.integrationId());
             if (cancelled) {
                 integration.cancel(response.failures());
                 final ApprovalSaga approval = new ApprovalSaga(saga.sagaId(), saga.flowId(), saga.integrationId(),
-                        saga.contributionId(), SagaStatus.CANCELLED);
+                        saga.contributionId(), sagaHelper.integrationStatusToSagaStatus(integration.status()));
                 final ContributionSaga contribution = new ContributionSaga(saga.sagaId(), saga.flowId(), saga.integrationId(),
-                        Optional.of(saga.contributionId()), SagaStatus.CANCELLED);
+                        Optional.of(saga.contributionId()), SagaStatus.COMPENSATED);
                 repository.save(integration);
                 contributions.saveContributionSaga(contribution);
                 observations.saveApprovalSaga(approval);
@@ -64,7 +68,7 @@ public final class IntegrationApprovalSaga {
             }
             domain.startIntegrationCancellation(integration, response.failures());
             final ApprovalSaga approval = new ApprovalSaga(saga.sagaId(), saga.flowId(), saga.integrationId(),
-                    saga.contributionId(), SagaStatus.COMPENSATING);
+                    saga.contributionId(), sagaHelper.integrationStatusToSagaStatus(integration.status()));
             final ContributionSaga contribution = new ContributionSaga(saga.sagaId(), saga.flowId(), saga.integrationId(),
                     Optional.of(saga.contributionId()), SagaStatus.COMPENSATING);
             repository.save(integration);

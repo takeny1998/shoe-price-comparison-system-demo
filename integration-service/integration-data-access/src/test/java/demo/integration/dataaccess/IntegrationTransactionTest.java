@@ -13,7 +13,6 @@ import demo.integration.application.outbox.model.contribution.ContributionSaga;
 import demo.integration.application.outbox.model.observation.ApprovalSaga;
 import demo.integration.application.outbox.model.observation.CreationResponse;
 import demo.integration.application.outbox.model.observation.IntegrationCreatedPayload;
-import demo.integration.application.saga.SagaStatus;
 import demo.integration.dataaccess.adapter.IntegrationContributionOutboxRepositoryImpl;
 import demo.integration.dataaccess.adapter.IntegrationMemoryTransaction;
 import demo.integration.dataaccess.adapter.IntegrationOutboxDispatchRepositoryImpl;
@@ -23,6 +22,7 @@ import demo.integration.domain.entity.Integration;
 import demo.integration.domain.entity.IntegrationLine;
 import demo.integration.domain.valueobject.IntegrationStatus;
 import demo.outbox.OutboxStatus;
+import demo.saga.SagaStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -51,7 +51,7 @@ final class IntegrationTransactionTest {
                 .initialize(Instant.EPOCH);
         final UUID contributionId = UUID.randomUUID();
         final ContributionSaga contributed = new ContributionSaga(sagaId, flowId, integration.id(),
-                Optional.of(contributionId), SagaStatus.COMPLETED);
+                Optional.of(contributionId), SagaStatus.SUCCEEDED);
         final ApprovalSaga processing = new ApprovalSaga(sagaId, flowId, integration.id(), contributionId,
                 SagaStatus.PROCESSING);
         final IntegrationRequestOutboxMessage<?> approval = new IntegrationRequestOutboxMessage<>(UUID.randomUUID(), sagaId, flowId,
@@ -74,7 +74,7 @@ final class IntegrationTransactionTest {
             integrationContributions.saveContributionSaga(new ContributionSaga(sagaId, flowId, integration.id(),
                     Optional.of(contributionId), SagaStatus.COMPENSATING));
             integrationObservations.saveApprovalSaga(new ApprovalSaga(sagaId, flowId, integration.id(), contributionId,
-                    SagaStatus.COMPLETED));
+                    SagaStatus.SUCCEEDED));
             integrationObservations.updateRequestStatus(approval.messageId(), OutboxStatus.COMPLETED);
             integrationObservations.saveObservationRequest(new IntegrationRequestOutboxMessage<>(UUID.randomUUID(), sagaId, flowId, new Release(integration.id())));
             integrationObservations.updateCreationResponseStatus(response.messageId(), OutboxStatus.COMPLETED);

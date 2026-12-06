@@ -1,5 +1,10 @@
 package demo.product.application;
 
+import demo.common.domain.MembershipGrade;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Validator;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 
 import demo.product.application.ports.input.ProductMessageListener;
@@ -9,6 +14,7 @@ public final class ProductMessageListenerImpl implements ProductMessageListener 
     private final ProductApprovalRequestHelper approval;
     private final ProductProfitCalculationRequestHelper profit;
     private final ResolutionMessageListenerImpl resolution;
+    private final Validator validator;
 
     @Override
     public void approveIntegration(final ApprovalRequest request) {
@@ -22,7 +28,11 @@ public final class ProductMessageListenerImpl implements ProductMessageListener 
 
     @Override
     public void calculateProfit(final ProfitCalculationRequest request) {
-        profit.calculateProfit(request);
+        final Set<ConstraintViolation<ProfitCalculationRequest>> violations = validator.validate(request);
+        if (!violations.isEmpty()) {
+            throw new ConstraintViolationException(violations);
+        }
+        profit.calculateProfit(request, MembershipGrade.fromLevel(request.gradeLevel()));
     }
 
     @Override

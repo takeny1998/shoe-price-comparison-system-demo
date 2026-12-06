@@ -43,9 +43,9 @@ final class ProductOutboundAdapterTest {
         final ProfitCalculationRequest quote = new ProfitCalculationRequest(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
                 new MemberId(UUID.randomUUID()), new ProductId(UUID.randomUUID()), new ObservationId(UUID.randomUUID()),
                 new ProductId(UUID.randomUUID()), new ObservationId(UUID.randomUUID()), amount, amount,
-                MembershipGrade.LEVEL_0);
+                0);
         approval.acceptIntegration(approvalRequest);
-        profit.calculateProfit(quote);
+        profit.calculateProfit(quote, MembershipGrade.LEVEL_0);
         final List<Transmission> original = outbox.pending();
 
         final ProductOutboundAdapter failing = new ProductOutboundAdapter(outbox, envelope -> {
@@ -66,7 +66,7 @@ final class ProductOutboundAdapterTest {
         outbox.findProfitResponse(quote.sagaId()).orElseThrow();
         assertTrue(outbox.pending().isEmpty());
         approval.acceptIntegration(approvalRequest);
-        profit.calculateProfit(quote);
+        profit.calculateProfit(quote, MembershipGrade.LEVEL_0);
         publisher.publishPending();
         assertEquals(first, sent.subList(2, 4));
         assertTrue(outbox.pending().isEmpty());

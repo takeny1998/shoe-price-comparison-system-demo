@@ -35,11 +35,11 @@ final class ProductProfitCalculationRequestHelperTest {
     private final ProfitCalculationRequest request = new ProfitCalculationRequest(
             UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), new MemberId(UUID.randomUUID()),
             new ProductId(UUID.randomUUID()), new ObservationId(UUID.randomUUID()),
-            new ProductId(UUID.randomUUID()), new ObservationId(UUID.randomUUID()), price, price, MembershipGrade.LEVEL_0);
+            new ProductId(UUID.randomUUID()), new ObservationId(UUID.randomUUID()), price, price, 0);
 
     @Test
     void reportsMissingObservationAsBusinessFailure() {
-        helper.calculateProfit(request);
+        helper.calculateProfit(request, MembershipGrade.LEVEL_0);
         verify(outbox).saveProfitResponse(argThat(response -> response.status() == ProfitCalculationStatus.FAILED
                 && response.profit().isEmpty() && !response.failures().isEmpty()
                 && response.sagaId().equals(request.sagaId())));
@@ -55,7 +55,7 @@ final class ProductProfitCalculationRequestHelperTest {
                 new Observation(request.buyingObservationId(), request.buyingProductId(),
                         new Money(BigDecimal.ONE), now, now.plusSeconds(60), now, 0, Optional.empty()))) {
             when(observations.findById(request.buyingObservationId())).thenReturn(Optional.of(contradictory));
-            assertThrows(QuoteReferenceMismatchException.class, () -> helper.calculateProfit(request));
+            assertThrows(QuoteReferenceMismatchException.class, () -> helper.calculateProfit(request, MembershipGrade.LEVEL_0));
         }
         verifyNoInteractions(domain, outbox);
     }

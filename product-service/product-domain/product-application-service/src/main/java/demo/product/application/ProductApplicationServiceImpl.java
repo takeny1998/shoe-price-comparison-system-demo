@@ -11,7 +11,11 @@ import demo.product.application.ports.output.ProductRepository;
 import demo.product.domain.ProductDomainService;
 import demo.product.domain.entity.Observation;
 import demo.product.domain.entity.Product;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Validator;
 import java.util.Optional;
+import java.util.Set;
 
 @RequiredArgsConstructor
 public final class ProductApplicationServiceImpl implements ProductApplicationService {
@@ -19,9 +23,14 @@ public final class ProductApplicationServiceImpl implements ProductApplicationSe
     private final ObservationRepository observations;
     private final ProductDomainService domain;
     private final ProductDataMapper mapper;
+    private final Validator validator;
 
     @Override
     public CollectionReceipt collect(final CollectionCommand command) {
+        final Set<ConstraintViolation<CollectionCommand>> violations = validator.validate(command);
+        if (!violations.isEmpty()) {
+            throw new ConstraintViolationException(violations);
+        }
         final Optional<Observation> repeated = observations.findById(command.observationId());
         if (repeated.isPresent()) {
             return new CollectionReceipt(repeated.get().productId(), repeated.get().id());

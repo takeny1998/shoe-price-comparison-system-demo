@@ -88,11 +88,12 @@ public final class DemoConfiguration {
         final MemoryIntegrationApprovalRepository approvals = new MemoryIntegrationApprovalRepository();
         final ProductDomainServiceImpl productDomain = new ProductDomainServiceImpl(clock);
         final ProductDataMapper productMapper = new ProductDataMapper();
-        final ProductApplicationServiceImpl product = new ProductApplicationServiceImpl(productRepository, observations, productDomain, productMapper);
+        final ProductApplicationServiceImpl product = new ProductApplicationServiceImpl(productRepository, observations, productDomain, productMapper, VALIDATION.getValidator());
         final ProductMessageListenerImpl productListener = new ProductMessageListenerImpl(
                 new ProductApprovalRequestHelper(productRepository, observations, approvals, productDomain, productOutbox),
                 new ProductProfitCalculationRequestHelper(observations, productDomain, productOutbox),
-                new ResolutionMessageListenerImpl(observations, productRepository, productMapper, productOutbox));
+                new ResolutionMessageListenerImpl(observations, productRepository, productMapper, productOutbox),
+                VALIDATION.getValidator());
         final ProductInboundAdapter productInbound = new ProductInboundAdapter(productListener);
 
         final MemoryIntegrationRepository integrations = new MemoryIntegrationRepository();

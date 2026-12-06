@@ -6,6 +6,7 @@ import demo.common.domain.ObservationId;
 import demo.common.domain.ProductId;
 import demo.common.domain.ProductMarketId;
 import demo.common.domain.TradeType;
+import jakarta.validation.constraints.AssertTrue;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -17,10 +18,14 @@ public interface ProductApplicationService {
 
     record CollectionCommand(UUID flowId, ObservationId observationId, ProductMarketId market,
                              TradeType tradeType, Money price, Instant observedAt, Instant validUntil) {
-        public CollectionCommand {
-            if (!validUntil.isAfter(observedAt) || !price.isPositive()) {
-                throw new IllegalArgumentException("관측 가격은 양수여야 하고 유효 시각은 관측 시각보다 늦어야 합니다.");
-            }
+        @AssertTrue(message = "관측 가격은 양수여야 합니다.")
+        public boolean isObservedPricePositive() {
+            return price.isPositive();
+        }
+
+        @AssertTrue(message = "유효 시각은 관측 시각보다 늦어야 합니다.")
+        public boolean isValidityPeriodOrdered() {
+            return validUntil.isAfter(observedAt);
         }
     }
 

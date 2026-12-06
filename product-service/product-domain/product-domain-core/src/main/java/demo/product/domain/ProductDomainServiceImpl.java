@@ -10,6 +10,10 @@ import demo.common.domain.ObservationId;
 import demo.product.domain.entity.IntegrationApproval;
 import demo.product.domain.entity.Observation;
 import demo.product.domain.entity.Product;
+import demo.product.domain.event.IntegrationAcceptedEvent;
+import demo.product.domain.event.IntegrationApprovalEvent;
+import demo.product.domain.event.IntegrationCancelledEvent;
+import demo.product.domain.event.IntegrationFailedEvent;
 import demo.product.domain.valueobject.IntegrationApprovalStatus;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -35,7 +39,7 @@ public final class ProductDomainServiceImpl implements ProductDomainService {
     }
 
     @Override
-    public ApprovalResult acceptIntegration(
+    public IntegrationApprovalEvent acceptIntegration(
             final Product product, final Observation observation, final IncomingIntegration incoming) {
         final List<String> failures = new ArrayList<>();
         if (!product.isCurrent(observation.id())) {
@@ -46,18 +50,23 @@ public final class ProductDomainServiceImpl implements ProductDomainService {
         }
         final IntegrationApprovalStatus status = failures.isEmpty()
                 ? IntegrationApprovalStatus.APPROVED : IntegrationApprovalStatus.FAILED;
-        return new ApprovalResult(IntegrationApproval.create(incoming.integrationId(), product.id(),
-                observation.id(), incoming.revision(), status, clock.instant()), failures);
+        final Instant createdAt = clock.instant();
+        final IntegrationApproval approval = IntegrationApproval.create(incoming.integrationId(), product.id(),
+                observation.id(), incoming.revision(), status, createdAt);
+        if (!failures.isEmpty()) {
+            return new IntegrationFailedEvent(approval, createdAt, failures);
+        }
+        return new IntegrationAcceptedEvent(approval, createdAt);
     }
 
     @Override
-    public ApprovalResult cancelIntegration(final IntegrationApproval approval) {
+    public IntegrationApprovalEvent cancelIntegration(final IntegrationApproval approval) {
         if (approval.status() != IntegrationApprovalStatus.APPROVED) {
             approval.updateStatus(IntegrationApprovalStatus.FAILED);
-            return new ApprovalResult(approval, List.of("승인된 통합 회차만 취소할 수 있습니다."));
+            return new IntegrationFailedEvent(approval, clock.instant(), List.of("승인된 통합 회차만 취소할 수 있습니다."));
         }
         approval.updateStatus(IntegrationApprovalStatus.CANCELLED);
-        return new ApprovalResult(approval, List.of());
+        return new IntegrationCancelledEvent(approval, clock.instant());
     }
 
     @Override

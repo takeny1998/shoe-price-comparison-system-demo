@@ -9,15 +9,15 @@ import demo.product.domain.entity.IntegrationApproval;
 import demo.product.domain.entity.Observation;
 import demo.product.domain.entity.Product;
 import java.time.Instant;
-import java.util.List;
+import demo.product.domain.event.IntegrationApprovalEvent;
 
 public interface ProductDomainService {
     Observation acceptCollection(Product product, Optional<Observation> current, ObservationId observationId,
                                  Money price, Instant observedAt, Instant validUntil);
 
-    ApprovalResult acceptIntegration(Product product, Observation observation, IncomingIntegration incoming);
+    IntegrationApprovalEvent acceptIntegration(Product product, Observation observation, IncomingIntegration incoming);
 
-    ApprovalResult cancelIntegration(IntegrationApproval approval);
+    IntegrationApprovalEvent cancelIntegration(IntegrationApproval approval);
 
     Money calculateProfit(Money buyingPrice, Money sellingPrice, MembershipGrade grade);
 
@@ -25,9 +25,4 @@ public interface ProductDomainService {
 
     record IncomingIntegration(IntegrationId integrationId, ObservationId observationId, long revision) {}
 
-    record ApprovalResult(IntegrationApproval approval, List<String> failures) {
-        public ApprovalResult {
-            failures = List.copyOf(failures);
-        }
-    }
 }

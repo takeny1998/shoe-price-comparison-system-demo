@@ -18,7 +18,10 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.UUID;
+import demo.product.domain.event.IntegrationFailedEvent;
 import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -63,7 +66,9 @@ final class ProductDomainServiceTest {
         domain.acceptCollection(product, Optional.of(observation), new ObservationId(UUID.randomUUID()), PRICE,
                 TIME.plusSeconds(10), TIME.plusSeconds(100));
         assertEquals(1, domain.acceptIntegration(product, observation, correct).failures().size());
-        assertEquals(2, domain.acceptIntegration(product, observation, wrongRevision).failures().size());
+        final IntegrationFailedEvent rejected = assertInstanceOf(IntegrationFailedEvent.class,
+                domain.acceptIntegration(product, observation, wrongRevision));
+        assertEquals(2, rejected.failures().size());
     }
 
     @Test

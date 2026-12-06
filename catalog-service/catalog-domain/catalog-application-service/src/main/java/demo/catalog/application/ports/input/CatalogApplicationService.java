@@ -3,6 +3,10 @@ package demo.catalog.application.ports.input;
 import demo.catalog.domain.valueobject.CatalogBindingId;
 import demo.common.domain.BindingText;
 import demo.common.domain.CatalogEntryId;
+import demo.common.domain.ObservationId;
+import demo.common.domain.ProductId;
+import java.time.Instant;
+import java.util.UUID;
 import jakarta.validation.constraints.AssertTrue;
 import java.util.HashSet;
 import java.util.List;
@@ -12,6 +16,8 @@ public interface CatalogApplicationService {
     RegisterResult registerEntry(RegisterCommand command);
 
     TransferResult transferBindings(TransferCommand command);
+
+    void interpretObservation(InterpretationCommand command);
 
     Optional<CatalogEntryResult> findEntry(CatalogEntryId id);
 
@@ -33,6 +39,9 @@ public interface CatalogApplicationService {
             return !sourceId.equals(targetId);
         }
     }
+
+    record InterpretationCommand(UUID flowId, ProductId productId, ObservationId observationId,
+                                 BindingText binding, Instant changedAt) {}
 
     record BindingResult(CatalogBindingId id, BindingText text) {}
 

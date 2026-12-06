@@ -14,7 +14,6 @@ import demo.catalog.messaging.CatalogInterpretationPublisher;
 import demo.common.domain.MemberId;
 import demo.common.messaging.MemberMessages.NotificationCandidate;
 import demo.common.messaging.MemoryMessageBus;
-import demo.common.messaging.MemoryOutbox;
 import demo.common.messaging.OpportunityMessages;
 import demo.common.messaging.ProductMessages;
 import demo.integration.application.IntegrationApprovalSaga;
@@ -76,10 +75,10 @@ public final class DemoConfiguration {
     public static DemoRuntime assemble(final Clock clock, final Predicate<Delivery> send,
                                        final Consumer<Receipt> receipts) {
         final MemoryMessageBus bus = new MemoryMessageBus();
-        final MemoryOutbox catalogOutbox = new MemoryOutbox();
-        final CatalogApplicationServiceImpl catalog = new CatalogApplicationServiceImpl(new MemoryCatalogEntryRepository(),
+        final MemoryCatalogEntryRepository catalogRepository = new MemoryCatalogEntryRepository();
+        final CatalogApplicationServiceImpl catalog = new CatalogApplicationServiceImpl(catalogRepository, catalogRepository,
                 new CatalogDomainServiceImpl(clock), new CatalogEntryDataMapper(), VALIDATION.getValidator());
-        final CatalogInterpretationPublisher interpretation = new CatalogInterpretationPublisher(catalogOutbox, bus::enqueue);
+        final CatalogInterpretationPublisher interpretation = new CatalogInterpretationPublisher(catalogRepository, bus::enqueue);
 
         final MemoryProductOutbox productOutbox = new MemoryProductOutbox();
         final ProductOutboundAdapter productOutbound = new ProductOutboundAdapter(productOutbox, bus::enqueue);
@@ -141,7 +140,7 @@ public final class DemoConfiguration {
         bus.subscribe(ProductMessages.ProfitCalculationResponse.class, memberResponses::receive);
 
         return new DemoRuntime(catalog, product, integrations, opportunities, profits, members, notificationRepository,
-                bus, interpretation, memberInbound, deliveryTargets,
+                bus, memberInbound, deliveryTargets,
                 new MemberDeliveryPublisherAdapter(notificationRepository, send),
                 List.of(interpretation::publishPending, productOutbound::publishPending,
                         integrationOutbound::publishPending, opportunityOutbound::publishPending,

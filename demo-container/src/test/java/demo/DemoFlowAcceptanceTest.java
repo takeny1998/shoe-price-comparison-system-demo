@@ -34,6 +34,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -215,8 +216,11 @@ final class DemoFlowAcceptanceTest {
         demo.drainMessages();
 
         demo.catalog().transferBindings(new TransferCommand(previous, target));
-        final UUID newFlow = UUID.randomUUID();
-        demo.interpret(receipt, BUY, newFlow, NOW.plusSeconds(1));
+        demo.publishOutboxes();
+        final demo.common.messaging.MessageEnvelope<?> reinterpretation = demo.bus().poll().orElseThrow();
+        assertInstanceOf(demo.common.messaging.ProductMessages.CatalogInterpretation.class, reinterpretation.payload());
+        final UUID newFlow = reinterpretation.flowId();
+        demo.bus().dispatch(reinterpretation);
         demo.drainMessages();
         final ObservationResult current = demo.product().findObservation(captured.observationId()).orElseThrow();
         assertEquals(target, current.catalogEntryId().orElseThrow());

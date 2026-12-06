@@ -6,7 +6,11 @@ import lombok.RequiredArgsConstructor;
 import demo.catalog.application.mapper.CatalogEntryDataMapper;
 import demo.catalog.application.ports.input.CatalogApplicationService;
 import demo.catalog.application.ports.output.CatalogEntryRepository;
+import demo.catalog.application.ports.output.CatalogInterpretationStore;
+import demo.catalog.application.ports.output.CatalogInterpretationStore.BindingReference;
+import demo.catalog.application.ports.output.CatalogInterpretationStore.InterpretationRequest;
 import demo.catalog.domain.CatalogDomainService;
+import demo.catalog.domain.entity.CatalogBinding;
 import demo.catalog.domain.entity.CatalogEntry;
 import demo.catalog.domain.event.CatalogBindingsTransferredEvent;
 import demo.catalog.domain.event.CatalogEntryRegisteredEvent;
@@ -18,10 +22,12 @@ import jakarta.validation.Validator;
 import java.util.List;
 import java.util.Set;
 import java.util.Optional;
+import java.util.UUID;
 
 @RequiredArgsConstructor
 public final class CatalogApplicationServiceImpl implements CatalogApplicationService {
     private final CatalogEntryRepository repository;
+    private final CatalogInterpretationStore interpretations;
     private final CatalogDomainService domain;
     private final CatalogEntryDataMapper mapper;
     private final Validator validator;
@@ -49,8 +55,24 @@ public final class CatalogApplicationServiceImpl implements CatalogApplicationSe
         final CatalogEntry target = repository.findById(command.targetId()).orElseThrow(
                 () -> new CatalogNotFoundException("이전 대상 정규 상품이 없습니다. ID=" + command.targetId()));
         final CatalogBindingsTransferredEvent event = domain.transferBindings(source, target);
-        repository.saveAll(List.of(source, target));
+        final List<InterpretationRequest> reinterpretations = interpretations.findByBindingIds(event.moved()).stream()
+                .map(reference -> new InterpretationRequest(UUID.randomUUID(), UUID.randomUUID(), reference.productId(),
+                        reference.observationId(), event.targetId(), event.createdAt()))
+                .toList();
+        repository.saveTransfer(List.of(source, target), reinterpretations);
         return mapper.toTransferResult(event);
+    }
+
+    @Override
+    public void interpretObservation(final InterpretationCommand command) {
+        final CatalogEntry owner = CatalogEntry.registrationTarget(repository.findByBindings(List.of(command.binding())))
+                .orElseThrow(() -> new CatalogNotFoundException("바인딩의 정규 상품을 찾을 수 없습니다. 바인딩=" + command.binding()));
+        final CatalogBinding binding = owner.bindings().stream()
+                .filter(candidate -> candidate.text().equals(command.binding()))
+                .findFirst().orElseThrow(() -> new CatalogNotFoundException("조회한 상품에 해석할 바인딩이 없습니다. ID=" + owner.id()));
+        final BindingReference reference = new BindingReference(binding.id(), command.productId(), command.observationId());
+        interpretations.rememberAndQueue(reference, new InterpretationRequest(UUID.randomUUID(), command.flowId(),
+                command.productId(), command.observationId(), owner.id(), command.changedAt()));
     }
 
     @Override

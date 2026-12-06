@@ -1,5 +1,6 @@
 package demo.catalog.application.ports.output;
 
+import demo.catalog.application.ports.output.CatalogInterpretationStore.InterpretationRequest;
 import demo.common.domain.BindingText;
 import demo.catalog.domain.entity.CatalogEntry;
 import demo.common.domain.CatalogEntryId;
@@ -13,5 +14,5 @@ public interface CatalogEntryRepository {
 
     void save(CatalogEntry entry);
 
-    void saveAll(List<CatalogEntry> entries);
+    void saveTransfer(List<CatalogEntry> entries, List<InterpretationRequest> reinterpretations);
 }

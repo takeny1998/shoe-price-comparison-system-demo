@@ -31,8 +31,9 @@ final class CatalogOwnershipTest {
     static void closeValidator() {
         VALIDATION.close();
     }
+    private final MemoryCatalogEntryRepository store = new MemoryCatalogEntryRepository();
     private final CatalogApplicationService catalog = new CatalogApplicationServiceImpl(
-            new MemoryCatalogEntryRepository(), new CatalogDomainServiceImpl(Clock.systemUTC()),
+            store, store, new CatalogDomainServiceImpl(Clock.systemUTC()),
             new CatalogEntryDataMapper(), VALIDATION.getValidator());
 
     @Test

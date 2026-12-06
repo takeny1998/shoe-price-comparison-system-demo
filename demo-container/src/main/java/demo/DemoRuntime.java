@@ -3,7 +3,7 @@ package demo;
 import java.util.Optional;
 import demo.common.domain.IntegrationId;
 import demo.catalog.application.ports.input.CatalogApplicationService;
-import demo.catalog.messaging.CatalogInterpretationPublisher;
+import demo.catalog.application.ports.input.CatalogApplicationService.InterpretationCommand;
 import demo.common.domain.BindingText;
 import demo.common.domain.MemberId;
 import demo.common.messaging.MemoryMessageBus;
@@ -26,7 +26,7 @@ public record DemoRuntime(CatalogApplicationService catalog, ProductApplicationS
                           IntegrationRepository integrations, ContributionRepository contributions,
                           ProfitQueryHandler profits, MemberApplicationService members,
                           MemberNotificationStore notifications, MemoryMessageBus bus,
-                          CatalogInterpretationPublisher interpretations, MemberNotificationMessageAdapter routes,
+                          MemberNotificationMessageAdapter routes,
                           Set<MemberId> targets, MemberDeliveryPublisherAdapter delivery, List<Runnable> publishers) {
     public DemoRuntime {
         publishers = List.copyOf(publishers);
@@ -61,8 +61,8 @@ public record DemoRuntime(CatalogApplicationService catalog, ProductApplicationS
 
     public void interpret(final CollectionReceipt collected, final BindingText binding, final UUID flowId,
                           final Instant changedAt) {
-        interpretations.queueInterpretation(flowId, collected.productId().value(), collected.observationId().value(),
-                catalog.findBindingOwner(binding).orElseThrow(), changedAt);
+        catalog.interpretObservation(new InterpretationCommand(
+                flowId, collected.productId(), collected.observationId(), binding, changedAt));
     }
 
     public void publishOutboxes() {

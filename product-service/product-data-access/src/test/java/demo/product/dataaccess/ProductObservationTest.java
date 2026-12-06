@@ -43,43 +43,49 @@ final class ProductObservationTest {
 
     @Test
     void snapshotKeepsTheFirstObservationWhenTheCurrentReferenceChanges() {
-        final MemoryProductAccess access = new MemoryProductAccess();
+        final ProductMemoryTransaction transaction = new ProductMemoryTransaction();
+        final ProductRepositoryImpl products = new ProductRepositoryImpl(transaction);
+        final ObservationRepositoryImpl observations = new ObservationRepositoryImpl(transaction);
         final ProductApplicationServiceImpl application = new ProductApplicationServiceImpl(
-                access, access, domain, new ProductDataMapper(), VALIDATION.getValidator(), access);
+                products, observations, domain, new ProductDataMapper(), VALIDATION.getValidator(), transaction);
         final CollectionCommand first = new CollectionCommand(UUID.randomUUID(), new ObservationId(UUID.randomUUID()), MARKET,
                 TradeType.BUYING, PRICE, TIME, TIME.plusSeconds(100));
         final CollectionCommand next = new CollectionCommand(UUID.randomUUID(), new ObservationId(UUID.randomUUID()), MARKET,
                 TradeType.BUYING, PRICE, TIME.plusSeconds(10), TIME.plusSeconds(100));
         final CollectionReceipt firstReceipt = application.collect(first);
         application.collect(next);
-        assertEquals(Optional.of(next.observationId()), access.findById(firstReceipt.productId()).orElseThrow().currentObservationId());
+        assertEquals(Optional.of(next.observationId()), products.findById(firstReceipt.productId()).orElseThrow().currentObservationId());
         assertEquals(PRICE, application.findObservation(first.observationId()).orElseThrow().price());
     }
 
     @Test
     void restoresObservationRevisionAndIntegrationOutboxTogetherOnFailure() {
-        final MemoryProductAccess access = new MemoryProductAccess();
+        final ProductMemoryTransaction transaction = new ProductMemoryTransaction();
+        final ProductRepositoryImpl products = new ProductRepositoryImpl(transaction);
+        final ObservationRepositoryImpl observations = new ObservationRepositoryImpl(transaction);
+        final IntegrationOutboxRepositoryImpl productIntegrationOutbox = new IntegrationOutboxRepositoryImpl(transaction);
+        final ProductOutboxDispatchRepositoryImpl productDispatch = new ProductOutboxDispatchRepositoryImpl(transaction);
         final ProductApplicationServiceImpl application = new ProductApplicationServiceImpl(
-                access, access, domain, new ProductDataMapper(), VALIDATION.getValidator(), access);
+                products, observations, domain, new ProductDataMapper(), VALIDATION.getValidator(), transaction);
         final CollectionCommand command = new CollectionCommand(UUID.randomUUID(), new ObservationId(UUID.randomUUID()),
                 MARKET, TradeType.BUYING, PRICE, TIME, TIME.plusSeconds(100));
         final CollectionReceipt receipt = application.collect(command);
         final ReintegrationRequest request = new ReintegrationRequest(UUID.randomUUID(), UUID.randomUUID(),
                 receipt.productId(), receipt.observationId(), new CatalogEntryId(UUID.randomUUID()), TIME);
         final ResolutionMessageListenerImpl resolution = new ResolutionMessageListenerImpl(
-                access, access, new ProductDataMapper(), access, access);
+                observations, products, new ProductDataMapper(), productIntegrationOutbox, transaction);
 
-        assertThrows(IllegalStateException.class, () -> access.execute((Runnable) () -> {
+        assertThrows(IllegalStateException.class, () -> transaction.execute((Runnable) () -> {
             resolution.onReintegrationRequest(request);
-            assertEquals(1, access.pending().size());
+            assertEquals(1, productDispatch.pending().size());
             throw new IllegalStateException("확정 전 실패");
         }));
         assertEquals(0, application.findObservation(receipt.observationId()).orElseThrow().revision());
-        assertTrue(access.pending().isEmpty());
+        assertTrue(productDispatch.pending().isEmpty());
 
         resolution.onReintegrationRequest(request);
         assertEquals(1, application.findObservation(receipt.observationId()).orElseThrow().revision());
-        assertEquals(1, access.pending().size());
+        assertEquals(1, productDispatch.pending().size());
     }
 
 }

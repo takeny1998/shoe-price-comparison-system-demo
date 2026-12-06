@@ -44,11 +44,16 @@ final class OpportunityCompensationApplicationTest {
     @Test
     void validatesContributionPricesBeforeSavingOrReplaying() {
         final Instant now = Instant.parse("2026-12-05T04:00:00Z");
-        final MemoryOpportunityStore store = new MemoryOpportunityStore();
+        final OpportunityMemoryTransaction transaction = new OpportunityMemoryTransaction();
+        final ContributionRepositoryImpl contributions = new ContributionRepositoryImpl(transaction);
+        final OpportunityRepositoryImpl opportunities = new OpportunityRepositoryImpl(transaction);
+        final IntegrationOutboxRepositoryImpl contributionResponses = new IntegrationOutboxRepositoryImpl(transaction);
+        final ProfitRepositoryImpl profitRepository = new ProfitRepositoryImpl(transaction);
+        final NotificationOutboxRepositoryImpl profitNotices = new NotificationOutboxRepositoryImpl(transaction);
         final ContributionDomainServiceImpl domain = new ContributionDomainServiceImpl(
                 Clock.fixed(now, ZoneOffset.UTC), new OpportunityDomainServiceImpl());
         final ContributionMessageListenerImpl listener = new ContributionMessageListenerImpl(
-                store, store, store, domain, store, store, store, VALIDATION.getValidator());
+                contributions, opportunities, contributionResponses, domain, profitRepository, profitNotices, transaction, VALIDATION.getValidator());
         final ProductMarketId market = new ProductMarketId("BUY-A", "001");
         final CatalogEntryId entry = new CatalogEntryId(UUID.randomUUID());
         final ProductId productId = new ProductId(UUID.randomUUID());
@@ -59,43 +64,53 @@ final class OpportunityCompensationApplicationTest {
             final ContributionRequest request = new ContributionRequest(UUID.randomUUID(), sagaId, integrationId,
                     productId, observationId, 1, market, entry, null, invalid, now, now, now.plusSeconds(90));
             assertThrows(ConstraintViolationException.class, () -> listener.createContribution(request));
-            assertTrue(store.findByIntegrationId(integrationId).isEmpty());
-            assertTrue(store.findAllByMarket(market).isEmpty());
-            assertTrue(store.pendingResponses().isEmpty());
+            assertTrue(contributions.findByIntegrationId(integrationId).isEmpty());
+            assertTrue(opportunities.findAllByMarket(market).isEmpty());
+            assertTrue(contributionResponses.pendingResponses().isEmpty());
         }
         final Money positive = new Money(BigDecimal.TEN);
         listener.createContribution(new ContributionRequest(UUID.randomUUID(), sagaId, integrationId, productId,
                 observationId, 1, market, entry, positive, positive, now, now, now.plusSeconds(90)));
-        final ContributionResponse response = store.pendingResponses().getFirst();
+        final ContributionResponse response = contributionResponses.pendingResponses().getFirst();
         assertEquals(ContributionStatus.COMPLETED, response.status());
-        store.markResponsePublished(response);
+        contributionResponses.markResponsePublished(response);
         final ContributionRequest invalidReplay = new ContributionRequest(UUID.randomUUID(), sagaId, integrationId,
                 productId, observationId, 1, market, entry, null, null, now, now, now.plusSeconds(90));
         assertThrows(ConstraintViolationException.class, () -> listener.createContribution(invalidReplay));
-        assertTrue(store.pendingResponses().isEmpty());
+        assertTrue(contributionResponses.pendingResponses().isEmpty());
     }
 
     @Test
     void missingCancellationTargetDoesNotCreateAResponse() {
-        final MemoryOpportunityStore store = new MemoryOpportunityStore();
+        final OpportunityMemoryTransaction transaction = new OpportunityMemoryTransaction();
+        final ContributionRepositoryImpl contributions = new ContributionRepositoryImpl(transaction);
+        final OpportunityRepositoryImpl opportunities = new OpportunityRepositoryImpl(transaction);
+        final IntegrationOutboxRepositoryImpl contributionResponses = new IntegrationOutboxRepositoryImpl(transaction);
+        final ProfitRepositoryImpl profitRepository = new ProfitRepositoryImpl(transaction);
+        final NotificationOutboxRepositoryImpl profitNotices = new NotificationOutboxRepositoryImpl(transaction);
         final ContributionDomainServiceImpl domain = new ContributionDomainServiceImpl(
                 Clock.systemUTC(), new OpportunityDomainServiceImpl());
-        final ContributionMessageListenerImpl listener = new ContributionMessageListenerImpl(store, store, store, domain, store, store, store, VALIDATION.getValidator());
+        final ContributionMessageListenerImpl listener = new ContributionMessageListenerImpl(contributions, opportunities, contributionResponses, domain, profitRepository, profitNotices, transaction, VALIDATION.getValidator());
         final IntegrationId missing = new IntegrationId(UUID.randomUUID());
         final CancellationRequest request = new CancellationRequest(UUID.randomUUID(), UUID.randomUUID(), missing);
         final OpportunityNotFoundException failure = assertThrows(OpportunityNotFoundException.class,
                 () -> listener.cancelContribution(request));
         assertTrue(failure.getMessage().contains(missing.toString()));
-        assertTrue(store.pendingResponses().isEmpty());
+        assertTrue(contributionResponses.pendingResponses().isEmpty());
     }
 
     @Test
     void storedRoundIdentityDistinguishesRevisionsWithTheSameObservationAndTimestamp() {
         final Instant integratedAt = Instant.parse("2026-12-05T04:00:00Z");
-        final MemoryOpportunityStore store = new MemoryOpportunityStore();
+        final OpportunityMemoryTransaction transaction = new OpportunityMemoryTransaction();
+        final ContributionRepositoryImpl contributions = new ContributionRepositoryImpl(transaction);
+        final OpportunityRepositoryImpl opportunities = new OpportunityRepositoryImpl(transaction);
+        final IntegrationOutboxRepositoryImpl contributionResponses = new IntegrationOutboxRepositoryImpl(transaction);
+        final ProfitRepositoryImpl profitRepository = new ProfitRepositoryImpl(transaction);
+        final NotificationOutboxRepositoryImpl profitNotices = new NotificationOutboxRepositoryImpl(transaction);
         final ContributionDomainServiceImpl domain = new ContributionDomainServiceImpl(
                 Clock.fixed(integratedAt, ZoneOffset.UTC), new OpportunityDomainServiceImpl());
-        final ContributionMessageListenerImpl listener = new ContributionMessageListenerImpl(store, store, store, domain, store, store, store, VALIDATION.getValidator());
+        final ContributionMessageListenerImpl listener = new ContributionMessageListenerImpl(contributions, opportunities, contributionResponses, domain, profitRepository, profitNotices, transaction, VALIDATION.getValidator());
         final ProductMarketId market = new ProductMarketId("BUY-A", "001");
         final CatalogEntryId entry = new CatalogEntryId(UUID.randomUUID());
         final ProductId productId = new ProductId(UUID.randomUUID());
@@ -110,23 +125,23 @@ final class OpportunityCompensationApplicationTest {
         listener.createContribution(second);
 
         listener.cancelContribution(new CancellationRequest(first.flowId(), first.sagaId(), first.integrationId()));
-        final Opportunity active = store.findAllByMarket(market).getFirst();
+        final Opportunity active = opportunities.findAllByMarket(market).getFirst();
         assertTrue(active.isActive());
         assertEquals(second.integrationId(), active.state().orElseThrow().integrationId());
 
         final CancellationRequest cancel = new CancellationRequest(second.flowId(), second.sagaId(), second.integrationId());
         listener.cancelContribution(cancel);
-        assertFalse(store.findAllByMarket(market).getFirst().isActive());
-        assertEquals(ContributionStatus.CANCELLED, store.findByIntegrationId(first.integrationId()).orElseThrow().status());
-        assertEquals(ContributionStatus.CANCELLED, store.findByIntegrationId(second.integrationId()).orElseThrow().status());
+        assertFalse(opportunities.findAllByMarket(market).getFirst().isActive());
+        assertEquals(ContributionStatus.CANCELLED, contributions.findByIntegrationId(first.integrationId()).orElseThrow().status());
+        assertEquals(ContributionStatus.CANCELLED, contributions.findByIntegrationId(second.integrationId()).orElseThrow().status());
 
-        final ContributionResponse response = store.pendingResponses().stream()
+        final ContributionResponse response = contributionResponses.pendingResponses().stream()
                 .filter(message -> message.integrationId().equals(second.integrationId()))
                 .filter(message -> message.status() == ContributionStatus.CANCELLED)
                 .findFirst().orElseThrow();
-        store.markResponsePublished(response);
+        contributionResponses.markResponsePublished(response);
         listener.cancelContribution(cancel);
-        assertTrue(store.pendingResponses().contains(response));
-        assertEquals(second.integrationId(), store.findAllByMarket(market).getFirst().state().orElseThrow().integrationId());
+        assertTrue(contributionResponses.pendingResponses().contains(response));
+        assertEquals(second.integrationId(), opportunities.findAllByMarket(market).getFirst().state().orElseThrow().integrationId());
     }
 }

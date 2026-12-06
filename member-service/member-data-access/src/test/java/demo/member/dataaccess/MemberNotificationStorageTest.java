@@ -26,7 +26,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 final class MemberNotificationStorageTest {
     @Test
     void preservesTheDeliveryAndReceiptIdentitiesAcrossCompletionAndReplay() {
-        final MemoryNotificationRepository store = new MemoryNotificationRepository();
+        final MemberMemoryTransaction transaction = new MemberMemoryTransaction();
+        final NotificationRepositoryImpl notificationRepository = new NotificationRepositoryImpl(transaction);
+        final ProductOutboxRepositoryImpl memberCalculations = new ProductOutboxRepositoryImpl(transaction);
+        final OpportunityOutboxRepositoryImpl memberReceipts = new OpportunityOutboxRepositoryImpl(transaction);
+        final DeliveryOutboxRepositoryImpl memberDeliveries = new DeliveryOutboxRepositoryImpl(transaction);
         final MemberId member = new MemberId(UUID.randomUUID());
         final UUID profit = UUID.randomUUID();
         final CreationRequest candidate = candidate(member, profit, UUID.randomUUID());
@@ -37,34 +41,34 @@ final class MemberNotificationStorageTest {
         final Receipt receipt = new Receipt(UUID.randomUUID(), candidate.flowId(), calculation.sagaId(), profit, member,
                 notification.id(), notification.status());
         final Delivery delivery = new Delivery(UUID.randomUUID(), notification.id(), member, notification.profit().orElseThrow());
-        store.start(calculation);
+        memberCalculations.start(calculation);
         final Runnable writes = () -> {
-            store.save(notification);
-            store.saveDelivery(delivery);
-            store.saveReceipt(receipt);
-            store.markCompleted(calculation.sagaId());
+            notificationRepository.save(notification);
+            memberDeliveries.saveDelivery(delivery);
+            memberReceipts.saveReceipt(receipt);
+            memberCalculations.markCompleted(calculation.sagaId());
         };
-        assertThrows(IllegalStateException.class, () -> store.execute(() -> {
+        assertThrows(IllegalStateException.class, () -> transaction.execute(() -> {
             writes.run();
             throw new IllegalStateException("확정 전 실패");
         }));
-        assertTrue(store.findNotification(member, profit).isEmpty());
-        assertTrue(store.findReceipt(candidate).isEmpty());
-        assertTrue(store.pendingReceipts().isEmpty());
-        assertTrue(store.pendingDeliveries().isEmpty());
-        assertEquals(Optional.of(calculation), store.findStarted(calculation.sagaId()));
+        assertTrue(notificationRepository.findNotification(member, profit).isEmpty());
+        assertTrue(memberReceipts.findReceipt(candidate).isEmpty());
+        assertTrue(memberReceipts.pendingReceipts().isEmpty());
+        assertTrue(memberDeliveries.pendingDeliveries().isEmpty());
+        assertEquals(Optional.of(calculation), memberCalculations.findStarted(calculation.sagaId()));
 
-        store.execute(writes);
-        assertEquals(notification.id(), store.findNotification(member, profit).orElseThrow().id());
-        assertTrue(store.findStarted(calculation.sagaId()).isEmpty());
-        assertEquals(List.of(delivery), store.pendingDeliveries());
-        store.markDeliveryCompleted(delivery.messageId());
-        store.markDeliveryCompleted(delivery.messageId());
-        assertTrue(store.deliveryCompleted(delivery.messageId()));
-        assertTrue(store.pendingDeliveries().isEmpty());
-        store.markReceiptPublished(receipt.messageId());
-        store.queueReceipt(store.findReceipt(candidate).orElseThrow());
-        assertEquals(List.of(receipt), store.pendingReceipts());
+        transaction.execute(writes);
+        assertEquals(notification.id(), notificationRepository.findNotification(member, profit).orElseThrow().id());
+        assertTrue(memberCalculations.findStarted(calculation.sagaId()).isEmpty());
+        assertEquals(List.of(delivery), memberDeliveries.pendingDeliveries());
+        memberDeliveries.markDeliveryCompleted(delivery.messageId());
+        memberDeliveries.markDeliveryCompleted(delivery.messageId());
+        assertTrue(memberDeliveries.deliveryCompleted(delivery.messageId()));
+        assertTrue(memberDeliveries.pendingDeliveries().isEmpty());
+        memberReceipts.markReceiptPublished(receipt.messageId());
+        memberReceipts.queueReceipt(memberReceipts.findReceipt(candidate).orElseThrow());
+        assertEquals(List.of(receipt), memberReceipts.pendingReceipts());
     }
 
     private CreationRequest candidate(final MemberId member, final UUID profit, final UUID flow) {

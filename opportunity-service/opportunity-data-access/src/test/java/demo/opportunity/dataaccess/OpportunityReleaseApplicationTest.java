@@ -55,52 +55,64 @@ final class OpportunityReleaseApplicationTest {
                 }
             };
             final Runnable pass = () -> {};
-            final MemoryOpportunityStore store = new MemoryOpportunityStore(beforeMapping ? check : pass, beforeMapping ? pass : check);
-            final ContributionMessageListenerImpl listener = listener(store);
+            final OpportunityMemoryTransaction transaction = new OpportunityMemoryTransaction(beforeMapping ? pass : check);
+            final ContributionRepositoryImpl contributions = new ContributionRepositoryImpl(transaction);
+            final OpportunityRepositoryImpl opportunities = new OpportunityRepositoryImpl(transaction);
+            final IntegrationOutboxRepositoryImpl contributionResponses = new IntegrationOutboxRepositoryImpl(transaction);
+            final ProfitRepositoryImpl profitRepository = new ProfitRepositoryImpl(transaction, beforeMapping ? check : pass);
+            final NotificationOutboxRepositoryImpl profitNotices = new NotificationOutboxRepositoryImpl(transaction);
+            final ContributionMessageListenerImpl listener = listener(contributions, opportunities, contributionResponses, profitRepository, profitNotices, transaction);
             final ReleaseRequest request = seed(listener);
-            final ProfitApplicationService query = new ProfitApplicationService(store);
+            final ProfitApplicationService query = new ProfitApplicationService(profitRepository);
             fail.set(true);
 
             assertTrue(query.find(new ProfitQuery(entry)).isEmpty());
             assertThrows(IllegalStateException.class, () -> listener.releaseProfits(request));
-            assertTrue(store.findByIntegrationId(request.integrationId()).orElseThrow().releasedAt().isEmpty());
+            assertTrue(contributions.findByIntegrationId(request.integrationId()).orElseThrow().releasedAt().isEmpty());
             assertTrue(query.find(new ProfitQuery(entry)).isEmpty());
-            assertTrue(store.pendingNotices().isEmpty());
+            assertTrue(profitNotices.pendingNotices().isEmpty());
 
             fail.set(false);
             listener.releaseProfits(request);
             listener.releaseProfits(request);
-            assertTrue(store.findByIntegrationId(request.integrationId()).orElseThrow().releasedAt().isPresent());
+            assertTrue(contributions.findByIntegrationId(request.integrationId()).orElseThrow().releasedAt().isPresent());
             assertEquals(1, query.find(new ProfitQuery(entry)).size());
-            assertEquals(1, store.pendingNotices().size());
+            assertEquals(1, profitNotices.pendingNotices().size());
         }
     }
 
     @Test
     void transportFailureKeepsReleasedStateAndRetriesTheSameNotice() {
-        final MemoryOpportunityStore store = new MemoryOpportunityStore();
-        final ContributionMessageListenerImpl listener = listener(store);
+        final OpportunityMemoryTransaction transaction = new OpportunityMemoryTransaction();
+        final ContributionRepositoryImpl contributions = new ContributionRepositoryImpl(transaction);
+        final OpportunityRepositoryImpl opportunities = new OpportunityRepositoryImpl(transaction);
+        final IntegrationOutboxRepositoryImpl contributionResponses = new IntegrationOutboxRepositoryImpl(transaction);
+        final ProfitRepositoryImpl profitRepository = new ProfitRepositoryImpl(transaction);
+        final NotificationOutboxRepositoryImpl profitNotices = new NotificationOutboxRepositoryImpl(transaction);
+        final ContributionMessageListenerImpl listener = listener(contributions, opportunities, contributionResponses, profitRepository, profitNotices, transaction);
         final ReleaseRequest request = seed(listener);
         listener.releaseProfits(request);
-        store.pendingResponses().forEach(store::markResponsePublished);
-        final UUID noticeId = store.pendingNotices().getFirst().messageId();
-        final OpportunityOutboundAdapter failed = new OpportunityOutboundAdapter(store, store, message -> {
+        contributionResponses.pendingResponses().forEach(contributionResponses::markResponsePublished);
+        final UUID noticeId = profitNotices.pendingNotices().getFirst().messageId();
+        final OpportunityOutboundAdapter failed = new OpportunityOutboundAdapter(contributionResponses, profitNotices, message -> {
             throw new IllegalStateException("전달 실패");
         });
         assertThrows(IllegalStateException.class, failed::publishPending);
-        assertEquals(noticeId, store.pendingNotices().getFirst().messageId());
-        assertTrue(store.findByIntegrationId(request.integrationId()).orElseThrow().releasedAt().isPresent());
-        assertEquals(1, new ProfitApplicationService(store).find(new ProfitQuery(entry)).size());
+        assertEquals(noticeId, profitNotices.pendingNotices().getFirst().messageId());
+        assertTrue(contributions.findByIntegrationId(request.integrationId()).orElseThrow().releasedAt().isPresent());
+        assertEquals(1, new ProfitApplicationService(profitRepository).find(new ProfitQuery(entry)).size());
 
         final List<MessageEnvelope<?>> published = new ArrayList<>();
-        new OpportunityOutboundAdapter(store, store, published::add).publishPending();
+        new OpportunityOutboundAdapter(contributionResponses, profitNotices, published::add).publishPending();
         assertEquals(noticeId, published.getFirst().messageId());
-        assertTrue(store.pendingNotices().isEmpty());
+        assertTrue(profitNotices.pendingNotices().isEmpty());
     }
 
-    private ContributionMessageListenerImpl listener(final MemoryOpportunityStore store) {
+    private ContributionMessageListenerImpl listener(final ContributionRepositoryImpl contributions, final OpportunityRepositoryImpl opportunities,
+            final IntegrationOutboxRepositoryImpl contributionResponses, final ProfitRepositoryImpl profitRepository,
+            final NotificationOutboxRepositoryImpl profitNotices, final OpportunityMemoryTransaction transaction) {
         final ContributionDomainServiceImpl domain = new ContributionDomainServiceImpl(Clock.fixed(NOW, ZoneOffset.UTC), new OpportunityDomainServiceImpl());
-        return new ContributionMessageListenerImpl(store, store, store, domain, store, store, store, VALIDATION.getValidator());
+        return new ContributionMessageListenerImpl(contributions, opportunities, contributionResponses, domain, profitRepository, profitNotices, transaction, VALIDATION.getValidator());
     }
 
     private ReleaseRequest seed(final ContributionMessageListenerImpl listener) {

@@ -11,8 +11,8 @@ import java.util.Set;
 import lombok.RequiredArgsConstructor;
 
 import demo.integration.application.ports.input.message.listener.IntegrationMessageListener;
-import demo.integration.application.ports.output.repository.IntegrationCreationOutboxRepository;
-import demo.integration.application.ports.output.repository.IntegrationCreationOutboxRepository.CreationResponse;
+import demo.integration.application.ports.output.repository.ObservationOutboxRepository;
+import demo.integration.application.ports.output.repository.ObservationOutboxRepository.CreationResponse;
 import demo.integration.application.ports.output.repository.IntegrationRepository;
 import demo.integration.application.ports.output.transaction.IntegrationTransaction;
 import demo.integration.domain.event.IntegrationCreatedEvent;
@@ -25,7 +25,7 @@ public final class IntegrationMessageListenerImpl implements IntegrationMessageL
     private final IntegrationContributionSaga contribution;
     private final IntegrationApprovalSaga approval;
     private final Validator validator;
-    private final IntegrationCreationOutboxRepository creationOutbox;
+    private final ObservationOutboxRepository creationOutbox;
     private final IntegrationTransaction transaction;
     private final IntegrationDataMapper mapper;
 

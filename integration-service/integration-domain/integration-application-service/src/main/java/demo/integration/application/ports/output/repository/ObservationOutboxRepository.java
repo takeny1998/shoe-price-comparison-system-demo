@@ -1,7 +1,12 @@
 package demo.integration.application.ports.output.repository;
 
+import demo.integration.application.saga.SagaStatus;
 import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.ObservationId;
 import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Transmission;
+import demo.integration.domain.valueobject.IntegrationStatus;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -13,5 +18,18 @@ public interface ObservationOutboxRepository {
     void saveObservationRequest(Transmission message);
 
     record ApprovalSaga(UUID sagaId, UUID flowId, IntegrationId integrationId, UUID contributionId,
-                        IntegrationSagaStatus status) {}
+                        SagaStatus status) {}
+
+    void saveCreationResponse(CreationResponse response);
+
+    Optional<CreationResponse> findCreationResponse(UUID flowId);
+
+    void queueCreationResponse(CreationResponse response);
+
+    List<CreationResponse> pendingCreationResponses();
+
+    void markCreationResponsePublished(UUID messageId);
+
+    record CreationResponse(UUID messageId, UUID flowId, IntegrationId integrationId, ObservationId observationId,
+                            long revision, IntegrationStatus status, Instant createdAt) {}
 }

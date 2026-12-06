@@ -7,12 +7,12 @@ import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.ProductMarketId;
 import demo.common.domain.valueobject.TradeType;
 import demo.integration.application.ports.output.repository.IntegrationContributionOutboxRepository.ContributionSaga;
-import demo.integration.application.ports.output.repository.IntegrationCreationOutboxRepository.CreationResponse;
+import demo.integration.application.ports.output.repository.ObservationOutboxRepository.CreationResponse;
 import demo.integration.application.ports.output.repository.ObservationOutboxRepository.ApprovalSaga;
 import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Approval;
 import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Release;
 import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Transmission;
-import demo.integration.application.ports.output.repository.IntegrationSagaStatus;
+import demo.integration.application.saga.SagaStatus;
 import demo.integration.domain.entity.Integration;
 import demo.integration.domain.entity.IntegrationLine;
 import demo.integration.domain.valueobject.IntegrationStatus;
@@ -29,7 +29,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 final class IntegrationTransactionTest {
     @Test
     void restoresTheRoundBothSagaStatesAndOutboxWhenACommitFails() {
-        final MemoryIntegrationRepository storage = new MemoryIntegrationRepository();
+        final IntegrationMemoryTransaction transaction = new IntegrationMemoryTransaction();
+        final IntegrationRepositoryImpl integrations = new IntegrationRepositoryImpl(transaction);
+        final IntegrationContributionOutboxRepositoryImpl integrationContributions = new IntegrationContributionOutboxRepositoryImpl(transaction);
+        final ObservationOutboxRepositoryImpl integrationObservations = new ObservationOutboxRepositoryImpl(transaction);
+        final IntegrationOutboxDispatchRepositoryImpl integrationDispatch = new IntegrationOutboxDispatchRepositoryImpl(transaction);
         final UUID flowId = UUID.randomUUID();
         final UUID sagaId = UUID.randomUUID();
         final ProductId productId = new ProductId(UUID.randomUUID());
@@ -40,40 +44,40 @@ final class IntegrationTransactionTest {
                 .initialize(Instant.EPOCH);
         final UUID contributionId = UUID.randomUUID();
         final ContributionSaga contributed = new ContributionSaga(sagaId, flowId, integration.id(),
-                Optional.of(contributionId), IntegrationSagaStatus.COMPLETED);
+                Optional.of(contributionId), SagaStatus.COMPLETED);
         final ApprovalSaga processing = new ApprovalSaga(sagaId, flowId, integration.id(), contributionId,
-                IntegrationSagaStatus.PROCESSING);
+                SagaStatus.PROCESSING);
         final Transmission approval = new Transmission(UUID.randomUUID(), sagaId, flowId,
                 new Approval(integration.id(), integration.observationId(), integration.revision()));
         final CreationResponse response = new CreationResponse(UUID.randomUUID(), flowId, integration.id(),
                 integration.observationId(), integration.revision(), IntegrationStatus.PENDING, integration.createdAt());
         integration.contribute();
-        storage.execute(() -> {
-            storage.saveCreated(integration, flowId);
-            storage.saveContributionSaga(contributed);
-            storage.saveApprovalSaga(processing);
-            storage.saveObservationRequest(approval);
-            storage.saveCreationResponse(response);
+        transaction.execute(() -> {
+            integrations.saveCreated(integration, flowId);
+            integrationContributions.saveContributionSaga(contributed);
+            integrationObservations.saveApprovalSaga(processing);
+            integrationObservations.saveObservationRequest(approval);
+            integrationObservations.saveCreationResponse(response);
         });
 
-        assertThrows(IllegalStateException.class, () -> storage.execute(() -> {
-            final Integration loaded = storage.findById(integration.id()).orElseThrow();
+        assertThrows(IllegalStateException.class, () -> transaction.execute(() -> {
+            final Integration loaded = integrations.findById(integration.id()).orElseThrow();
             loaded.approve();
-            storage.save(loaded);
-            storage.saveContributionSaga(new ContributionSaga(sagaId, flowId, integration.id(),
-                    Optional.of(contributionId), IntegrationSagaStatus.COMPENSATING));
-            storage.saveApprovalSaga(new ApprovalSaga(sagaId, flowId, integration.id(), contributionId,
-                    IntegrationSagaStatus.COMPLETED));
-            storage.markPublished(approval.messageId());
-            storage.saveObservationRequest(new Transmission(UUID.randomUUID(), sagaId, flowId, new Release(integration.id())));
-            storage.markCreationResponsePublished(response.messageId());
+            integrations.save(loaded);
+            integrationContributions.saveContributionSaga(new ContributionSaga(sagaId, flowId, integration.id(),
+                    Optional.of(contributionId), SagaStatus.COMPENSATING));
+            integrationObservations.saveApprovalSaga(new ApprovalSaga(sagaId, flowId, integration.id(), contributionId,
+                    SagaStatus.COMPLETED));
+            integrationDispatch.markPublished(approval.messageId());
+            integrationObservations.saveObservationRequest(new Transmission(UUID.randomUUID(), sagaId, flowId, new Release(integration.id())));
+            integrationObservations.markCreationResponsePublished(response.messageId());
             throw new IllegalStateException("확정 전 실패");
         }));
 
-        assertEquals(IntegrationStatus.CONTRIBUTED, storage.findById(integration.id()).orElseThrow().status());
-        assertEquals(Optional.of(contributed), storage.findContributionSaga(sagaId));
-        assertEquals(Optional.of(processing), storage.findApprovalSaga(sagaId));
-        assertEquals(List.of(approval), storage.pending());
-        assertEquals(List.of(response), storage.pendingCreationResponses());
+        assertEquals(IntegrationStatus.CONTRIBUTED, integrations.findById(integration.id()).orElseThrow().status());
+        assertEquals(Optional.of(contributed), integrationContributions.findContributionSaga(sagaId));
+        assertEquals(Optional.of(processing), integrationObservations.findApprovalSaga(sagaId));
+        assertEquals(List.of(approval), integrationDispatch.pending());
+        assertEquals(List.of(response), integrationObservations.pendingCreationResponses());
     }
 }

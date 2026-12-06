@@ -3,7 +3,7 @@ package demo.integration.application.mapper;
 import demo.common.domain.valueobject.TradeType;
 import demo.integration.application.ports.input.service.IntegrationApplicationService.IntegrationResult;
 import demo.integration.application.ports.input.message.listener.IntegrationMessageListener.CreationRequest;
-import demo.integration.application.ports.output.repository.IntegrationCreationOutboxRepository.CreationResponse;
+import demo.integration.application.ports.output.repository.ObservationOutboxRepository.CreationResponse;
 import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Approval;
 import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Contribution;
 import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Payload;

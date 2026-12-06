@@ -36,9 +36,10 @@ final class CatalogOwnershipTest {
     static void closeValidator() {
         VALIDATION.close();
     }
-    private final MemoryCatalogEntryRepository store = new MemoryCatalogEntryRepository();
+    private final CatalogMemoryTransaction transaction = new CatalogMemoryTransaction();
+    private final ProductOutboxRepositoryImpl outbox = new ProductOutboxRepositoryImpl(transaction);
     private final CatalogApplicationService catalog = new CatalogApplicationServiceImpl(
-            store, store, store, store, new CatalogDomainServiceImpl(Clock.systemUTC()),
+            new CatalogEntryRepositoryImpl(transaction), new CatalogBindingReferenceRepositoryImpl(transaction), outbox, transaction, new CatalogDomainServiceImpl(Clock.systemUTC()),
             new CatalogEntryDataMapper(), VALIDATION.getValidator());
 
     @Test
@@ -61,15 +62,15 @@ final class CatalogOwnershipTest {
         final CatalogEntryResult target = catalog.registerEntry(new RegisterCommand(List.of(new BindingText("BUY-A:002")))).entry();
         catalog.interpretObservation(new InterpretationCommand(UUID.randomUUID(), new ProductId(UUID.randomUUID()),
                 new ObservationId(UUID.randomUUID()), binding, Instant.EPOCH));
-        store.pendingInterpretations().forEach(message -> store.markInterpretationPublished(message.messageId()));
+        outbox.pendingInterpretations().forEach(message -> outbox.markInterpretationPublished(message.messageId()));
 
-        assertThrows(IllegalStateException.class, () -> store.execute((Runnable) () -> {
+        assertThrows(IllegalStateException.class, () -> transaction.execute((Runnable) () -> {
             catalog.transferBindings(new TransferBindingsCommand(source.id(), target.id()));
-            assertEquals(1, store.pendingInterpretations().size());
+            assertEquals(1, outbox.pendingInterpretations().size());
             throw new IllegalStateException("확정 전 실패");
         }));
         assertEquals(source.id(), catalog.findBindingOwner(binding).orElseThrow().id());
-        assertTrue(store.pendingInterpretations().isEmpty());
+        assertTrue(outbox.pendingInterpretations().isEmpty());
     }
 
     @Test

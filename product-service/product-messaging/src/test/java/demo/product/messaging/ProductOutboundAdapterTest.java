@@ -1,5 +1,12 @@
 package demo.product.messaging;
 
+import demo.product.dataaccess.IntegrationApprovalRepositoryImpl;
+import demo.product.dataaccess.IntegrationOutboxRepositoryImpl;
+import demo.product.dataaccess.MemberOutboxRepositoryImpl;
+import demo.product.dataaccess.ObservationRepositoryImpl;
+import demo.product.dataaccess.ProductMemoryTransaction;
+import demo.product.dataaccess.ProductOutboxDispatchRepositoryImpl;
+import demo.product.dataaccess.ProductRepositoryImpl;
 import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.MemberId;
 import demo.common.domain.valueobject.MembershipGrade;
@@ -12,7 +19,6 @@ import demo.product.application.helper.ProductProfitCalculationRequestHelper;
 import demo.product.application.ports.input.message.listener.ProductMessageListener.ApprovalRequest;
 import demo.product.application.ports.input.message.listener.ProfitCalculationRequest;
 import demo.product.application.ports.output.repository.ProductOutboxDispatchRepository.Transmission;
-import demo.product.dataaccess.MemoryProductAccess;
 import demo.product.domain.ProductDomainServiceImpl;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -28,10 +34,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 final class ProductOutboundAdapterTest {
     @Test
     void failedPublishAndRepeatedRequestsKeepTheOriginalEnvelope() {
-        final MemoryProductAccess outbox = new MemoryProductAccess();
+        final ProductMemoryTransaction transaction = new ProductMemoryTransaction();
+        final ProductRepositoryImpl products = new ProductRepositoryImpl(transaction);
+        final ObservationRepositoryImpl observations = new ObservationRepositoryImpl(transaction);
+        final IntegrationApprovalRepositoryImpl approvals = new IntegrationApprovalRepositoryImpl(transaction);
+        final IntegrationOutboxRepositoryImpl productIntegrationOutbox = new IntegrationOutboxRepositoryImpl(transaction);
+        final MemberOutboxRepositoryImpl productMemberOutbox = new MemberOutboxRepositoryImpl(transaction);
+        final ProductOutboxDispatchRepositoryImpl productDispatch = new ProductOutboxDispatchRepositoryImpl(transaction);
         final ProductDomainServiceImpl domain = new ProductDomainServiceImpl(Clock.systemUTC());
-        final ProductApprovalRequestHelper approval = new ProductApprovalRequestHelper(outbox, outbox, outbox, domain, outbox, outbox);
-        final ProductProfitCalculationRequestHelper profit = new ProductProfitCalculationRequestHelper(outbox, domain, outbox, outbox);
+        final ProductApprovalRequestHelper approval = new ProductApprovalRequestHelper(products, observations, approvals, domain, productIntegrationOutbox, transaction);
+        final ProductProfitCalculationRequestHelper profit = new ProductProfitCalculationRequestHelper(observations, domain, productMemberOutbox, transaction);
         final ApprovalRequest approvalRequest = new ApprovalRequest(UUID.randomUUID(), UUID.randomUUID(),
                 new IntegrationId(UUID.randomUUID()), new ObservationId(UUID.randomUUID()), 1);
         final Money amount = new Money(BigDecimal.TEN);
@@ -41,29 +53,29 @@ final class ProductOutboundAdapterTest {
                 0);
         approval.acceptIntegration(approvalRequest);
         profit.calculateProfit(quote, MembershipGrade.LEVEL_0);
-        final List<Transmission> original = outbox.pending();
+        final List<Transmission> original = productDispatch.pending();
 
-        final ProductOutboundAdapter failing = new ProductOutboundAdapter(outbox, envelope -> {
+        final ProductOutboundAdapter failing = new ProductOutboundAdapter(productDispatch, envelope -> {
             throw new IllegalStateException("모의 전송 실패");
         });
         assertThrows(IllegalStateException.class, failing::publishPending);
-        assertEquals(original, outbox.pending());
+        assertEquals(original, productDispatch.pending());
 
         final List<MessageEnvelope<?>> sent = new ArrayList<>();
-        final ProductOutboundAdapter publisher = new ProductOutboundAdapter(outbox, sent::add);
+        final ProductOutboundAdapter publisher = new ProductOutboundAdapter(productDispatch, sent::add);
         publisher.publishPending();
         final List<MessageEnvelope<?>> first = List.copyOf(sent);
         assertEquals(2, first.size());
         assertEquals(approvalRequest.sagaId(), first.getFirst().sagaId());
         assertEquals(quote.flowId(), first.getLast().flowId());
 
-        outbox.findApprovalResponse(approvalRequest.sagaId(), false).orElseThrow();
-        outbox.findProfitResponse(quote.sagaId()).orElseThrow();
-        assertTrue(outbox.pending().isEmpty());
+        productIntegrationOutbox.findApprovalResponse(approvalRequest.sagaId(), false).orElseThrow();
+        productMemberOutbox.findProfitResponse(quote.sagaId()).orElseThrow();
+        assertTrue(productDispatch.pending().isEmpty());
         approval.acceptIntegration(approvalRequest);
         profit.calculateProfit(quote, MembershipGrade.LEVEL_0);
         publisher.publishPending();
         assertEquals(first, sent.subList(2, 4));
-        assertTrue(outbox.pending().isEmpty());
+        assertTrue(productDispatch.pending().isEmpty());
     }
 }

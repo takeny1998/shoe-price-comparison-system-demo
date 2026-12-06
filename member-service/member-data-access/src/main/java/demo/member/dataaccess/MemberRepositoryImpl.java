@@ -8,7 +8,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
-public final class MemoryMemberRepository implements MemberRepository {
+public final class MemberRepositoryImpl implements MemberRepository {
     private final Map<MemberId, MemberSnapshot> members = new HashMap<>();
 
     @Override

@@ -15,7 +15,6 @@ import demo.integration.application.ports.input.message.listener.IntegrationMess
 import demo.integration.application.ports.input.message.listener.IntegrationMessageListener.ContributionResponse;
 import demo.integration.application.ports.input.message.listener.IntegrationMessageListener.CreationRequest;
 import demo.integration.application.ports.output.repository.IntegrationContributionOutboxRepository;
-import demo.integration.application.ports.output.repository.IntegrationCreationOutboxRepository;
 import demo.integration.application.ports.output.repository.ObservationOutboxRepository;
 import demo.integration.application.ports.output.repository.IntegrationRepository;
 import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository;
@@ -139,7 +138,7 @@ final class IntegrationSagaTest {
                 1, new ProductMarketId("BUY-A", "001"), TradeType.BUYING, new CatalogEntryId(UUID.randomUUID()),
                 new Money(BigDecimal.TEN), NOW, NOW.plusSeconds(60));
     }
-    private static final class WorkflowRecorder implements IntegrationRepository, IntegrationOutboxDispatchRepository, IntegrationCreationOutboxRepository,
+    private static final class WorkflowRecorder implements IntegrationRepository, IntegrationOutboxDispatchRepository,
                        IntegrationContributionOutboxRepository, ObservationOutboxRepository {
         private Integration round;
         private Optional<UUID> flowId = Optional.empty();

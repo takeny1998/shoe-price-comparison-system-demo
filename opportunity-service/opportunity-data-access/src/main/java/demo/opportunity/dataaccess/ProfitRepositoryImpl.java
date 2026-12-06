@@ -1,0 +1,37 @@
+package demo.opportunity.dataaccess;
+
+import demo.common.domain.valueobject.CatalogEntryId;
+import demo.opportunity.application.ports.output.repository.ProfitRepository;
+import demo.opportunity.domain.entity.Profit;
+import java.util.List;
+
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
+public final class ProfitRepositoryImpl implements ProfitRepository {
+    private final OpportunityMemoryTransaction transaction;
+    private final ProfitDataAccessMapper profitMapper = new ProfitDataAccessMapper();
+    private final Runnable beforeProfitSnapshots;
+
+    public ProfitRepositoryImpl(final OpportunityMemoryTransaction transaction) {
+        this(transaction, () -> {});
+    }
+
+    @Override
+    public List<Profit> findAll(final CatalogEntryId entryId) {
+        synchronized (transaction) {
+            return transaction.state.profits().values().stream().filter(profit -> profit.entryId().equals(entryId))
+                    .map(profitMapper::toDomain).toList();
+        }
+    }
+
+    @Override
+    public void saveProfits(final List<Profit> profits) {
+        synchronized (transaction) {
+            beforeProfitSnapshots.run();
+            for (final Profit profit : profits) {
+                transaction.state.profits().put(profit.id(), profitMapper.toSnapshot(profit));
+            }
+        }
+    }
+}

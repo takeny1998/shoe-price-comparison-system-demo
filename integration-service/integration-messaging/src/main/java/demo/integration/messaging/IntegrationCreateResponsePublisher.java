@@ -1,7 +1,7 @@
 package demo.integration.messaging;
 
-import demo.integration.application.ports.output.repository.IntegrationCreationOutboxRepository;
-import demo.integration.application.ports.output.repository.IntegrationCreationOutboxRepository.CreationResponse;
+import demo.integration.application.ports.output.repository.ObservationOutboxRepository;
+import demo.integration.application.ports.output.repository.ObservationOutboxRepository.CreationResponse;
 import java.time.Instant;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -9,7 +9,7 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class IntegrationCreateResponsePublisher {
-    private final IntegrationCreationOutboxRepository outbox;
+    private final ObservationOutboxRepository outbox;
     private final Consumer<CreationResponseMessage> publish;
 
     public void publishPending() {

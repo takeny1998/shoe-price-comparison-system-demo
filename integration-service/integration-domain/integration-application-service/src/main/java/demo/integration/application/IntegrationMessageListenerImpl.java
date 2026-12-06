@@ -7,7 +7,10 @@ import java.util.Set;
 import lombok.RequiredArgsConstructor;
 
 import demo.integration.application.ports.input.IntegrationMessageListener;
+import demo.integration.application.ports.output.IntegrationCreationOutbox;
+import demo.integration.application.ports.output.IntegrationCreationOutbox.CreationResponse;
 import demo.integration.application.ports.output.IntegrationRepository;
+import java.util.Optional;
 
 @RequiredArgsConstructor
 public final class IntegrationMessageListenerImpl implements IntegrationMessageListener {
@@ -16,12 +19,18 @@ public final class IntegrationMessageListenerImpl implements IntegrationMessageL
     private final IntegrationContributionSaga contribution;
     private final IntegrationApprovalSaga approval;
     private final Validator validator;
+    private final IntegrationCreationOutbox creationOutbox;
 
     @Override
     public void createIntegration(final CreationRequest request) {
         final Set<ConstraintViolation<CreationRequest>> violations = validator.validate(request);
         if (!violations.isEmpty()) {
             throw new ConstraintViolationException(violations);
+        }
+        final Optional<CreationResponse> response = creationOutbox.findCreationResponse(request.flowId());
+        if (response.isPresent()) {
+            creationOutbox.queueCreationResponse(response.get());
+            return;
         }
         if (repository.findByFlowId(request.flowId()).isEmpty()) {
             creation.createIntegration(request);

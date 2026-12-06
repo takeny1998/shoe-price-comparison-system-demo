@@ -23,6 +23,8 @@ import demo.integration.application.IntegrationDataMapper;
 import demo.integration.application.IntegrationMessageListenerImpl;
 import demo.integration.dataaccess.MemoryIntegrationRepository;
 import demo.integration.domain.IntegrationDomainServiceImpl;
+import demo.integration.messaging.IntegrationCreateResponsePublisher;
+import demo.integration.messaging.IntegrationCreateResponsePublisher.CreationResponseMessage;
 import demo.integration.messaging.IntegrationInboundAdapter;
 import demo.integration.messaging.IntegrationOutboundAdapter;
 import demo.member.application.MemberApplicationServiceImpl;
@@ -74,6 +76,11 @@ public final class DemoConfiguration {
 
     public static DemoRuntime assemble(final Clock clock, final Predicate<Delivery> send,
                                        final Consumer<Receipt> receipts) {
+        return assemble(clock, send, receipts, ignored -> {});
+    }
+
+    public static DemoRuntime assemble(final Clock clock, final Predicate<Delivery> send, final Consumer<Receipt> receipts,
+                                       final Consumer<CreationResponseMessage> integrationResponses) {
         final MemoryMessageBus bus = new MemoryMessageBus();
         final MemoryCatalogEntryRepository catalogRepository = new MemoryCatalogEntryRepository();
         final CatalogApplicationServiceImpl catalog = new CatalogApplicationServiceImpl(catalogRepository, catalogRepository,
@@ -102,9 +109,11 @@ public final class DemoConfiguration {
                 new IntegrationCreateHelper(integrations, integrationDomain, integrationMapper),
                 new IntegrationContributionSaga(integrations, integrations, integrationMapper),
                 new IntegrationApprovalSaga(integrations, integrations, integrationDomain, integrationMapper),
-                VALIDATION.getValidator());
+                VALIDATION.getValidator(), integrations);
         final IntegrationInboundAdapter integrationInbound = new IntegrationInboundAdapter(integrationListener);
         final IntegrationOutboundAdapter integrationOutbound = new IntegrationOutboundAdapter(integrations, bus::enqueue);
+        final IntegrationCreateResponsePublisher integrationResponsesPublisher =
+                new IntegrationCreateResponsePublisher(integrations, integrationResponses);
 
         final MemoryOpportunityStore opportunities = new MemoryOpportunityStore();
         final ContributionDomainServiceImpl contributionDomain = new ContributionDomainServiceImpl(clock, new OpportunityDomainServiceImpl());
@@ -143,7 +152,7 @@ public final class DemoConfiguration {
                 bus, memberInbound, deliveryTargets,
                 new MemberDeliveryPublisherAdapter(notificationRepository, send),
                 List.of(interpretation::publishPending, productOutbound::publishPending,
-                        integrationOutbound::publishPending, opportunityOutbound::publishPending,
+                        integrationOutbound::publishPending, integrationResponsesPublisher::publishPending, opportunityOutbound::publishPending,
                         memberOutbound::publishPending));
     }
 

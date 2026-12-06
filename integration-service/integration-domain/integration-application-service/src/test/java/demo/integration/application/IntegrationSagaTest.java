@@ -10,6 +10,7 @@ import demo.common.domain.TradeType;
 import demo.integration.application.ports.input.IntegrationMessageListener.ApprovalResponse;
 import demo.integration.application.ports.input.IntegrationMessageListener.ContributionResponse;
 import demo.integration.application.ports.input.IntegrationMessageListener.CreationRequest;
+import demo.integration.application.ports.output.IntegrationCreationOutbox;
 import demo.integration.application.ports.output.IntegrationRepository;
 import demo.integration.application.ports.output.IntegrationWorkflowStore;
 import demo.integration.application.ports.output.IntegrationWorkflowStore.Approval;
@@ -55,7 +56,7 @@ final class IntegrationSagaTest {
     private final IntegrationDataMapper mapper = new IntegrationDataMapper();
     private final IntegrationMessageListenerImpl listener = new IntegrationMessageListenerImpl(store,
             new IntegrationCreateHelper(store, domain, mapper), new IntegrationContributionSaga(store, store, mapper),
-            new IntegrationApprovalSaga(store, store, domain, mapper), VALIDATION.getValidator());
+            new IntegrationApprovalSaga(store, store, domain, mapper), VALIDATION.getValidator(), store);
 
     @Test
     void rejectsNonPositivePriceBeforeCreatingRoundOrTransmission() {
@@ -130,10 +131,40 @@ final class IntegrationSagaTest {
                 1, new ProductMarketId("BUY-A", "001"), TradeType.BUYING, new CatalogEntryId(UUID.randomUUID()),
                 new Money(BigDecimal.TEN), NOW, NOW.plusSeconds(60));
     }
-    private static final class WorkflowRecorder implements IntegrationRepository, IntegrationWorkflowStore {
+    private static final class WorkflowRecorder implements IntegrationRepository, IntegrationWorkflowStore, IntegrationCreationOutbox {
         private Integration round;
         private Saga saga;
         private final List<Transmission> recorded = new ArrayList<>();
+        private Optional<CreationResponse> response = Optional.empty();
+        private Optional<CreationResponse> pendingResponse = Optional.empty();
+
+        @Override
+        public void commitCreation(final Integration integration, final Saga saga,
+                                   final Transmission contribution, final CreationResponse created) {
+            commit(integration, saga, List.of(contribution));
+            response = Optional.of(created);
+            queueCreationResponse(created);
+        }
+
+        @Override
+        public Optional<CreationResponse> findCreationResponse(final UUID flowId) {
+            return response.filter(value -> value.flowId().equals(flowId));
+        }
+
+        @Override
+        public void queueCreationResponse(final CreationResponse created) {
+            pendingResponse = Optional.of(created);
+        }
+
+        @Override
+        public List<CreationResponse> pendingCreationResponses() {
+            return pendingResponse.stream().toList();
+        }
+
+        @Override
+        public void markCreationResponsePublished(final UUID messageId) {
+            pendingResponse = pendingResponse.filter(value -> !value.messageId().equals(messageId));
+        }
 
         @Override
         public Optional<Integration> findById(final IntegrationId id) {

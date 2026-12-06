@@ -204,6 +204,30 @@ final class DemoFlowAcceptanceTest {
     }
 
     @Test
+    void resendsTheSameIntegrationCreationResponseWithoutStartingAnotherContribution() {
+        final List<demo.integration.messaging.IntegrationCreateResponsePublisher.CreationResponseMessage> responses =
+                new java.util.ArrayList<>();
+        final DemoRuntime demo = DemoConfiguration.assemble(Clock.fixed(NOW, ZoneOffset.UTC),
+                delivery -> true, receipt -> {}, responses::add);
+        final CatalogEntryId entry = registerCatalog(demo);
+        final CollectionCommand command = collectAndInterpret(demo, BUY, TradeType.BUYING, 100_000);
+        demo.drainMessages();
+        assertEquals(1, responses.size());
+        final demo.integration.messaging.IntegrationCreateResponsePublisher.CreationResponseMessage first = responses.getFirst();
+        final demo.common.messaging.ProductMessages.IntegrationCreation retransmission =
+                new demo.common.messaging.ProductMessages.IntegrationCreation(
+                        demo.product().findObservation(command.observationId()).orElseThrow().productId().value(),
+                        command.observationId().value(), first.revision(), entry.value(),
+                        command.market().marketCode(), command.market().marketProductCode(), command.tradeType().name(),
+                        command.price().amount(), command.observedAt(), NOW, command.validUntil());
+        demo.bus().dispatch(new demo.common.messaging.MessageEnvelope<>(UUID.randomUUID(), command.flowId(), null, retransmission));
+        demo.publishOutboxes();
+        assertEquals(List.of(first, first), responses);
+        assertTrue(demo.bus().poll().isEmpty());
+        assertEquals(first.integrationId(), demo.integrations().findByFlowId(command.flowId()).orElseThrow().value());
+    }
+
+    @Test
     void transferringBindingReinterpretsTheSameObservationInANewFlow() {
         final DemoRuntime demo = DemoConfiguration.assemble(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> true, receipt -> {});
         final CatalogEntryId previous = registerCatalog(demo);

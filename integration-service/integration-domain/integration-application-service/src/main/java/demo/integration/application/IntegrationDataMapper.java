@@ -2,6 +2,7 @@ package demo.integration.application;
 
 import demo.common.domain.TradeType;
 import demo.integration.application.ports.input.IntegrationMessageListener.CreationRequest;
+import demo.integration.application.ports.output.IntegrationCreationOutbox.CreationResponse;
 import demo.integration.application.ports.output.IntegrationWorkflowStore.Approval;
 import demo.integration.application.ports.output.IntegrationWorkflowStore.Contribution;
 import demo.integration.application.ports.output.IntegrationWorkflowStore.Payload;
@@ -28,6 +29,12 @@ public final class IntegrationDataMapper {
                 integration.revision(), integration.market(), integration.line().entryId(),
                 integration.line().sellingPrice(), integration.line().buyingPrice(), integration.observedAt(),
                 integration.createdAt(), integration.validUntil());
+    }
+
+    public CreationResponse toCreationResponse(final UUID flowId, final IntegrationCreatedEvent event) {
+        final Integration integration = event.integration();
+        return new CreationResponse(UUID.randomUUID(), flowId, integration.id(), integration.observationId(),
+                integration.revision(), integration.status(), event.createdAt());
     }
 
     public Approval toApproval(final Integration integration) {

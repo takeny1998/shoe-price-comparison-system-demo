@@ -1,5 +1,6 @@
 package demo.member.application.ports.input;
 
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.AssertTrue;
 import demo.common.domain.ProfitCalculationStatus;
@@ -24,7 +25,7 @@ public interface NotificationMessageListener {
                                        Money buyingPrice, Money sellingPrice) {}
 
     record ProfitCalculationResponse(UUID sagaId, UUID profitId, MemberId memberId, @NotNull ProfitCalculationStatus status, @Nullable Money profit,
-                                     List<String> failures) {
+                                     List<@NotBlank String> failures) {
         public ProfitCalculationResponse {
             failures = List.copyOf(failures);
         }

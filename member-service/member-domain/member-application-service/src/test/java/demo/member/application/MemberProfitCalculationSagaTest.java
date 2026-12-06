@@ -62,6 +62,8 @@ final class MemberProfitCalculationSagaTest {
                 new ProfitCalculationResponse(sagaId, profit, member, ProfitCalculationStatus.COMPLETED, null, List.of()),
                 new ProfitCalculationResponse(sagaId, profit, member, ProfitCalculationStatus.COMPLETED, amount, List.of("실패")),
                 new ProfitCalculationResponse(sagaId, profit, member, ProfitCalculationStatus.FAILED, null, List.of()),
+                new ProfitCalculationResponse(sagaId, profit, member, ProfitCalculationStatus.FAILED, null, List.of(" ")),
+                new ProfitCalculationResponse(sagaId, profit, member, ProfitCalculationStatus.FAILED, null, List.of("정상 사유", " ")),
                 new ProfitCalculationResponse(sagaId, profit, member, ProfitCalculationStatus.FAILED, amount, List.of("실패")),
                 new ProfitCalculationResponse(sagaId, profit, member, ProfitCalculationStatus.PENDING, null, List.of()))) {
             assertThrows(ConstraintViolationException.class, () -> saga.complete(invalid));
@@ -104,7 +106,7 @@ final class MemberProfitCalculationSagaTest {
         listener.onProfitCalculationCompleted(success);
         listener.onProfitCalculationCompleted(success);
 
-        verify(store).complete(eq(aRequest), argThat(n -> n.status() == Notification.Status.FAILED),
+        verify(store).complete(eq(aRequest), argThat(n -> n.status() == Notification.Status.FAILED && n.failures().equals(List.of("모의 견적 실패"))),
                 argThat(r -> r.memberId().equals(a) && r.flowId().equals(flow)), eq(Optional.empty()));
         verify(store).complete(eq(bRequest), argThat(n -> n.status() == Notification.Status.SATISFIED),
                 argThat(r -> r.memberId().equals(b) && r.sagaId().equals(bRequest.sagaId())),

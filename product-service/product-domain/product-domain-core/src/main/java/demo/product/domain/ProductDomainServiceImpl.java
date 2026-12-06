@@ -38,7 +38,7 @@ public final class ProductDomainServiceImpl implements ProductDomainService {
     public ApprovalResult acceptIntegration(
             final Product product, final Observation observation, final IncomingIntegration incoming) {
         final List<String> failures = new ArrayList<>();
-        if (!product.isCurrent(incoming.observationId())) {
+        if (!product.isCurrent(observation.id())) {
             failures.add("요청한 관측이 현재 관측이 아닙니다.");
         }
         if (observation.revision() != incoming.revision()) {

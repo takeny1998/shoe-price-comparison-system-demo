@@ -67,6 +67,20 @@ final class ProductDomainServiceTest {
     }
 
     @Test
+    void approvalChecksTheObservationActuallyPassedToTheDomain() {
+        final Product product = Product.initialize(MARKET, TradeType.BUYING);
+        final Observation previous = domain.acceptCollection(product, Optional.empty(), new ObservationId(UUID.randomUUID()),
+                PRICE, TIME, TIME.plusSeconds(100));
+        final Observation current = domain.acceptCollection(product, Optional.of(previous), new ObservationId(UUID.randomUUID()),
+                PRICE, TIME.plusSeconds(10), TIME.plusSeconds(100));
+        final IncomingIntegration request = new IncomingIntegration(new IntegrationId(UUID.randomUUID()),
+                current.id(), previous.revision());
+
+        assertEquals(IntegrationApprovalStatus.FAILED, domain.acceptIntegration(product, previous, request).approval().status());
+        assertFalse(domain.acceptIntegration(product, previous, request).failures().isEmpty());
+    }
+
+    @Test
     void computesTheThreeSyntheticDiscountsInProduct() {
         assertEquals(PRICE, domain.calculateBuyingPrice(PRICE, MembershipGrade.LEVEL_0));
         assertEquals(new Money(new BigDecimal("8000")), domain.calculateBuyingPrice(PRICE, MembershipGrade.LEVEL_1));

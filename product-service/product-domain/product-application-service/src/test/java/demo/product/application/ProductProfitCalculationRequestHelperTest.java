@@ -1,7 +1,5 @@
 package demo.product.application;
 
-import demo.product.application.helper.ProductProfitCalculationRequestHelper;
-
 import demo.common.domain.valueobject.MemberId;
 import demo.common.domain.valueobject.MembershipGrade;
 import demo.common.domain.valueobject.Money;
@@ -10,8 +8,8 @@ import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.ProfitCalculationStatus;
 import demo.product.application.exception.QuoteReferenceMismatchException;
 import demo.product.application.ports.input.message.listener.ProfitCalculationRequest;
-import demo.product.application.ports.output.repository.ObservationRepository;
 import demo.product.application.ports.output.repository.MemberOutboxRepository;
+import demo.product.application.ports.output.repository.ObservationRepository;
 import demo.product.domain.ProductDomainService;
 import demo.product.domain.entity.Observation;
 import java.math.BigDecimal;

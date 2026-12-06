@@ -1,51 +1,47 @@
 package demo.member.application;
 
-import demo.member.domain.valueobject.NotificationStatus;
-
-import demo.member.application.helper.NotificationProfitCalculationRequestHelper;
-import demo.member.application.saga.MemberProfitCalculationSaga;
-
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import jakarta.validation.ConstraintViolationException;
-import org.junit.jupiter.api.AfterAll;
-import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
-import jakarta.validation.ValidatorFactory;
-import jakarta.validation.Validation;
-import demo.common.domain.valueobject.ProfitCalculationStatus;
 import demo.common.domain.valueobject.MemberId;
 import demo.common.domain.valueobject.MembershipGrade;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ObservationId;
 import demo.common.domain.valueobject.ProductId;
+import demo.common.domain.valueobject.ProfitCalculationStatus;
 import demo.member.application.ports.input.message.listener.NotificationMessageListener.CreationRequest;
 import demo.member.application.ports.input.message.listener.NotificationMessageListener.ProfitCalculationResponse;
-import demo.member.application.ports.output.repository.ProductOutboxRepository;
 import demo.member.application.ports.output.repository.DeliveryOutboxRepository;
+import demo.member.application.ports.output.repository.MemberRepository;
 import demo.member.application.ports.output.repository.NotificationRepository;
 import demo.member.application.ports.output.repository.OpportunityOutboxRepository;
+import demo.member.application.ports.output.repository.ProductOutboxRepository;
 import demo.member.application.ports.output.repository.ProductOutboxRepository.CalculationRequest;
-import demo.member.application.ports.output.repository.MemberRepository;
-import demo.member.domain.entity.Member;
-import demo.member.domain.entity.Notification;
+import demo.member.application.saga.MemberProfitCalculationSaga;
 import demo.member.domain.NotificationDomainServiceImpl;
+import demo.member.domain.entity.Member;
 import demo.member.domain.valueobject.NotificationSettings;
+import demo.member.domain.valueobject.NotificationStatus;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Validation;
+import jakarta.validation.ValidatorFactory;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 final class MemberProfitCalculationSagaTest {

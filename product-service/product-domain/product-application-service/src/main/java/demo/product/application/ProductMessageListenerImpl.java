@@ -1,18 +1,13 @@
 package demo.product.application;
 
-import demo.product.application.ports.input.message.listener.ProfitCalculationRequest;
-
-import demo.product.application.helper.ProductApprovalRequestHelper;
-import demo.product.application.helper.ProductProfitCalculationRequestHelper;
-
 import demo.common.domain.valueobject.MembershipGrade;
+import demo.product.application.ports.input.message.listener.ProductMessageListener;
+import demo.product.application.ports.input.message.listener.ProfitCalculationRequest;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
-
-import demo.product.application.ports.input.message.listener.ProductMessageListener;
 
 @RequiredArgsConstructor
 public final class ProductMessageListenerImpl implements ProductMessageListener {

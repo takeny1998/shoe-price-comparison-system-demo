@@ -16,8 +16,4 @@ public final class ContributionReleasedEvent extends ContributionEvent {
         super(contribution, evaluatedAt);
         this.profits = List.copyOf(profits);
     }
-
-    public Instant evaluatedAt() {
-        return createdAt();
-    }
 }

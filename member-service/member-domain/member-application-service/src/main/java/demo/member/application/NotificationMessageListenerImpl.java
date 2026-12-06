@@ -1,11 +1,8 @@
 package demo.member.application;
 
-import demo.member.application.helper.NotificationProfitCalculationRequestHelper;
-import demo.member.application.saga.MemberProfitCalculationSaga;
-
-import lombok.RequiredArgsConstructor;
-
 import demo.member.application.ports.input.message.listener.NotificationMessageListener;
+import demo.member.application.saga.MemberProfitCalculationSaga;
+import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class NotificationMessageListenerImpl implements NotificationMessageListener {

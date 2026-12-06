@@ -27,7 +27,7 @@ flowchart LR
 
 ### 기여와 승인
 
-[통합 수신 응용](../integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/IntegrationMessageListenerImpl.java)이 생성 입력을 검증하고 회차 생성을 조정합니다. 이미 완료된 흐름에는 기존 완료 응답을 같은 메시지 식별자로 다시 발행합니다. [기여 사가](../integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/saga/IntegrationContributionSaga.java)는 시장 반영 결과에서 승인 단계로 진행하고, [승인 사가](../integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/saga/IntegrationApprovalSaga.java)는 승인 결과에 따라 Release 또는 취소 의무를 저장합니다. Integration의 상태와 두 사가의 상관 상태는 별개로 저장합니다.
+[통합 수신 응용](../integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/IntegrationMessageListenerImpl.java)이 생성 입력을 검증하고 회차 생성을 조정합니다. 이미 완료된 흐름에는 기존 완료 응답을 같은 메시지 식별자로 다시 발행합니다. [기여 사가](../integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/IntegrationContributionSaga.java)는 시장 반영 결과에서 승인 단계로 진행하고, [승인 사가](../integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/IntegrationApprovalSaga.java)는 승인 결과에 따라 Release 또는 취소 의무를 저장합니다. Integration의 상태와 두 사가의 상관 상태는 별개로 저장합니다.
 
 [기여 도메인](../opportunity-service/opportunity-domain/opportunity-domain-core/src/main/java/demo/opportunity/domain/ContributionDomainServiceImpl.java)은 현재 시장이 취소 대상 회차의 적용 결과인지 확인합니다. 현재 회차가 더 최신이면 시장을 건드리지 않습니다. 이전 상태를 적용한 기여가 유효한 경우 그 상태를 복원합니다. 선행 기여도 이미 취소됐거나 복원할 활성 이력이 없으면 시장을 비활성화합니다. 서로 다른 회차를 연달아 취소해도 먼저 취소한 상태가 되살아나지 않도록 하는 조건은 공개 데모에 추가했습니다.
 

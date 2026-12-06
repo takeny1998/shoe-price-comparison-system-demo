@@ -3,30 +3,34 @@ package demo.catalog.dataaccess;
 import demo.catalog.application.CatalogApplicationServiceImpl;
 import demo.catalog.application.mapper.CatalogEntryDataMapper;
 import demo.catalog.application.ports.input.service.CatalogApplicationService;
+import demo.catalog.application.ports.input.service.CatalogApplicationService.CatalogBindingTransferResult;
 import demo.catalog.application.ports.input.service.CatalogApplicationService.CatalogEntryResult;
 import demo.catalog.application.ports.input.service.CatalogApplicationService.InterpretationCommand;
-import demo.common.domain.valueobject.ObservationId;
-import demo.common.domain.valueobject.ProductId;
-import java.time.Instant;
-import java.util.UUID;
 import demo.catalog.application.ports.input.service.CatalogApplicationService.RegisterCommand;
 import demo.catalog.application.ports.input.service.CatalogApplicationService.RegisterResult;
 import demo.catalog.application.ports.input.service.CatalogApplicationService.TransferBindingsCommand;
-import demo.catalog.application.ports.input.service.CatalogApplicationService.CatalogBindingTransferResult;
+import demo.catalog.dataaccess.adapter.CatalogBindingReferenceRepositoryImpl;
+import demo.catalog.dataaccess.adapter.CatalogEntryRepositoryImpl;
+import demo.catalog.dataaccess.adapter.CatalogMemoryTransaction;
+import demo.catalog.dataaccess.adapter.ProductOutboxRepositoryImpl;
 import demo.catalog.domain.CatalogDomainServiceImpl;
 import demo.common.domain.valueobject.BindingText;
+import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.ProductId;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
 import jakarta.validation.ValidatorFactory;
 import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
 import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
 import org.junit.jupiter.api.AfterAll;
-import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class CatalogOwnershipTest {
     private static final ValidatorFactory VALIDATION = Validation.byDefaultProvider().configure()

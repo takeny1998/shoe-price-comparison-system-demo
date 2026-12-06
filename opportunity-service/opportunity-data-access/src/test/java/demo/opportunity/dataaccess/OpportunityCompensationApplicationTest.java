@@ -1,13 +1,7 @@
 package demo.opportunity.dataaccess;
 
-import jakarta.validation.ConstraintViolationException;
-import org.junit.jupiter.api.AfterAll;
-import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
-import jakarta.validation.ValidatorFactory;
-import jakarta.validation.Validation;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import demo.opportunity.domain.exception.OpportunityNotFoundException;
 import demo.common.domain.valueobject.CatalogEntryId;
+import demo.common.domain.valueobject.ContributionStatus;
 import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ObservationId;
@@ -17,19 +11,31 @@ import demo.opportunity.application.ContributionMessageListenerImpl;
 import demo.opportunity.application.ports.input.message.listener.OpportunityMessageListener.CancellationRequest;
 import demo.opportunity.application.ports.input.message.listener.OpportunityMessageListener.ContributionRequest;
 import demo.opportunity.application.ports.output.repository.IntegrationOutboxRepository.ContributionResponse;
+import demo.opportunity.dataaccess.adapter.ContributionRepositoryImpl;
+import demo.opportunity.dataaccess.adapter.IntegrationOutboxRepositoryImpl;
+import demo.opportunity.dataaccess.adapter.NotificationOutboxRepositoryImpl;
+import demo.opportunity.dataaccess.adapter.OpportunityMemoryTransaction;
+import demo.opportunity.dataaccess.adapter.OpportunityRepositoryImpl;
+import demo.opportunity.dataaccess.adapter.ProfitRepositoryImpl;
 import demo.opportunity.domain.ContributionDomainServiceImpl;
 import demo.opportunity.domain.OpportunityDomainServiceImpl;
 import demo.opportunity.domain.entity.Opportunity;
-import demo.common.domain.valueobject.ContributionStatus;
+import demo.opportunity.domain.exception.OpportunityNotFoundException;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Validation;
+import jakarta.validation.ValidatorFactory;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.UUID;
+import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class OpportunityCompensationApplicationTest {

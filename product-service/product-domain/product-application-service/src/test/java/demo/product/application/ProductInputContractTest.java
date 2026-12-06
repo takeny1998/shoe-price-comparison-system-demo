@@ -1,8 +1,5 @@
 package demo.product.application;
 
-import demo.product.application.helper.ProductApprovalRequestHelper;
-import demo.product.application.helper.ProductProfitCalculationRequestHelper;
-
 import demo.common.domain.valueobject.MemberId;
 import demo.common.domain.valueobject.MembershipGrade;
 import demo.common.domain.valueobject.Money;
@@ -10,9 +7,9 @@ import demo.common.domain.valueobject.ObservationId;
 import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.ProductMarketId;
 import demo.common.domain.valueobject.TradeType;
-import demo.product.application.ports.input.service.ProductApplicationService.CollectionCommand;
-import demo.product.application.ports.input.message.listener.ProfitCalculationRequest;
 import demo.product.application.mapper.ProductDataMapper;
+import demo.product.application.ports.input.message.listener.ProfitCalculationRequest;
+import demo.product.application.ports.input.service.ProductApplicationService.CollectionCommand;
 import demo.product.application.ports.output.repository.ObservationRepository;
 import demo.product.application.ports.output.repository.ProductRepository;
 import demo.product.domain.ProductDomainService;
@@ -20,16 +17,16 @@ import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
 import jakarta.validation.ValidatorFactory;
 import java.math.BigDecimal;
-import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
-import org.junit.jupiter.api.AfterAll;
 import java.time.Instant;
 import java.util.UUID;
+import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 final class ProductInputContractTest {
     private static final ValidatorFactory VALIDATION = Validation.byDefaultProvider().configure()

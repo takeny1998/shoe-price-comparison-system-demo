@@ -1,17 +1,16 @@
 package demo.member.application;
 
-import demo.member.domain.exception.MemberNotFoundException;
+import demo.member.application.mapper.MemberDataMapper;
 import demo.member.application.ports.input.service.MemberApplicationService;
 import demo.member.application.ports.output.repository.MemberRepository;
-import demo.common.domain.valueobject.MembershipGrade;
+import demo.member.domain.MemberDomainService;
 import demo.member.domain.entity.Member;
-import demo.member.domain.valueobject.NotificationSettings;
+import demo.member.domain.event.MemberRegisteredEvent;
+import demo.member.domain.exception.MemberNotFoundException;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
 import java.util.Set;
-import demo.member.domain.MemberDomainService;
-import demo.member.domain.event.MemberRegisteredEvent;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -19,6 +18,7 @@ public final class MemberApplicationServiceImpl implements MemberApplicationServ
     private final MemberRepository repository;
     private final MemberDomainService domain;
     private final Validator validator;
+    private final MemberDataMapper mapper = new MemberDataMapper();
 
     @Override
     public MemberRegisteredResult register(final RegisterMemberCommand command) {
@@ -26,11 +26,9 @@ public final class MemberApplicationServiceImpl implements MemberApplicationServ
         if (!violations.isEmpty()) {
             throw new ConstraintViolationException(violations);
         }
-        final NotificationSettings settings = new NotificationSettings(command.subscribed(),
-                MembershipGrade.fromLevel(command.gradeLevel()), command.minimumProfit());
-        final MemberRegisteredEvent registered = domain.register(new Member.Draft(settings));
+        final MemberRegisteredEvent registered = domain.register(mapper.toMember(command));
         repository.save(registered.member());
-        return new MemberRegisteredResult(registered.member().id(), registered.createdAt());
+        return mapper.toResult(registered);
     }
 
     @Override

@@ -1,5 +1,9 @@
 package demo.opportunity.application.outbox.scheduler;
 
+import demo.opportunity.application.outbox.scheduler.notification.NotificationOutboxHelper;
+import demo.opportunity.application.outbox.scheduler.integration.IntegrationOutboxHelper;
+import demo.outbox.OutboxStatus;
+import demo.outbox.OutboxScheduler;
 import demo.opportunity.application.ports.output.message.publisher.ContributionResponseMessagePublisher;
 import demo.opportunity.application.ports.output.message.publisher.ProfitNotificationMessagePublisher;
 import demo.opportunity.application.ports.output.repository.IntegrationOutboxRepository;
@@ -8,20 +12,19 @@ import demo.opportunity.application.ports.output.repository.NotificationOutboxRe
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public final class OpportunityOutboxScheduler {
-    private final IntegrationOutboxRepository contributions;
+public final class OpportunityOutboxScheduler implements OutboxScheduler {
+    private final IntegrationOutboxHelper contributions;
     private final ContributionResponseMessagePublisher responsePublisher;
-    private final NotificationOutboxRepository releases;
+    private final NotificationOutboxHelper releases;
     private final ProfitNotificationMessagePublisher messagePublisher;
 
-    public void publishPending() {
-        for (final demo.opportunity.application.ports.output.repository.IntegrationOutboxRepository.ContributionResponse response : contributions.pendingResponses()) {
-            responsePublisher.publish(response);
-            contributions.markResponsePublished(response);
+    @Override
+    public void processOutboxMessage() {
+        for (final demo.opportunity.application.ports.output.repository.IntegrationOutboxRepository.ContributionResponse response : contributions.findByOutboxStatus(OutboxStatus.STARTED)) {
+            responsePublisher.publish(response, contributions::updateOutboxMessage);
         }
-        for (final NotificationOutboxMessage message : releases.pendingNotices()) {
-            messagePublisher.publish(message);
-            releases.markNoticePublished(message.messageId());
+        for (final NotificationOutboxMessage message : releases.findByOutboxStatus(OutboxStatus.STARTED)) {
+            messagePublisher.publish(message, releases::updateOutboxMessage);
         }
     }
 }

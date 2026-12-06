@@ -1,5 +1,6 @@
 package demo.opportunity.dataaccess;
 
+import demo.outbox.OutboxStatus;
 import demo.common.domain.valueobject.CatalogEntryId;
 import demo.common.domain.valueobject.ContributionStatus;
 import demo.common.domain.valueobject.IntegrationId;
@@ -72,18 +73,18 @@ final class OpportunityCompensationApplicationTest {
             assertThrows(ConstraintViolationException.class, () -> listener.createContribution(request));
             assertTrue(contributions.findByIntegrationId(integrationId).isEmpty());
             assertTrue(opportunities.findAllByMarket(market).isEmpty());
-            assertTrue(contributionResponses.pendingResponses().isEmpty());
+            assertTrue(contributionResponses.findResponsesByOutboxStatus(OutboxStatus.STARTED).isEmpty());
         }
         final Money positive = new Money(BigDecimal.TEN);
         listener.createContribution(new ContributionRequest(UUID.randomUUID(), sagaId, integrationId, productId,
                 observationId, 1, market, entry, positive, positive, now, now, now.plusSeconds(90)));
-        final ContributionResponse response = contributionResponses.pendingResponses().getFirst();
+        final ContributionResponse response = contributionResponses.findResponsesByOutboxStatus(OutboxStatus.STARTED).getFirst();
         assertEquals(ContributionStatus.COMPLETED, response.status());
-        contributionResponses.markResponsePublished(response);
+        contributionResponses.updateResponseStatus(response, OutboxStatus.COMPLETED);
         final ContributionRequest invalidReplay = new ContributionRequest(UUID.randomUUID(), sagaId, integrationId,
                 productId, observationId, 1, market, entry, null, null, now, now, now.plusSeconds(90));
         assertThrows(ConstraintViolationException.class, () -> listener.createContribution(invalidReplay));
-        assertTrue(contributionResponses.pendingResponses().isEmpty());
+        assertTrue(contributionResponses.findResponsesByOutboxStatus(OutboxStatus.STARTED).isEmpty());
     }
 
     @Test
@@ -102,7 +103,7 @@ final class OpportunityCompensationApplicationTest {
         final OpportunityNotFoundException failure = assertThrows(OpportunityNotFoundException.class,
                 () -> listener.cancelContribution(request));
         assertTrue(failure.getMessage().contains(missing.toString()));
-        assertTrue(contributionResponses.pendingResponses().isEmpty());
+        assertTrue(contributionResponses.findResponsesByOutboxStatus(OutboxStatus.STARTED).isEmpty());
     }
 
     @Test
@@ -141,13 +142,13 @@ final class OpportunityCompensationApplicationTest {
         assertEquals(ContributionStatus.CANCELLED, contributions.findByIntegrationId(first.integrationId()).orElseThrow().status());
         assertEquals(ContributionStatus.CANCELLED, contributions.findByIntegrationId(second.integrationId()).orElseThrow().status());
 
-        final ContributionResponse response = contributionResponses.pendingResponses().stream()
+        final ContributionResponse response = contributionResponses.findResponsesByOutboxStatus(OutboxStatus.STARTED).stream()
                 .filter(message -> message.integrationId().equals(second.integrationId()))
                 .filter(message -> message.status() == ContributionStatus.CANCELLED)
                 .findFirst().orElseThrow();
-        contributionResponses.markResponsePublished(response);
+        contributionResponses.updateResponseStatus(response, OutboxStatus.COMPLETED);
         listener.cancelContribution(cancel);
-        assertTrue(contributionResponses.pendingResponses().contains(response));
+        assertTrue(contributionResponses.findResponsesByOutboxStatus(OutboxStatus.STARTED).contains(response));
         assertEquals(second.integrationId(), opportunities.findAllByMarket(market).getFirst().state().orElseThrow().integrationId());
     }
 }

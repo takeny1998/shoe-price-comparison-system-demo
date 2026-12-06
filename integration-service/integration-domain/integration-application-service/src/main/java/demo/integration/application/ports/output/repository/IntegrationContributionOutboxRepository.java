@@ -11,7 +11,7 @@ public interface IntegrationContributionOutboxRepository {
 
     void saveContributionSaga(ContributionSaga saga);
 
-    void saveContributionRequest(Transmission message);
+    void saveContributionRequest(Transmission<?> message);
 
     record ContributionSaga(UUID sagaId, UUID flowId, IntegrationId integrationId,
                             Optional<UUID> contributionId, SagaStatus status) {}

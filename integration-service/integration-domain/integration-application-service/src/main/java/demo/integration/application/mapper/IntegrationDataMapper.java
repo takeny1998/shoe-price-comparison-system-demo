@@ -45,7 +45,7 @@ public final class IntegrationDataMapper {
         return new Approval(integration.id(), integration.observationId(), integration.revision());
     }
 
-    public Transmission toTransmission(final UUID sagaId, final UUID flowId, final Payload payload) {
-        return new Transmission(UUID.randomUUID(), sagaId, flowId, payload);
+    public Transmission<?> toTransmission(final UUID sagaId, final UUID flowId, final Payload payload) {
+        return new Transmission<>(UUID.randomUUID(), sagaId, flowId, payload);
     }
 }

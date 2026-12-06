@@ -1,5 +1,8 @@
 package demo.product.messaging;
 
+import demo.product.application.outbox.scheduler.integration.IntegrationOutboxHelper;
+import demo.product.application.outbox.scheduler.member.MemberOutboxHelper;
+import demo.outbox.OutboxStatus;
 import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.MemberId;
 import demo.common.domain.valueobject.MembershipGrade;
@@ -14,6 +17,8 @@ import demo.product.application.ports.input.message.listener.ProductMessageListe
 import demo.product.application.ports.input.message.listener.ProfitCalculationRequest;
 import demo.product.application.ports.output.repository.ProductOutboxDispatchRepository;
 import demo.product.application.ports.output.repository.ProductOutboxDispatchRepository.Transmission;
+import demo.product.application.ports.output.repository.ProductOutboxDispatchRepository.ApprovalResponse;
+import demo.common.domain.valueobject.IntegrationApprovalStatus;
 import demo.product.dataaccess.adapter.IntegrationApprovalRepositoryImpl;
 import demo.product.dataaccess.adapter.IntegrationOutboxRepositoryImpl;
 import demo.product.dataaccess.adapter.MemberOutboxRepositoryImpl;
@@ -34,7 +39,6 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class ProductOutboxSchedulerTest {
@@ -59,17 +63,23 @@ final class ProductOutboxSchedulerTest {
                 0);
         approval.acceptIntegration(approvalRequest);
         profit.calculateProfit(quote, MembershipGrade.LEVEL_0);
-        final List<Transmission> original = productDispatch.pending();
+        final List<Transmission<?>> original = productDispatch.findByOutboxStatus(OutboxStatus.STARTED);
 
         final ProductOutboxScheduler failing = publisher(productDispatch, envelope -> {
             throw new IllegalStateException("모의 전송 실패");
         });
-        assertThrows(IllegalStateException.class, failing::publishPending);
-        assertEquals(original, productDispatch.pending());
+        failing.processOutboxMessage();
+        assertTrue(productDispatch.findByOutboxStatus(OutboxStatus.STARTED).isEmpty());
+        assertEquals(original, productDispatch.findByOutboxStatus(OutboxStatus.FAILED));
 
         final List<MessageEnvelope<?>> sent = new ArrayList<>();
         final ProductOutboxScheduler publisher = publisher(productDispatch, sent::add);
-        publisher.publishPending();
+        publisher.processOutboxMessage();
+        assertTrue(sent.isEmpty());
+        approval.acceptIntegration(approvalRequest);
+        profit.calculateProfit(quote, MembershipGrade.LEVEL_0);
+        assertEquals(original, productDispatch.findByOutboxStatus(OutboxStatus.STARTED));
+        publisher.processOutboxMessage();
         final List<MessageEnvelope<?>> first = List.copyOf(sent);
         assertEquals(2, first.size());
         assertEquals(approvalRequest.sagaId(), first.getFirst().sagaId());
@@ -77,16 +87,41 @@ final class ProductOutboxSchedulerTest {
 
         productIntegrationOutbox.findApprovalResponse(approvalRequest.sagaId(), false).orElseThrow();
         productMemberOutbox.findProfitResponse(quote.sagaId()).orElseThrow();
-        assertTrue(productDispatch.pending().isEmpty());
+        assertTrue(productDispatch.findByOutboxStatus(OutboxStatus.STARTED).isEmpty());
         approval.acceptIntegration(approvalRequest);
         profit.calculateProfit(quote, MembershipGrade.LEVEL_0);
-        publisher.publishPending();
+        publisher.processOutboxMessage();
         assertEquals(first, sent.subList(2, 4));
-        assertTrue(productDispatch.pending().isEmpty());
+        assertTrue(productDispatch.findByOutboxStatus(OutboxStatus.STARTED).isEmpty());
+    }
+
+    @Test
+    void outboxStaysStartedUntilThePublisherCallsBack() {
+        final ProductMemoryTransaction transaction = new ProductMemoryTransaction();
+        final IntegrationOutboxRepositoryImpl approvals = new IntegrationOutboxRepositoryImpl(transaction);
+        final ProductOutboxDispatchRepositoryImpl dispatch = new ProductOutboxDispatchRepositoryImpl(transaction);
+        final ApprovalResponse approval = new ApprovalResponse(UUID.randomUUID(), UUID.randomUUID(),
+                new IntegrationId(UUID.randomUUID()), IntegrationApprovalStatus.APPROVED, false, List.of());
+        approvals.saveApprovalResponse(approval);
+        final Transmission<?> original = dispatch.findByOutboxStatus(OutboxStatus.STARTED).getFirst();
+        final List<Runnable> completions = new ArrayList<>();
+        final ProductOutboxScheduler scheduler = new ProductOutboxScheduler(dispatch,
+                (message, callback) -> { throw new AssertionError("통합 요청을 발행해서는 안 됩니다."); },
+                (message, callback) -> completions.add(() -> callback.accept(message, OutboxStatus.COMPLETED)),
+                (message, callback) -> { throw new AssertionError("견적 응답을 발행해서는 안 됩니다."); },
+                new IntegrationOutboxHelper(dispatch), new MemberOutboxHelper(dispatch));
+        scheduler.processOutboxMessage();
+
+        assertEquals(List.of(original), dispatch.findByOutboxStatus(OutboxStatus.STARTED));
+        assertTrue(dispatch.findByOutboxStatus(OutboxStatus.COMPLETED).isEmpty());
+        completions.getFirst().run();
+        assertTrue(dispatch.findByOutboxStatus(OutboxStatus.STARTED).isEmpty());
+        assertEquals(List.of(original), dispatch.findByOutboxStatus(OutboxStatus.COMPLETED));
     }
 
     private ProductOutboxScheduler publisher(final ProductOutboxDispatchRepository repository, final Consumer<MessageEnvelope<?>> transport) {
         return new ProductOutboxScheduler(repository, new IntegrationRequestMemoryPublisher(transport),
-                new ProductApprovalResponseMemoryPublisher(transport), new ProductProfitCalculationResponseMemoryPublisher(transport));
+                new ProductApprovalResponseMemoryPublisher(transport), new ProductProfitCalculationResponseMemoryPublisher(transport),
+                new IntegrationOutboxHelper(repository), new MemberOutboxHelper(repository));
     }
 }

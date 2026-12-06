@@ -1,5 +1,6 @@
 package demo.member.dataaccess.adapter;
 
+import demo.outbox.memory.MemoryOutbox;
 import demo.common.domain.valueobject.MemberId;
 import demo.member.application.ports.output.repository.DeliveryOutboxRepository.Delivery;
 import demo.member.application.ports.output.repository.OpportunityOutboxRepository.Receipt;
@@ -32,18 +33,18 @@ public final class MemberMemoryTransaction implements MemberNotificationTransact
     }
 
     record State(Map<CandidateKey, UUID> candidateSagas, Map<UUID, CalculationRequest> started,
-                         Map<UUID, CalculationRequest> pendingCalculations, Map<CandidateKey, Receipt> receipts,
-                         Map<UUID, Receipt> pendingReceipts, Map<NotificationKey, NotificationSnapshot> notifications,
-                         Map<UUID, Delivery> pendingDeliveries, Set<UUID> completedDeliveries) {
+                         MemoryOutbox<CalculationRequest> pendingCalculations, Map<CandidateKey, Receipt> receipts,
+                         MemoryOutbox<Receipt> pendingReceipts, Map<NotificationKey, NotificationSnapshot> notifications,
+                         MemoryOutbox<Delivery> pendingDeliveries) {
         private State() {
-            this(new HashMap<>(), new HashMap<>(), new LinkedHashMap<>(), new HashMap<>(),
-                    new LinkedHashMap<>(), new HashMap<>(), new LinkedHashMap<>(), new HashSet<>());
+            this(new HashMap<>(), new HashMap<>(), new MemoryOutbox<>(), new HashMap<>(),
+                    new MemoryOutbox<>(), new HashMap<>(), new MemoryOutbox<>());
         }
 
         private State copy() {
-            return new State(new HashMap<>(candidateSagas), new HashMap<>(started), new LinkedHashMap<>(pendingCalculations),
-                    new HashMap<>(receipts), new LinkedHashMap<>(pendingReceipts), new HashMap<>(notifications),
-                    new LinkedHashMap<>(pendingDeliveries), new HashSet<>(completedDeliveries));
+            return new State(new HashMap<>(candidateSagas), new HashMap<>(started), pendingCalculations.copy(),
+                    new HashMap<>(receipts), pendingReceipts.copy(), new HashMap<>(notifications),
+                    pendingDeliveries.copy());
         }
     }
 

@@ -1,5 +1,6 @@
 package demo.opportunity.dataaccess.adapter;
 
+import demo.outbox.memory.MemoryOutbox;
 import demo.common.domain.valueobject.IntegrationId;
 import demo.opportunity.application.ports.output.repository.IntegrationOutboxRepository.ContributionResponse;
 import demo.opportunity.application.ports.output.repository.NotificationOutboxRepository.NotificationOutboxMessage;
@@ -44,15 +45,15 @@ public final class OpportunityMemoryTransaction implements OpportunityTransactio
 
     record State(Map<IntegrationId, ContributionSnapshot> contributions,
                          Map<OpportunityId, OpportunitySnapshot> opportunities, Map<ProfitId, ProfitSnapshot> profits,
-                         Map<ResponseKey, ContributionResponse> responses, Map<UUID, ContributionResponse> pendingResponses,
-                         Map<UUID, NotificationOutboxMessage> notices) {
+                         Map<ResponseKey, ContributionResponse> responses, MemoryOutbox<ContributionResponse> pendingResponses,
+                         MemoryOutbox<NotificationOutboxMessage> notices) {
         private State() {
-            this(new HashMap<>(), new HashMap<>(), new HashMap<>(), new HashMap<>(), new LinkedHashMap<>(), new LinkedHashMap<>());
+            this(new HashMap<>(), new HashMap<>(), new HashMap<>(), new HashMap<>(), new MemoryOutbox<>(), new MemoryOutbox<>());
         }
 
         private State copy() {
             return new State(new HashMap<>(contributions), new HashMap<>(opportunities), new HashMap<>(profits),
-                    new HashMap<>(responses), new LinkedHashMap<>(pendingResponses), new LinkedHashMap<>(notices));
+                    new HashMap<>(responses), pendingResponses.copy(), notices.copy());
         }
     }
 }

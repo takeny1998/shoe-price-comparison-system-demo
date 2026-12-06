@@ -1,5 +1,6 @@
 package demo.integration.application.ports.output.repository;
 
+import demo.outbox.OutboxStatus;
 import demo.common.domain.valueobject.CatalogEntryId;
 import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.Money;
@@ -12,11 +13,15 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface IntegrationOutboxDispatchRepository {
-    List<Transmission> pending();
+    List<Transmission<?>> findByOutboxStatus(OutboxStatus status);
 
-    void markPublished(UUID messageId);
+    void updateOutboxStatus(UUID messageId, OutboxStatus status);
 
-    record Transmission(UUID messageId, UUID sagaId, UUID flowId, Payload payload) {}
+    record Transmission<P extends Payload>(UUID messageId, UUID sagaId, UUID flowId, P payload) {
+        public <T extends Payload> Transmission<T> withPayload(final T value) {
+            return new Transmission<>(messageId, sagaId, flowId, value);
+        }
+    }
 
     sealed interface Payload permits Contribution, Approval, Cancellation, Release {}
 

@@ -1,5 +1,6 @@
 package demo.product.dataaccess.adapter;
 
+import demo.outbox.memory.MemoryOutbox;
 import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.ObservationId;
 import demo.common.domain.valueobject.ProductId;
@@ -36,15 +37,15 @@ public final class ProductMemoryTransaction implements ProductTransaction {
     record ApprovalKey(UUID sagaId, boolean cancellation) {}
 
     record State(Map<ProductId, ProductSnapshot> products, Map<ObservationId, ObservationSnapshot> observations,
-                         Map<IntegrationId, IntegrationApprovalSnapshot> approvals, Map<UUID, Transmission> pending,
-                         Map<ApprovalKey, Transmission> approvalResponses, Map<UUID, Transmission> profitResponses) {
+                         Map<IntegrationId, IntegrationApprovalSnapshot> approvals, MemoryOutbox<Transmission<?>> pending,
+                         Map<ApprovalKey, Transmission<?>> approvalResponses, Map<UUID, Transmission<?>> profitResponses) {
         private State() {
-            this(new HashMap<>(), new HashMap<>(), new HashMap<>(), new LinkedHashMap<>(), new HashMap<>(), new HashMap<>());
+            this(new HashMap<>(), new HashMap<>(), new HashMap<>(), new MemoryOutbox<>(), new HashMap<>(), new HashMap<>());
         }
 
         private State copy() {
             return new State(new HashMap<>(products), new HashMap<>(observations), new HashMap<>(approvals),
-                    new LinkedHashMap<>(pending), new HashMap<>(approvalResponses), new HashMap<>(profitResponses));
+                    pending.copy(), new HashMap<>(approvalResponses), new HashMap<>(profitResponses));
         }
     }
 }

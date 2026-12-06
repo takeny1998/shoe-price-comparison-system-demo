@@ -1,5 +1,8 @@
 package demo.member.messaging.publisher.memory;
 
+import demo.common.messaging.MemoryPublication;
+import demo.outbox.OutboxStatus;
+import java.util.function.BiConsumer;
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.ProductMessages.ProfitCalculationRequest;
 import demo.member.application.ports.input.message.listener.NotificationMessageListener.CreationRequest;
@@ -15,9 +18,11 @@ public final class ProfitCalculationRequestMemoryPublisher implements ProfitCalc
     private final ProductProfitCalculationMessagingDataMapper mapper = new ProductProfitCalculationMessagingDataMapper();
 
     @Override
-    public void publish(final CalculationRequest request) {
-        final CreationRequest candidate = request.candidate();
-        final ProfitCalculationRequest payload = mapper.toProfitCalculationRequest(candidate, request);
-        transport.accept(new MessageEnvelope<>(request.messageId(), candidate.flowId(), request.sagaId(), payload));
+    public void publish(final CalculationRequest request, final BiConsumer<CalculationRequest, OutboxStatus> callback) {
+        MemoryPublication.send(request, callback, () -> {
+            final CreationRequest candidate = request.candidate();
+            final ProfitCalculationRequest payload = mapper.toProfitCalculationRequest(candidate, request);
+            transport.accept(new MessageEnvelope<>(request.messageId(), candidate.flowId(), request.sagaId(), payload));
+        });
     }
 }

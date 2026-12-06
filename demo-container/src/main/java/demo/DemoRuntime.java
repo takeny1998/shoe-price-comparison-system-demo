@@ -1,5 +1,7 @@
 package demo;
 
+import demo.outbox.OutboxStatus;
+import demo.outbox.OutboxScheduler;
 import demo.catalog.application.ports.input.service.CatalogApplicationService;
 import demo.catalog.application.ports.input.service.CatalogApplicationService.InterpretationCommand;
 import demo.common.domain.valueobject.BindingText;
@@ -28,7 +30,7 @@ public record DemoRuntime(CatalogApplicationService catalog, ProductApplicationS
                           ProfitQueryHandler profits, MemberApplicationService members,
                           NotificationQueryHandler notifications, DeliveryOutboxRepository deliveryOutbox, MemoryMessageBus bus,
                           ProfitNoticeRouter routes,
-                          Set<MemberId> targets, DiscordDeliveryOutboxScheduler delivery, List<Runnable> publishers) {
+                          Set<MemberId> targets, DiscordDeliveryOutboxScheduler delivery, List<OutboxScheduler> publishers) {
     public DemoRuntime {
         publishers = List.copyOf(publishers);
     }
@@ -66,8 +68,14 @@ public record DemoRuntime(CatalogApplicationService catalog, ProductApplicationS
                 flowId, collected.productId(), collected.observationId(), binding, changedAt));
     }
 
+    public int deliverPending() {
+        final List<DeliveryOutboxRepository.Delivery> deliveries = deliveryOutbox.findDeliveriesByOutboxStatus(OutboxStatus.STARTED);
+        delivery.processOutboxMessage();
+        return (int) deliveries.stream().filter(message -> deliveryOutbox.deliveryCompleted(message.messageId())).count();
+    }
+
     public void publishOutboxes() {
-        publishers.forEach(Runnable::run);
+        publishers.forEach(OutboxScheduler::processOutboxMessage);
     }
 
     public void drainMessages() {

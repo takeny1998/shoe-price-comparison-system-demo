@@ -9,9 +9,9 @@ import java.util.UUID;
 public interface IntegrationOutboxRepository {
     void saveIntegrationRequest(IntegrationRequest request);
 
-    Optional<Transmission> findApprovalResponse(UUID sagaId, boolean cancellation);
+    Optional<Transmission<?>> findApprovalResponse(UUID sagaId, boolean cancellation);
 
     void saveApprovalResponse(ApprovalResponse response);
 
-    void queue(Transmission transmission);
+    void queue(Transmission<?> transmission);
 }

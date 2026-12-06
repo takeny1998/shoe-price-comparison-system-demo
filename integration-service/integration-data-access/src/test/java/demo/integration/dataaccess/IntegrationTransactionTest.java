@@ -1,5 +1,6 @@
 package demo.integration.dataaccess;
 
+import demo.outbox.OutboxStatus;
 import demo.common.domain.valueobject.CatalogEntryId;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ObservationId;
@@ -52,7 +53,7 @@ final class IntegrationTransactionTest {
                 Optional.of(contributionId), SagaStatus.COMPLETED);
         final ApprovalSaga processing = new ApprovalSaga(sagaId, flowId, integration.id(), contributionId,
                 SagaStatus.PROCESSING);
-        final Transmission approval = new Transmission(UUID.randomUUID(), sagaId, flowId,
+        final Transmission<?> approval = new Transmission<>(UUID.randomUUID(), sagaId, flowId,
                 new Approval(integration.id(), integration.observationId(), integration.revision()));
         final CreationResponse response = new CreationResponse(UUID.randomUUID(), flowId, integration.id(),
                 integration.observationId(), integration.revision(), IntegrationStatus.PENDING, integration.createdAt());
@@ -73,16 +74,16 @@ final class IntegrationTransactionTest {
                     Optional.of(contributionId), SagaStatus.COMPENSATING));
             integrationObservations.saveApprovalSaga(new ApprovalSaga(sagaId, flowId, integration.id(), contributionId,
                     SagaStatus.COMPLETED));
-            integrationDispatch.markPublished(approval.messageId());
-            integrationObservations.saveObservationRequest(new Transmission(UUID.randomUUID(), sagaId, flowId, new Release(integration.id())));
-            integrationObservations.markCreationResponsePublished(response.messageId());
+            integrationDispatch.updateOutboxStatus(approval.messageId(), OutboxStatus.COMPLETED);
+            integrationObservations.saveObservationRequest(new Transmission<>(UUID.randomUUID(), sagaId, flowId, new Release(integration.id())));
+            integrationObservations.updateCreationResponseStatus(response.messageId(), OutboxStatus.COMPLETED);
             throw new IllegalStateException("확정 전 실패");
         }));
 
         assertEquals(IntegrationStatus.CONTRIBUTED, integrations.findById(integration.id()).orElseThrow().status());
         assertEquals(Optional.of(contributed), integrationContributions.findContributionSaga(sagaId));
         assertEquals(Optional.of(processing), integrationObservations.findApprovalSaga(sagaId));
-        assertEquals(List.of(approval), integrationDispatch.pending());
-        assertEquals(List.of(response), integrationObservations.pendingCreationResponses());
+        assertEquals(List.of(approval), integrationDispatch.findByOutboxStatus(OutboxStatus.STARTED));
+        assertEquals(List.of(response), integrationObservations.findCreationResponsesByOutboxStatus(OutboxStatus.STARTED));
     }
 }

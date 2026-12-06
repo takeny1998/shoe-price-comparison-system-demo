@@ -1,5 +1,6 @@
 package demo.member.application.ports.output.repository;
 
+import demo.outbox.OutboxStatus;
 import demo.common.domain.valueobject.MembershipGrade;
 import demo.member.application.ports.input.message.listener.NotificationMessageListener.CreationRequest;
 import java.util.List;
@@ -15,9 +16,9 @@ public interface ProductOutboxRepository {
 
     void markCompleted(UUID sagaId);
 
-    List<CalculationRequest> pendingCalculations();
+    List<CalculationRequest> findCalculationsByOutboxStatus(OutboxStatus status);
 
-    void markCalculationPublished(UUID messageId);
+    void updateCalculationStatus(UUID messageId, OutboxStatus status);
 
     record CalculationRequest(UUID messageId, UUID sagaId, CreationRequest candidate, MembershipGrade grade) {}
 }

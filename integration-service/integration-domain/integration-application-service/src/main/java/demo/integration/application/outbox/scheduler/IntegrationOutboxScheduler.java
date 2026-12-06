@@ -1,5 +1,9 @@
 package demo.integration.application.outbox.scheduler;
 
+import demo.outbox.OutboxStatus;
+import demo.outbox.OutboxScheduler;
+import demo.integration.application.outbox.scheduler.contribution.IntegrationContributionOutboxHelper;
+import demo.integration.application.outbox.scheduler.observation.ObservationOutboxHelper;
 import demo.integration.application.ports.output.message.publisher.ContributionCancellationRequestMessagePublisher;
 import demo.integration.application.ports.output.message.publisher.IntegrationContributionRequestMessagePublisher;
 import demo.integration.application.ports.output.message.publisher.ProductApprovalRequestMessagePublisher;
@@ -13,22 +17,25 @@ import demo.integration.application.ports.output.repository.IntegrationOutboxDis
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public final class IntegrationOutboxScheduler {
+public final class IntegrationOutboxScheduler implements OutboxScheduler {
     private final IntegrationOutboxDispatchRepository outbox;
     private final IntegrationContributionRequestMessagePublisher contributions;
     private final ProductApprovalRequestMessagePublisher approvals;
     private final ContributionCancellationRequestMessagePublisher cancellations;
     private final ProfitReleaseRequestMessagePublisher releases;
 
-    public void publishPending() {
-        for (final Transmission message : outbox.pending()) {
+    private final IntegrationContributionOutboxHelper contributionOutbox;
+    private final ObservationOutboxHelper observationOutbox;
+
+    @Override
+    public void processOutboxMessage() {
+        for (final Transmission<?> message : outbox.findByOutboxStatus(OutboxStatus.STARTED)) {
             switch (message.payload()) {
-                case Contribution payload -> contributions.publish(message.messageId(), message.flowId(), message.sagaId(), payload);
-                case Approval payload -> approvals.publish(message.messageId(), message.flowId(), message.sagaId(), payload);
-                case Cancellation payload -> cancellations.publish(message.messageId(), message.flowId(), message.sagaId(), payload);
-                case Release payload -> releases.publish(message.messageId(), message.flowId(), message.sagaId(), payload);
+                case Contribution payload -> contributions.publish(message.withPayload(payload), contributionOutbox::updateOutboxMessage);
+                case Approval payload -> approvals.publish(message.withPayload(payload), observationOutbox::updateOutboxMessage);
+                case Cancellation payload -> cancellations.publish(message.withPayload(payload), contributionOutbox::updateOutboxMessage);
+                case Release payload -> releases.publish(message.withPayload(payload), observationOutbox::updateOutboxMessage);
             }
-            outbox.markPublished(message.messageId());
         }
     }
 }

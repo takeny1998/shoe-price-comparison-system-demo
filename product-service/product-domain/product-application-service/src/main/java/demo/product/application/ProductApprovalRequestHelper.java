@@ -30,7 +30,7 @@ public final class ProductApprovalRequestHelper {
 
     public void acceptIntegration(final ApprovalRequest request) {
         transaction.execute(() -> {
-            final Optional<Transmission> previous = outbox.findApprovalResponse(request.sagaId(), false);
+            final Optional<Transmission<?>> previous = outbox.findApprovalResponse(request.sagaId(), false);
             if (previous.isPresent()) {
                 outbox.queue(previous.get());
                 return;
@@ -55,7 +55,7 @@ public final class ProductApprovalRequestHelper {
 
     public void cancelIntegration(final ApprovalRequest request) {
         transaction.execute(() -> {
-            final Optional<Transmission> previous = outbox.findApprovalResponse(request.sagaId(), true);
+            final Optional<Transmission<?>> previous = outbox.findApprovalResponse(request.sagaId(), true);
             if (previous.isPresent()) {
                 outbox.queue(previous.get());
                 return;

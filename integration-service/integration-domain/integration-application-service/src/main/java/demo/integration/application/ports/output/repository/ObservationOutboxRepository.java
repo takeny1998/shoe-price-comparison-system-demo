@@ -1,5 +1,6 @@
 package demo.integration.application.ports.output.repository;
 
+import demo.outbox.OutboxStatus;
 import demo.integration.application.saga.SagaStatus;
 import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.ObservationId;
@@ -15,7 +16,7 @@ public interface ObservationOutboxRepository {
 
     void saveApprovalSaga(ApprovalSaga saga);
 
-    void saveObservationRequest(Transmission message);
+    void saveObservationRequest(Transmission<?> message);
 
     record ApprovalSaga(UUID sagaId, UUID flowId, IntegrationId integrationId, UUID contributionId,
                         SagaStatus status) {}
@@ -26,9 +27,9 @@ public interface ObservationOutboxRepository {
 
     void queueCreationResponse(CreationResponse response);
 
-    List<CreationResponse> pendingCreationResponses();
+    List<CreationResponse> findCreationResponsesByOutboxStatus(OutboxStatus status);
 
-    void markCreationResponsePublished(UUID messageId);
+    void updateCreationResponseStatus(UUID messageId, OutboxStatus status);
 
     record CreationResponse(UUID messageId, UUID flowId, IntegrationId integrationId, ObservationId observationId,
                             long revision, IntegrationStatus status, Instant createdAt) {}

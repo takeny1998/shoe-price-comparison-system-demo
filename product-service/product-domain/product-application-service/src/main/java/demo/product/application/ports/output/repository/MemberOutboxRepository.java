@@ -6,9 +6,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface MemberOutboxRepository {
-    Optional<Transmission> findProfitResponse(UUID sagaId);
+    Optional<Transmission<?>> findProfitResponse(UUID sagaId);
 
     void saveProfitResponse(ProfitResponse response);
 
-    void queue(Transmission transmission);
+    void queue(Transmission<?> transmission);
 }

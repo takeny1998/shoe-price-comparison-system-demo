@@ -1,5 +1,6 @@
 package demo.integration.dataaccess.adapter;
 
+import demo.outbox.memory.MemoryOutbox;
 import demo.common.domain.valueobject.IntegrationId;
 import demo.integration.application.ports.output.repository.IntegrationContributionOutboxRepository.ContributionSaga;
 import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Transmission;
@@ -32,17 +33,17 @@ public final class IntegrationMemoryTransaction implements IntegrationTransactio
 
     record State(Map<IntegrationId, IntegrationSnapshot> integrations, Map<UUID, IntegrationId> flowIds,
                          Map<UUID, ContributionSaga> contributions, Map<UUID, ApprovalSaga> approvals,
-                         Map<UUID, Transmission> requests, Map<UUID, CreationResponse> responses,
-                         Map<UUID, CreationResponse> pendingResponses) {
+                         MemoryOutbox<Transmission<?>> requests, Map<UUID, CreationResponse> responses,
+                         MemoryOutbox<CreationResponse> pendingResponses) {
         private State() {
-            this(new HashMap<>(), new HashMap<>(), new HashMap<>(), new HashMap<>(), new LinkedHashMap<>(),
-                    new HashMap<>(), new LinkedHashMap<>());
+            this(new HashMap<>(), new HashMap<>(), new HashMap<>(), new HashMap<>(), new MemoryOutbox<>(),
+                    new HashMap<>(), new MemoryOutbox<>());
         }
 
         private State copy() {
             return new State(new HashMap<>(integrations), new HashMap<>(flowIds), new HashMap<>(contributions),
-                    new HashMap<>(approvals), new LinkedHashMap<>(requests), new HashMap<>(responses),
-                    new LinkedHashMap<>(pendingResponses));
+                    new HashMap<>(approvals), requests.copy(), new HashMap<>(responses),
+                    pendingResponses.copy());
         }
     }
 }

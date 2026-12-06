@@ -1,5 +1,6 @@
 package demo.opportunity.application.ports.output.repository;
 
+import demo.outbox.OutboxStatus;
 import demo.common.domain.valueobject.IntegrationId;
 import demo.opportunity.domain.valueobject.ContributionId;
 import demo.common.domain.valueobject.ContributionStatus;
@@ -14,9 +15,9 @@ public interface IntegrationOutboxRepository {
 
     void saveResponse(ContributionResponse response);
 
-    List<ContributionResponse> pendingResponses();
+    List<ContributionResponse> findResponsesByOutboxStatus(OutboxStatus status);
 
-    void markResponsePublished(ContributionResponse response);
+    void updateResponseStatus(ContributionResponse response, OutboxStatus status);
 
     record ContributionResponse(UUID messageId, UUID flowId, UUID sagaId, IntegrationId integrationId, ContributionId contributionId,
                                 ContributionStatus status, List<String> failures) {

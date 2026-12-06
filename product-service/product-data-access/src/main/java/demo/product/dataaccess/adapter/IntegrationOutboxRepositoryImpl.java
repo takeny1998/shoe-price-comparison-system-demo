@@ -16,12 +16,12 @@ public final class IntegrationOutboxRepositoryImpl implements IntegrationOutboxR
     @Override
     public void saveIntegrationRequest(final IntegrationRequest request) {
         synchronized (transaction) {
-            queue(new Transmission(UUID.randomUUID(), request.flowId(), Optional.empty(), request));
+            queue(new Transmission<>(UUID.randomUUID(), request.flowId(), Optional.empty(), request));
         }
     }
 
     @Override
-    public Optional<Transmission> findApprovalResponse(final UUID sagaId, final boolean cancellation) {
+    public Optional<Transmission<?>> findApprovalResponse(final UUID sagaId, final boolean cancellation) {
         synchronized (transaction) {
             return Optional.ofNullable(transaction.state.approvalResponses().get(new ApprovalKey(sagaId, cancellation)));
         }
@@ -30,16 +30,16 @@ public final class IntegrationOutboxRepositoryImpl implements IntegrationOutboxR
     @Override
     public void saveApprovalResponse(final ApprovalResponse response) {
         synchronized (transaction) {
-            final Transmission transmission = new Transmission(UUID.randomUUID(), response.flowId(), Optional.of(response.sagaId()), response);
+            final Transmission<?> transmission = new Transmission<>(UUID.randomUUID(), response.flowId(), Optional.of(response.sagaId()), response);
             transaction.state.approvalResponses().put(new ApprovalKey(response.sagaId(), response.cancellation()), transmission);
             queue(transmission);
         }
     }
 
     @Override
-    public void queue(final Transmission transmission) {
+    public void queue(final Transmission<?> transmission) {
         synchronized (transaction) {
-            transaction.state.pending().put(transmission.messageId(), transmission);
+            transaction.state.pending().queue(transmission.messageId(), transmission);
         }
     }
 }

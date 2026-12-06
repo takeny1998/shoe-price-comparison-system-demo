@@ -1,5 +1,6 @@
 package demo.opportunity.dataaccess.adapter;
 
+import demo.outbox.OutboxStatus;
 import demo.common.domain.valueobject.ContributionStatus;
 import demo.opportunity.application.ports.output.repository.IntegrationOutboxRepository;
 import demo.opportunity.application.ports.output.repository.IntegrationOutboxRepository.ContributionResponse;
@@ -23,7 +24,7 @@ public final class IntegrationOutboxRepositoryImpl implements IntegrationOutboxR
     @Override
     public void queueResponse(final ContributionResponse response) {
         synchronized (transaction) {
-            transaction.state.pendingResponses().putIfAbsent(response.messageId(), response);
+            transaction.state.pendingResponses().queue(response.messageId(), response);
         }
     }
 
@@ -32,21 +33,21 @@ public final class IntegrationOutboxRepositoryImpl implements IntegrationOutboxR
         synchronized (transaction) {
             final ResponseKey key = new ResponseKey(response.sagaId(), response.status() == ContributionStatus.CANCELLED);
             transaction.state.responses().put(key, response);
-            transaction.state.pendingResponses().put(response.messageId(), response);
+            transaction.state.pendingResponses().save(response.messageId(), response);
         }
     }
 
     @Override
-    public List<ContributionResponse> pendingResponses() {
+    public List<ContributionResponse> findResponsesByOutboxStatus(final OutboxStatus status) {
         synchronized (transaction) {
-            return List.copyOf(transaction.state.pendingResponses().values());
+            return transaction.state.pendingResponses().findByStatus(status);
         }
     }
 
     @Override
-    public void markResponsePublished(final ContributionResponse response) {
+    public void updateResponseStatus(final ContributionResponse response, final OutboxStatus status) {
         synchronized (transaction) {
-            transaction.state.pendingResponses().remove(response.messageId());
+            transaction.state.pendingResponses().updateStatus(response.messageId(), status);
         }
     }
 }

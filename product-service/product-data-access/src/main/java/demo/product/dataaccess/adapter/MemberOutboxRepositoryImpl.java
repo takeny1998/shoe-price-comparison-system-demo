@@ -12,7 +12,7 @@ public final class MemberOutboxRepositoryImpl implements MemberOutboxRepository 
     private final ProductMemoryTransaction transaction;
 
     @Override
-    public Optional<Transmission> findProfitResponse(final UUID sagaId) {
+    public Optional<Transmission<?>> findProfitResponse(final UUID sagaId) {
         synchronized (transaction) {
             return Optional.ofNullable(transaction.state.profitResponses().get(sagaId));
         }
@@ -21,16 +21,16 @@ public final class MemberOutboxRepositoryImpl implements MemberOutboxRepository 
     @Override
     public void saveProfitResponse(final ProfitResponse response) {
         synchronized (transaction) {
-            final Transmission transmission = new Transmission(UUID.randomUUID(), response.flowId(), Optional.of(response.sagaId()), response);
+            final Transmission<?> transmission = new Transmission<>(UUID.randomUUID(), response.flowId(), Optional.of(response.sagaId()), response);
             transaction.state.profitResponses().put(response.sagaId(), transmission);
             queue(transmission);
         }
     }
 
     @Override
-    public void queue(final Transmission transmission) {
+    public void queue(final Transmission<?> transmission) {
         synchronized (transaction) {
-            transaction.state.pending().put(transmission.messageId(), transmission);
+            transaction.state.pending().queue(transmission.messageId(), transmission);
         }
     }
 }

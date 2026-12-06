@@ -1,5 +1,9 @@
 package demo.product.messaging.publisher.memory;
 
+import demo.common.messaging.MemoryPublication;
+import demo.outbox.OutboxStatus;
+import java.util.function.BiConsumer;
+import demo.product.application.ports.output.repository.ProductOutboxDispatchRepository.Transmission;
 import demo.common.messaging.MessageEnvelope;
 import demo.product.application.ports.output.message.publisher.ProductProfitCalculationResponseMessagePublisher;
 import demo.product.application.ports.output.repository.ProductOutboxDispatchRepository.ProfitResponse;
@@ -15,7 +19,9 @@ public final class ProductProfitCalculationResponseMemoryPublisher implements Pr
     private final ProductMessagingDataMapper mapper = new ProductMessagingDataMapper();
 
     @Override
-    public void publish(final UUID messageId, final UUID flowId, final Optional<UUID> sagaId, final ProfitResponse payload) {
-        transport.accept(new MessageEnvelope<>(messageId, flowId, sagaId.orElse(null), mapper.toProfitCalculationResponse(payload)));
+    public void publish(final Transmission<ProfitResponse> message, final BiConsumer<Transmission<?>, OutboxStatus> callback) {
+        MemoryPublication.send(message, callback, () -> {
+            transport.accept(new MessageEnvelope<>(message.messageId(), message.flowId(), message.sagaId().orElse(null), mapper.toProfitCalculationResponse(message.payload())));
+        });
     }
 }

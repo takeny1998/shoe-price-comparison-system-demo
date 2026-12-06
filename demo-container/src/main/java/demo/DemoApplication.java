@@ -65,7 +65,7 @@ public final class DemoApplication {
         System.out.printf("공개 차액 %s원%n", profit.amount().amount());
         System.out.printf("회원 A %s원, %s%n", a.profit().map(Money::amount).map(BigDecimal::toPlainString).orElse("미산정"), describe(a.status()));
         System.out.printf("회원 B %s원, %s%n", b.profit().map(Money::amount).map(BigDecimal::toPlainString).orElse("미산정"), describe(b.status()));
-        System.out.printf("모의 전달 완료 %d건%n", demo.delivery().deliverPending());
+        System.out.printf("모의 전달 완료 %d건%n", demo.deliverPending());
     }
 
     private static String describe(final demo.member.domain.valueobject.NotificationStatus status) {

@@ -1,5 +1,9 @@
 package demo.integration.messaging.publisher.memory;
 
+import demo.common.messaging.MemoryPublication;
+import demo.outbox.OutboxStatus;
+import java.util.function.BiConsumer;
+import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Transmission;
 import demo.common.messaging.MessageEnvelope;
 import demo.integration.application.ports.output.message.publisher.IntegrationContributionRequestMessagePublisher;
 import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Contribution;
@@ -14,7 +18,9 @@ public final class IntegrationContributionRequestMemoryPublisher implements Inte
     private final IntegrationMessagingDataMapper mapper = new IntegrationMessagingDataMapper();
 
     @Override
-    public void publish(final UUID messageId, final UUID flowId, final UUID sagaId, final Contribution payload) {
-        transport.accept(new MessageEnvelope<>(messageId, flowId, sagaId, mapper.toContributionRequest(payload)));
+    public void publish(final Transmission<Contribution> message, final BiConsumer<Transmission<?>, OutboxStatus> callback) {
+        MemoryPublication.send(message, callback, () -> {
+            transport.accept(new MessageEnvelope<>(message.messageId(), message.flowId(), message.sagaId(), mapper.toContributionRequest(message.payload())));
+        });
     }
 }

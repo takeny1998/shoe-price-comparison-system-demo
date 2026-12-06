@@ -1,5 +1,6 @@
 package demo.integration.dataaccess.adapter;
 
+import demo.outbox.OutboxStatus;
 import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Transmission;
 import demo.integration.application.ports.output.repository.ObservationOutboxRepository;
 import demo.integration.application.ports.output.repository.ObservationOutboxRepository.ApprovalSaga;
@@ -28,9 +29,9 @@ public final class ObservationOutboxRepositoryImpl implements ObservationOutboxR
     }
 
     @Override
-    public void saveObservationRequest(final Transmission message) {
+    public void saveObservationRequest(final Transmission<?> message) {
         synchronized (transaction) {
-            transaction.state.requests().putIfAbsent(message.messageId(), message);
+            transaction.state.requests().queue(message.messageId(), message);
         }
     }
 
@@ -52,21 +53,21 @@ public final class ObservationOutboxRepositoryImpl implements ObservationOutboxR
     @Override
     public void queueCreationResponse(final CreationResponse response) {
         synchronized (transaction) {
-            transaction.state.pendingResponses().putIfAbsent(response.messageId(), response);
+            transaction.state.pendingResponses().queue(response.messageId(), response);
         }
     }
 
     @Override
-    public List<CreationResponse> pendingCreationResponses() {
+    public List<CreationResponse> findCreationResponsesByOutboxStatus(final OutboxStatus status) {
         synchronized (transaction) {
-            return List.copyOf(transaction.state.pendingResponses().values());
+            return transaction.state.pendingResponses().findByStatus(status);
         }
     }
 
     @Override
-    public void markCreationResponsePublished(final UUID messageId) {
+    public void updateCreationResponseStatus(final UUID messageId, final OutboxStatus status) {
         synchronized (transaction) {
-            transaction.state.pendingResponses().remove(messageId);
+            transaction.state.pendingResponses().updateStatus(messageId, status);
         }
     }
 }

@@ -1,5 +1,6 @@
 package demo.integration.application;
 
+import demo.outbox.OutboxStatus;
 import demo.common.domain.valueobject.CatalogEntryId;
 import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.Money;
@@ -70,7 +71,7 @@ final class IntegrationSagaTest {
                 new Money(BigDecimal.ZERO), request.observedAt(), request.validUntil());
         assertThrows(ConstraintViolationException.class, () -> listener.createIntegration(invalid));
         assertTrue(store.findByFlowId(invalid.flowId()).isEmpty());
-        assertTrue(store.pending().isEmpty());
+        assertTrue(store.findByOutboxStatus(OutboxStatus.STARTED).isEmpty());
     }
 
     @Test
@@ -78,29 +79,29 @@ final class IntegrationSagaTest {
         final CreationRequest request = request();
         listener.createIntegration(request);
         listener.createIntegration(request);
-        final Transmission started = store.pending().getFirst();
-        assertEquals(1, store.pending().size());
+        final Transmission<?> started = store.findByOutboxStatus(OutboxStatus.STARTED).getFirst();
+        assertEquals(1, store.findByOutboxStatus(OutboxStatus.STARTED).size());
         final Contribution obligation = assertInstanceOf(Contribution.class, started.payload());
         assertEquals(Optional.empty(), obligation.sellingPrice());
         assertEquals(Optional.of(request.price()), obligation.buyingPrice());
         final IntegrationId id = store.findByFlowId(request.flowId()).orElseThrow();
         assertEquals(IntegrationStatus.PENDING, store.findById(id).orElseThrow().status());
-        store.markPublished(started.messageId());
+        store.updateOutboxStatus(started.messageId(), OutboxStatus.COMPLETED);
 
         final ContributionResponse contribution = new ContributionResponse(started.sagaId(), id, UUID.randomUUID(), List.of());
         listener.onContributionCompleted(contribution);
         listener.onContributionCompleted(contribution);
-        final Transmission approval = store.pending().getFirst();
-        assertEquals(1, store.pending().size());
+        final Transmission<?> approval = store.findByOutboxStatus(OutboxStatus.STARTED).getFirst();
+        assertEquals(1, store.findByOutboxStatus(OutboxStatus.STARTED).size());
         assertInstanceOf(Approval.class, approval.payload());
-        store.markPublished(approval.messageId());
+        store.updateOutboxStatus(approval.messageId(), OutboxStatus.COMPLETED);
 
         final ApprovalResponse response = new ApprovalResponse(approval.sagaId(), id, List.of());
         listener.onIntegrationApproved(response);
         listener.onIntegrationApproved(response);
         listener.onIntegrationFailed(response);
-        assertEquals(1, store.pending().size());
-        assertInstanceOf(Release.class, store.pending().getFirst().payload());
+        assertEquals(1, store.findByOutboxStatus(OutboxStatus.STARTED).size());
+        assertInstanceOf(Release.class, store.findByOutboxStatus(OutboxStatus.STARTED).getFirst().payload());
         assertEquals(IntegrationStatus.APPROVED, store.findById(id).orElseThrow().status());
     }
 
@@ -108,12 +109,12 @@ final class IntegrationSagaTest {
     void failedApprovalWaitsForTheCorrelatedCompensationResponse() {
         final CreationRequest request = request();
         listener.createIntegration(request);
-        final Transmission started = store.pending().getFirst();
-        store.markPublished(started.messageId());
+        final Transmission<?> started = store.findByOutboxStatus(OutboxStatus.STARTED).getFirst();
+        store.updateOutboxStatus(started.messageId(), OutboxStatus.COMPLETED);
         final IntegrationId id = store.findByFlowId(request.flowId()).orElseThrow();
         final ContributionResponse contribution = new ContributionResponse(started.sagaId(), id, UUID.randomUUID(), List.of());
         listener.onContributionCompleted(contribution);
-        store.markPublished(store.pending().getFirst().messageId());
+        store.updateOutboxStatus(store.findByOutboxStatus(OutboxStatus.STARTED).getFirst().messageId(), OutboxStatus.COMPLETED);
 
         final ApprovalResponse approval = new ApprovalResponse(started.sagaId(), id, List.of("해석 불일치"));
         listener.onIntegrationFailed(approval);
@@ -121,8 +122,8 @@ final class IntegrationSagaTest {
         listener.onIntegrationApproved(approval);
         listener.onContributionCancelled(new ContributionResponse(started.sagaId(), id, UUID.randomUUID(), List.of()));
         assertEquals(IntegrationStatus.CANCELLING, store.findById(id).orElseThrow().status());
-        assertEquals(1, store.pending().size());
-        assertInstanceOf(Cancellation.class, store.pending().getFirst().payload());
+        assertEquals(1, store.findByOutboxStatus(OutboxStatus.STARTED).size());
+        assertInstanceOf(Cancellation.class, store.findByOutboxStatus(OutboxStatus.STARTED).getFirst().payload());
 
         listener.onContributionCancelled(contribution);
         listener.onContributionCancelled(contribution);
@@ -141,7 +142,7 @@ final class IntegrationSagaTest {
         private Optional<UUID> flowId = Optional.empty();
         private Optional<ContributionSaga> contributionSaga = Optional.empty();
         private Optional<ApprovalSaga> approvalSaga = Optional.empty();
-        private final List<Transmission> recorded = new ArrayList<>();
+        private final List<Transmission<?>> recorded = new ArrayList<>();
         private Optional<CreationResponse> response = Optional.empty();
         private Optional<CreationResponse> pendingResponse = Optional.empty();
 
@@ -162,12 +163,12 @@ final class IntegrationSagaTest {
         }
 
         @Override
-        public List<CreationResponse> pendingCreationResponses() {
+        public List<CreationResponse> findCreationResponsesByOutboxStatus(final OutboxStatus status) {
             return pendingResponse.stream().toList();
         }
 
         @Override
-        public void markCreationResponsePublished(final UUID messageId) {
+        public void updateCreationResponseStatus(final UUID messageId, final OutboxStatus status) {
             pendingResponse = pendingResponse.filter(value -> !value.messageId().equals(messageId));
         }
 
@@ -213,22 +214,22 @@ final class IntegrationSagaTest {
         }
 
         @Override
-        public void saveContributionRequest(final Transmission message) {
+        public void saveContributionRequest(final Transmission<?> message) {
             recorded.add(message);
         }
 
         @Override
-        public void saveObservationRequest(final Transmission message) {
+        public void saveObservationRequest(final Transmission<?> message) {
             recorded.add(message);
         }
 
         @Override
-        public List<Transmission> pending() {
+        public List<Transmission<?>> findByOutboxStatus(final OutboxStatus status) {
             return List.copyOf(recorded);
         }
 
         @Override
-        public void markPublished(final UUID messageId) {
+        public void updateOutboxStatus(final UUID messageId, final OutboxStatus status) {
             recorded.removeIf(message -> message.messageId().equals(messageId));
         }
     }

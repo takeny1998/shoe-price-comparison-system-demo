@@ -1,5 +1,7 @@
 package demo.member.messaging;
 
+import demo.member.application.outbox.scheduler.delivery.DeliveryOutboxHelper;
+import demo.outbox.OutboxStatus;
 import demo.common.domain.valueobject.MemberId;
 import demo.common.domain.valueobject.Money;
 import demo.member.application.outbox.scheduler.DiscordDeliveryOutboxScheduler;
@@ -29,40 +31,42 @@ final class DiscordDeliveryOutboxSchedulerTest {
         final DeliveryOutboxRepository store = mock(DeliveryOutboxRepository.class);
         final Delivery first = delivery();
         final Delivery second = delivery();
-        when(store.pendingDeliveries()).thenReturn(List.of(first, second), List.of(first));
+        when(store.findDeliveriesByOutboxStatus(OutboxStatus.STARTED)).thenReturn(List.of(first, second), List.of(first));
         final IllegalStateException transportFailure = new IllegalStateException("모의 전송 장애");
         final AtomicBoolean failFirst = new AtomicBoolean(true);
         final List<UUID> attempts = new ArrayList<>();
-        final DiscordDeliveryOutboxScheduler publisher = new DiscordDeliveryOutboxScheduler(store, new DiscordDeliveryMemoryPublisher(pending -> {
+        final DiscordDeliveryMemoryPublisher transport = new DiscordDeliveryMemoryPublisher(pending -> {
             attempts.add(pending.messageId());
             if (pending.equals(first) && failFirst.get()) {
                 throw transportFailure;
             }
             return true;
-        }));
-        assertEquals(1, publisher.deliverPending());
-        verify(store, never()).markDeliveryCompleted(first.messageId());
-        verify(store).markDeliveryCompleted(second.messageId());
-        assertEquals(first.messageId(), publisher.failures().getFirst().messageId());
-        assertSame(transportFailure, publisher.failures().getFirst().cause());
+        });
+        final DiscordDeliveryOutboxScheduler scheduler = new DiscordDeliveryOutboxScheduler(new DeliveryOutboxHelper(store), transport);
+        scheduler.processOutboxMessage();
+        verify(store, never()).updateDeliveryStatus(first.messageId(), OutboxStatus.COMPLETED);
+        verify(store).updateDeliveryStatus(second.messageId(), OutboxStatus.COMPLETED);
+        assertEquals(first.messageId(), transport.failures().getFirst().messageId());
+        assertSame(transportFailure, transport.failures().getFirst().cause());
 
         failFirst.set(false);
-        assertEquals(1, publisher.deliverPending());
-        verify(store).markDeliveryCompleted(first.messageId());
+        scheduler.processOutboxMessage();
+        verify(store).updateDeliveryStatus(first.messageId(), OutboxStatus.COMPLETED);
         assertEquals(List.of(first.messageId(), second.messageId(), first.messageId()), attempts);
-        assertTrue(publisher.failures().isEmpty());
+        assertTrue(transport.failures().isEmpty());
     }
 
     @Test
     void completionStorageFailureIsNotHandledAsTransportFailure() {
         final DeliveryOutboxRepository store = mock(DeliveryOutboxRepository.class);
         final Delivery pending = delivery();
-        when(store.pendingDeliveries()).thenReturn(List.of(pending));
+        when(store.findDeliveriesByOutboxStatus(OutboxStatus.STARTED)).thenReturn(List.of(pending));
         final IllegalStateException storageFailure = new IllegalStateException("완료 저장 실패");
-        doThrow(storageFailure).when(store).markDeliveryCompleted(pending.messageId());
-        final DiscordDeliveryOutboxScheduler publisher = new DiscordDeliveryOutboxScheduler(store, new DiscordDeliveryMemoryPublisher(ignored -> true));
-        assertSame(storageFailure, assertThrows(IllegalStateException.class, publisher::deliverPending));
-        assertTrue(publisher.failures().isEmpty());
+        doThrow(storageFailure).when(store).updateDeliveryStatus(pending.messageId(), OutboxStatus.COMPLETED);
+        final DiscordDeliveryMemoryPublisher transport = new DiscordDeliveryMemoryPublisher(ignored -> true);
+        final DiscordDeliveryOutboxScheduler scheduler = new DiscordDeliveryOutboxScheduler(new DeliveryOutboxHelper(store), transport);
+        assertSame(storageFailure, assertThrows(IllegalStateException.class, scheduler::processOutboxMessage));
+        assertTrue(transport.failures().isEmpty());
     }
 
     private Delivery delivery() {

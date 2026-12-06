@@ -1,5 +1,7 @@
 package demo.catalog.dataaccess.adapter;
 
+import demo.outbox.OutboxStatus;
+import demo.outbox.memory.MemoryOutbox;
 import demo.catalog.application.ports.output.repository.ProductOutboxRepository;
 import demo.catalog.application.ports.output.repository.ProductOutboxRepository.InterpretationRequest;
 import demo.catalog.dataaccess.adapter.CatalogMemoryTransaction.State;
@@ -17,25 +19,25 @@ public final class ProductOutboxRepositoryImpl implements ProductOutboxRepositor
     @Override
     public void saveInterpretation(final InterpretationRequest request) {
         synchronized (transaction) {
-            final Map<UUID, InterpretationRequest> pending = new LinkedHashMap<>(transaction.state.pending());
-            pending.put(request.messageId(), request);
-            transaction.state = new State(transaction.state.entries(), transaction.state.references(), Collections.unmodifiableMap(pending));
+            final MemoryOutbox<InterpretationRequest> pending = transaction.state.pending().copy();
+            pending.save(request.messageId(), request);
+            transaction.state = new State(transaction.state.entries(), transaction.state.references(), pending);
         }
     }
 
     @Override
-    public List<InterpretationRequest> pendingInterpretations() {
+    public List<InterpretationRequest> findInterpretationsByOutboxStatus(final OutboxStatus status) {
         synchronized (transaction) {
-            return List.copyOf(transaction.state.pending().values());
+            return transaction.state.pending().findByStatus(status);
         }
     }
 
     @Override
-    public void markInterpretationPublished(final UUID messageId) {
+    public void updateInterpretationStatus(final UUID messageId, final OutboxStatus status) {
         synchronized (transaction) {
-            final Map<UUID, InterpretationRequest> pending = new LinkedHashMap<>(transaction.state.pending());
-            pending.remove(messageId);
-            transaction.state = new State(transaction.state.entries(), transaction.state.references(), Collections.unmodifiableMap(pending));
+            final MemoryOutbox<InterpretationRequest> pending = transaction.state.pending().copy();
+            pending.updateStatus(messageId, status);
+            transaction.state = new State(transaction.state.entries(), transaction.state.references(), pending);
         }
     }
 }

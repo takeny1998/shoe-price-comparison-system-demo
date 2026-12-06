@@ -1,5 +1,6 @@
 package demo.member.dataaccess;
 
+import demo.outbox.OutboxStatus;
 import demo.common.domain.valueobject.MemberId;
 import demo.common.domain.valueobject.MembershipGrade;
 import demo.common.domain.valueobject.Money;
@@ -59,21 +60,21 @@ final class MemberNotificationStorageTest {
         }));
         assertTrue(notificationRepository.findNotification(member, profit).isEmpty());
         assertTrue(memberReceipts.findReceipt(candidate).isEmpty());
-        assertTrue(memberReceipts.pendingReceipts().isEmpty());
-        assertTrue(memberDeliveries.pendingDeliveries().isEmpty());
+        assertTrue(memberReceipts.findReceiptsByOutboxStatus(OutboxStatus.STARTED).isEmpty());
+        assertTrue(memberDeliveries.findDeliveriesByOutboxStatus(OutboxStatus.STARTED).isEmpty());
         assertEquals(Optional.of(calculation), memberCalculations.findStarted(calculation.sagaId()));
 
         transaction.execute(writes);
         assertEquals(notification.id(), notificationRepository.findNotification(member, profit).orElseThrow().id());
         assertTrue(memberCalculations.findStarted(calculation.sagaId()).isEmpty());
-        assertEquals(List.of(delivery), memberDeliveries.pendingDeliveries());
-        memberDeliveries.markDeliveryCompleted(delivery.messageId());
-        memberDeliveries.markDeliveryCompleted(delivery.messageId());
+        assertEquals(List.of(delivery), memberDeliveries.findDeliveriesByOutboxStatus(OutboxStatus.STARTED));
+        memberDeliveries.updateDeliveryStatus(delivery.messageId(), OutboxStatus.COMPLETED);
+        memberDeliveries.updateDeliveryStatus(delivery.messageId(), OutboxStatus.COMPLETED);
         assertTrue(memberDeliveries.deliveryCompleted(delivery.messageId()));
-        assertTrue(memberDeliveries.pendingDeliveries().isEmpty());
-        memberReceipts.markReceiptPublished(receipt.messageId());
+        assertTrue(memberDeliveries.findDeliveriesByOutboxStatus(OutboxStatus.STARTED).isEmpty());
+        memberReceipts.updateReceiptStatus(receipt.messageId(), OutboxStatus.COMPLETED);
         memberReceipts.queueReceipt(memberReceipts.findReceipt(candidate).orElseThrow());
-        assertEquals(List.of(receipt), memberReceipts.pendingReceipts());
+        assertEquals(List.of(receipt), memberReceipts.findReceiptsByOutboxStatus(OutboxStatus.STARTED));
     }
 
     private CreationRequest candidate(final MemberId member, final UUID profit, final UUID flow) {

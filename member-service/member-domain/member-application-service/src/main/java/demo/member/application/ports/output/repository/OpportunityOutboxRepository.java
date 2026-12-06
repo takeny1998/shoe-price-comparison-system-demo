@@ -1,5 +1,6 @@
 package demo.member.application.ports.output.repository;
 
+import demo.outbox.OutboxStatus;
 import demo.member.domain.valueobject.NotificationStatus;
 
 import demo.common.domain.valueobject.MemberId;
@@ -16,9 +17,9 @@ public interface OpportunityOutboxRepository {
 
     void queueReceipt(Receipt receipt);
 
-    List<Receipt> pendingReceipts();
+    List<Receipt> findReceiptsByOutboxStatus(OutboxStatus status);
 
-    void markReceiptPublished(UUID messageId);
+    void updateReceiptStatus(UUID messageId, OutboxStatus status);
 
     record Receipt(UUID messageId, UUID flowId, UUID sagaId, UUID profitId,
                    MemberId memberId, UUID notificationId, NotificationStatus status) {}

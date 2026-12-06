@@ -1,5 +1,6 @@
 package demo.member.dataaccess.adapter;
 
+import demo.outbox.OutboxStatus;
 import demo.member.application.ports.input.message.listener.NotificationMessageListener.CreationRequest;
 import demo.member.application.ports.output.repository.ProductOutboxRepository;
 import demo.member.application.ports.output.repository.ProductOutboxRepository.CalculationRequest;
@@ -26,7 +27,7 @@ public final class ProductOutboxRepositoryImpl implements ProductOutboxRepositor
             final CreationRequest candidate = request.candidate();
             transaction.state.candidateSagas().put(new CandidateKey(candidate.memberId(), candidate.profitId(), candidate.flowId()), request.sagaId());
             transaction.state.started().put(request.sagaId(), request);
-            transaction.state.pendingCalculations().put(request.messageId(), request);
+            transaction.state.pendingCalculations().save(request.messageId(), request);
         }
     }
 
@@ -45,16 +46,16 @@ public final class ProductOutboxRepositoryImpl implements ProductOutboxRepositor
     }
 
     @Override
-    public List<CalculationRequest> pendingCalculations() {
+    public List<CalculationRequest> findCalculationsByOutboxStatus(final OutboxStatus status) {
         synchronized (transaction) {
-            return List.copyOf(transaction.state.pendingCalculations().values());
+            return transaction.state.pendingCalculations().findByStatus(status);
         }
     }
 
     @Override
-    public void markCalculationPublished(final UUID messageId) {
+    public void updateCalculationStatus(final UUID messageId, final OutboxStatus status) {
         synchronized (transaction) {
-            transaction.state.pendingCalculations().remove(messageId);
+            transaction.state.pendingCalculations().updateStatus(messageId, status);
         }
     }
 }

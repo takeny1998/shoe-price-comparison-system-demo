@@ -1,5 +1,6 @@
 package demo.member.dataaccess.adapter;
 
+import demo.outbox.OutboxStatus;
 import demo.member.application.ports.input.message.listener.NotificationMessageListener.CreationRequest;
 import demo.member.application.ports.output.repository.OpportunityOutboxRepository;
 import demo.member.application.ports.output.repository.OpportunityOutboxRepository.Receipt;
@@ -24,28 +25,28 @@ public final class OpportunityOutboxRepositoryImpl implements OpportunityOutboxR
     public void saveReceipt(final Receipt receipt) {
         synchronized (transaction) {
             transaction.state.receipts().put(new CandidateKey(receipt.memberId(), receipt.profitId(), receipt.flowId()), receipt);
-            transaction.state.pendingReceipts().put(receipt.messageId(), receipt);
+            transaction.state.pendingReceipts().save(receipt.messageId(), receipt);
         }
     }
 
     @Override
     public void queueReceipt(final Receipt receipt) {
         synchronized (transaction) {
-            transaction.state.pendingReceipts().putIfAbsent(receipt.messageId(), receipt);
+            transaction.state.pendingReceipts().queue(receipt.messageId(), receipt);
         }
     }
 
     @Override
-    public List<Receipt> pendingReceipts() {
+    public List<Receipt> findReceiptsByOutboxStatus(final OutboxStatus status) {
         synchronized (transaction) {
-            return List.copyOf(transaction.state.pendingReceipts().values());
+            return transaction.state.pendingReceipts().findByStatus(status);
         }
     }
 
     @Override
-    public void markReceiptPublished(final UUID messageId) {
+    public void updateReceiptStatus(final UUID messageId, final OutboxStatus status) {
         synchronized (transaction) {
-            transaction.state.pendingReceipts().remove(messageId);
+            transaction.state.pendingReceipts().updateStatus(messageId, status);
         }
     }
 }

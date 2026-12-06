@@ -33,7 +33,7 @@ public final class ProductProfitCalculationRequestHelper {
                     || !observation.observedPrice().equals(request.sellingPrice())).isPresent()) {
                 throw new QuoteReferenceMismatchException("견적 상품 또는 가격이 관측 사실과 일치하지 않습니다. 견적 ID=" + request.profitId());
             }
-            final Optional<Transmission> previous = outbox.findProfitResponse(request.sagaId());
+            final Optional<Transmission<?>> previous = outbox.findProfitResponse(request.sagaId());
             if (previous.isPresent()) {
                 outbox.queue(previous.get());
                 return;

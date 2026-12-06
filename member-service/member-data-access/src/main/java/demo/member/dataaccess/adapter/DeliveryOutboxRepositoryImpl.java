@@ -1,5 +1,6 @@
 package demo.member.dataaccess.adapter;
 
+import demo.outbox.OutboxStatus;
 import demo.member.application.ports.output.repository.DeliveryOutboxRepository;
 import demo.member.application.ports.output.repository.DeliveryOutboxRepository.Delivery;
 import java.util.List;
@@ -13,30 +14,28 @@ public final class DeliveryOutboxRepositoryImpl implements DeliveryOutboxReposit
     @Override
     public void saveDelivery(final Delivery delivery) {
         synchronized (transaction) {
-            transaction.state.pendingDeliveries().put(delivery.messageId(), delivery);
+            transaction.state.pendingDeliveries().save(delivery.messageId(), delivery);
         }
     }
 
     @Override
-    public List<Delivery> pendingDeliveries() {
+    public List<Delivery> findDeliveriesByOutboxStatus(final OutboxStatus status) {
         synchronized (transaction) {
-            return List.copyOf(transaction.state.pendingDeliveries().values());
+            return transaction.state.pendingDeliveries().findByStatus(status);
         }
     }
 
     @Override
-    public void markDeliveryCompleted(final UUID messageId) {
+    public void updateDeliveryStatus(final UUID messageId, final OutboxStatus status) {
         synchronized (transaction) {
-            if (transaction.state.pendingDeliveries().remove(messageId) != null) {
-                transaction.state.completedDeliveries().add(messageId);
-            }
+            transaction.state.pendingDeliveries().updateStatus(messageId, status);
         }
     }
 
     @Override
     public boolean deliveryCompleted(final UUID messageId) {
         synchronized (transaction) {
-            return transaction.state.completedDeliveries().contains(messageId);
+            return transaction.state.pendingDeliveries().hasStatus(messageId, OutboxStatus.COMPLETED);
         }
     }
 }

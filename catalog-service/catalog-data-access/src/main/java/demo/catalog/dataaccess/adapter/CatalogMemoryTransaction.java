@@ -1,5 +1,6 @@
 package demo.catalog.dataaccess.adapter;
 
+import demo.outbox.memory.MemoryOutbox;
 import demo.catalog.application.ports.output.repository.CatalogBindingReferenceRepository.BindingReference;
 import demo.catalog.application.ports.output.repository.ProductOutboxRepository.InterpretationRequest;
 import demo.catalog.application.ports.output.transaction.CatalogTransaction;
@@ -11,7 +12,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 public final class CatalogMemoryTransaction implements CatalogTransaction {
-    State state = new State(Map.of(), Map.of(), Map.of());
+    State state = new State(Map.of(), Map.of(), new MemoryOutbox<>());
 
     @Override
     public synchronized <T> T execute(final Supplier<T> operation) {
@@ -30,5 +31,5 @@ public final class CatalogMemoryTransaction implements CatalogTransaction {
 
     record State(Map<CatalogEntryId, CatalogEntrySnapshot> entries,
                          Map<ObservationId, BindingReference> references,
-                         Map<UUID, InterpretationRequest> pending) {}
+                         MemoryOutbox<InterpretationRequest> pending) {}
 }

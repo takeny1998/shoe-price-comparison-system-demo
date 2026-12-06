@@ -1,5 +1,6 @@
 package demo.product.dataaccess.adapter;
 
+import demo.outbox.OutboxStatus;
 import demo.product.application.ports.output.repository.ProductOutboxDispatchRepository;
 import demo.product.application.ports.output.repository.ProductOutboxDispatchRepository.Transmission;
 import java.util.List;
@@ -11,16 +12,16 @@ public final class ProductOutboxDispatchRepositoryImpl implements ProductOutboxD
     private final ProductMemoryTransaction transaction;
 
     @Override
-    public List<Transmission> pending() {
+    public List<Transmission<?>> findByOutboxStatus(final OutboxStatus status) {
         synchronized (transaction) {
-            return List.copyOf(transaction.state.pending().values());
+            return transaction.state.pending().findByStatus(status);
         }
     }
 
     @Override
-    public void markPublished(final UUID messageId) {
+    public void updateOutboxStatus(final UUID messageId, final OutboxStatus status) {
         synchronized (transaction) {
-            transaction.state.pending().remove(messageId);
+            transaction.state.pending().updateStatus(messageId, status);
         }
     }
 }

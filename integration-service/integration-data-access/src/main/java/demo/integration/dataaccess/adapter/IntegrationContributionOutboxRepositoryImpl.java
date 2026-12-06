@@ -26,9 +26,9 @@ public final class IntegrationContributionOutboxRepositoryImpl implements Integr
     }
 
     @Override
-    public void saveContributionRequest(final Transmission message) {
+    public void saveContributionRequest(final Transmission<?> message) {
         synchronized (transaction) {
-            transaction.state.requests().putIfAbsent(message.messageId(), message);
+            transaction.state.requests().queue(message.messageId(), message);
         }
     }
 }

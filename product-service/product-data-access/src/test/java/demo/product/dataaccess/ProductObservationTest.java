@@ -1,5 +1,6 @@
 package demo.product.dataaccess;
 
+import demo.outbox.OutboxStatus;
 import demo.common.domain.valueobject.CatalogEntryId;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ObservationId;
@@ -82,15 +83,15 @@ final class ProductObservationTest {
 
         assertThrows(IllegalStateException.class, () -> transaction.execute((Runnable) () -> {
             resolution.onReintegrationRequest(request);
-            assertEquals(1, productDispatch.pending().size());
+            assertEquals(1, productDispatch.findByOutboxStatus(OutboxStatus.STARTED).size());
             throw new IllegalStateException("확정 전 실패");
         }));
         assertEquals(0, application.findObservation(receipt.observationId()).orElseThrow().revision());
-        assertTrue(productDispatch.pending().isEmpty());
+        assertTrue(productDispatch.findByOutboxStatus(OutboxStatus.STARTED).isEmpty());
 
         resolution.onReintegrationRequest(request);
         assertEquals(1, application.findObservation(receipt.observationId()).orElseThrow().revision());
-        assertEquals(1, productDispatch.pending().size());
+        assertEquals(1, productDispatch.findByOutboxStatus(OutboxStatus.STARTED).size());
     }
 
 }

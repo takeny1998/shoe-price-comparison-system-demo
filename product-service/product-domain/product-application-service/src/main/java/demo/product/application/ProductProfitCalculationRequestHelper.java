@@ -1,5 +1,6 @@
 package demo.product.application;
 
+import demo.product.application.exception.QuoteReferenceMismatchException;
 import demo.common.domain.ProfitCalculationStatus;
 import demo.common.domain.Money;
 import demo.product.application.ports.input.ProductMessageListener.ProfitCalculationRequest;
@@ -20,17 +21,19 @@ public final class ProductProfitCalculationRequestHelper {
     private final ProductOutbox outbox;
 
     public void calculateProfit(final ProfitCalculationRequest request) {
+        final Optional<Observation> buying = observations.findById(request.buyingObservationId());
+        final Optional<Observation> selling = observations.findById(request.sellingObservationId());
+        if (buying.filter(observation -> !observation.productId().equals(request.buyingProductId())
+                || !observation.observedPrice().equals(request.buyingPrice())).isPresent()
+                || selling.filter(observation -> !observation.productId().equals(request.sellingProductId())
+                || !observation.observedPrice().equals(request.sellingPrice())).isPresent()) {
+            throw new QuoteReferenceMismatchException("견적 상품 또는 가격이 관측 사실과 일치하지 않습니다. 견적 ID=" + request.profitId());
+        }
         final Optional<Transmission> previous = outbox.findProfitResponse(request.sagaId());
         if (previous.isPresent()) {
             outbox.queue(previous.get());
             return;
         }
-        final Optional<Observation> buying = observations.findById(request.buyingObservationId())
-                .filter(observation -> observation.productId().equals(request.buyingProductId())
-                        && observation.observedPrice().equals(request.buyingPrice()));
-        final Optional<Observation> selling = observations.findById(request.sellingObservationId())
-                .filter(observation -> observation.productId().equals(request.sellingProductId())
-                        && observation.observedPrice().equals(request.sellingPrice()));
         if (buying.isEmpty() || selling.isEmpty()) {
             outbox.saveProfitResponse(new ProfitResponse(request.flowId(), request.sagaId(), request.profitId(),
                     request.memberId(), ProfitCalculationStatus.FAILED, Optional.empty(), List.of("견적 근거가 되는 관측을 찾을 수 없습니다.")));

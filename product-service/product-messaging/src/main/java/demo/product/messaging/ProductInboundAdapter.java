@@ -1,5 +1,7 @@
 package demo.product.messaging;
 
+import demo.product.messaging.exception.ProductMessagingException;
+import demo.product.application.exception.QuoteReferenceMismatchException;
 import java.util.UUID;
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
@@ -49,11 +51,15 @@ public final class ProductInboundAdapter {
             throw new IllegalArgumentException("사가 메시지에는 sagaId가 필요합니다.");
         }
         final ProfitCalculationRequest payload = message.payload();
-        listener.calculateProfit(new ProductMessageListener.ProfitCalculationRequest(message.flowId(),
-                sagaId,
-                payload.profitId(), new MemberId(payload.memberId()), new ProductId(payload.buyingProductId()),
-                new ObservationId(payload.buyingObservationId()), new ProductId(payload.sellingProductId()),
-                new ObservationId(payload.sellingObservationId()), new Money(payload.buyingPrice()),
-                new Money(payload.sellingPrice()), payload.gradeLevel()));
+        final ProductMessageListener.ProfitCalculationRequest request = new ProductMessageListener.ProfitCalculationRequest(
+                message.flowId(), sagaId, payload.profitId(), new MemberId(payload.memberId()),
+                new ProductId(payload.buyingProductId()), new ObservationId(payload.buyingObservationId()),
+                new ProductId(payload.sellingProductId()), new ObservationId(payload.sellingObservationId()),
+                new Money(payload.buyingPrice()), new Money(payload.sellingPrice()), payload.gradeLevel());
+        try {
+            listener.calculateProfit(request);
+        } catch (final QuoteReferenceMismatchException failure) {
+            throw new ProductMessagingException("견적 요청의 관측 참조가 일치하지 않습니다.", failure);
+        }
     }
 }

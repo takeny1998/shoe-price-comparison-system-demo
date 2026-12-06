@@ -18,6 +18,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class MemberNotificationStorageTest {
@@ -35,7 +36,23 @@ final class MemberNotificationStorageTest {
                 notification.id(), notification.status());
         final Delivery delivery = new Delivery(UUID.randomUUID(), notification.id(), member, notification.profit().orElseThrow());
         store.start(calculation);
-        store.complete(calculation, notification, receipt, Optional.of(delivery));
+        final Runnable writes = () -> {
+            store.save(notification);
+            store.saveDelivery(delivery);
+            store.saveReceipt(receipt);
+            store.markCompleted(calculation.sagaId());
+        };
+        assertThrows(IllegalStateException.class, () -> store.execute(() -> {
+            writes.run();
+            throw new IllegalStateException("확정 전 실패");
+        }));
+        assertTrue(store.findNotification(member, profit).isEmpty());
+        assertTrue(store.findReceipt(candidate).isEmpty());
+        assertTrue(store.pendingReceipts().isEmpty());
+        assertTrue(store.pendingDeliveries().isEmpty());
+        assertEquals(Optional.of(calculation), store.findStarted(calculation.sagaId()));
+
+        store.execute(writes);
         assertEquals(notification.id(), store.findNotification(member, profit).orElseThrow().id());
         assertTrue(store.findStarted(calculation.sagaId()).isEmpty());
         assertEquals(List.of(delivery), store.pendingDeliveries());

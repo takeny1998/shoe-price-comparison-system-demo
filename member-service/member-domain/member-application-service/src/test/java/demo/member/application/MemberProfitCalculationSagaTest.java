@@ -16,7 +16,8 @@ import demo.common.domain.ProductId;
 import demo.member.application.ports.input.NotificationMessageListener.NotificationCreationRequest;
 import demo.member.application.ports.input.NotificationMessageListener.ProfitCalculationResponse;
 import demo.member.application.ports.output.MemberCalculationOutbox;
-import demo.member.application.ports.output.MemberNotificationStore;
+import demo.member.application.ports.output.MemberDeliveryOutbox;
+import demo.member.application.ports.output.NotificationRepository;
 import demo.member.application.ports.output.MemberReceiptOutbox;
 import demo.member.application.ports.output.MemberCalculationOutbox.CalculationRequest;
 import demo.member.application.ports.output.MemberRepository;
@@ -31,11 +32,12 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -53,9 +55,11 @@ final class MemberProfitCalculationSagaTest {
     @Test
     void rejectsInconsistentResultsBeforeLookingUpOrCompletingTheSaga() {
         final MemberRepository members = mock(MemberRepository.class);
-        final MemberNotificationStore store = mock(MemberNotificationStore.class);
+        final NotificationRepository notifications = mock(NotificationRepository.class);
+        final MemberReceiptOutbox receipts = mock(MemberReceiptOutbox.class);
+        final MemberDeliveryOutbox deliveries = mock(MemberDeliveryOutbox.class);
         final MemberCalculationOutbox calculations = mock(MemberCalculationOutbox.class);
-        final MemberProfitCalculationSaga saga = new MemberProfitCalculationSaga(members, store, calculations,
+        final MemberProfitCalculationSaga saga = new MemberProfitCalculationSaga(members, notifications, calculations, receipts, deliveries, Runnable::run,
                 new NotificationDomainServiceImpl(Clock.systemUTC()), memberId -> true, VALIDATION.getValidator());
         final UUID sagaId = UUID.randomUUID();
         final UUID profit = UUID.randomUUID();
@@ -71,16 +75,18 @@ final class MemberProfitCalculationSagaTest {
                 new ProfitCalculationResponse(sagaId, profit, member, ProfitCalculationStatus.PENDING, null, List.of()))) {
             assertThrows(ConstraintViolationException.class, () -> saga.complete(invalid));
         }
-        verifyNoInteractions(members, store, calculations);
+        verifyNoInteractions(members, notifications, calculations, receipts, deliveries);
     }
 
     @Test
     void separatesMemberRequestsAndCompletesEachCorrelatedResponseOnce() {
         final MemberRepository members = mock(MemberRepository.class);
-        final MemberNotificationStore store = mock(MemberNotificationStore.class);
+        final NotificationRepository notifications = mock(NotificationRepository.class);
+        final MemberReceiptOutbox receipts = mock(MemberReceiptOutbox.class);
+        final MemberDeliveryOutbox deliveries = mock(MemberDeliveryOutbox.class);
         final MemberCalculationOutbox calculations = mock(MemberCalculationOutbox.class);
-        final NotificationMessageListenerImpl listener = new NotificationMessageListenerImpl(new NotificationProfitCalculationRequestHelper(members, calculations, mock(MemberReceiptOutbox.class)),
-                new MemberProfitCalculationSaga(members, store, calculations, new NotificationDomainServiceImpl(Clock.systemUTC()),
+        final NotificationMessageListenerImpl listener = new NotificationMessageListenerImpl(new NotificationProfitCalculationRequestHelper(members, calculations, receipts),
+                new MemberProfitCalculationSaga(members, notifications, calculations, receipts, deliveries, Runnable::run, new NotificationDomainServiceImpl(Clock.systemUTC()),
                         memberId -> true, VALIDATION.getValidator()));
         final MemberId a = new MemberId(UUID.randomUUID());
         final MemberId b = new MemberId(UUID.randomUUID());
@@ -110,11 +116,16 @@ final class MemberProfitCalculationSagaTest {
         listener.onProfitCalculationCompleted(success);
         listener.onProfitCalculationCompleted(success);
 
-        verify(store).complete(eq(aRequest), argThat(n -> n.status() == Notification.Status.FAILED && n.failures().equals(List.of("모의 견적 실패"))),
-                argThat(r -> r.memberId().equals(a) && r.flowId().equals(flow)), eq(Optional.empty()));
-        verify(store).complete(eq(bRequest), argThat(n -> n.status() == Notification.Status.SATISFIED),
-                argThat(r -> r.memberId().equals(b) && r.sagaId().equals(bRequest.sagaId())),
-                argThat(d -> d.isPresent() && d.get().memberId().equals(b)));
+        final InOrder completion = inOrder(notifications, receipts, deliveries, calculations);
+        completion.verify(notifications).save(argThat(n -> n.memberId().equals(a)
+                && n.status() == Notification.Status.FAILED && n.failures().equals(List.of("모의 견적 실패"))));
+        completion.verify(receipts).saveReceipt(argThat(r -> r.memberId().equals(a) && r.flowId().equals(flow)));
+        completion.verify(calculations).markCompleted(aRequest.sagaId());
+        completion.verify(notifications).save(argThat(n -> n.memberId().equals(b) && n.status() == Notification.Status.SATISFIED));
+        completion.verify(deliveries).saveDelivery(argThat(d -> d.memberId().equals(b)));
+        completion.verify(receipts).saveReceipt(argThat(r -> r.memberId().equals(b) && r.sagaId().equals(bRequest.sagaId())));
+        completion.verify(calculations).markCompleted(bRequest.sagaId());
+        verify(deliveries, times(1)).saveDelivery(org.mockito.ArgumentMatchers.any());
     }
 
     private NotificationCreationRequest candidate(final MemberId member, final UUID profit, final UUID flow) {

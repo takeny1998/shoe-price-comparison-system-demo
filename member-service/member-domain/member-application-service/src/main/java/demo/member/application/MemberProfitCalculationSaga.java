@@ -12,7 +12,10 @@ import demo.member.application.ports.input.NotificationMessageListener.ProfitCal
 import demo.member.application.ports.output.DeliveryTargets;
 import demo.member.application.mapper.NotificationDataMapper;
 import demo.member.application.ports.output.MemberCalculationOutbox;
-import demo.member.application.ports.output.MemberNotificationStore;
+import demo.member.application.ports.output.MemberDeliveryOutbox;
+import demo.member.application.ports.output.MemberReceiptOutbox;
+import demo.member.application.ports.output.NotificationEvaluationTransaction;
+import demo.member.application.ports.output.NotificationRepository;
 import demo.member.application.ports.output.MemberCalculationOutbox.CalculationRequest;
 import demo.member.application.ports.output.MemberDeliveryOutbox.Delivery;
 import demo.member.application.ports.output.MemberReceiptOutbox.Receipt;
@@ -26,8 +29,11 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class MemberProfitCalculationSaga {
     private final MemberRepository members;
-    private final MemberNotificationStore store;
+    private final NotificationRepository notifications;
     private final MemberCalculationOutbox calculations;
+    private final MemberReceiptOutbox receipts;
+    private final MemberDeliveryOutbox deliveries;
+    private final NotificationEvaluationTransaction transaction;
     private final NotificationDomainService domain;
     private final DeliveryTargets targets;
     private final Validator validator;
@@ -56,6 +62,11 @@ public final class MemberProfitCalculationSaga {
                 && notification.status() == Notification.Status.SATISFIED
                 ? Optional.of(mapper.toDelivery(calculated))
                 : Optional.empty();
-        store.complete(calculation, notification, receipt, delivery);
+        transaction.execute(() -> {
+            notifications.save(notification);
+            delivery.ifPresent(deliveries::saveDelivery);
+            receipts.saveReceipt(receipt);
+            calculations.markCompleted(calculation.sagaId());
+        });
     }
 }

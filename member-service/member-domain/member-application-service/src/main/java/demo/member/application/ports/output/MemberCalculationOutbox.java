@@ -13,6 +13,8 @@ public interface MemberCalculationOutbox {
 
     Optional<CalculationRequest> findStarted(UUID sagaId);
 
+    void markCompleted(UUID sagaId);
+
     List<CalculationRequest> pendingCalculations();
 
     void markCalculationPublished(UUID messageId);

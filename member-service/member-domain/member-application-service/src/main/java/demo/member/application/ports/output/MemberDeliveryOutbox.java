@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.UUID;
 
 public interface MemberDeliveryOutbox {
+    void saveDelivery(Delivery delivery);
+
     List<Delivery> pendingDeliveries();
 
     void markDeliveryCompleted(UUID messageId);

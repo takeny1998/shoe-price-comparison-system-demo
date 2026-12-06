@@ -10,6 +10,8 @@ import java.util.UUID;
 public interface MemberReceiptOutbox {
     Optional<Receipt> findReceipt(NotificationCreationRequest request);
 
+    void saveReceipt(Receipt receipt);
+
     void queueReceipt(Receipt receipt);
 
     List<Receipt> pendingReceipts();

@@ -1,7 +1,7 @@
 package demo.catalog.messaging;
 
-import demo.catalog.application.ports.output.CatalogInterpretationStore;
-import demo.catalog.application.ports.output.CatalogInterpretationStore.InterpretationRequest;
+import demo.catalog.application.ports.output.CatalogInterpretationOutbox;
+import demo.catalog.application.ports.output.CatalogInterpretationOutbox.InterpretationRequest;
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.ProductMessages.CatalogInterpretation;
 import java.util.function.Consumer;
@@ -9,7 +9,7 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class CatalogInterpretationPublisher {
-    private final CatalogInterpretationStore store;
+    private final CatalogInterpretationOutbox store;
     private final Consumer<MessageEnvelope<?>> publish;
 
     public void publishPending() {

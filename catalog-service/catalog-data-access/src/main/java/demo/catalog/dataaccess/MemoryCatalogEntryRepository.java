@@ -1,7 +1,9 @@
 package demo.catalog.dataaccess;
 
 import demo.catalog.application.ports.output.CatalogEntryRepository;
-import demo.catalog.application.ports.output.CatalogInterpretationStore;
+import demo.catalog.application.ports.output.CatalogBindingReferenceRepository;
+import demo.catalog.application.ports.output.CatalogInterpretationOutbox;
+import demo.catalog.application.ports.output.CatalogTransaction;
 import demo.catalog.domain.entity.CatalogEntry;
 import demo.catalog.domain.valueobject.CatalogBindingId;
 import demo.common.domain.BindingText;
@@ -15,18 +17,34 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 
-public final class MemoryCatalogEntryRepository implements CatalogEntryRepository, CatalogInterpretationStore {
+public final class MemoryCatalogEntryRepository implements CatalogEntryRepository, CatalogBindingReferenceRepository, CatalogInterpretationOutbox, CatalogTransaction {
     private final CatalogEntryDataAccessMapper mapper = new CatalogEntryDataAccessMapper();
-    private volatile State state = new State(Map.of(), Map.of(), Map.of());
+    private State state = new State(Map.of(), Map.of(), Map.of());
 
     @Override
-    public Optional<CatalogEntry> findById(final CatalogEntryId id) {
+    public synchronized <T> T execute(final Supplier<T> operation) {
+        final State previous = state;
+        boolean committed = false;
+        try {
+            final T result = operation.get();
+            committed = true;
+            return result;
+        } finally {
+            if (!committed) {
+                state = previous;
+            }
+        }
+    }
+
+    @Override
+    public synchronized Optional<CatalogEntry> findById(final CatalogEntryId id) {
         return Optional.ofNullable(state.entries().get(id)).map(mapper::toDomain);
     }
 
     @Override
-    public List<CatalogEntry> findByBindings(final List<BindingText> candidates) {
+    public synchronized List<CatalogEntry> findByBindings(final List<BindingText> candidates) {
         final Set<BindingText> texts = Set.copyOf(candidates);
         return state.entries().values().stream()
                 .filter(entry -> entry.bindings().stream().anyMatch(binding -> texts.contains(binding.text())))
@@ -36,39 +54,40 @@ public final class MemoryCatalogEntryRepository implements CatalogEntryRepositor
 
     @Override
     public void save(final CatalogEntry entry) {
-        saveTransfer(List.of(entry), List.of());
+        saveAll(List.of(entry));
     }
 
     @Override
-    public synchronized void saveTransfer(final List<CatalogEntry> changed, final List<InterpretationRequest> messages) {
+    public synchronized void saveAll(final List<CatalogEntry> changed) {
         final Map<CatalogEntryId, CatalogEntrySnapshot> entries = new HashMap<>(state.entries());
         for (final CatalogEntry entry : changed) {
             entries.put(entry.id(), mapper.toSnapshot(entry));
         }
-        final Map<UUID, InterpretationRequest> pending = new LinkedHashMap<>(state.pending());
-        for (final InterpretationRequest message : messages) {
-            pending.put(message.messageId(), message);
-        }
-        state = new State(Map.copyOf(entries), state.references(), Collections.unmodifiableMap(pending));
+        state = new State(Map.copyOf(entries), state.references(), state.pending());
     }
 
     @Override
-    public List<BindingReference> findByBindingIds(final List<CatalogBindingId> bindingIds) {
+    public synchronized List<BindingReference> findByBindingIds(final List<CatalogBindingId> bindingIds) {
         final Set<CatalogBindingId> moved = Set.copyOf(bindingIds);
         return state.references().values().stream().filter(reference -> moved.contains(reference.bindingId())).toList();
     }
 
     @Override
-    public synchronized void rememberAndQueue(final BindingReference reference, final InterpretationRequest request) {
+    public synchronized void saveReference(final BindingReference reference) {
         final Map<ObservationId, BindingReference> references = new HashMap<>(state.references());
         references.put(reference.observationId(), reference);
-        final Map<UUID, InterpretationRequest> pending = new LinkedHashMap<>(state.pending());
-        pending.put(request.messageId(), request);
-        state = new State(state.entries(), Map.copyOf(references), Collections.unmodifiableMap(pending));
+        state = new State(state.entries(), Map.copyOf(references), state.pending());
     }
 
     @Override
-    public List<InterpretationRequest> pendingInterpretations() {
+    public synchronized void saveInterpretation(final InterpretationRequest request) {
+        final Map<UUID, InterpretationRequest> pending = new LinkedHashMap<>(state.pending());
+        pending.put(request.messageId(), request);
+        state = new State(state.entries(), state.references(), Collections.unmodifiableMap(pending));
+    }
+
+    @Override
+    public synchronized List<InterpretationRequest> pendingInterpretations() {
         return List.copyOf(state.pending().values());
     }
 

@@ -84,7 +84,7 @@ public final class DemoConfiguration {
                                        final Consumer<CreationResponseMessage> integrationResponses) {
         final MemoryMessageBus bus = new MemoryMessageBus();
         final MemoryCatalogEntryRepository catalogRepository = new MemoryCatalogEntryRepository();
-        final CatalogApplicationServiceImpl catalog = new CatalogApplicationServiceImpl(catalogRepository, catalogRepository,
+        final CatalogApplicationServiceImpl catalog = new CatalogApplicationServiceImpl(catalogRepository, catalogRepository, catalogRepository, catalogRepository,
                 new CatalogDomainServiceImpl(clock), new CatalogEntryDataMapper(), VALIDATION.getValidator());
         final CatalogInterpretationPublisher interpretation = new CatalogInterpretationPublisher(catalogRepository, bus::enqueue);
 

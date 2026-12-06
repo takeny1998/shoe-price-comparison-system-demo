@@ -4,6 +4,11 @@ import demo.catalog.application.CatalogApplicationServiceImpl;
 import demo.catalog.application.mapper.CatalogEntryDataMapper;
 import demo.catalog.application.ports.input.CatalogApplicationService;
 import demo.catalog.application.ports.input.CatalogApplicationService.CatalogEntryResult;
+import demo.catalog.application.ports.input.CatalogApplicationService.InterpretationCommand;
+import demo.common.domain.ObservationId;
+import demo.common.domain.ProductId;
+import java.time.Instant;
+import java.util.UUID;
 import demo.catalog.application.ports.input.CatalogApplicationService.RegisterCommand;
 import demo.catalog.application.ports.input.CatalogApplicationService.RegisterResult;
 import demo.catalog.application.ports.input.CatalogApplicationService.TransferCommand;
@@ -33,7 +38,7 @@ final class CatalogOwnershipTest {
     }
     private final MemoryCatalogEntryRepository store = new MemoryCatalogEntryRepository();
     private final CatalogApplicationService catalog = new CatalogApplicationServiceImpl(
-            store, store, new CatalogDomainServiceImpl(Clock.systemUTC()),
+            store, store, store, store, new CatalogDomainServiceImpl(Clock.systemUTC()),
             new CatalogEntryDataMapper(), VALIDATION.getValidator());
 
     @Test
@@ -47,6 +52,24 @@ final class CatalogOwnershipTest {
         assertThrows(ConstraintViolationException.class,
                 () -> catalog.transferBindings(new TransferCommand(registered.id(), registered.id())));
         assertEquals(registered, catalog.findEntry(registered.id()).orElseThrow());
+    }
+
+    @Test
+    void restoresOwnershipAndPendingInterpretationsWhenTheTransactionFails() {
+        final BindingText binding = new BindingText("BUY-A:001");
+        final CatalogEntryResult source = catalog.registerEntry(new RegisterCommand(List.of(binding))).entry();
+        final CatalogEntryResult target = catalog.registerEntry(new RegisterCommand(List.of(new BindingText("BUY-A:002")))).entry();
+        catalog.interpretObservation(new InterpretationCommand(UUID.randomUUID(), new ProductId(UUID.randomUUID()),
+                new ObservationId(UUID.randomUUID()), binding, Instant.EPOCH));
+        store.pendingInterpretations().forEach(message -> store.markInterpretationPublished(message.messageId()));
+
+        assertThrows(IllegalStateException.class, () -> store.execute((Runnable) () -> {
+            catalog.transferBindings(new TransferCommand(source.id(), target.id()));
+            assertEquals(1, store.pendingInterpretations().size());
+            throw new IllegalStateException("확정 전 실패");
+        }));
+        assertEquals(source.id(), catalog.findBindingOwner(binding).orElseThrow().id());
+        assertTrue(store.pendingInterpretations().isEmpty());
     }
 
     @Test

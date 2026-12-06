@@ -6,9 +6,11 @@ import lombok.RequiredArgsConstructor;
 import demo.catalog.application.mapper.CatalogEntryDataMapper;
 import demo.catalog.application.ports.input.CatalogApplicationService;
 import demo.catalog.application.ports.output.CatalogEntryRepository;
-import demo.catalog.application.ports.output.CatalogInterpretationStore;
-import demo.catalog.application.ports.output.CatalogInterpretationStore.BindingReference;
-import demo.catalog.application.ports.output.CatalogInterpretationStore.InterpretationRequest;
+import demo.catalog.application.ports.output.CatalogBindingReferenceRepository;
+import demo.catalog.application.ports.output.CatalogInterpretationOutbox;
+import demo.catalog.application.ports.output.CatalogTransaction;
+import demo.catalog.application.ports.output.CatalogBindingReferenceRepository.BindingReference;
+import demo.catalog.application.ports.output.CatalogInterpretationOutbox.InterpretationRequest;
 import demo.catalog.domain.CatalogDomainService;
 import demo.catalog.domain.entity.CatalogBinding;
 import demo.catalog.domain.entity.CatalogEntry;
@@ -27,7 +29,9 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public final class CatalogApplicationServiceImpl implements CatalogApplicationService {
     private final CatalogEntryRepository repository;
-    private final CatalogInterpretationStore interpretations;
+    private final CatalogBindingReferenceRepository references;
+    private final CatalogInterpretationOutbox interpretations;
+    private final CatalogTransaction transaction;
     private final CatalogDomainService domain;
     private final CatalogEntryDataMapper mapper;
     private final Validator validator;
@@ -38,10 +42,12 @@ public final class CatalogApplicationServiceImpl implements CatalogApplicationSe
         if (!violations.isEmpty()) {
             throw new ConstraintViolationException(violations);
         }
-        final Optional<CatalogEntry> target = CatalogEntry.registrationTarget(repository.findByBindings(command.bindings()));
-        final CatalogEntryRegisteredEvent event = domain.registerEntry(target, mapper.toCatalogEntry(command));
-        repository.save(event.entry());
-        return mapper.toRegisterResult(event);
+        return transaction.execute(() -> {
+            final Optional<CatalogEntry> target = CatalogEntry.registrationTarget(repository.findByBindings(command.bindings()));
+            final CatalogEntryRegisteredEvent event = domain.registerEntry(target, mapper.toCatalogEntry(command));
+            repository.save(event.entry());
+            return mapper.toRegisterResult(event);
+        });
     }
 
     @Override
@@ -50,29 +56,35 @@ public final class CatalogApplicationServiceImpl implements CatalogApplicationSe
         if (!violations.isEmpty()) {
             throw new ConstraintViolationException(violations);
         }
-        final CatalogEntry source = repository.findById(command.sourceId()).orElseThrow(
-                () -> new CatalogNotFoundException("이전 출발지 정규 상품이 없습니다. ID=" + command.sourceId()));
-        final CatalogEntry target = repository.findById(command.targetId()).orElseThrow(
-                () -> new CatalogNotFoundException("이전 대상 정규 상품이 없습니다. ID=" + command.targetId()));
-        final CatalogBindingsTransferredEvent event = domain.transferBindings(source, target);
-        final List<InterpretationRequest> reinterpretations = interpretations.findByBindingIds(event.moved()).stream()
-                .map(reference -> new InterpretationRequest(UUID.randomUUID(), UUID.randomUUID(), reference.productId(),
-                        reference.observationId(), event.targetId(), event.createdAt()))
-                .toList();
-        repository.saveTransfer(List.of(source, target), reinterpretations);
-        return mapper.toTransferResult(event);
+        return transaction.execute(() -> {
+            final CatalogEntry source = repository.findById(command.sourceId()).orElseThrow(
+                    () -> new CatalogNotFoundException("이전 출발지 정규 상품이 없습니다. ID=" + command.sourceId()));
+            final CatalogEntry target = repository.findById(command.targetId()).orElseThrow(
+                    () -> new CatalogNotFoundException("이전 대상 정규 상품이 없습니다. ID=" + command.targetId()));
+            final CatalogBindingsTransferredEvent event = domain.transferBindings(source, target);
+            final List<InterpretationRequest> reinterpretations = references.findByBindingIds(event.moved()).stream()
+                    .map(reference -> new InterpretationRequest(UUID.randomUUID(), UUID.randomUUID(), reference.productId(),
+                            reference.observationId(), event.targetId(), event.createdAt()))
+                    .toList();
+            repository.saveAll(List.of(source, target));
+            reinterpretations.forEach(interpretations::saveInterpretation);
+            return mapper.toTransferResult(event);
+        });
     }
 
     @Override
     public void interpretObservation(final InterpretationCommand command) {
-        final CatalogEntry owner = CatalogEntry.registrationTarget(repository.findByBindings(List.of(command.binding())))
-                .orElseThrow(() -> new CatalogNotFoundException("바인딩의 정규 상품을 찾을 수 없습니다. 바인딩=" + command.binding()));
-        final CatalogBinding binding = owner.bindings().stream()
-                .filter(candidate -> candidate.text().equals(command.binding()))
-                .findFirst().orElseThrow(() -> new CatalogNotFoundException("조회한 상품에 해석할 바인딩이 없습니다. ID=" + owner.id()));
-        final BindingReference reference = new BindingReference(binding.id(), command.productId(), command.observationId());
-        interpretations.rememberAndQueue(reference, new InterpretationRequest(UUID.randomUUID(), command.flowId(),
-                command.productId(), command.observationId(), owner.id(), command.changedAt()));
+        transaction.execute(() -> {
+            final CatalogEntry owner = CatalogEntry.registrationTarget(repository.findByBindings(List.of(command.binding())))
+                    .orElseThrow(() -> new CatalogNotFoundException("바인딩의 정규 상품을 찾을 수 없습니다. 바인딩=" + command.binding()));
+            final CatalogBinding binding = owner.bindings().stream()
+                    .filter(candidate -> candidate.text().equals(command.binding()))
+                    .findFirst().orElseThrow(() -> new CatalogNotFoundException("조회한 상품에 해석할 바인딩이 없습니다. ID=" + owner.id()));
+            final BindingReference reference = new BindingReference(binding.id(), command.productId(), command.observationId());
+            references.saveReference(reference);
+            interpretations.saveInterpretation(new InterpretationRequest(UUID.randomUUID(), command.flowId(),
+                    command.productId(), command.observationId(), owner.id(), command.changedAt()));
+        });
     }
 
     @Override

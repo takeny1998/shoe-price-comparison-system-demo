@@ -47,7 +47,12 @@ final class ContributionDomainServiceTest {
         assertEquals(first.observationId(), second.histories().getFirst().previous().orElseThrow().observationId());
 
         final Draft stale = contribution(buyingMarket, entry, false, 12, NOW.minusSeconds(1), NOW.plusSeconds(60));
-        assertEquals(ContributionStatus.FAILED, domain.createContribution(stale, List.of(current)).contribution().status());
+        final Contribution rejected = domain.createContribution(stale, List.of(current)).contribution();
+        assertEquals(ContributionStatus.FAILED, rejected.status());
+        final ContributionEvent cancelled = domain.cancelContribution(rejected, List.of(current), Map.of());
+        assertEquals(ContributionStatus.CANCELLED, cancelled.contribution().status());
+        assertTrue(cancelled.changed().isEmpty());
+        assertEquals(second.integrationId(), current.state().orElseThrow().integrationId());
         assertTrue(domain.cancelContribution(first, List.of(current), Map.of()).changed().isEmpty());
         assertEquals(second.observationId(), current.state().orElseThrow().observationId());
         assertTrue(domain.cancelContribution(first, List.of(current), Map.of()).changed().isEmpty());

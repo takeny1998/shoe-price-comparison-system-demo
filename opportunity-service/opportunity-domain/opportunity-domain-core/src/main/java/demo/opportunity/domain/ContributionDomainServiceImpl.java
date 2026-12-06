@@ -70,8 +70,6 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
                 }
                 changed.add(opportunity);
             }
-        } else if (contribution.status() != ContributionStatus.FAILED) {
-            throw new OpportunityDomainException("취소할 수 없는 기여 상태입니다.");
         }
         contribution.updateStatus(ContributionStatus.CANCELLED);
         return new ContributionEvent(contribution, changed, List.of());

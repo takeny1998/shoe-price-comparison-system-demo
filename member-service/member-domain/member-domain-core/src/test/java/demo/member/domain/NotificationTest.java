@@ -1,0 +1,51 @@
+package demo.member.domain;
+
+import demo.common.domain.MemberId;
+import demo.common.domain.Money;
+import demo.member.domain.exception.NotificationDomainException;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+final class NotificationTest {
+    private final Notification notification = Notification.create(new MemberId(UUID.randomUUID()),
+            UUID.randomUUID(), Instant.EPOCH);
+    private final Money amount = new Money(BigDecimal.TEN);
+
+    @Test
+    void onlyAllowsQualificationAfterCalculationAndKeepsCompletedEvaluation() {
+        assertThrows(NotificationDomainException.class, notification::satisfy);
+        assertEquals(Notification.Status.PENDING, notification.status());
+        assertTrue(notification.profit().isEmpty());
+        assertThrows(NotificationDomainException.class,
+                () -> notification.recordMinimumProfitAtEvaluation(new Money(BigDecimal.ONE.negate())));
+
+        notification.recordMinimumProfitAtEvaluation(amount);
+        notification.calculate(amount);
+        assertThrows(NotificationDomainException.class, () -> notification.calculate(new Money(BigDecimal.ONE)));
+        assertThrows(NotificationDomainException.class, () -> notification.fail(List.of("늦은 실패")));
+        assertThrows(NotificationDomainException.class, () -> notification.recordMinimumProfitAtEvaluation(amount));
+        notification.satisfy();
+        assertEquals(Notification.Status.SATISFIED, notification.status());
+        assertEquals(amount, notification.profit().orElseThrow());
+    }
+
+    @Test
+    void requiresNonblankFailureReasonsBeforeChangingState() {
+        assertThrows(NotificationDomainException.class, () -> notification.fail(List.of()));
+        assertThrows(NotificationDomainException.class, () -> notification.fail(List.of("정상 사유", " ")));
+        assertEquals(Notification.Status.PENDING, notification.status());
+        assertTrue(notification.failures().isEmpty());
+
+        notification.fail(List.of("견적 실패"));
+        assertEquals(Notification.Status.FAILED, notification.status());
+        assertEquals(List.of("견적 실패"), notification.failures());
+        assertThrows(NotificationDomainException.class, () -> notification.calculate(amount));
+    }
+}

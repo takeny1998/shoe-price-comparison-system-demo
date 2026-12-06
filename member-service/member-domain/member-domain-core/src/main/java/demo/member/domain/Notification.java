@@ -1,5 +1,6 @@
 package demo.member.domain;
 
+import demo.member.domain.exception.NotificationDomainException;
 import java.util.Optional;
 import lombok.Getter;
 import lombok.experimental.Accessors;
@@ -48,21 +49,39 @@ public final class Notification {
     }
 
     public void recordMinimumProfitAtEvaluation(final Money minimum) {
+        requirePending();
+        if (minimum.amount().signum() < 0) {
+            throw new NotificationDomainException("최소 수익 기준은 음수일 수 없습니다.");
+        }
         minimumAtEvaluation = Optional.of(minimum);
     }
 
     public void calculate(final Money amount) {
+        requirePending();
         profit = Optional.of(amount);
         status = Status.CALCULATED;
     }
 
     public void satisfy() {
+        if (status != Status.CALCULATED) {
+            throw new NotificationDomainException("계산 완료된 알림만 전달 적격으로 전환할 수 있습니다.");
+        }
         status = Status.SATISFIED;
     }
 
     public void fail(final List<String> reasons) {
+        requirePending();
+        if (reasons.isEmpty() || reasons.stream().anyMatch(String::isBlank)) {
+            throw new NotificationDomainException("알림 실패 사유를 한 건 이상 입력해야 하며, 공백 사유는 허용되지 않습니다.");
+        }
         failures = List.copyOf(reasons);
         status = Status.FAILED;
+    }
+
+    private void requirePending() {
+        if (status != Status.PENDING) {
+            throw new NotificationDomainException("평가 대기 중인 알림만 변경할 수 있습니다. 상태=" + status);
+        }
     }
 
     public enum Status {

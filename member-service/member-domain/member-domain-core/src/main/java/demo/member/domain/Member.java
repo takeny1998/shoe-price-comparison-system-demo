@@ -15,8 +15,10 @@ public final class Member {
     @Getter
     private NotificationSettings settings;
 
-    public static Member create(final NotificationSettings settings) {
-        return new Member(new MemberId(UUID.randomUUID()), settings);
+    public record Draft(NotificationSettings settings) {
+        public Member initialize() {
+            return new Member(new MemberId(UUID.randomUUID()), settings);
+        }
     }
 
     public void replaceNotificationSettings(final NotificationSettings updated) {

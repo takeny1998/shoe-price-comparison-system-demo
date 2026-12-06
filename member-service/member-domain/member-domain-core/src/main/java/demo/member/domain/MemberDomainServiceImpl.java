@@ -9,8 +9,8 @@ public final class MemberDomainServiceImpl implements MemberDomainService {
     private final Clock clock;
 
     @Override
-    public MemberRegisteredEvent register(final NotificationSettings settings) {
-        final Member member = Member.create(settings);
+    public MemberRegisteredEvent register(final Member.Draft draft) {
+        final Member member = draft.initialize();
         return new MemberRegisteredEvent(member, clock.instant());
     }
 }

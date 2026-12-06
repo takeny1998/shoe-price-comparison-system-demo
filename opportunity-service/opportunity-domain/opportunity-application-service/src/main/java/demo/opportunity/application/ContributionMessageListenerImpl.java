@@ -20,7 +20,7 @@ import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
 import java.util.LinkedHashSet;
 import java.util.List;
-import demo.opportunity.domain.ContributionDomainService.ContributionEvent;
+import demo.opportunity.domain.event.ContributionEvent;
 import demo.opportunity.domain.entity.Contribution;
 import demo.opportunity.domain.entity.Opportunity;
 import demo.opportunity.domain.entity.OpportunityHistory;

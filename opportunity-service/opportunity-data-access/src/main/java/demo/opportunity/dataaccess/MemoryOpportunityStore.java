@@ -10,7 +10,7 @@ import demo.opportunity.application.ports.output.OpportunityRepository;
 import demo.opportunity.application.ports.output.ProfitRepository;
 import demo.opportunity.application.ports.output.ReleaseRepository;
 import demo.opportunity.application.ports.output.ReleaseRepository.NotificationOutboxMessage;
-import demo.opportunity.domain.ContributionDomainService.ContributionEvent;
+import demo.opportunity.domain.event.ContributionEvent;
 import demo.opportunity.domain.entity.Contribution;
 import demo.opportunity.domain.entity.Opportunity;
 import demo.opportunity.domain.entity.Profit;

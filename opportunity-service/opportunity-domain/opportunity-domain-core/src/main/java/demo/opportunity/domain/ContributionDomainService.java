@@ -6,6 +6,7 @@ import demo.common.domain.IntegrationId;
 import demo.opportunity.domain.entity.Contribution;
 import demo.opportunity.domain.entity.Contribution.ContributionReleasedEvent;
 import demo.opportunity.domain.entity.Opportunity;
+import demo.opportunity.domain.event.ContributionEvent;
 import demo.opportunity.domain.valueobject.ContributionStatus;
 import java.util.List;
 import java.util.Map;
@@ -21,10 +22,4 @@ public interface ContributionDomainService {
     ContributionReleasedEvent releaseProfits(Contribution contribution, List<CatalogEntryId> affectedEntries,
                                             List<Opportunity> current);
 
-    record ContributionEvent(Contribution contribution, List<Opportunity> changed, List<String> failures) {
-        public ContributionEvent {
-            changed = List.copyOf(changed);
-            failures = List.copyOf(failures);
-        }
-    }
 }

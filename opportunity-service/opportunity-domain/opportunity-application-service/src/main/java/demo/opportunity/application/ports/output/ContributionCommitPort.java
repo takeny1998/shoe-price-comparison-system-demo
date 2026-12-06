@@ -1,7 +1,7 @@
 package demo.opportunity.application.ports.output;
 
 import demo.common.domain.IntegrationId;
-import demo.opportunity.domain.ContributionDomainService.ContributionEvent;
+import demo.opportunity.domain.event.ContributionEvent;
 import demo.opportunity.domain.valueobject.ContributionId;
 import demo.opportunity.domain.valueobject.ContributionStatus;
 import java.util.List;

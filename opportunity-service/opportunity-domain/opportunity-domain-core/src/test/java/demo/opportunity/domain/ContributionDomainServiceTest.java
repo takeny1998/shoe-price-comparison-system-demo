@@ -2,7 +2,8 @@ package demo.opportunity.domain;
 
 import demo.opportunity.domain.exception.OpportunityDomainException;
 import java.util.Optional;
-import demo.opportunity.domain.ContributionDomainService.ContributionEvent;
+import demo.opportunity.domain.event.ContributionEvent;
+import demo.opportunity.domain.event.ContributionFailedEvent;
 import demo.opportunity.domain.entity.Contribution.Draft;
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
@@ -26,6 +27,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -47,7 +49,9 @@ final class ContributionDomainServiceTest {
         assertEquals(first.observationId(), second.histories().getFirst().previous().orElseThrow().observationId());
 
         final Draft stale = contribution(buyingMarket, entry, false, 12, NOW.minusSeconds(1), NOW.plusSeconds(60));
-        final Contribution rejected = domain.createContribution(stale, List.of(current)).contribution();
+        final ContributionFailedEvent failure = assertInstanceOf(ContributionFailedEvent.class,
+                domain.createContribution(stale, List.of(current)));
+        final Contribution rejected = failure.contribution();
         assertEquals(ContributionStatus.FAILED, rejected.status());
         final ContributionEvent cancelled = domain.cancelContribution(rejected, List.of(current), Map.of());
         assertEquals(ContributionStatus.CANCELLED, cancelled.contribution().status());

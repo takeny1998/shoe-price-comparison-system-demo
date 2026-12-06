@@ -11,6 +11,10 @@ import demo.opportunity.domain.entity.Contribution;
 import demo.opportunity.domain.entity.Contribution.ContributionReleasedEvent;
 import demo.opportunity.domain.entity.Opportunity;
 import demo.opportunity.domain.entity.OpportunityHistory;
+import demo.opportunity.domain.event.ContributionCancelledEvent;
+import demo.opportunity.domain.event.ContributionCompletedEvent;
+import demo.opportunity.domain.event.ContributionEvent;
+import demo.opportunity.domain.event.ContributionFailedEvent;
 import demo.opportunity.domain.valueobject.ContributionStatus;
 import java.time.Clock;
 import java.time.Instant;
@@ -34,18 +38,18 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
                         || (state.authorityAt().equals(authorityAt) && state.integratedAt().isAfter(draft.integratedAt())));
         if (stale) {
             final Contribution rejected = Contribution.create(draft, ContributionStatus.FAILED, now);
-            return new ContributionEvent(rejected, List.of(), List.of("현재 시장 상태보다 오래된 기여입니다."));
+            return new ContributionFailedEvent(rejected, List.of("현재 시장 상태보다 오래된 기여입니다."));
         }
         final Contribution contribution = Contribution.create(draft, ContributionStatus.COMPLETED, now);
         final List<Opportunity> changed = opportunities.applyContribution(contribution, current, now);
-        return new ContributionEvent(contribution, changed, List.of());
+        return new ContributionCompletedEvent(contribution, changed);
     }
 
     @Override
     public ContributionEvent cancelContribution(final Contribution contribution, final List<Opportunity> current,
                                                  final Map<IntegrationId, ContributionStatus> predecessorStatuses) {
         if (contribution.status() == ContributionStatus.CANCELLED) {
-            return new ContributionEvent(contribution, List.of(), List.of());
+            return new ContributionCancelledEvent(contribution, List.of());
         }
         final List<Opportunity> changed = new ArrayList<>();
         if (contribution.status() == ContributionStatus.COMPLETED) {
@@ -74,7 +78,7 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
             }
         }
         contribution.updateStatus(ContributionStatus.CANCELLED);
-        return new ContributionEvent(contribution, changed, List.of());
+        return new ContributionCancelledEvent(contribution, changed);
     }
 
     @Override

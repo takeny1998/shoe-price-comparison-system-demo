@@ -125,7 +125,7 @@ public final class DemoConfiguration {
 
         final MemoryMemberRepository memberRepository = new MemoryMemberRepository();
         final MemoryNotificationRepository notificationRepository = new MemoryNotificationRepository();
-        final MemberApplicationServiceImpl members = new MemberApplicationServiceImpl(memberRepository, new MemberDomainServiceImpl(clock));
+        final MemberApplicationServiceImpl members = new MemberApplicationServiceImpl(memberRepository, new MemberDomainServiceImpl(clock), VALIDATION.getValidator());
         final Set<MemberId> deliveryTargets = new HashSet<>();
         final MemberProfitCalculationSaga memberSaga = new MemberProfitCalculationSaga(memberRepository, notificationRepository, notificationRepository,
                 new NotificationDomainServiceImpl(clock), deliveryTargets::contains, VALIDATION.getValidator());

@@ -3,7 +3,13 @@ package demo.member.application;
 import demo.member.domain.exception.MemberNotFoundException;
 import demo.member.application.ports.input.MemberApplicationService;
 import demo.member.application.ports.output.MemberRepository;
+import demo.common.domain.MembershipGrade;
 import demo.member.domain.Member;
+import demo.member.domain.NotificationSettings;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Validator;
+import java.util.Set;
 import demo.member.domain.MemberDomainService;
 import demo.member.domain.MemberDomainService.MemberRegisteredEvent;
 import lombok.RequiredArgsConstructor;
@@ -12,10 +18,17 @@ import lombok.RequiredArgsConstructor;
 public final class MemberApplicationServiceImpl implements MemberApplicationService {
     private final MemberRepository repository;
     private final MemberDomainService domain;
+    private final Validator validator;
 
     @Override
     public MemberRegisteredResult register(final RegisterMemberCommand command) {
-        final MemberRegisteredEvent registered = domain.register(new Member.Draft(command.settings()));
+        final Set<ConstraintViolation<RegisterMemberCommand>> violations = validator.validate(command);
+        if (!violations.isEmpty()) {
+            throw new ConstraintViolationException(violations);
+        }
+        final NotificationSettings settings = new NotificationSettings(command.subscribed(),
+                MembershipGrade.fromLevel(command.gradeLevel()), command.minimumProfit());
+        final MemberRegisteredEvent registered = domain.register(new Member.Draft(settings));
         repository.save(registered.member());
         return new MemberRegisteredResult(registered.member().id(), registered.createdAt());
     }

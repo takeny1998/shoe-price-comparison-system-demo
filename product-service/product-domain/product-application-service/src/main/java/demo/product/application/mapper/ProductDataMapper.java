@@ -4,7 +4,7 @@ import demo.common.domain.ProductId;
 import demo.product.application.ports.input.ProductApplicationService.CollectionCommand;
 import demo.product.application.ports.input.ProductApplicationService.ObservationResult;
 import demo.product.application.ports.input.ProductMessageListener.ReintegrationRequest;
-import demo.product.application.ports.output.ProductOutbox.IntegrationRequest;
+import demo.product.application.ports.output.ProductPublicationOutbox.IntegrationRequest;
 import demo.product.domain.entity.Observation;
 import demo.product.domain.entity.Product;
 

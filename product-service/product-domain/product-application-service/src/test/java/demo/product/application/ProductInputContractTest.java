@@ -43,7 +43,7 @@ final class ProductInputContractTest {
         final ProductRepository products = mock(ProductRepository.class);
         final ObservationRepository observations = mock(ObservationRepository.class);
         final ProductApplicationServiceImpl application = new ProductApplicationServiceImpl(products, observations,
-                mock(ProductDomainService.class), new ProductDataMapper(), VALIDATION.getValidator());
+                mock(ProductDomainService.class), new ProductDataMapper(), VALIDATION.getValidator(), new DirectProductTransaction());
         final CollectionCommand invalid = new CollectionCommand(UUID.randomUUID(), new ObservationId(UUID.randomUUID()),
                 new ProductMarketId("BUY-A", "001"), TradeType.BUYING,
                 new Money(BigDecimal.ZERO), observedAt, observedAt.plusSeconds(60));

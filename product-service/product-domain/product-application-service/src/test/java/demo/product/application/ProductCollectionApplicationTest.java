@@ -31,7 +31,7 @@ final class ProductCollectionApplicationTest {
         final ProductRepository products = mock(ProductRepository.class);
         final ObservationRepository observations = mock(ObservationRepository.class);
         final ProductDomainService domain = mock(ProductDomainService.class);
-        final ProductApplicationServiceImpl application = new ProductApplicationServiceImpl(products, observations, domain, new ProductDataMapper(), mock(jakarta.validation.Validator.class));
+        final ProductApplicationServiceImpl application = new ProductApplicationServiceImpl(products, observations, domain, new ProductDataMapper(), mock(jakarta.validation.Validator.class), new DirectProductTransaction());
         final ObservationId observationId = new ObservationId(UUID.randomUUID());
         final ProductId productId = new ProductId(UUID.randomUUID());
         final ProductMarketId market = new ProductMarketId("BUY-A", "001");

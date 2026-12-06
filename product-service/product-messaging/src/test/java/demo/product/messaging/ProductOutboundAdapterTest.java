@@ -11,11 +11,8 @@ import demo.product.application.ProductApprovalRequestHelper;
 import demo.product.application.ProductProfitCalculationRequestHelper;
 import demo.product.application.ports.input.ProductMessageListener.ApprovalRequest;
 import demo.product.application.ports.input.ProductMessageListener.ProfitCalculationRequest;
-import demo.product.application.ports.output.ProductOutbox.Transmission;
-import demo.product.dataaccess.MemoryIntegrationApprovalRepository;
-import demo.product.dataaccess.MemoryObservationRepository;
-import demo.product.dataaccess.MemoryProductOutbox;
-import demo.product.dataaccess.MemoryProductRepository;
+import demo.product.application.ports.output.ProductPublicationOutbox.Transmission;
+import demo.product.dataaccess.MemoryProductAccess;
 import demo.product.domain.ProductDomainServiceImpl;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -31,12 +28,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 final class ProductOutboundAdapterTest {
     @Test
     void failedPublishAndRepeatedRequestsKeepTheOriginalEnvelope() {
-        final MemoryObservationRepository observations = new MemoryObservationRepository();
-        final MemoryProductOutbox outbox = new MemoryProductOutbox();
+        final MemoryProductAccess outbox = new MemoryProductAccess();
         final ProductDomainServiceImpl domain = new ProductDomainServiceImpl(Clock.systemUTC());
-        final ProductApprovalRequestHelper approval = new ProductApprovalRequestHelper(new MemoryProductRepository(), observations,
-                new MemoryIntegrationApprovalRepository(), domain, outbox);
-        final ProductProfitCalculationRequestHelper profit = new ProductProfitCalculationRequestHelper(observations, domain, outbox);
+        final ProductApprovalRequestHelper approval = new ProductApprovalRequestHelper(outbox, outbox, outbox, domain, outbox, outbox);
+        final ProductProfitCalculationRequestHelper profit = new ProductProfitCalculationRequestHelper(outbox, domain, outbox, outbox);
         final ApprovalRequest approvalRequest = new ApprovalRequest(UUID.randomUUID(), UUID.randomUUID(),
                 new IntegrationId(UUID.randomUUID()), new ObservationId(UUID.randomUUID()), 1);
         final Money amount = new Money(BigDecimal.TEN);

@@ -3,17 +3,17 @@ package demo.product.messaging;
 import demo.common.domain.Money;
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.ProductMessages;
-import demo.product.application.ports.output.ProductOutbox;
-import demo.product.application.ports.output.ProductOutbox.ApprovalResponse;
-import demo.product.application.ports.output.ProductOutbox.IntegrationRequest;
-import demo.product.application.ports.output.ProductOutbox.ProfitResponse;
-import demo.product.application.ports.output.ProductOutbox.Transmission;
+import demo.product.application.ports.output.ProductPublicationOutbox;
+import demo.product.application.ports.output.ProductPublicationOutbox.ApprovalResponse;
+import demo.product.application.ports.output.ProductPublicationOutbox.IntegrationRequest;
+import demo.product.application.ports.output.ProductPublicationOutbox.ProfitResponse;
+import demo.product.application.ports.output.ProductPublicationOutbox.Transmission;
 import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class ProductOutboundAdapter {
-    private final ProductOutbox outbox;
+    private final ProductPublicationOutbox outbox;
     private final Consumer<MessageEnvelope<?>> publish;
 
     public void publishPending() {

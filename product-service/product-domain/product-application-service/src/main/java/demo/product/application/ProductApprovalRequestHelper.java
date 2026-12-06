@@ -4,9 +4,10 @@ import demo.product.domain.exception.ProductNotFoundException;
 import demo.product.application.ports.input.ProductMessageListener.ApprovalRequest;
 import demo.product.application.ports.output.IntegrationApprovalRepository;
 import demo.product.application.ports.output.ObservationRepository;
-import demo.product.application.ports.output.ProductOutbox;
-import demo.product.application.ports.output.ProductOutbox.ApprovalResponse;
-import demo.product.application.ports.output.ProductOutbox.Transmission;
+import demo.product.application.ports.output.ProductIntegrationOutbox;
+import demo.product.application.ports.output.ProductTransaction;
+import demo.product.application.ports.output.ProductPublicationOutbox.ApprovalResponse;
+import demo.product.application.ports.output.ProductPublicationOutbox.Transmission;
 import demo.product.application.ports.output.ProductRepository;
 import demo.product.domain.ProductDomainService;
 import demo.product.domain.event.IntegrationApprovalEvent;
@@ -24,42 +25,47 @@ public final class ProductApprovalRequestHelper {
     private final ObservationRepository observations;
     private final IntegrationApprovalRepository approvals;
     private final ProductDomainService domain;
-    private final ProductOutbox outbox;
+    private final ProductIntegrationOutbox outbox;
+    private final ProductTransaction transaction;
 
     public void acceptIntegration(final ApprovalRequest request) {
-        final Optional<Transmission> previous = outbox.findApprovalResponse(request.sagaId(), false);
-        if (previous.isPresent()) {
-            outbox.queue(previous.get());
-            return;
-        }
-        final Optional<Observation> requested = observations.findById(request.observationId());
-        if (requested.isEmpty()) {
-            outbox.saveApprovalResponse(new ApprovalResponse(request.flowId(), request.sagaId(),
-                    request.integrationId(), IntegrationApprovalStatus.FAILED, false,
-                    List.of("관측을 찾을 수 없습니다.")));
-            return;
-        }
-        final Observation observation = requested.get();
-        final Product product = products.findById(observation.productId()).orElseThrow(
-                () -> new ProductNotFoundException("관측의 상품을 찾을 수 없습니다. ID=" + observation.productId()));
-        final IntegrationApprovalEvent result = domain.acceptIntegration(product, observation,
-                new IncomingIntegration(request.integrationId(), request.observationId(), request.revision()));
-        approvals.save(result.approval());
-        outbox.saveApprovalResponse(new ApprovalResponse(request.flowId(), request.sagaId(), request.integrationId(),
-                result.approval().status(), false, result.failures()));
+        transaction.execute(() -> {
+            final Optional<Transmission> previous = outbox.findApprovalResponse(request.sagaId(), false);
+            if (previous.isPresent()) {
+                outbox.queue(previous.get());
+                return;
+            }
+            final Optional<Observation> requested = observations.findById(request.observationId());
+            if (requested.isEmpty()) {
+                outbox.saveApprovalResponse(new ApprovalResponse(request.flowId(), request.sagaId(),
+                        request.integrationId(), IntegrationApprovalStatus.FAILED, false,
+                        List.of("관측을 찾을 수 없습니다.")));
+                return;
+            }
+            final Observation observation = requested.get();
+            final Product product = products.findById(observation.productId()).orElseThrow(
+                    () -> new ProductNotFoundException("관측의 상품을 찾을 수 없습니다. ID=" + observation.productId()));
+            final IntegrationApprovalEvent result = domain.acceptIntegration(product, observation,
+                    new IncomingIntegration(request.integrationId(), request.observationId(), request.revision()));
+            approvals.save(result.approval());
+            outbox.saveApprovalResponse(new ApprovalResponse(request.flowId(), request.sagaId(), request.integrationId(),
+                    result.approval().status(), false, result.failures()));
+        });
     }
 
     public void cancelIntegration(final ApprovalRequest request) {
-        final Optional<Transmission> previous = outbox.findApprovalResponse(request.sagaId(), true);
-        if (previous.isPresent()) {
-            outbox.queue(previous.get());
-            return;
-        }
-        final IntegrationApprovalEvent result = domain.cancelIntegration(
-                approvals.findByIntegrationId(request.integrationId()).orElseThrow(() ->
-                        new ProductNotFoundException("통합 승인 기록을 찾을 수 없습니다. ID=" + request.integrationId())));
-        approvals.save(result.approval());
-        outbox.saveApprovalResponse(new ApprovalResponse(request.flowId(), request.sagaId(), request.integrationId(),
-                result.approval().status(), true, result.failures()));
+        transaction.execute(() -> {
+            final Optional<Transmission> previous = outbox.findApprovalResponse(request.sagaId(), true);
+            if (previous.isPresent()) {
+                outbox.queue(previous.get());
+                return;
+            }
+            final IntegrationApprovalEvent result = domain.cancelIntegration(
+                    approvals.findByIntegrationId(request.integrationId()).orElseThrow(() ->
+                            new ProductNotFoundException("통합 승인 기록을 찾을 수 없습니다. ID=" + request.integrationId())));
+            approvals.save(result.approval());
+            outbox.saveApprovalResponse(new ApprovalResponse(request.flowId(), request.sagaId(), request.integrationId(),
+                    result.approval().status(), true, result.failures()));
+        });
     }
 }

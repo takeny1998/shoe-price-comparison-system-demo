@@ -15,19 +15,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-public interface ProductOutbox {
-    void saveIntegrationRequest(IntegrationRequest request);
-
-    Optional<Transmission> findApprovalResponse(UUID sagaId, boolean cancellation);
-
-    void saveApprovalResponse(ApprovalResponse response);
-
-    Optional<Transmission> findProfitResponse(UUID sagaId);
-
-    void saveProfitResponse(ProfitResponse response);
-
-    void queue(Transmission transmission);
-
+public interface ProductPublicationOutbox {
     List<Transmission> pending();
 
     void markPublished(UUID messageId);

@@ -55,11 +55,8 @@ import demo.product.application.ProductMessageListenerImpl;
 import demo.product.application.ProductProfitCalculationRequestHelper;
 import demo.product.application.ResolutionMessageListenerImpl;
 import demo.product.application.mapper.ProductDataMapper;
-import demo.product.dataaccess.MemoryIntegrationApprovalRepository;
-import demo.product.dataaccess.MemoryObservationRepository;
-import demo.product.dataaccess.MemoryProductRepository;
+import demo.product.dataaccess.MemoryProductAccess;
 import demo.product.domain.ProductDomainServiceImpl;
-import demo.product.dataaccess.MemoryProductOutbox;
 import demo.product.messaging.ProductOutboundAdapter;
 import demo.product.messaging.ProductInboundAdapter;
 import java.time.Clock;
@@ -88,18 +85,16 @@ public final class DemoConfiguration {
                 new CatalogDomainServiceImpl(clock), new CatalogEntryDataMapper(), VALIDATION.getValidator());
         final CatalogInterpretationPublisher interpretation = new CatalogInterpretationPublisher(catalogRepository, bus::enqueue);
 
-        final MemoryProductOutbox productOutbox = new MemoryProductOutbox();
-        final ProductOutboundAdapter productOutbound = new ProductOutboundAdapter(productOutbox, bus::enqueue);
-        final MemoryProductRepository productRepository = new MemoryProductRepository();
-        final MemoryObservationRepository observations = new MemoryObservationRepository();
-        final MemoryIntegrationApprovalRepository approvals = new MemoryIntegrationApprovalRepository();
+        final MemoryProductAccess productAccess = new MemoryProductAccess();
+        final ProductOutboundAdapter productOutbound = new ProductOutboundAdapter(productAccess, bus::enqueue);
         final ProductDomainServiceImpl productDomain = new ProductDomainServiceImpl(clock);
         final ProductDataMapper productMapper = new ProductDataMapper();
-        final ProductApplicationServiceImpl product = new ProductApplicationServiceImpl(productRepository, observations, productDomain, productMapper, VALIDATION.getValidator());
+        final ProductApplicationServiceImpl product = new ProductApplicationServiceImpl(
+                productAccess, productAccess, productDomain, productMapper, VALIDATION.getValidator(), productAccess);
         final ProductMessageListenerImpl productListener = new ProductMessageListenerImpl(
-                new ProductApprovalRequestHelper(productRepository, observations, approvals, productDomain, productOutbox),
-                new ProductProfitCalculationRequestHelper(observations, productDomain, productOutbox),
-                new ResolutionMessageListenerImpl(observations, productRepository, productMapper, productOutbox),
+                new ProductApprovalRequestHelper(productAccess, productAccess, productAccess, productDomain, productAccess, productAccess),
+                new ProductProfitCalculationRequestHelper(productAccess, productDomain, productAccess, productAccess),
+                new ResolutionMessageListenerImpl(productAccess, productAccess, productMapper, productAccess, productAccess),
                 VALIDATION.getValidator());
         final ProductInboundAdapter productInbound = new ProductInboundAdapter(productListener);
 

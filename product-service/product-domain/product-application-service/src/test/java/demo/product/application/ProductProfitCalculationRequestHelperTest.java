@@ -9,7 +9,7 @@ import demo.common.domain.ProfitCalculationStatus;
 import demo.product.application.exception.QuoteReferenceMismatchException;
 import demo.product.application.ports.input.ProductMessageListener.ProfitCalculationRequest;
 import demo.product.application.ports.output.ObservationRepository;
-import demo.product.application.ports.output.ProductOutbox;
+import demo.product.application.ports.output.ProductMemberOutbox;
 import demo.product.domain.ProductDomainService;
 import demo.product.domain.entity.Observation;
 import java.math.BigDecimal;
@@ -28,9 +28,9 @@ import static org.mockito.Mockito.when;
 final class ProductProfitCalculationRequestHelperTest {
     private final ObservationRepository observations = mock(ObservationRepository.class);
     private final ProductDomainService domain = mock(ProductDomainService.class);
-    private final ProductOutbox outbox = mock(ProductOutbox.class);
+    private final ProductMemberOutbox outbox = mock(ProductMemberOutbox.class);
     private final ProductProfitCalculationRequestHelper helper =
-            new ProductProfitCalculationRequestHelper(observations, domain, outbox);
+            new ProductProfitCalculationRequestHelper(observations, domain, outbox, new DirectProductTransaction());
     private final Money price = new Money(BigDecimal.TEN);
     private final ProfitCalculationRequest request = new ProfitCalculationRequest(
             UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), new MemberId(UUID.randomUUID()),

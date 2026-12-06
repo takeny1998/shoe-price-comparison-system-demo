@@ -27,7 +27,9 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
     public ContributionEvent createContribution(final Draft draft, final List<Opportunity> current) {
         final Instant now = clock.instant();
         final Instant authorityAt = draft.line().authorityAt();
-        final boolean stale = current.stream().flatMap(opportunity -> opportunity.state().stream())
+        final boolean stale = current.stream()
+                .filter(opportunity -> opportunity.marketId().equals(draft.marketId()))
+                .flatMap(opportunity -> opportunity.state().stream())
                 .anyMatch(state -> state.authorityAt().isAfter(authorityAt)
                         || (state.authorityAt().equals(authorityAt) && state.integratedAt().isAfter(draft.integratedAt())));
         if (stale) {

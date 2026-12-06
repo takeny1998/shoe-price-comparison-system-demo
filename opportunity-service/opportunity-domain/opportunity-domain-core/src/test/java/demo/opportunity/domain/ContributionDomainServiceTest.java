@@ -59,6 +59,22 @@ final class ContributionDomainServiceTest {
     }
 
     @Test
+    void contributionIgnoresOtherMarketsForCurrentnessAndApplication() {
+        final ProductMarketId otherMarket = new ProductMarketId("BUY-B", "001");
+        final ContributionEvent other = domain.createContribution(
+                contribution(otherMarket, entry, false, 10, NOW, NOW.plusSeconds(60)), List.of());
+        final Opportunity untouched = other.changed().getFirst();
+        final ContributionEvent applied = domain.createContribution(
+                contribution(buyingMarket, entry, false, 11, NOW.minusSeconds(1), NOW.plusSeconds(60)), List.of(untouched));
+
+        assertEquals(ContributionStatus.COMPLETED, applied.contribution().status());
+        assertEquals(1, applied.changed().size());
+        assertEquals(buyingMarket, applied.changed().getFirst().marketId());
+        assertEquals(other.contribution().integrationId(), untouched.state().orElseThrow().integrationId());
+        assertTrue(untouched.isActive());
+    }
+
+    @Test
     void undoingCurrentContributionRestoresItsEarlierActiveState() {
         final ContributionEvent created = domain.createContribution(
                 contribution(buyingMarket, entry, false, 10, NOW.minusSeconds(1), NOW.plusSeconds(60)), List.of());

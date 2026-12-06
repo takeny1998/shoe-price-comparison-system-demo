@@ -19,7 +19,9 @@ public final class OpportunityDomainServiceImpl implements OpportunityDomainServ
     public List<Opportunity> applyContribution(final Contribution contribution, final List<Opportunity> current,
                                                final Instant createdAt) {
         final ContributionLine line = contribution.line();
-        final List<Opportunity> candidates = new ArrayList<>(current);
+        final List<Opportunity> candidates = new ArrayList<>(current.stream()
+                .filter(opportunity -> opportunity.marketId().equals(contribution.marketId()))
+                .toList());
         if (candidates.stream().noneMatch(opportunity -> opportunity.entryId().equals(line.catalogEntryId()))) {
             candidates.add(Opportunity.create(contribution.marketId(), line.catalogEntryId()));
         }

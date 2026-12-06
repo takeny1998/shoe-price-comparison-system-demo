@@ -1,6 +1,9 @@
 package demo.product.domain.entity;
 
-import lombok.AllArgsConstructor;
+import demo.common.domain.entity.AggregateRoot;
+
+import demo.product.domain.valueobject.IntegrationAcceptanceId;
+
 import lombok.Getter;
 import lombok.experimental.Accessors;
 
@@ -12,10 +15,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Accessors(fluent = true)
-@AllArgsConstructor
-public final class IntegrationApproval {
-    @Getter
-    private final UUID id;
+public final class IntegrationApproval extends AggregateRoot<IntegrationAcceptanceId> {
     @Getter
     private final IntegrationId integrationId;
     @Getter
@@ -29,10 +29,22 @@ public final class IntegrationApproval {
     @Getter
     private final Instant createdAt;
 
+    public IntegrationApproval(final IntegrationAcceptanceId id, final IntegrationId integrationId,
+                               final ProductId productId, final ObservationId observationId, final long revision,
+                               final IntegrationApprovalStatus status, final Instant createdAt) {
+        super(id);
+        this.integrationId = integrationId;
+        this.productId = productId;
+        this.observationId = observationId;
+        this.revision = revision;
+        this.status = status;
+        this.createdAt = createdAt;
+    }
+
     public static IntegrationApproval create(final IntegrationId integrationId, final ProductId productId,
                                              final ObservationId observationId, final long revision,
                                              final IntegrationApprovalStatus status, final Instant now) {
-        return new IntegrationApproval(UUID.randomUUID(), integrationId, productId, observationId,
+        return new IntegrationApproval(new IntegrationAcceptanceId(UUID.randomUUID()), integrationId, productId, observationId,
                 revision, status, now);
     }
 

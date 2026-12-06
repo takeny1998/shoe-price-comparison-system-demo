@@ -1,10 +1,15 @@
 package demo.member.domain.event;
 
+import demo.common.domain.event.DomainEvent;
 import demo.member.domain.entity.Notification;
 import java.time.Instant;
 
-public sealed interface NotificationEvent permits NotificationCalculatedEvent, NotificationFailedEvent {
-    Notification notification();
+public abstract class NotificationEvent extends DomainEvent<Notification> {
+    protected NotificationEvent(final Notification notification, final Instant createdAt) {
+        super(notification, createdAt);
+    }
 
-    Instant createdAt();
+    public Notification notification() {
+        return aggregateRoot();
+    }
 }

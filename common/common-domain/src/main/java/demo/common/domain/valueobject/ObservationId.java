@@ -2,4 +2,8 @@ package demo.common.domain.valueobject;
 
 import java.util.UUID;
 
-public record ObservationId(UUID value) {}
+public final class ObservationId extends BaseIdentifier<UUID> {
+    public ObservationId(final UUID value) {
+        super(value);
+    }
+}

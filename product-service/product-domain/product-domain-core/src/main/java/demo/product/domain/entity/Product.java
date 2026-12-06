@@ -1,7 +1,8 @@
 package demo.product.domain.entity;
 
+import demo.common.domain.entity.AggregateRoot;
+
 import java.util.Optional;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 
@@ -12,16 +13,21 @@ import demo.common.domain.valueobject.TradeType;
 import java.util.UUID;
 
 @Accessors(fluent = true)
-@AllArgsConstructor
-public final class Product {
-    @Getter
-    private final ProductId id;
+public final class Product extends AggregateRoot<ProductId> {
     @Getter
     private final ProductMarketId market;
     @Getter
     private final TradeType tradeType;
     @Getter
     private Optional<ObservationId> currentObservationId;
+
+    public Product(final ProductId id, final ProductMarketId market, final TradeType tradeType,
+                   final Optional<ObservationId> currentObservationId) {
+        super(id);
+        this.market = market;
+        this.tradeType = tradeType;
+        this.currentObservationId = currentObservationId;
+    }
 
     public record Draft(ProductMarketId market, TradeType tradeType) {
         public Product initialize() {

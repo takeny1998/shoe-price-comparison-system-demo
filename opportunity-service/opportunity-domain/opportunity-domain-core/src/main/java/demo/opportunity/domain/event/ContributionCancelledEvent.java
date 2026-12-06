@@ -2,11 +2,18 @@ package demo.opportunity.domain.event;
 
 import demo.opportunity.domain.entity.Contribution;
 import demo.opportunity.domain.entity.Opportunity;
+import java.time.Instant;
 import java.util.List;
+import lombok.Getter;
+import lombok.experimental.Accessors;
 
-public record ContributionCancelledEvent(Contribution contribution, List<Opportunity> changed)
-        implements ContributionEvent {
-    public ContributionCancelledEvent {
-        changed = List.copyOf(changed);
+@Getter
+@Accessors(fluent = true)
+public final class ContributionCancelledEvent extends ContributionEvent {
+    private final List<Opportunity> changed;
+
+    public ContributionCancelledEvent(final Contribution contribution, final List<Opportunity> changed, final Instant createdAt) {
+        super(contribution, createdAt);
+        this.changed = List.copyOf(changed);
     }
 }

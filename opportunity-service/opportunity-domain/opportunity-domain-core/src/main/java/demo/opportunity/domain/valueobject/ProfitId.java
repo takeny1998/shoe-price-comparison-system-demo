@@ -1,5 +1,11 @@
 package demo.opportunity.domain.valueobject;
 
+import demo.common.domain.valueobject.BaseIdentifier;
+
 import java.util.UUID;
 
-public record ProfitId(UUID value) {}
+public final class ProfitId extends BaseIdentifier<UUID> {
+    public ProfitId(final UUID value) {
+        super(value);
+    }
+}

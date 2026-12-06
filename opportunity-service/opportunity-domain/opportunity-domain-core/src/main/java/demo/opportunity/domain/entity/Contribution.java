@@ -1,5 +1,7 @@
 package demo.opportunity.domain.entity;
 
+import demo.common.domain.entity.AggregateRoot;
+
 import demo.opportunity.domain.event.ContributionReleasedEvent;
 
 import java.util.Optional;
@@ -18,9 +20,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Accessors(fluent = true)
-public final class Contribution {
-    @Getter
-    private final ContributionId id;
+public final class Contribution extends AggregateRoot<ContributionId> {
     @Getter
     private final IntegrationId integrationId;
     @Getter
@@ -53,7 +53,7 @@ public final class Contribution {
                         final Instant authorityAt, final Instant integratedAt, final Instant validUntil,
                         final ContributionLine line, final List<OpportunityHistory> histories,
                         final ContributionStatus status, final Optional<Instant> releasedAt, final Instant createdAt) {
-        this.id = id;
+        super(id);
         this.integrationId = integrationId;
         this.productId = productId;
         this.observationId = observationId;

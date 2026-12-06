@@ -1,31 +1,38 @@
 package demo.integration.domain.entity;
 
+import demo.common.domain.entity.BaseEntity;
+
+import demo.integration.domain.valueobject.IntegrationLineId;
+
 import demo.common.domain.valueobject.CatalogEntryId;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ProductId;
 import java.util.Optional;
 import java.util.UUID;
-import lombok.EqualsAndHashCode;
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 import lombok.experimental.Accessors;
 
 @Getter
 @Accessors(fluent = true)
-@RequiredArgsConstructor
-@EqualsAndHashCode(onlyExplicitlyIncluded = true)
-public final class IntegrationLine {
-    @EqualsAndHashCode.Include
-    private final UUID id;
+public final class IntegrationLine extends BaseEntity<IntegrationLineId> {
     private final ProductId productId;
     private final CatalogEntryId entryId;
     private final Optional<Money> sellingPrice;
     private final Optional<Money> buyingPrice;
 
+    public IntegrationLine(final IntegrationLineId id, final ProductId productId, final CatalogEntryId entryId,
+                           final Optional<Money> sellingPrice, final Optional<Money> buyingPrice) {
+        super(id);
+        this.productId = productId;
+        this.entryId = entryId;
+        this.sellingPrice = sellingPrice;
+        this.buyingPrice = buyingPrice;
+    }
+
     public record Draft(ProductId productId, CatalogEntryId entryId,
                         Optional<Money> sellingPrice, Optional<Money> buyingPrice) {
         public IntegrationLine initialize() {
-            return new IntegrationLine(UUID.randomUUID(), productId, entryId, sellingPrice, buyingPrice);
+            return new IntegrationLine(new IntegrationLineId(UUID.randomUUID()), productId, entryId, sellingPrice, buyingPrice);
         }
     }
 }

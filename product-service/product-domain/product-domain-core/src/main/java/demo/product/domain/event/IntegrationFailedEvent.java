@@ -4,9 +4,8 @@ import demo.product.domain.entity.IntegrationApproval;
 import java.time.Instant;
 import java.util.List;
 
-public record IntegrationFailedEvent(IntegrationApproval approval, Instant createdAt, List<String> failures)
-        implements IntegrationApprovalEvent {
-    public IntegrationFailedEvent {
-        failures = List.copyOf(failures);
+public final class IntegrationFailedEvent extends IntegrationApprovalEvent {
+    public IntegrationFailedEvent(final IntegrationApproval approval, final Instant createdAt, final List<String> failureMessages) {
+        super(approval, createdAt, failureMessages);
     }
 }

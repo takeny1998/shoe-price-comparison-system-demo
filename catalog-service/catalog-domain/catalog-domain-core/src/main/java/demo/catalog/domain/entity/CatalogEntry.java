@@ -1,5 +1,7 @@
 package demo.catalog.domain.entity;
 
+import demo.common.domain.entity.AggregateRoot;
+
 import demo.catalog.domain.exception.CatalogEntryDomainException;
 import demo.common.domain.valueobject.CatalogEntryId;
 import java.util.ArrayList;
@@ -7,12 +9,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-public final class CatalogEntry {
-    private final CatalogEntryId id;
+public final class CatalogEntry extends AggregateRoot<CatalogEntryId> {
     private final List<CatalogBinding> bindings;
 
     public CatalogEntry(final CatalogEntryId id, final List<CatalogBinding> bindings) {
-        this.id = id;
+        super(id);
         this.bindings = new ArrayList<>(bindings);
     }
 
@@ -29,9 +30,6 @@ public final class CatalogEntry {
         }
     }
 
-    public CatalogEntryId id() {
-        return id;
-    }
 
     public List<CatalogBinding> bindings() {
         return List.copyOf(bindings);

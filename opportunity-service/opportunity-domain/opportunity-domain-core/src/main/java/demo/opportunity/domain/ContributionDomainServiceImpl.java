@@ -38,25 +38,27 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
                         || (state.authorityAt().equals(authorityAt) && state.integratedAt().isAfter(draft.integratedAt())));
         if (stale) {
             final Contribution rejected = draft.initialize(ContributionStatus.FAILED, now);
-            return new ContributionFailedEvent(rejected, List.of("현재 시장 상태보다 오래된 기여입니다."));
+            return new ContributionFailedEvent(rejected, List.of("현재 시장 상태보다 오래된 기여입니다."), now);
         }
         final Contribution contribution = draft.initialize(ContributionStatus.COMPLETED, now);
         final List<Opportunity> changed = opportunities.applyContribution(contribution, current, now);
-        return new ContributionCompletedEvent(contribution, changed);
+        return new ContributionCompletedEvent(contribution, changed, now);
     }
 
     @Override
     public ContributionEvent cancelContribution(final Contribution contribution, final List<Opportunity> current,
                                                  final Map<IntegrationId, ContributionStatus> predecessorStatuses) {
         if (contribution.status() == ContributionStatus.CANCELLED) {
-            return new ContributionCancelledEvent(contribution, List.of());
+            return new ContributionCancelledEvent(contribution, List.of(), contribution.createdAt());
         }
         final List<Opportunity> changed = new ArrayList<>();
+        Instant cancelledAt = contribution.createdAt();
         if (contribution.status() == ContributionStatus.COMPLETED) {
             if (contribution.releasedAt().isPresent()) {
                 throw new OpportunityDomainException("공개가 확정된 기여는 보상할 수 없습니다.");
             }
             final Instant compensatedAt = clock.instant();
+            cancelledAt = compensatedAt;
             for (final OpportunityHistory history : contribution.histories()) {
                 final Optional<Opportunity> match = current.stream()
                         .filter(candidate -> candidate.id().equals(history.opportunityId()))
@@ -78,7 +80,7 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
             }
         }
         contribution.updateStatus(ContributionStatus.CANCELLED);
-        return new ContributionCancelledEvent(contribution, changed);
+        return new ContributionCancelledEvent(contribution, changed, cancelledAt);
     }
 
     @Override

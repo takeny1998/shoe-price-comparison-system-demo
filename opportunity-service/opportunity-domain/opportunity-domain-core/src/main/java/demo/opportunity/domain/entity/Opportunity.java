@@ -1,7 +1,8 @@
 package demo.opportunity.domain.entity;
 
+import demo.common.domain.entity.BaseEntity;
+
 import java.util.Optional;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 
@@ -17,16 +18,21 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Accessors(fluent = true)
-@AllArgsConstructor
-public final class Opportunity {
-    @Getter
-    private final OpportunityId id;
+public final class Opportunity extends BaseEntity<OpportunityId> {
     @Getter
     private final ProductMarketId marketId;
     @Getter
     private final CatalogEntryId entryId;
     @Getter
     private Optional<State> state;
+
+    public Opportunity(final OpportunityId id, final ProductMarketId marketId, final CatalogEntryId entryId,
+                       final Optional<State> state) {
+        super(id);
+        this.marketId = marketId;
+        this.entryId = entryId;
+        this.state = state;
+    }
 
     public static Opportunity create(final ProductMarketId marketId, final CatalogEntryId entryId) {
         return new Opportunity(new OpportunityId(UUID.randomUUID()), marketId, entryId, Optional.empty());

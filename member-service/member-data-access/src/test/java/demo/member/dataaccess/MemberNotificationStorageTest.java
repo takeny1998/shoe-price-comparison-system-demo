@@ -1,5 +1,7 @@
 package demo.member.dataaccess;
 
+import demo.member.domain.valueobject.NotificationId;
+
 import demo.member.domain.valueobject.NotificationStatus;
 
 import demo.common.domain.valueobject.MemberId;
@@ -36,11 +38,11 @@ final class MemberNotificationStorageTest {
         final CreationRequest candidate = candidate(member, profit, UUID.randomUUID());
         final CalculationRequest calculation = new CalculationRequest(UUID.randomUUID(), UUID.randomUUID(),
                 candidate, MembershipGrade.LEVEL_1);
-        final Notification notification = new Notification(UUID.randomUUID(), member, profit, NotificationStatus.SATISFIED,
+        final Notification notification = new Notification(new NotificationId(UUID.randomUUID()), member, profit, NotificationStatus.SATISFIED,
                 Optional.of(candidate.buyingPrice()), Optional.of(candidate.sellingPrice()), Instant.parse("2026-12-05T04:00:00Z"), List.of());
         final Receipt receipt = new Receipt(UUID.randomUUID(), candidate.flowId(), calculation.sagaId(), profit, member,
-                notification.id(), notification.status());
-        final Delivery delivery = new Delivery(UUID.randomUUID(), notification.id(), member, notification.profit().orElseThrow());
+                notification.id().value(), notification.status());
+        final Delivery delivery = new Delivery(UUID.randomUUID(), notification.id().value(), member, notification.profit().orElseThrow());
         memberCalculations.start(calculation);
         final Runnable writes = () -> {
             notificationRepository.save(notification);

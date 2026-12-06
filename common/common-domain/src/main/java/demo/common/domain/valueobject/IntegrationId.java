@@ -2,4 +2,8 @@ package demo.common.domain.valueobject;
 
 import java.util.UUID;
 
-public record IntegrationId(UUID value) {}
+public final class IntegrationId extends BaseIdentifier<UUID> {
+    public IntegrationId(final UUID value) {
+        super(value);
+    }
+}

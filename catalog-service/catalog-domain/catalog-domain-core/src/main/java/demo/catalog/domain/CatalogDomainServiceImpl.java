@@ -27,6 +27,6 @@ public final class CatalogDomainServiceImpl implements CatalogDomainService {
         source.removeBindings(moved);
         target.addBindings(moved);
         return new CatalogBindingsTransferredEvent(
-                source.id(), target.id(), moved.stream().map(CatalogBinding::id).toList(), clock.instant());
+                source.id(), target, moved.stream().map(CatalogBinding::id).toList(), clock.instant());
     }
 }

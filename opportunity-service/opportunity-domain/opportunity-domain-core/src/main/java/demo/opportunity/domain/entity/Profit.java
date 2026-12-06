@@ -1,5 +1,7 @@
 package demo.opportunity.domain.entity;
 
+import demo.common.domain.entity.BaseEntity;
+
 import demo.common.domain.valueobject.CatalogEntryId;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ObservationId;
@@ -9,18 +11,12 @@ import demo.opportunity.domain.valueobject.ProfitId;
 import java.time.Instant;
 import java.util.UUID;
 
-import lombok.EqualsAndHashCode;
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 import lombok.experimental.Accessors;
 
 @Getter
 @Accessors(fluent = true)
-@RequiredArgsConstructor
-@EqualsAndHashCode(onlyExplicitlyIncluded = true)
-public final class Profit {
-    @EqualsAndHashCode.Include
-    private final ProfitId id;
+public final class Profit extends BaseEntity<ProfitId> {
     private final CatalogEntryId entryId;
     private final ProductMarketId sellingMarketId;
     private final ProductMarketId buyingMarketId;
@@ -32,6 +28,25 @@ public final class Profit {
     private final Money buyingPrice;
     private final Money amount;
     private final Instant createdAt;
+
+    public Profit(final ProfitId id, final CatalogEntryId entryId, final ProductMarketId sellingMarketId,
+                  final ProductMarketId buyingMarketId, final ProductId sellingProductId,
+                  final ProductId buyingProductId, final ObservationId sellingObservationId,
+                  final ObservationId buyingObservationId, final Money sellingPrice, final Money buyingPrice,
+                  final Money amount, final Instant createdAt) {
+        super(id);
+        this.entryId = entryId;
+        this.sellingMarketId = sellingMarketId;
+        this.buyingMarketId = buyingMarketId;
+        this.sellingProductId = sellingProductId;
+        this.buyingProductId = buyingProductId;
+        this.sellingObservationId = sellingObservationId;
+        this.buyingObservationId = buyingObservationId;
+        this.sellingPrice = sellingPrice;
+        this.buyingPrice = buyingPrice;
+        this.amount = amount;
+        this.createdAt = createdAt;
+    }
 
     public static Profit create(final Opportunity selling, final Opportunity buying,
                                 final Opportunity.State sellingState, final Opportunity.State buyingState,

@@ -16,11 +16,11 @@ public final class NotificationDataMapper {
     public Receipt toReceipt(final CalculationRequest calculation, final Notification notification) {
         final CreationRequest candidate = calculation.candidate();
         return new Receipt(UUID.randomUUID(), candidate.flowId(), calculation.sagaId(), candidate.profitId(),
-                candidate.memberId(), notification.id(), notification.status());
+                candidate.memberId(), notification.id().value(), notification.status());
     }
 
     public Delivery toDelivery(final NotificationCalculatedEvent event) {
         final Notification notification = event.notification();
-        return new Delivery(UUID.randomUUID(), notification.id(), notification.memberId(), event.profit());
+        return new Delivery(UUID.randomUUID(), notification.id().value(), notification.memberId(), event.profit());
     }
 }

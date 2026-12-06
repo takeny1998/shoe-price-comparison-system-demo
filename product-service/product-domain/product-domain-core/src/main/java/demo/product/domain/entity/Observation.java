@@ -1,7 +1,8 @@
 package demo.product.domain.entity;
 
+import demo.common.domain.entity.AggregateRoot;
+
 import java.util.Optional;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 
@@ -13,10 +14,7 @@ import demo.common.domain.valueobject.ProductId;
 import java.time.Instant;
 
 @Accessors(fluent = true)
-@AllArgsConstructor
-public final class Observation {
-    @Getter
-    private final ObservationId id;
+public final class Observation extends AggregateRoot<ObservationId> {
     @Getter
     private final ProductId productId;
     @Getter
@@ -31,6 +29,19 @@ public final class Observation {
     private long revision;
     @Getter
     private Optional<CatalogEntryId> catalogEntryId;
+
+    public Observation(final ObservationId id, final ProductId productId, final Money observedPrice,
+                       final Instant observedAt, final Instant validUntil, final Instant createdAt,
+                       final long revision, final Optional<CatalogEntryId> catalogEntryId) {
+        super(id);
+        this.productId = productId;
+        this.observedPrice = observedPrice;
+        this.observedAt = observedAt;
+        this.validUntil = validUntil;
+        this.createdAt = createdAt;
+        this.revision = revision;
+        this.catalogEntryId = catalogEntryId;
+    }
 
     public record Draft(ObservationId id, ProductId productId, Money observedPrice,
                         Instant observedAt, Instant validUntil) {

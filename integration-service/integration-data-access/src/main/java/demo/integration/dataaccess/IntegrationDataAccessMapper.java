@@ -1,5 +1,7 @@
 package demo.integration.dataaccess;
 
+import demo.integration.domain.valueobject.IntegrationLineId;
+
 import demo.common.domain.valueobject.CatalogEntryId;
 import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.Money;
@@ -44,5 +46,5 @@ record IntegrationSnapshot(IntegrationId id, ProductId productId, ObservationId 
     }
 }
 
-record IntegrationLineSnapshot(UUID id, ProductId productId, CatalogEntryId entryId,
+record IntegrationLineSnapshot(IntegrationLineId id, ProductId productId, CatalogEntryId entryId,
                                Optional<Money> sellingPrice, Optional<Money> buyingPrice) {}

@@ -13,7 +13,7 @@ public final class ContributionDataMapper {
     public ContributionResponse toResponse(final UUID flowId, final UUID sagaId, final ContributionEvent event) {
         final Contribution contribution = event.contribution();
         return new ContributionResponse(UUID.randomUUID(), flowId, sagaId, contribution.integrationId(),
-                contribution.id(), contribution.status(), event.failures());
+                contribution.id(), contribution.status(), event.failureMessages());
     }
 
     public Draft toDraft(final ContributionRequest request) {

@@ -59,13 +59,13 @@ final class ProductDomainServiceTest {
         final IncomingIntegration correct = new IncomingIntegration(integrationId, observation.id(), 1);
         final IncomingIntegration wrongRevision = new IncomingIntegration(integrationId, observation.id(), 0);
         assertEquals(IntegrationApprovalStatus.APPROVED, domain.acceptIntegration(product, observation, correct).approval().status());
-        assertEquals(1, domain.acceptIntegration(product, observation, wrongRevision).failures().size());
+        assertEquals(1, domain.acceptIntegration(product, observation, wrongRevision).failureMessages().size());
 
         domain.acceptCollection(product, observationFor(product, TIME.plusSeconds(10)), Optional.of(observation));
-        assertEquals(1, domain.acceptIntegration(product, observation, correct).failures().size());
+        assertEquals(1, domain.acceptIntegration(product, observation, correct).failureMessages().size());
         final IntegrationFailedEvent rejected = assertInstanceOf(IntegrationFailedEvent.class,
                 domain.acceptIntegration(product, observation, wrongRevision));
-        assertEquals(2, rejected.failures().size());
+        assertEquals(2, rejected.failureMessages().size());
     }
 
     @Test
@@ -78,7 +78,7 @@ final class ProductDomainServiceTest {
                 current.id(), previous.revision());
 
         assertEquals(IntegrationApprovalStatus.FAILED, domain.acceptIntegration(product, previous, request).approval().status());
-        assertFalse(domain.acceptIntegration(product, previous, request).failures().isEmpty());
+        assertFalse(domain.acceptIntegration(product, previous, request).failureMessages().isEmpty());
     }
 
     @Test

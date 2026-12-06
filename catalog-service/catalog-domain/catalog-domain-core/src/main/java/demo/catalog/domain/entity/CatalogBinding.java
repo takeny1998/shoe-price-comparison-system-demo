@@ -1,6 +1,7 @@
 package demo.catalog.domain.entity;
 
-import lombok.AllArgsConstructor;
+import demo.common.domain.entity.BaseEntity;
+
 import lombok.Getter;
 import lombok.experimental.Accessors;
 
@@ -8,13 +9,15 @@ import demo.catalog.domain.valueobject.CatalogBindingId;
 import demo.common.domain.valueobject.BindingText;
 import java.util.UUID;
 
-@AllArgsConstructor
 @Accessors(fluent = true)
-public final class CatalogBinding {
-    @Getter
-    private final CatalogBindingId id;
+public final class CatalogBinding extends BaseEntity<CatalogBindingId> {
     @Getter
     private final BindingText text;
+
+    public CatalogBinding(final CatalogBindingId id, final BindingText text) {
+        super(id);
+        this.text = text;
+    }
 
     public record Draft(BindingText text) {
         public CatalogBinding initialize() {

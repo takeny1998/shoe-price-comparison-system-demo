@@ -1,8 +1,9 @@
 package demo.member.domain.entity;
 
+import demo.common.domain.entity.AggregateRoot;
+
 import demo.member.domain.valueobject.NotificationSettings;
 
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 
@@ -10,12 +11,14 @@ import demo.common.domain.valueobject.MemberId;
 import java.util.UUID;
 
 @Accessors(fluent = true)
-@AllArgsConstructor
-public final class Member {
-    @Getter
-    private final MemberId id;
+public final class Member extends AggregateRoot<MemberId> {
     @Getter
     private NotificationSettings settings;
+
+    public Member(final MemberId id, final NotificationSettings settings) {
+        super(id);
+        this.settings = settings;
+    }
 
     public record Draft(NotificationSettings settings) {
         public Member initialize() {

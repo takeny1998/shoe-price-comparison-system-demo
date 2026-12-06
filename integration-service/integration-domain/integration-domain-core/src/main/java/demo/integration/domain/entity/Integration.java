@@ -1,5 +1,7 @@
 package demo.integration.domain.entity;
 
+import demo.common.domain.entity.AggregateRoot;
+
 import lombok.Getter;
 import lombok.experimental.Accessors;
 
@@ -15,9 +17,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Accessors(fluent = true)
-public final class Integration {
-    @Getter
-    private final IntegrationId id;
+public final class Integration extends AggregateRoot<IntegrationId> {
     @Getter
     private final ProductId productId;
     @Getter
@@ -44,7 +44,7 @@ public final class Integration {
                        final long revision, final ProductMarketId market, final TradeType tradeType,
                        final IntegrationLine line, final Instant observedAt, final Instant validUntil,
                        final Instant createdAt, final IntegrationStatus status, final List<String> failures) {
-        this.id = id;
+        super(id);
         this.productId = productId;
         this.observationId = observationId;
         this.revision = revision;

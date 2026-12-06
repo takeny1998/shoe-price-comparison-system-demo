@@ -2,4 +2,8 @@ package demo.common.domain.valueobject;
 
 import java.util.UUID;
 
-public record ProductId(UUID value) {}
+public final class ProductId extends BaseIdentifier<UUID> {
+    public ProductId(final UUID value) {
+        super(value);
+    }
+}

@@ -1,5 +1,7 @@
 package demo.member.dataaccess;
 
+import demo.member.domain.valueobject.NotificationId;
+
 import demo.member.application.ports.output.repository.DeliveryOutboxRepository.Delivery;
 import demo.member.application.ports.output.repository.OpportunityOutboxRepository.Receipt;
 import demo.member.application.ports.output.repository.ProductOutboxRepository.CalculationRequest;
@@ -56,7 +58,7 @@ public final class MemberMemoryTransaction implements MemberNotificationTransact
 
     record NotificationKey(MemberId memberId, UUID profitId) {}
 
-    record NotificationSnapshot(UUID id, MemberId memberId, UUID profitId, NotificationStatus status,
+    record NotificationSnapshot(NotificationId id, MemberId memberId, UUID profitId, NotificationStatus status,
                                         Optional<Money> minimum, Optional<Money> profit, Instant createdAt, List<String> failures) {
         NotificationSnapshot {
             failures = List.copyOf(failures);

@@ -3,4 +3,8 @@ package demo.integration.domain.event;
 import demo.integration.domain.entity.Integration;
 import java.time.Instant;
 
-public record IntegrationCreatedEvent(Integration integration, Instant createdAt) {}
+public final class IntegrationCreatedEvent extends IntegrationEvent {
+    public IntegrationCreatedEvent(final Integration integration, final Instant createdAt) {
+        super(integration, createdAt);
+    }
+}

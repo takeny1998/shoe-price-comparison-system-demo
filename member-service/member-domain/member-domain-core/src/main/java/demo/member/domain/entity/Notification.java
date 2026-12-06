@@ -1,5 +1,9 @@
 package demo.member.domain.entity;
 
+import demo.common.domain.entity.AggregateRoot;
+
+import demo.member.domain.valueobject.NotificationId;
+
 import demo.member.domain.valueobject.NotificationStatus;
 
 import demo.member.domain.exception.NotificationDomainException;
@@ -14,9 +18,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Accessors(fluent = true)
-public final class Notification {
-    @Getter
-    private final UUID id;
+public final class Notification extends AggregateRoot<NotificationId> {
     @Getter
     private final MemberId memberId;
     @Getter
@@ -32,10 +34,10 @@ public final class Notification {
     @Getter
     private List<String> failures;
 
-    public Notification(final UUID id, final MemberId memberId, final UUID profitId, final NotificationStatus status,
+    public Notification(final NotificationId id, final MemberId memberId, final UUID profitId, final NotificationStatus status,
                         final Optional<Money> minimumAtEvaluation, final Optional<Money> profit, final Instant createdAt,
                         final List<String> failures) {
-        this.id = id;
+        super(id);
         this.memberId = memberId;
         this.profitId = profitId;
         this.status = status;
@@ -47,7 +49,7 @@ public final class Notification {
 
     public record Draft(MemberId memberId, UUID profitId) {
         public Notification initialize(final Instant now) {
-            return new Notification(UUID.randomUUID(), memberId, profitId, NotificationStatus.PENDING,
+            return new Notification(new NotificationId(UUID.randomUUID()), memberId, profitId, NotificationStatus.PENDING,
                     Optional.empty(), Optional.empty(), now, List.of());
         }
     }

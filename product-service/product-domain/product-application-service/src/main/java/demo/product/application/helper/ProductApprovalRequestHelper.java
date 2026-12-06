@@ -49,7 +49,7 @@ public final class ProductApprovalRequestHelper {
                     new IncomingIntegration(request.integrationId(), request.observationId(), request.revision()));
             approvals.save(result.approval());
             outbox.saveApprovalResponse(new ApprovalResponse(request.flowId(), request.sagaId(), request.integrationId(),
-                    result.approval().status(), false, result.failures()));
+                    result.approval().status(), false, result.failureMessages()));
         });
     }
 
@@ -65,7 +65,7 @@ public final class ProductApprovalRequestHelper {
                             new ProductNotFoundException("통합 승인 기록을 찾을 수 없습니다. ID=" + request.integrationId())));
             approvals.save(result.approval());
             outbox.saveApprovalResponse(new ApprovalResponse(request.flowId(), request.sagaId(), request.integrationId(),
-                    result.approval().status(), true, result.failures()));
+                    result.approval().status(), true, result.failureMessages()));
         });
     }
 }

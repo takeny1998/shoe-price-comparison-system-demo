@@ -1,12 +1,12 @@
 package demo.integration.dataaccess;
 
-import demo.common.domain.IntegrationId;
-import demo.integration.application.ports.output.IntegrationContributionOutbox;
-import demo.integration.application.ports.output.IntegrationCreationOutbox;
-import demo.integration.application.ports.output.IntegrationObservationOutbox;
-import demo.integration.application.ports.output.IntegrationRepository;
-import demo.integration.application.ports.output.IntegrationRequestOutbox;
-import demo.integration.application.ports.output.IntegrationTransaction;
+import demo.common.domain.valueobject.IntegrationId;
+import demo.integration.application.ports.output.repository.IntegrationContributionOutboxRepository;
+import demo.integration.application.ports.output.repository.IntegrationCreationOutboxRepository;
+import demo.integration.application.ports.output.repository.ObservationOutboxRepository;
+import demo.integration.application.ports.output.repository.IntegrationRepository;
+import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository;
+import demo.integration.application.ports.output.transaction.IntegrationTransaction;
 import demo.integration.domain.entity.Integration;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -15,8 +15,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-public final class MemoryIntegrationRepository implements IntegrationRepository, IntegrationContributionOutbox,
-        IntegrationObservationOutbox, IntegrationCreationOutbox, IntegrationRequestOutbox, IntegrationTransaction {
+public final class MemoryIntegrationRepository implements IntegrationRepository, IntegrationContributionOutboxRepository,
+        ObservationOutboxRepository, IntegrationCreationOutboxRepository, IntegrationOutboxDispatchRepository, IntegrationTransaction {
     private final IntegrationDataAccessMapper mapper = new IntegrationDataAccessMapper();
     private State state = new State();
 

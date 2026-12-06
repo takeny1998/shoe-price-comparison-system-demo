@@ -1,6 +1,6 @@
 package demo.common.messaging;
 
-import demo.common.domain.ProfitCalculationStatus;
+import demo.common.domain.valueobject.ProfitCalculationStatus;
 import org.jspecify.annotations.Nullable;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;

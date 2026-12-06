@@ -1,7 +1,7 @@
 package demo.catalog.domain.event;
 
 import demo.catalog.domain.valueobject.CatalogBindingId;
-import demo.common.domain.CatalogEntryId;
+import demo.common.domain.valueobject.CatalogEntryId;
 import java.time.Instant;
 import java.util.List;
 

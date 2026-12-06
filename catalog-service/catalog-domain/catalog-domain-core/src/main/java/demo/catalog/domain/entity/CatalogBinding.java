@@ -5,7 +5,7 @@ import lombok.Getter;
 import lombok.experimental.Accessors;
 
 import demo.catalog.domain.valueobject.CatalogBindingId;
-import demo.common.domain.BindingText;
+import demo.common.domain.valueobject.BindingText;
 import java.util.UUID;
 
 @AllArgsConstructor

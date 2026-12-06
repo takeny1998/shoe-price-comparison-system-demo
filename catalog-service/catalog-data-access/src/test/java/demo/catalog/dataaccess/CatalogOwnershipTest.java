@@ -2,19 +2,19 @@ package demo.catalog.dataaccess;
 
 import demo.catalog.application.CatalogApplicationServiceImpl;
 import demo.catalog.application.mapper.CatalogEntryDataMapper;
-import demo.catalog.application.ports.input.CatalogApplicationService;
-import demo.catalog.application.ports.input.CatalogApplicationService.CatalogEntryResult;
-import demo.catalog.application.ports.input.CatalogApplicationService.InterpretationCommand;
-import demo.common.domain.ObservationId;
-import demo.common.domain.ProductId;
+import demo.catalog.application.ports.input.service.CatalogApplicationService;
+import demo.catalog.application.ports.input.service.CatalogApplicationService.CatalogEntryResult;
+import demo.catalog.application.ports.input.service.CatalogApplicationService.InterpretationCommand;
+import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.ProductId;
 import java.time.Instant;
 import java.util.UUID;
-import demo.catalog.application.ports.input.CatalogApplicationService.RegisterCommand;
-import demo.catalog.application.ports.input.CatalogApplicationService.RegisterResult;
-import demo.catalog.application.ports.input.CatalogApplicationService.TransferCommand;
-import demo.catalog.application.ports.input.CatalogApplicationService.TransferResult;
+import demo.catalog.application.ports.input.service.CatalogApplicationService.RegisterCommand;
+import demo.catalog.application.ports.input.service.CatalogApplicationService.RegisterResult;
+import demo.catalog.application.ports.input.service.CatalogApplicationService.TransferBindingsCommand;
+import demo.catalog.application.ports.input.service.CatalogApplicationService.CatalogBindingTransferResult;
 import demo.catalog.domain.CatalogDomainServiceImpl;
-import demo.common.domain.BindingText;
+import demo.common.domain.valueobject.BindingText;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
 import jakarta.validation.ValidatorFactory;
@@ -50,7 +50,7 @@ final class CatalogOwnershipTest {
 
         final CatalogEntryResult registered = catalog.registerEntry(new RegisterCommand(List.of(binding))).entry();
         assertThrows(ConstraintViolationException.class,
-                () -> catalog.transferBindings(new TransferCommand(registered.id(), registered.id())));
+                () -> catalog.transferBindings(new TransferBindingsCommand(registered.id(), registered.id())));
         assertEquals(registered, catalog.findEntry(registered.id()).orElseThrow());
     }
 
@@ -64,7 +64,7 @@ final class CatalogOwnershipTest {
         store.pendingInterpretations().forEach(message -> store.markInterpretationPublished(message.messageId()));
 
         assertThrows(IllegalStateException.class, () -> store.execute((Runnable) () -> {
-            catalog.transferBindings(new TransferCommand(source.id(), target.id()));
+            catalog.transferBindings(new TransferBindingsCommand(source.id(), target.id()));
             assertEquals(1, store.pendingInterpretations().size());
             throw new IllegalStateException("확정 전 실패");
         }));
@@ -79,7 +79,7 @@ final class CatalogOwnershipTest {
         final BindingText sell = new BindingText("SELL-B:001");
         final RegisterResult first = catalog.registerEntry(new RegisterCommand(List.of(buy, buyAlias)));
         final RegisterResult second = catalog.registerEntry(new RegisterCommand(List.of(sell)));
-        final TransferResult moved = catalog.transferBindings(new TransferCommand(first.entry().id(), second.entry().id()));
+        final CatalogBindingTransferResult moved = catalog.transferBindings(new TransferBindingsCommand(first.entry().id(), second.entry().id()));
         assertEquals(first.added(), moved.moved());
         assertTrue(catalog.findEntry(first.entry().id()).orElseThrow().bindings().isEmpty());
         final CatalogEntryResult target = catalog.findEntry(second.entry().id()).orElseThrow();

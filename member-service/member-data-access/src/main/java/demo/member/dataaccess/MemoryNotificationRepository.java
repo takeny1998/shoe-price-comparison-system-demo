@@ -1,14 +1,16 @@
 package demo.member.dataaccess;
 
-import demo.common.domain.MemberId;
-import demo.common.domain.Money;
-import demo.member.application.ports.input.NotificationMessageListener.NotificationCreationRequest;
-import demo.member.application.ports.output.MemberCalculationOutbox;
-import demo.member.application.ports.output.MemberDeliveryOutbox;
-import demo.member.application.ports.output.MemberReceiptOutbox;
-import demo.member.application.ports.output.MemberNotificationTransaction;
-import demo.member.application.ports.output.NotificationRepository;
-import demo.member.domain.Notification;
+import demo.member.domain.valueobject.NotificationStatus;
+
+import demo.common.domain.valueobject.MemberId;
+import demo.common.domain.valueobject.Money;
+import demo.member.application.ports.input.message.listener.NotificationMessageListener.CreationRequest;
+import demo.member.application.ports.output.repository.ProductOutboxRepository;
+import demo.member.application.ports.output.repository.DeliveryOutboxRepository;
+import demo.member.application.ports.output.repository.OpportunityOutboxRepository;
+import demo.member.application.ports.output.transaction.MemberNotificationTransaction;
+import demo.member.application.ports.output.repository.NotificationRepository;
+import demo.member.domain.entity.Notification;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -20,8 +22,8 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class MemoryNotificationRepository
-        implements NotificationRepository, MemberCalculationOutbox, MemberReceiptOutbox,
-                   MemberDeliveryOutbox, MemberNotificationTransaction {
+        implements NotificationRepository, ProductOutboxRepository, OpportunityOutboxRepository,
+                   DeliveryOutboxRepository, MemberNotificationTransaction {
     private State state = new State();
 
     @Override
@@ -40,12 +42,12 @@ public final class MemoryNotificationRepository
     }
 
     @Override
-    public synchronized boolean hasStarted(final NotificationCreationRequest request) {
+    public synchronized boolean hasStarted(final CreationRequest request) {
         return state.candidateSagas().containsKey(new CandidateKey(request.memberId(), request.profitId(), request.flowId()));
     }
 
     @Override
-    public synchronized Optional<Receipt> findReceipt(final NotificationCreationRequest request) {
+    public synchronized Optional<Receipt> findReceipt(final CreationRequest request) {
         return Optional.ofNullable(state.receipts().get(new CandidateKey(request.memberId(), request.profitId(), request.flowId())));
     }
 
@@ -62,7 +64,7 @@ public final class MemoryNotificationRepository
 
     @Override
     public synchronized void start(final CalculationRequest request) {
-        final NotificationCreationRequest candidate = request.candidate();
+        final CreationRequest candidate = request.candidate();
         state.candidateSagas().put(new CandidateKey(candidate.memberId(), candidate.profitId(), candidate.flowId()), request.sagaId());
         state.started().put(request.sagaId(), request);
         state.pendingCalculations().put(request.messageId(), request);
@@ -154,7 +156,7 @@ public final class MemoryNotificationRepository
 
     private record NotificationKey(MemberId memberId, UUID profitId) {}
 
-    private record NotificationSnapshot(UUID id, MemberId memberId, UUID profitId, Notification.Status status,
+    private record NotificationSnapshot(UUID id, MemberId memberId, UUID profitId, NotificationStatus status,
                                         Optional<Money> minimum, Optional<Money> profit, Instant createdAt, List<String> failures) {
         NotificationSnapshot {
             failures = List.copyOf(failures);

@@ -4,20 +4,20 @@ import demo.catalog.domain.exception.CatalogNotFoundException;
 import lombok.RequiredArgsConstructor;
 
 import demo.catalog.application.mapper.CatalogEntryDataMapper;
-import demo.catalog.application.ports.input.CatalogApplicationService;
-import demo.catalog.application.ports.output.CatalogEntryRepository;
-import demo.catalog.application.ports.output.CatalogBindingReferenceRepository;
-import demo.catalog.application.ports.output.CatalogInterpretationOutbox;
-import demo.catalog.application.ports.output.CatalogTransaction;
-import demo.catalog.application.ports.output.CatalogBindingReferenceRepository.BindingReference;
-import demo.catalog.application.ports.output.CatalogInterpretationOutbox.InterpretationRequest;
+import demo.catalog.application.ports.input.service.CatalogApplicationService;
+import demo.catalog.application.ports.output.repository.CatalogEntryRepository;
+import demo.catalog.application.ports.output.repository.CatalogBindingReferenceRepository;
+import demo.catalog.application.ports.output.repository.ProductOutboxRepository;
+import demo.catalog.application.ports.output.transaction.CatalogTransaction;
+import demo.catalog.application.ports.output.repository.CatalogBindingReferenceRepository.BindingReference;
+import demo.catalog.application.ports.output.repository.ProductOutboxRepository.InterpretationRequest;
 import demo.catalog.domain.CatalogDomainService;
 import demo.catalog.domain.entity.CatalogBinding;
 import demo.catalog.domain.entity.CatalogEntry;
 import demo.catalog.domain.event.CatalogBindingsTransferredEvent;
 import demo.catalog.domain.event.CatalogEntryRegisteredEvent;
-import demo.common.domain.BindingText;
-import demo.common.domain.CatalogEntryId;
+import demo.common.domain.valueobject.BindingText;
+import demo.common.domain.valueobject.CatalogEntryId;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
@@ -30,7 +30,7 @@ import java.util.UUID;
 public final class CatalogApplicationServiceImpl implements CatalogApplicationService {
     private final CatalogEntryRepository repository;
     private final CatalogBindingReferenceRepository references;
-    private final CatalogInterpretationOutbox interpretations;
+    private final ProductOutboxRepository interpretations;
     private final CatalogTransaction transaction;
     private final CatalogDomainService domain;
     private final CatalogEntryDataMapper mapper;
@@ -51,8 +51,8 @@ public final class CatalogApplicationServiceImpl implements CatalogApplicationSe
     }
 
     @Override
-    public TransferResult transferBindings(final TransferCommand command) {
-        final Set<ConstraintViolation<TransferCommand>> violations = validator.validate(command);
+    public CatalogBindingTransferResult transferBindings(final TransferBindingsCommand command) {
+        final Set<ConstraintViolation<TransferBindingsCommand>> violations = validator.validate(command);
         if (!violations.isEmpty()) {
             throw new ConstraintViolationException(violations);
         }

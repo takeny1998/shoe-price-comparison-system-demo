@@ -4,11 +4,11 @@ import demo.member.messaging.exception.MemberMessagingException;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
-import demo.common.domain.MemberId;
-import demo.common.domain.Money;
+import demo.common.domain.valueobject.MemberId;
+import demo.common.domain.valueobject.Money;
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.ProductMessages.ProfitCalculationResponse;
-import demo.member.application.ports.input.NotificationMessageListener;
+import demo.member.application.ports.input.message.listener.NotificationMessageListener;
 
 @RequiredArgsConstructor
 public final class MemberProfitResponseMessageAdapter {
@@ -20,7 +20,7 @@ public final class MemberProfitResponseMessageAdapter {
             throw new MemberMessagingException("사가 메시지에는 sagaId가 필요합니다.");
         }
         final demo.common.messaging.ProductMessages.ProfitCalculationResponse payload = message.payload();
-        final demo.member.application.ports.input.NotificationMessageListener.ProfitCalculationResponse response = new NotificationMessageListener.ProfitCalculationResponse(
+        final demo.member.application.ports.input.message.listener.NotificationMessageListener.ProfitCalculationResponse response = new NotificationMessageListener.ProfitCalculationResponse(
                 sagaId,
                 payload.profitId(), new MemberId(payload.memberId()), payload.status(),
                 payload.profit() == null ? null : new Money(payload.profit()), payload.failures());

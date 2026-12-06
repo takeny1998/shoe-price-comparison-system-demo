@@ -2,10 +2,10 @@ package demo.opportunity.domain;
 
 import java.util.Optional;
 import demo.opportunity.domain.entity.Opportunity.State;
-import demo.common.domain.CatalogEntryId;
-import demo.common.domain.Money;
+import demo.common.domain.valueobject.CatalogEntryId;
+import demo.common.domain.valueobject.Money;
 import demo.opportunity.domain.entity.Contribution;
-import demo.opportunity.domain.entity.Contribution.ContributionReleasedEvent;
+import demo.opportunity.domain.event.ContributionReleasedEvent;
 import demo.opportunity.domain.entity.Opportunity;
 import demo.opportunity.domain.entity.OpportunityHistory;
 import demo.opportunity.domain.entity.Profit;

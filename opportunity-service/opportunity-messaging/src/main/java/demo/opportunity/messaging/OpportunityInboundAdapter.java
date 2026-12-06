@@ -2,16 +2,16 @@ package demo.opportunity.messaging;
 
 import demo.opportunity.messaging.exception.OpportunityMessagingException;
 import java.util.UUID;
-import demo.common.domain.CatalogEntryId;
-import demo.common.domain.IntegrationId;
-import demo.common.domain.Money;
-import demo.common.domain.ObservationId;
-import demo.common.domain.ProductId;
-import demo.common.domain.ProductMarketId;
+import demo.common.domain.valueobject.CatalogEntryId;
+import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.Money;
+import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.ProductId;
+import demo.common.domain.valueobject.ProductMarketId;
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.OpportunityMessages;
 import demo.common.messaging.OpportunityMessages.ContributionRequest;
-import demo.opportunity.application.ports.input.OpportunityMessageListener;
+import demo.opportunity.application.ports.input.message.listener.OpportunityMessageListener;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

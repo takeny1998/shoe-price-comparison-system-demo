@@ -1,25 +1,29 @@
 package demo.integration.application;
 
-import demo.common.domain.CatalogEntryId;
-import demo.common.domain.IntegrationId;
-import demo.common.domain.Money;
-import demo.common.domain.ObservationId;
-import demo.common.domain.ProductId;
-import demo.common.domain.ProductMarketId;
-import demo.common.domain.TradeType;
-import demo.integration.application.ports.input.IntegrationMessageListener.ApprovalResponse;
-import demo.integration.application.ports.input.IntegrationMessageListener.ContributionResponse;
-import demo.integration.application.ports.input.IntegrationMessageListener.CreationRequest;
-import demo.integration.application.ports.output.IntegrationContributionOutbox;
-import demo.integration.application.ports.output.IntegrationCreationOutbox;
-import demo.integration.application.ports.output.IntegrationObservationOutbox;
-import demo.integration.application.ports.output.IntegrationRepository;
-import demo.integration.application.ports.output.IntegrationRequestOutbox;
-import demo.integration.application.ports.output.IntegrationRequestOutbox.Approval;
-import demo.integration.application.ports.output.IntegrationRequestOutbox.Cancellation;
-import demo.integration.application.ports.output.IntegrationRequestOutbox.Contribution;
-import demo.integration.application.ports.output.IntegrationRequestOutbox.Release;
-import demo.integration.application.ports.output.IntegrationRequestOutbox.Transmission;
+import demo.integration.application.mapper.IntegrationDataMapper;
+import demo.integration.application.saga.IntegrationApprovalSaga;
+import demo.integration.application.saga.IntegrationContributionSaga;
+
+import demo.common.domain.valueobject.CatalogEntryId;
+import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.Money;
+import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.ProductId;
+import demo.common.domain.valueobject.ProductMarketId;
+import demo.common.domain.valueobject.TradeType;
+import demo.integration.application.ports.input.message.listener.IntegrationMessageListener.ApprovalResponse;
+import demo.integration.application.ports.input.message.listener.IntegrationMessageListener.ContributionResponse;
+import demo.integration.application.ports.input.message.listener.IntegrationMessageListener.CreationRequest;
+import demo.integration.application.ports.output.repository.IntegrationContributionOutboxRepository;
+import demo.integration.application.ports.output.repository.IntegrationCreationOutboxRepository;
+import demo.integration.application.ports.output.repository.ObservationOutboxRepository;
+import demo.integration.application.ports.output.repository.IntegrationRepository;
+import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository;
+import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Approval;
+import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Cancellation;
+import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Contribution;
+import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Release;
+import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Transmission;
 import demo.integration.domain.IntegrationDomainServiceImpl;
 import demo.integration.domain.entity.Integration;
 import demo.integration.domain.valueobject.IntegrationStatus;
@@ -135,8 +139,8 @@ final class IntegrationSagaTest {
                 1, new ProductMarketId("BUY-A", "001"), TradeType.BUYING, new CatalogEntryId(UUID.randomUUID()),
                 new Money(BigDecimal.TEN), NOW, NOW.plusSeconds(60));
     }
-    private static final class WorkflowRecorder implements IntegrationRepository, IntegrationRequestOutbox, IntegrationCreationOutbox,
-                       IntegrationContributionOutbox, IntegrationObservationOutbox {
+    private static final class WorkflowRecorder implements IntegrationRepository, IntegrationOutboxDispatchRepository, IntegrationCreationOutboxRepository,
+                       IntegrationContributionOutboxRepository, ObservationOutboxRepository {
         private Integration round;
         private Optional<UUID> flowId = Optional.empty();
         private Optional<ContributionSaga> contributionSaga = Optional.empty();

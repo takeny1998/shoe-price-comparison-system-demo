@@ -1,5 +1,9 @@
 package demo.member.domain;
 
+import demo.member.domain.event.MemberRegisteredEvent;
+
+import demo.member.domain.entity.Member;
+
 import lombok.RequiredArgsConstructor;
 
 import java.time.Clock;

@@ -1,17 +1,17 @@
 package demo.product.dataaccess;
 
-import demo.common.domain.IntegrationId;
-import demo.common.domain.ObservationId;
-import demo.common.domain.ProductId;
-import demo.common.domain.ProductMarketId;
-import demo.common.domain.TradeType;
-import demo.product.application.ports.output.IntegrationApprovalRepository;
-import demo.product.application.ports.output.ObservationRepository;
-import demo.product.application.ports.output.ProductIntegrationOutbox;
-import demo.product.application.ports.output.ProductMemberOutbox;
-import demo.product.application.ports.output.ProductPublicationOutbox;
-import demo.product.application.ports.output.ProductRepository;
-import demo.product.application.ports.output.ProductTransaction;
+import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.ProductId;
+import demo.common.domain.valueobject.ProductMarketId;
+import demo.common.domain.valueobject.TradeType;
+import demo.product.application.ports.output.repository.IntegrationApprovalRepository;
+import demo.product.application.ports.output.repository.ObservationRepository;
+import demo.product.application.ports.output.repository.IntegrationOutboxRepository;
+import demo.product.application.ports.output.repository.MemberOutboxRepository;
+import demo.product.application.ports.output.repository.ProductOutboxDispatchRepository;
+import demo.product.application.ports.output.repository.ProductRepository;
+import demo.product.application.ports.output.transaction.ProductTransaction;
 import demo.product.domain.entity.IntegrationApproval;
 import demo.product.domain.entity.Observation;
 import demo.product.domain.entity.Product;
@@ -24,7 +24,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 public final class MemoryProductAccess implements ProductRepository, ObservationRepository, IntegrationApprovalRepository,
-        ProductIntegrationOutbox, ProductMemberOutbox, ProductPublicationOutbox, ProductTransaction {
+        IntegrationOutboxRepository, MemberOutboxRepository, ProductOutboxDispatchRepository, ProductTransaction {
     private final ProductDataAccessMapper productMapper = new ProductDataAccessMapper();
     private final ObservationDataAccessMapper observationMapper = new ObservationDataAccessMapper();
     private State state = new State();

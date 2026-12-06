@@ -27,7 +27,7 @@ flowchart LR
 
 ### 기여와 승인
 
-[통합 수신 응용](../integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/IntegrationMessageListenerImpl.java)이 생성 입력을 검증하고 회차 생성을 조정합니다. 이미 완료된 흐름에는 기존 완료 응답을 같은 메시지 식별자로 다시 발행합니다. [기여 사가](../integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/IntegrationContributionSaga.java)는 시장 반영 결과에서 승인 단계로 진행하고, [승인 사가](../integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/IntegrationApprovalSaga.java)는 승인 결과에 따라 Release 또는 취소 의무를 저장합니다. Integration의 상태와 두 사가의 상관 상태는 별개로 저장합니다.
+[통합 수신 응용](../integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/IntegrationMessageListenerImpl.java)이 생성 입력을 검증하고 회차 생성을 조정합니다. 이미 완료된 흐름에는 기존 완료 응답을 같은 메시지 식별자로 다시 발행합니다. [기여 사가](../integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/saga/IntegrationContributionSaga.java)는 시장 반영 결과에서 승인 단계로 진행하고, [승인 사가](../integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/saga/IntegrationApprovalSaga.java)는 승인 결과에 따라 Release 또는 취소 의무를 저장합니다. Integration의 상태와 두 사가의 상관 상태는 별개로 저장합니다.
 
 [기여 도메인](../opportunity-service/opportunity-domain/opportunity-domain-core/src/main/java/demo/opportunity/domain/ContributionDomainServiceImpl.java)은 현재 시장이 취소 대상 회차의 적용 결과인지 확인합니다. 현재 회차가 더 최신이면 시장을 건드리지 않습니다. 이전 상태를 적용한 기여가 유효한 경우 그 상태를 복원합니다. 선행 기여도 이미 취소됐거나 복원할 활성 이력이 없으면 시장을 비활성화합니다. 서로 다른 회차를 연달아 취소해도 먼저 취소한 상태가 되살아나지 않도록 하는 조건은 공개 데모에 추가했습니다.
 
@@ -35,7 +35,7 @@ flowchart LR
 
 [공개 응용](../opportunity-service/opportunity-domain/opportunity-application-service/src/main/java/demo/opportunity/application/ContributionMessageListenerImpl.java)의 `releaseProfits`는 공개하지 않은 완료 기여를 대상으로 동작합니다. 도메인이 현재 유효한 시장 후보에서 양수 차액을 계산하고, 응용이 수익과 알림 후보 Outbox, 기여의 공개 시각을 함께 저장합니다. [공개 조회](../opportunity-service/opportunity-domain/opportunity-application-service/src/main/java/demo/opportunity/application/ProfitApplicationService.java)는 확정 수익의 저장소를 읽습니다.
 
-[회원별 견적 사가](../member-service/member-domain/member-application-service/src/main/java/demo/member/application/MemberProfitCalculationSaga.java)는 Product 계산 결과를 받아 해당 회원의 알림을 평가합니다. 견적 실패는 `FAILED`, 계산에 성공했으나 기준 미달이면 `CALCULATED`, 기준을 충족하면 `SATISFIED`입니다. 적격 알림에는 별도 전달 의무가 기록됩니다. [전달 어댑터](../member-service/member-messaging/src/main/java/demo/member/messaging/MemberDeliveryPublisherAdapter.java)는 전송이 실패한 의무를 동일 ID로 보존하며 다음 회원의 전송을 계속합니다.
+[회원별 견적 사가](../member-service/member-domain/member-application-service/src/main/java/demo/member/application/saga/MemberProfitCalculationSaga.java)는 Product 계산 결과를 받아 해당 회원의 알림을 평가합니다. 견적 실패는 `FAILED`, 계산에 성공했으나 기준 미달이면 `CALCULATED`, 기준을 충족하면 `SATISFIED`입니다. 적격 알림에는 별도 전달 의무가 기록됩니다. [전달 어댑터](../member-service/member-messaging/src/main/java/demo/member/messaging/MemberDeliveryPublisherAdapter.java)는 전송이 실패한 의무를 동일 ID로 보존하며 다음 회원의 전송을 계속합니다.
 
 ## 저장과 전송의 완료 경계
 

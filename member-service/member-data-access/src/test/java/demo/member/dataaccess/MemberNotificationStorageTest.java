@@ -1,15 +1,17 @@
 package demo.member.dataaccess;
 
-import demo.common.domain.MemberId;
-import demo.common.domain.MembershipGrade;
-import demo.common.domain.Money;
-import demo.common.domain.ObservationId;
-import demo.common.domain.ProductId;
-import demo.member.application.ports.input.NotificationMessageListener.NotificationCreationRequest;
-import demo.member.application.ports.output.MemberCalculationOutbox.CalculationRequest;
-import demo.member.application.ports.output.MemberDeliveryOutbox.Delivery;
-import demo.member.application.ports.output.MemberReceiptOutbox.Receipt;
-import demo.member.domain.Notification;
+import demo.member.domain.valueobject.NotificationStatus;
+
+import demo.common.domain.valueobject.MemberId;
+import demo.common.domain.valueobject.MembershipGrade;
+import demo.common.domain.valueobject.Money;
+import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.ProductId;
+import demo.member.application.ports.input.message.listener.NotificationMessageListener.CreationRequest;
+import demo.member.application.ports.output.repository.ProductOutboxRepository.CalculationRequest;
+import demo.member.application.ports.output.repository.DeliveryOutboxRepository.Delivery;
+import demo.member.application.ports.output.repository.OpportunityOutboxRepository.Receipt;
+import demo.member.domain.entity.Notification;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -27,10 +29,10 @@ final class MemberNotificationStorageTest {
         final MemoryNotificationRepository store = new MemoryNotificationRepository();
         final MemberId member = new MemberId(UUID.randomUUID());
         final UUID profit = UUID.randomUUID();
-        final NotificationCreationRequest candidate = candidate(member, profit, UUID.randomUUID());
+        final CreationRequest candidate = candidate(member, profit, UUID.randomUUID());
         final CalculationRequest calculation = new CalculationRequest(UUID.randomUUID(), UUID.randomUUID(),
                 candidate, MembershipGrade.LEVEL_1);
-        final Notification notification = new Notification(UUID.randomUUID(), member, profit, Notification.Status.SATISFIED,
+        final Notification notification = new Notification(UUID.randomUUID(), member, profit, NotificationStatus.SATISFIED,
                 Optional.of(candidate.buyingPrice()), Optional.of(candidate.sellingPrice()), Instant.parse("2026-12-05T04:00:00Z"), List.of());
         final Receipt receipt = new Receipt(UUID.randomUUID(), candidate.flowId(), calculation.sagaId(), profit, member,
                 notification.id(), notification.status());
@@ -65,8 +67,8 @@ final class MemberNotificationStorageTest {
         assertEquals(List.of(receipt), store.pendingReceipts());
     }
 
-    private NotificationCreationRequest candidate(final MemberId member, final UUID profit, final UUID flow) {
-        return new NotificationCreationRequest(flow, profit, member, new ProductId(UUID.randomUUID()),
+    private CreationRequest candidate(final MemberId member, final UUID profit, final UUID flow) {
+        return new CreationRequest(flow, profit, member, new ProductId(UUID.randomUUID()),
                 new ObservationId(UUID.randomUUID()), new ProductId(UUID.randomUUID()), new ObservationId(UUID.randomUUID()),
                 new Money(BigDecimal.TEN), new Money(BigDecimal.valueOf(20)));
     }

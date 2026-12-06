@@ -1,8 +1,11 @@
 package demo.member.application;
 
+import demo.member.application.helper.NotificationProfitCalculationRequestHelper;
+import demo.member.application.saga.MemberProfitCalculationSaga;
+
 import lombok.RequiredArgsConstructor;
 
-import demo.member.application.ports.input.NotificationMessageListener;
+import demo.member.application.ports.input.message.listener.NotificationMessageListener;
 
 @RequiredArgsConstructor
 public final class NotificationMessageListenerImpl implements NotificationMessageListener {
@@ -10,7 +13,7 @@ public final class NotificationMessageListenerImpl implements NotificationMessag
     private final MemberProfitCalculationSaga saga;
 
     @Override
-    public void createNotification(final NotificationCreationRequest request) {
+    public void createNotification(final CreationRequest request) {
         helper.requestCalculation(request);
     }
 

@@ -1,9 +1,9 @@
 package demo.member.application;
 
-import demo.common.domain.MembershipGrade;
-import demo.common.domain.Money;
-import demo.member.application.ports.input.MemberApplicationService.RegisterMemberCommand;
-import demo.member.application.ports.output.MemberRepository;
+import demo.common.domain.valueobject.MembershipGrade;
+import demo.common.domain.valueobject.Money;
+import demo.member.application.ports.input.service.MemberApplicationService.RegisterMemberCommand;
+import demo.member.application.ports.output.repository.MemberRepository;
 import demo.member.domain.MemberDomainServiceImpl;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;

@@ -1,8 +1,8 @@
 package demo.opportunity.domain.entity;
 
 import java.util.Optional;
-import demo.common.domain.CatalogEntryId;
-import demo.common.domain.ProductMarketId;
+import demo.common.domain.valueobject.CatalogEntryId;
+import demo.common.domain.valueobject.ProductMarketId;
 import demo.opportunity.domain.valueobject.ContributionId;
 import demo.opportunity.domain.valueobject.OpportunityHistoryId;
 import demo.opportunity.domain.valueobject.OpportunityId;

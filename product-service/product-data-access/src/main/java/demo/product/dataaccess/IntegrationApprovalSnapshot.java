@@ -1,10 +1,10 @@
 package demo.product.dataaccess;
 
-import demo.common.domain.IntegrationId;
-import demo.common.domain.ObservationId;
-import demo.common.domain.ProductId;
+import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.ProductId;
 import demo.product.domain.entity.IntegrationApproval;
-import demo.product.domain.valueobject.IntegrationApprovalStatus;
+import demo.common.domain.valueobject.IntegrationApprovalStatus;
 import java.time.Instant;
 import java.util.UUID;
 

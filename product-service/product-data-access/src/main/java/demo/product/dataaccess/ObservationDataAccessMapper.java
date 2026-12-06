@@ -1,10 +1,10 @@
 package demo.product.dataaccess;
 
 import java.util.Optional;
-import demo.common.domain.CatalogEntryId;
-import demo.common.domain.Money;
-import demo.common.domain.ObservationId;
-import demo.common.domain.ProductId;
+import demo.common.domain.valueobject.CatalogEntryId;
+import demo.common.domain.valueobject.Money;
+import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.ProductId;
 import demo.product.domain.entity.Observation;
 import java.time.Instant;
 

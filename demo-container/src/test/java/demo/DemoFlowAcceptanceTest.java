@@ -1,29 +1,29 @@
 package demo;
 
-import demo.common.domain.ProfitCalculationStatus;
-import demo.catalog.application.ports.input.CatalogApplicationService.RegisterCommand;
-import demo.catalog.application.ports.input.CatalogApplicationService.TransferCommand;
-import demo.common.domain.BindingText;
-import demo.common.domain.CatalogEntryId;
-import demo.common.domain.IntegrationId;
-import demo.common.domain.MemberId;
-import demo.common.domain.Money;
-import demo.common.domain.ObservationId;
-import demo.common.domain.ProductMarketId;
-import demo.common.domain.TradeType;
+import demo.common.domain.valueobject.ProfitCalculationStatus;
+import demo.catalog.application.ports.input.service.CatalogApplicationService.RegisterCommand;
+import demo.catalog.application.ports.input.service.CatalogApplicationService.TransferBindingsCommand;
+import demo.common.domain.valueobject.BindingText;
+import demo.common.domain.valueobject.CatalogEntryId;
+import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.MemberId;
+import demo.common.domain.valueobject.Money;
+import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.ProductMarketId;
+import demo.common.domain.valueobject.TradeType;
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.OpportunityMessages;
 import demo.common.messaging.ProductMessages;
 import demo.integration.domain.valueobject.IntegrationStatus;
-import demo.member.application.ports.input.MemberApplicationService.RegisterMemberCommand;
-import demo.member.application.ports.output.MemberDeliveryOutbox.Delivery;
-import demo.member.domain.Notification.Status;
-import demo.opportunity.application.ports.input.ProfitQueryHandler.ProfitQuery;
-import demo.opportunity.application.ports.input.ProfitQueryHandler.ProfitResult;
-import demo.opportunity.domain.valueobject.ContributionStatus;
-import demo.product.application.ports.input.ProductApplicationService.CollectionCommand;
-import demo.product.application.ports.input.ProductApplicationService.CollectionReceipt;
-import demo.product.application.ports.input.ProductApplicationService.ObservationResult;
+import demo.member.application.ports.input.service.MemberApplicationService.RegisterMemberCommand;
+import demo.member.application.ports.output.repository.DeliveryOutboxRepository.Delivery;
+import demo.member.domain.valueobject.NotificationStatus;
+import demo.opportunity.application.ports.input.handler.query.ProfitQueryHandler.ProfitQuery;
+import demo.opportunity.application.ports.input.handler.query.ProfitQueryHandler.ProfitFindResult;
+import demo.common.domain.valueobject.ContributionStatus;
+import demo.product.application.ports.input.service.ProductApplicationService.CollectionCommand;
+import demo.product.application.ports.input.service.ProductApplicationService.CollectionReceipt;
+import demo.product.application.ports.input.service.ProductApplicationService.ObservationFindResult;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -81,14 +81,14 @@ final class DemoFlowAcceptanceTest {
         assertEquals(money(100_000), demo.product().findObservation(buying.observationId()).orElseThrow().price());
         assertEquals(money(150_000), demo.product().findObservation(selling.observationId()).orElseThrow().price());
 
-        final List<ProfitResult> publicResults = demo.profits().find(new ProfitQuery(entry));
+        final List<ProfitFindResult> publicResults = demo.profits().find(new ProfitQuery(entry));
         assertEquals(1, publicResults.size());
-        final ProfitResult profit = publicResults.getFirst();
+        final ProfitFindResult profit = publicResults.getFirst();
         assertEquals(money(50_000), profit.amount());
         assertEquals(money(55_000), demo.notifications().findNotification(a, profit.id().value()).orElseThrow().profit().orElseThrow());
-        assertEquals(Status.SATISFIED, demo.notifications().findNotification(a, profit.id().value()).orElseThrow().status());
+        assertEquals(NotificationStatus.SATISFIED, demo.notifications().findNotification(a, profit.id().value()).orElseThrow().status());
         assertEquals(money(50_000), demo.notifications().findNotification(b, profit.id().value()).orElseThrow().profit().orElseThrow());
-        assertEquals(Status.CALCULATED, demo.notifications().findNotification(b, profit.id().value()).orElseThrow().status());
+        assertEquals(NotificationStatus.CALCULATED, demo.notifications().findNotification(b, profit.id().value()).orElseThrow().status());
         final Delivery delivery = demo.deliveryOutbox().pendingDeliveries().getFirst();
         assertEquals(a, delivery.memberId());
         assertEquals(1, demo.delivery().deliverPending());
@@ -159,8 +159,8 @@ final class DemoFlowAcceptanceTest {
                 .filter(message -> message.memberId().equals(a)).findFirst().orElseThrow().messageId();
         assertEquals(1, demo.delivery().deliverPending());
         assertEquals(aMessage, demo.deliveryOutbox().pendingDeliveries().getFirst().messageId());
-        assertEquals(Status.SATISFIED, demo.notifications().findNotification(a, profit).orElseThrow().status());
-        assertEquals(Status.SATISFIED, demo.notifications().findNotification(b, profit).orElseThrow().status());
+        assertEquals(NotificationStatus.SATISFIED, demo.notifications().findNotification(a, profit).orElseThrow().status());
+        assertEquals(NotificationStatus.SATISFIED, demo.notifications().findNotification(b, profit).orElseThrow().status());
         blocked.clear();
         assertEquals(1, demo.delivery().deliverPending());
         assertEquals(2, attempted.size());
@@ -195,10 +195,10 @@ final class DemoFlowAcceptanceTest {
 
         final UUID profit = demo.profits().find(new ProfitQuery(entry)).getFirst().id().value();
         assertEquals(profit, calculation.profitId());
-        assertEquals(Status.FAILED, demo.notifications().findNotification(a, profit).orElseThrow().status());
+        assertEquals(NotificationStatus.FAILED, demo.notifications().findNotification(a, profit).orElseThrow().status());
         assertEquals(new DemoRuntime.Outcome("FAILED", List.of("합성 실패")),
                 demo.notificationOutcome(a, profit).orElseThrow());
-        assertEquals(Status.SATISFIED, demo.notifications().findNotification(b, profit).orElseThrow().status());
+        assertEquals(NotificationStatus.SATISFIED, demo.notifications().findNotification(b, profit).orElseThrow().status());
         assertEquals(b, demo.deliveryOutbox().pendingDeliveries().getFirst().memberId());
         assertTrue(demo.bus().failed().isEmpty());
     }
@@ -239,14 +239,14 @@ final class DemoFlowAcceptanceTest {
         demo.interpret(receipt, BUY, captured.flowId(), NOW);
         demo.drainMessages();
 
-        demo.catalog().transferBindings(new TransferCommand(previous, target));
+        demo.catalog().transferBindings(new TransferBindingsCommand(previous, target));
         demo.publishOutboxes();
         final demo.common.messaging.MessageEnvelope<?> reinterpretation = demo.bus().poll().orElseThrow();
         assertInstanceOf(demo.common.messaging.ProductMessages.CatalogInterpretation.class, reinterpretation.payload());
         final UUID newFlow = reinterpretation.flowId();
         demo.bus().dispatch(reinterpretation);
         demo.drainMessages();
-        final ObservationResult current = demo.product().findObservation(captured.observationId()).orElseThrow();
+        final ObservationFindResult current = demo.product().findObservation(captured.observationId()).orElseThrow();
         assertEquals(target, current.catalogEntryId().orElseThrow());
         assertEquals(2L, current.revision());
         assertEquals(receipt.productId(), current.productId());

@@ -1,10 +1,10 @@
 package demo.opportunity.application;
 
-import demo.common.domain.IntegrationId;
-import demo.opportunity.application.ports.input.ContributionQueryHandler;
-import demo.opportunity.application.ports.output.ContributionRepository;
+import demo.common.domain.valueobject.IntegrationId;
+import demo.opportunity.application.ports.input.handler.query.ContributionQueryHandler;
+import demo.opportunity.application.ports.output.repository.ContributionRepository;
 import demo.opportunity.domain.entity.Contribution;
-import demo.opportunity.domain.valueobject.ContributionStatus;
+import demo.common.domain.valueobject.ContributionStatus;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 

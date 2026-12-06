@@ -1,12 +1,12 @@
 package demo.integration.dataaccess;
 
-import demo.common.domain.CatalogEntryId;
-import demo.common.domain.IntegrationId;
-import demo.common.domain.Money;
-import demo.common.domain.ObservationId;
-import demo.common.domain.ProductId;
-import demo.common.domain.ProductMarketId;
-import demo.common.domain.TradeType;
+import demo.common.domain.valueobject.CatalogEntryId;
+import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.Money;
+import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.ProductId;
+import demo.common.domain.valueobject.ProductMarketId;
+import demo.common.domain.valueobject.TradeType;
 import demo.integration.domain.entity.Integration;
 import demo.integration.domain.entity.IntegrationLine;
 import demo.integration.domain.valueobject.IntegrationStatus;

@@ -4,10 +4,10 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 
-import demo.common.domain.IntegrationId;
-import demo.common.domain.ObservationId;
-import demo.common.domain.ProductId;
-import demo.product.domain.valueobject.IntegrationApprovalStatus;
+import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.ProductId;
+import demo.common.domain.valueobject.IntegrationApprovalStatus;
 import java.time.Instant;
 import java.util.UUID;
 

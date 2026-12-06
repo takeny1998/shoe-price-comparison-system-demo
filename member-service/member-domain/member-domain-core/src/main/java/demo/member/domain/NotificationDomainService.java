@@ -1,7 +1,10 @@
 package demo.member.domain;
 
+import demo.member.domain.entity.Member;
+import demo.member.domain.entity.Notification;
+
 import demo.member.domain.event.NotificationEvent;
-import demo.common.domain.Money;
+import demo.common.domain.valueobject.Money;
 import java.util.List;
 import java.util.Optional;
 

@@ -3,12 +3,12 @@ package demo.product.application;
 import demo.product.application.exception.ProductApplicationException;
 import lombok.RequiredArgsConstructor;
 
-import demo.common.domain.ObservationId;
+import demo.common.domain.valueobject.ObservationId;
 import demo.product.application.mapper.ProductDataMapper;
-import demo.product.application.ports.input.ProductApplicationService;
-import demo.product.application.ports.output.ObservationRepository;
-import demo.product.application.ports.output.ProductRepository;
-import demo.product.application.ports.output.ProductTransaction;
+import demo.product.application.ports.input.service.ProductApplicationService;
+import demo.product.application.ports.output.repository.ObservationRepository;
+import demo.product.application.ports.output.repository.ProductRepository;
+import demo.product.application.ports.output.transaction.ProductTransaction;
 import demo.product.domain.ProductDomainService;
 import demo.product.domain.entity.Observation;
 import demo.product.domain.entity.Product;
@@ -51,7 +51,7 @@ public final class ProductApplicationServiceImpl implements ProductApplicationSe
     }
 
     @Override
-    public Optional<ObservationResult> findObservation(final ObservationId id) {
+    public Optional<ObservationFindResult> findObservation(final ObservationId id) {
         return observations.findById(id).map(mapper::toObservationResult);
     }
 }

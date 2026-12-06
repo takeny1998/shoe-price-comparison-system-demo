@@ -1,11 +1,11 @@
 package demo.catalog.application.mapper;
 
-import demo.catalog.application.ports.input.CatalogApplicationService.BindingResult;
-import demo.catalog.application.ports.input.CatalogApplicationService.CatalogEntryResult;
-import demo.catalog.application.ports.input.CatalogApplicationService.RegisterCommand;
-import demo.catalog.application.ports.input.CatalogApplicationService.RegisterResult;
+import demo.catalog.application.ports.input.service.CatalogApplicationService.CatalogBindingResult;
+import demo.catalog.application.ports.input.service.CatalogApplicationService.CatalogEntryResult;
+import demo.catalog.application.ports.input.service.CatalogApplicationService.RegisterCommand;
+import demo.catalog.application.ports.input.service.CatalogApplicationService.RegisterResult;
 import demo.catalog.domain.entity.CatalogBinding;
-import demo.catalog.application.ports.input.CatalogApplicationService.TransferResult;
+import demo.catalog.application.ports.input.service.CatalogApplicationService.CatalogBindingTransferResult;
 import demo.catalog.domain.entity.CatalogEntry;
 import demo.catalog.domain.event.CatalogBindingsTransferredEvent;
 import demo.catalog.domain.event.CatalogEntryRegisteredEvent;
@@ -17,7 +17,7 @@ public final class CatalogEntryDataMapper {
 
     public CatalogEntryResult toEntryResult(final CatalogEntry entry) {
         return new CatalogEntryResult(entry.id(), entry.bindings().stream()
-                .map(binding -> new BindingResult(binding.id(), binding.text()))
+                .map(binding -> new CatalogBindingResult(binding.id(), binding.text()))
                 .toList());
     }
 
@@ -26,7 +26,7 @@ public final class CatalogEntryDataMapper {
                 .map(binding -> binding.id()).toList());
     }
 
-    public TransferResult toTransferResult(final CatalogBindingsTransferredEvent event) {
-        return new TransferResult(event.sourceId(), event.targetId(), event.moved());
+    public CatalogBindingTransferResult toTransferResult(final CatalogBindingsTransferredEvent event) {
+        return new CatalogBindingTransferResult(event.sourceId(), event.targetId(), event.moved());
     }
 }

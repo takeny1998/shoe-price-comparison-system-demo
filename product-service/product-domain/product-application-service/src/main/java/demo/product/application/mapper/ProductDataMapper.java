@@ -1,10 +1,10 @@
 package demo.product.application.mapper;
 
-import demo.common.domain.ProductId;
-import demo.product.application.ports.input.ProductApplicationService.CollectionCommand;
-import demo.product.application.ports.input.ProductApplicationService.ObservationResult;
-import demo.product.application.ports.input.ProductMessageListener.ReintegrationRequest;
-import demo.product.application.ports.output.ProductPublicationOutbox.IntegrationRequest;
+import demo.common.domain.valueobject.ProductId;
+import demo.product.application.ports.input.service.ProductApplicationService.CollectionCommand;
+import demo.product.application.ports.input.service.ProductApplicationService.ObservationFindResult;
+import demo.product.application.ports.input.message.listener.ProductMessageListener.ReintegrationRequest;
+import demo.product.application.ports.output.repository.ProductOutboxDispatchRepository.IntegrationRequest;
 import demo.product.domain.entity.Observation;
 import demo.product.domain.entity.Product;
 
@@ -17,8 +17,8 @@ public final class ProductDataMapper {
         return new Observation.Draft(command.observationId(), productId, command.price(), command.observedAt(), command.validUntil());
     }
 
-    public ObservationResult toObservationResult(final Observation observation) {
-        return new ObservationResult(observation.productId(), observation.id(), observation.observedPrice(),
+    public ObservationFindResult toObservationResult(final Observation observation) {
+        return new ObservationFindResult(observation.productId(), observation.id(), observation.observedPrice(),
                 observation.observedAt(), observation.validUntil(), observation.revision(), observation.catalogEntryId());
     }
 

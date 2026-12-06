@@ -4,7 +4,7 @@ import demo.catalog.domain.exception.CatalogEntryDomainException;
 import java.util.Optional;
 import demo.catalog.domain.entity.CatalogBinding;
 import demo.catalog.domain.entity.CatalogEntry;
-import demo.common.domain.BindingText;
+import demo.common.domain.valueobject.BindingText;
 import java.time.Clock;
 import java.util.List;
 import org.junit.jupiter.api.Test;

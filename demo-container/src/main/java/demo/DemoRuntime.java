@@ -1,23 +1,23 @@
 package demo;
 
 import java.util.Optional;
-import demo.common.domain.IntegrationId;
-import demo.catalog.application.ports.input.CatalogApplicationService;
-import demo.catalog.application.ports.input.CatalogApplicationService.InterpretationCommand;
-import demo.common.domain.BindingText;
-import demo.common.domain.MemberId;
+import demo.common.domain.valueobject.IntegrationId;
+import demo.catalog.application.ports.input.service.CatalogApplicationService;
+import demo.catalog.application.ports.input.service.CatalogApplicationService.InterpretationCommand;
+import demo.common.domain.valueobject.BindingText;
+import demo.common.domain.valueobject.MemberId;
 import demo.common.messaging.MemoryMessageBus;
-import demo.integration.application.ports.input.IntegrationApplicationService;
-import demo.member.application.ports.input.MemberApplicationService;
-import demo.member.application.ports.output.MemberDeliveryOutbox;
-import demo.member.application.ports.input.NotificationQueryHandler;
+import demo.integration.application.ports.input.service.IntegrationApplicationService;
+import demo.member.application.ports.input.service.MemberApplicationService;
+import demo.member.application.ports.output.repository.DeliveryOutboxRepository;
+import demo.member.application.ports.input.handler.query.NotificationQueryHandler;
 import demo.member.messaging.MemberDeliveryPublisherAdapter;
 import demo.member.messaging.MemberNotificationMessageAdapter;
-import demo.opportunity.application.ports.input.ProfitQueryHandler;
-import demo.opportunity.application.ports.input.ContributionQueryHandler;
-import demo.product.application.ports.input.ProductApplicationService;
-import demo.product.application.ports.input.ProductApplicationService.CollectionCommand;
-import demo.product.application.ports.input.ProductApplicationService.CollectionReceipt;
+import demo.opportunity.application.ports.input.handler.query.ProfitQueryHandler;
+import demo.opportunity.application.ports.input.handler.query.ContributionQueryHandler;
+import demo.product.application.ports.input.service.ProductApplicationService;
+import demo.product.application.ports.input.service.ProductApplicationService.CollectionCommand;
+import demo.product.application.ports.input.service.ProductApplicationService.CollectionReceipt;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
@@ -26,7 +26,7 @@ import java.util.UUID;
 public record DemoRuntime(CatalogApplicationService catalog, ProductApplicationService product,
                           IntegrationApplicationService integrations, ContributionQueryHandler contributions,
                           ProfitQueryHandler profits, MemberApplicationService members,
-                          NotificationQueryHandler notifications, MemberDeliveryOutbox deliveryOutbox, MemoryMessageBus bus,
+                          NotificationQueryHandler notifications, DeliveryOutboxRepository deliveryOutbox, MemoryMessageBus bus,
                           MemberNotificationMessageAdapter routes,
                           Set<MemberId> targets, MemberDeliveryPublisherAdapter delivery, List<Runnable> publishers) {
     public DemoRuntime {

@@ -1,6 +1,6 @@
 package demo.product.application;
 
-import demo.product.application.ports.output.ProductTransaction;
+import demo.product.application.ports.output.transaction.ProductTransaction;
 import java.util.function.Supplier;
 
 final class DirectProductTransaction implements ProductTransaction {

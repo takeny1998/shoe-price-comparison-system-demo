@@ -1,9 +1,9 @@
 package demo.member.dataaccess;
 
-import demo.common.domain.MemberId;
-import demo.member.application.ports.output.MemberRepository;
-import demo.member.domain.Member;
-import demo.member.domain.NotificationSettings;
+import demo.common.domain.valueobject.MemberId;
+import demo.member.application.ports.output.repository.MemberRepository;
+import demo.member.domain.entity.Member;
+import demo.member.domain.valueobject.NotificationSettings;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;

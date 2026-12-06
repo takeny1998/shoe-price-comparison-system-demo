@@ -3,17 +3,17 @@ package demo.product.messaging;
 import demo.product.messaging.exception.ProductMessagingException;
 import demo.product.application.exception.QuoteReferenceMismatchException;
 import java.util.UUID;
-import demo.common.domain.CatalogEntryId;
-import demo.common.domain.IntegrationId;
-import demo.common.domain.MemberId;
-import demo.common.domain.Money;
-import demo.common.domain.ObservationId;
-import demo.common.domain.ProductId;
+import demo.common.domain.valueobject.CatalogEntryId;
+import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.MemberId;
+import demo.common.domain.valueobject.Money;
+import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.ProductId;
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.ProductMessages;
 import demo.common.messaging.ProductMessages.CatalogInterpretation;
-import demo.common.messaging.ProductMessages.ProfitCalculationRequest;
-import demo.product.application.ports.input.ProductMessageListener;
+import demo.product.application.ports.input.message.listener.ProfitCalculationRequest;
+import demo.product.application.ports.input.message.listener.ProductMessageListener;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -34,7 +34,7 @@ public final class ProductInboundAdapter {
             throw new ProductMessagingException("사가 메시지에는 sagaId가 필요합니다.");
         }
         final demo.common.messaging.ProductMessages.ApprovalRequest payload = message.payload();
-        final demo.product.application.ports.input.ProductMessageListener.ApprovalRequest request = new ProductMessageListener.ApprovalRequest(message.flowId(),
+        final demo.product.application.ports.input.message.listener.ProductMessageListener.ApprovalRequest request = new ProductMessageListener.ApprovalRequest(message.flowId(),
                 sagaId,
                 new IntegrationId(payload.integrationId()), new ObservationId(payload.observationId()),
                 payload.revision());
@@ -50,8 +50,8 @@ public final class ProductInboundAdapter {
         if (sagaId == null) {
             throw new ProductMessagingException("사가 메시지에는 sagaId가 필요합니다.");
         }
-        final ProfitCalculationRequest payload = message.payload();
-        final ProductMessageListener.ProfitCalculationRequest request = new ProductMessageListener.ProfitCalculationRequest(
+        final ProductMessages.ProfitCalculationRequest payload = message.payload();
+        final ProfitCalculationRequest request = new ProfitCalculationRequest(
                 message.flowId(), sagaId, payload.profitId(), new MemberId(payload.memberId()),
                 new ProductId(payload.buyingProductId()), new ObservationId(payload.buyingObservationId()),
                 new ProductId(payload.sellingProductId()), new ObservationId(payload.sellingObservationId()),

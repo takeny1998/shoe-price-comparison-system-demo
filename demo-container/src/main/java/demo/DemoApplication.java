@@ -1,18 +1,18 @@
 package demo;
 
-import demo.catalog.application.ports.input.CatalogApplicationService.RegisterCommand;
-import demo.catalog.application.ports.input.CatalogApplicationService.RegisterResult;
-import demo.common.domain.BindingText;
-import demo.common.domain.MemberId;
-import demo.common.domain.Money;
-import demo.common.domain.ObservationId;
-import demo.common.domain.ProductMarketId;
-import demo.common.domain.TradeType;
-import demo.member.application.ports.input.MemberApplicationService.RegisterMemberCommand;
-import demo.member.application.ports.input.NotificationQueryHandler.NotificationResult;
-import demo.opportunity.application.ports.input.ProfitQueryHandler.ProfitQuery;
-import demo.opportunity.application.ports.input.ProfitQueryHandler.ProfitResult;
-import demo.product.application.ports.input.ProductApplicationService.CollectionCommand;
+import demo.catalog.application.ports.input.service.CatalogApplicationService.RegisterCommand;
+import demo.catalog.application.ports.input.service.CatalogApplicationService.RegisterResult;
+import demo.common.domain.valueobject.BindingText;
+import demo.common.domain.valueobject.MemberId;
+import demo.common.domain.valueobject.Money;
+import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.ProductMarketId;
+import demo.common.domain.valueobject.TradeType;
+import demo.member.application.ports.input.service.MemberApplicationService.RegisterMemberCommand;
+import demo.member.application.ports.input.handler.query.NotificationQueryHandler.NotificationResult;
+import demo.opportunity.application.ports.input.handler.query.ProfitQueryHandler.ProfitQuery;
+import demo.opportunity.application.ports.input.handler.query.ProfitQueryHandler.ProfitFindResult;
+import demo.product.application.ports.input.service.ProductApplicationService.CollectionCommand;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
@@ -59,7 +59,7 @@ public final class DemoApplication {
         if (!demo.bus().failed().isEmpty()) {
             throw new IllegalStateException("합성 메시지 처리 실패", demo.bus().failed().getFirst().cause());
         }
-        final ProfitResult profit = demo.profits().find(query).getFirst();
+        final ProfitFindResult profit = demo.profits().find(query).getFirst();
         final NotificationResult a = demo.notifications().findNotification(memberA, profit.id().value()).orElseThrow();
         final NotificationResult b = demo.notifications().findNotification(memberB, profit.id().value()).orElseThrow();
         System.out.printf("공개 차액 %s원%n", profit.amount().amount());
@@ -68,7 +68,7 @@ public final class DemoApplication {
         System.out.printf("모의 전달 완료 %d건%n", demo.delivery().deliverPending());
     }
 
-    private static String describe(final demo.member.domain.Notification.Status status) {
+    private static String describe(final demo.member.domain.valueobject.NotificationStatus status) {
         return switch (status) {
             case SATISFIED -> "전달 적격";
             case CALCULATED -> "최소 기준 미달";

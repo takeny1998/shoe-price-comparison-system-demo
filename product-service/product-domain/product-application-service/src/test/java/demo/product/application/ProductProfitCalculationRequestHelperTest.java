@@ -1,15 +1,17 @@
 package demo.product.application;
 
-import demo.common.domain.MemberId;
-import demo.common.domain.MembershipGrade;
-import demo.common.domain.Money;
-import demo.common.domain.ObservationId;
-import demo.common.domain.ProductId;
-import demo.common.domain.ProfitCalculationStatus;
+import demo.product.application.helper.ProductProfitCalculationRequestHelper;
+
+import demo.common.domain.valueobject.MemberId;
+import demo.common.domain.valueobject.MembershipGrade;
+import demo.common.domain.valueobject.Money;
+import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.ProductId;
+import demo.common.domain.valueobject.ProfitCalculationStatus;
 import demo.product.application.exception.QuoteReferenceMismatchException;
-import demo.product.application.ports.input.ProductMessageListener.ProfitCalculationRequest;
-import demo.product.application.ports.output.ObservationRepository;
-import demo.product.application.ports.output.ProductMemberOutbox;
+import demo.product.application.ports.input.message.listener.ProfitCalculationRequest;
+import demo.product.application.ports.output.repository.ObservationRepository;
+import demo.product.application.ports.output.repository.MemberOutboxRepository;
 import demo.product.domain.ProductDomainService;
 import demo.product.domain.entity.Observation;
 import java.math.BigDecimal;
@@ -28,7 +30,7 @@ import static org.mockito.Mockito.when;
 final class ProductProfitCalculationRequestHelperTest {
     private final ObservationRepository observations = mock(ObservationRepository.class);
     private final ProductDomainService domain = mock(ProductDomainService.class);
-    private final ProductMemberOutbox outbox = mock(ProductMemberOutbox.class);
+    private final MemberOutboxRepository outbox = mock(MemberOutboxRepository.class);
     private final ProductProfitCalculationRequestHelper helper =
             new ProductProfitCalculationRequestHelper(observations, domain, outbox, new DirectProductTransaction());
     private final Money price = new Money(BigDecimal.TEN);

@@ -1,17 +1,17 @@
 package demo.opportunity.dataaccess;
 
 import java.util.Optional;
-import demo.common.domain.CatalogEntryId;
-import demo.common.domain.IntegrationId;
-import demo.common.domain.ObservationId;
-import demo.common.domain.ProductId;
-import demo.common.domain.ProductMarketId;
+import demo.common.domain.valueobject.CatalogEntryId;
+import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.ProductId;
+import demo.common.domain.valueobject.ProductMarketId;
 import demo.opportunity.domain.entity.Contribution;
 import demo.opportunity.domain.entity.Opportunity;
 import demo.opportunity.domain.entity.OpportunityHistory;
 import demo.opportunity.domain.valueobject.ContributionId;
 import demo.opportunity.domain.valueobject.ContributionLine;
-import demo.opportunity.domain.valueobject.ContributionStatus;
+import demo.common.domain.valueobject.ContributionStatus;
 import demo.opportunity.domain.valueobject.OpportunityHistoryId;
 import demo.opportunity.domain.valueobject.OpportunityId;
 import java.time.Instant;

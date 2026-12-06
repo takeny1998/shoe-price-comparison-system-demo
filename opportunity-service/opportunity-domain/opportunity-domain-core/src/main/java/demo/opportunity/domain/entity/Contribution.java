@@ -1,16 +1,18 @@
 package demo.opportunity.domain.entity;
 
+import demo.opportunity.domain.event.ContributionReleasedEvent;
+
 import java.util.Optional;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 
-import demo.common.domain.IntegrationId;
-import demo.common.domain.ObservationId;
-import demo.common.domain.ProductId;
-import demo.common.domain.ProductMarketId;
+import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.ProductId;
+import demo.common.domain.valueobject.ProductMarketId;
 import demo.opportunity.domain.valueobject.ContributionId;
 import demo.opportunity.domain.valueobject.ContributionLine;
-import demo.opportunity.domain.valueobject.ContributionStatus;
+import demo.common.domain.valueobject.ContributionStatus;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -87,11 +89,5 @@ public final class Contribution {
     public ContributionReleasedEvent releaseProfits(final List<Profit> profits, final Instant evaluatedAt) {
         releasedAt = Optional.of(evaluatedAt);
         return new ContributionReleasedEvent(this, profits, evaluatedAt);
-    }
-
-    public record ContributionReleasedEvent(Contribution contribution, List<Profit> profits, Instant evaluatedAt) {
-        public ContributionReleasedEvent {
-            profits = List.copyOf(profits);
-        }
     }
 }

@@ -1,8 +1,8 @@
 package demo.member.application;
 
-import demo.common.domain.MemberId;
-import demo.member.application.ports.input.NotificationQueryHandler;
-import demo.member.application.ports.output.NotificationRepository;
+import demo.common.domain.valueobject.MemberId;
+import demo.member.application.ports.input.handler.query.NotificationQueryHandler;
+import demo.member.application.ports.output.repository.NotificationRepository;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

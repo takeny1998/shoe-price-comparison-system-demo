@@ -2,18 +2,18 @@ package demo.integration.messaging;
 
 import demo.integration.messaging.exception.IntegrationMessagingException;
 import java.util.UUID;
-import demo.common.domain.CatalogEntryId;
-import demo.common.domain.IntegrationId;
-import demo.common.domain.Money;
-import demo.common.domain.ObservationId;
-import demo.common.domain.ProductId;
-import demo.common.domain.ProductMarketId;
-import demo.common.domain.TradeType;
+import demo.common.domain.valueobject.CatalogEntryId;
+import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.Money;
+import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.ProductId;
+import demo.common.domain.valueobject.ProductMarketId;
+import demo.common.domain.valueobject.TradeType;
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.OpportunityMessages;
 import demo.common.messaging.ProductMessages;
 import demo.common.messaging.ProductMessages.IntegrationCreation;
-import demo.integration.application.ports.input.IntegrationMessageListener;
+import demo.integration.application.ports.input.message.listener.IntegrationMessageListener;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -39,7 +39,7 @@ public final class IntegrationInboundAdapter {
             throw new IntegrationMessagingException("사가 메시지에는 sagaId가 필요합니다.");
         }
         final demo.common.messaging.OpportunityMessages.ContributionResponse payload = message.payload();
-        final demo.integration.application.ports.input.IntegrationMessageListener.ContributionResponse response = new IntegrationMessageListener.ContributionResponse(
+        final demo.integration.application.ports.input.message.listener.IntegrationMessageListener.ContributionResponse response = new IntegrationMessageListener.ContributionResponse(
                 sagaId,
                 new IntegrationId(payload.integrationId()), payload.contributionId(), payload.failures());
         switch (payload.status()) {
@@ -56,7 +56,7 @@ public final class IntegrationInboundAdapter {
             throw new IntegrationMessagingException("사가 메시지에는 sagaId가 필요합니다.");
         }
         final demo.common.messaging.ProductMessages.ApprovalResponse payload = message.payload();
-        final demo.integration.application.ports.input.IntegrationMessageListener.ApprovalResponse response = new IntegrationMessageListener.ApprovalResponse(
+        final demo.integration.application.ports.input.message.listener.IntegrationMessageListener.ApprovalResponse response = new IntegrationMessageListener.ApprovalResponse(
                 sagaId,
                 new IntegrationId(payload.integrationId()), payload.failures());
         switch (payload.status()) {

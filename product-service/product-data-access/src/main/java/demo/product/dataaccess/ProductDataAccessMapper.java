@@ -1,10 +1,10 @@
 package demo.product.dataaccess;
 
 import java.util.Optional;
-import demo.common.domain.ObservationId;
-import demo.common.domain.ProductId;
-import demo.common.domain.ProductMarketId;
-import demo.common.domain.TradeType;
+import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.ProductId;
+import demo.common.domain.valueobject.ProductMarketId;
+import demo.common.domain.valueobject.TradeType;
 import demo.product.domain.entity.Product;
 
 final class ProductDataAccessMapper {

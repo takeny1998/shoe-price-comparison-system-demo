@@ -1,17 +1,17 @@
 package demo.member.application;
 
 import demo.member.domain.exception.MemberNotFoundException;
-import demo.member.application.ports.input.MemberApplicationService;
-import demo.member.application.ports.output.MemberRepository;
-import demo.common.domain.MembershipGrade;
-import demo.member.domain.Member;
-import demo.member.domain.NotificationSettings;
+import demo.member.application.ports.input.service.MemberApplicationService;
+import demo.member.application.ports.output.repository.MemberRepository;
+import demo.common.domain.valueobject.MembershipGrade;
+import demo.member.domain.entity.Member;
+import demo.member.domain.valueobject.NotificationSettings;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
 import java.util.Set;
 import demo.member.domain.MemberDomainService;
-import demo.member.domain.MemberDomainService.MemberRegisteredEvent;
+import demo.member.domain.event.MemberRegisteredEvent;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

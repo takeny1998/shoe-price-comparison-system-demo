@@ -1,17 +1,17 @@
 package demo.product.dataaccess;
 
 import java.util.Optional;
-import demo.common.domain.Money;
-import demo.common.domain.CatalogEntryId;
-import demo.common.domain.ObservationId;
-import demo.common.domain.ProductMarketId;
-import demo.common.domain.TradeType;
+import demo.common.domain.valueobject.Money;
+import demo.common.domain.valueobject.CatalogEntryId;
+import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.ProductMarketId;
+import demo.common.domain.valueobject.TradeType;
 import demo.product.application.ProductApplicationServiceImpl;
 import demo.product.application.ResolutionMessageListenerImpl;
 import demo.product.application.mapper.ProductDataMapper;
-import demo.product.application.ports.input.ProductApplicationService.CollectionCommand;
-import demo.product.application.ports.input.ProductApplicationService.CollectionReceipt;
-import demo.product.application.ports.input.ProductMessageListener.ReintegrationRequest;
+import demo.product.application.ports.input.service.ProductApplicationService.CollectionCommand;
+import demo.product.application.ports.input.service.ProductApplicationService.CollectionReceipt;
+import demo.product.application.ports.input.message.listener.ProductMessageListener.ReintegrationRequest;
 import demo.product.domain.ProductDomainServiceImpl;
 import java.math.BigDecimal;
 import java.time.Clock;

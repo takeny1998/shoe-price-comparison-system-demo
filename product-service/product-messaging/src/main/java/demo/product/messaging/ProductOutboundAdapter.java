@@ -1,19 +1,19 @@
 package demo.product.messaging;
 
-import demo.common.domain.Money;
+import demo.common.domain.valueobject.Money;
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.ProductMessages;
-import demo.product.application.ports.output.ProductPublicationOutbox;
-import demo.product.application.ports.output.ProductPublicationOutbox.ApprovalResponse;
-import demo.product.application.ports.output.ProductPublicationOutbox.IntegrationRequest;
-import demo.product.application.ports.output.ProductPublicationOutbox.ProfitResponse;
-import demo.product.application.ports.output.ProductPublicationOutbox.Transmission;
+import demo.product.application.ports.output.repository.ProductOutboxDispatchRepository;
+import demo.product.application.ports.output.repository.ProductOutboxDispatchRepository.ApprovalResponse;
+import demo.product.application.ports.output.repository.ProductOutboxDispatchRepository.IntegrationRequest;
+import demo.product.application.ports.output.repository.ProductOutboxDispatchRepository.ProfitResponse;
+import demo.product.application.ports.output.repository.ProductOutboxDispatchRepository.Transmission;
 import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class ProductOutboundAdapter {
-    private final ProductPublicationOutbox outbox;
+    private final ProductOutboxDispatchRepository outbox;
     private final Consumer<MessageEnvelope<?>> publish;
 
     public void publishPending() {

@@ -1,19 +1,19 @@
 package demo.member.messaging;
 
-import demo.common.domain.MemberId;
+import demo.common.domain.valueobject.MemberId;
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
-import demo.member.application.ports.output.MemberDeliveryOutbox;
-import demo.member.application.ports.output.MemberDeliveryOutbox.Delivery;
+import demo.member.application.ports.output.repository.DeliveryOutboxRepository;
+import demo.member.application.ports.output.repository.DeliveryOutboxRepository.Delivery;
 import java.util.function.Predicate;
 
 @RequiredArgsConstructor
 public final class MemberDeliveryPublisherAdapter {
-    private final MemberDeliveryOutbox store;
+    private final DeliveryOutboxRepository store;
     private final Predicate<Delivery> send;
     private final Map<UUID, DeliveryFailure> failures = new LinkedHashMap<>();
 

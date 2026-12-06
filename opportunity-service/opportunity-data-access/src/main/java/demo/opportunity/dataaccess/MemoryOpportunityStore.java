@@ -1,18 +1,18 @@
 package demo.opportunity.dataaccess;
 
-import demo.common.domain.CatalogEntryId;
-import demo.common.domain.IntegrationId;
-import demo.common.domain.ProductMarketId;
-import demo.opportunity.application.ports.output.ContributionRepository;
-import demo.opportunity.application.ports.output.ContributionResponseOutbox;
-import demo.opportunity.application.ports.output.OpportunityRepository;
-import demo.opportunity.application.ports.output.OpportunityTransaction;
-import demo.opportunity.application.ports.output.ProfitNotificationOutbox;
-import demo.opportunity.application.ports.output.ProfitRepository;
+import demo.common.domain.valueobject.CatalogEntryId;
+import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.ProductMarketId;
+import demo.opportunity.application.ports.output.repository.ContributionRepository;
+import demo.opportunity.application.ports.output.repository.IntegrationOutboxRepository;
+import demo.opportunity.application.ports.output.repository.OpportunityRepository;
+import demo.opportunity.application.ports.output.transaction.OpportunityTransaction;
+import demo.opportunity.application.ports.output.repository.NotificationOutboxRepository;
+import demo.opportunity.application.ports.output.repository.ProfitRepository;
 import demo.opportunity.domain.entity.Contribution;
 import demo.opportunity.domain.entity.Opportunity;
 import demo.opportunity.domain.entity.Profit;
-import demo.opportunity.domain.valueobject.ContributionStatus;
+import demo.common.domain.valueobject.ContributionStatus;
 import demo.opportunity.domain.valueobject.OpportunityId;
 import demo.opportunity.domain.valueobject.ProfitId;
 import java.util.HashMap;
@@ -25,7 +25,7 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class MemoryOpportunityStore implements ContributionRepository, OpportunityRepository,
-        ProfitRepository, ContributionResponseOutbox, ProfitNotificationOutbox, OpportunityTransaction {
+        ProfitRepository, IntegrationOutboxRepository, NotificationOutboxRepository, OpportunityTransaction {
     private final ContributionDataAccessMapper contributionMapper = new ContributionDataAccessMapper();
     private final OpportunityDataAccessMapper opportunityMapper = new OpportunityDataAccessMapper();
     private final ProfitDataAccessMapper profitMapper = new ProfitDataAccessMapper();

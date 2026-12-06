@@ -3,11 +3,11 @@ package demo.integration.domain.entity;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 
-import demo.common.domain.IntegrationId;
-import demo.common.domain.ObservationId;
-import demo.common.domain.ProductId;
-import demo.common.domain.ProductMarketId;
-import demo.common.domain.TradeType;
+import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.ProductId;
+import demo.common.domain.valueobject.ProductMarketId;
+import demo.common.domain.valueobject.TradeType;
 import demo.integration.domain.valueobject.IntegrationStatus;
 import java.time.Instant;
 import java.util.ArrayList;

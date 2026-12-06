@@ -1,12 +1,15 @@
 package demo.member.domain;
 
+import demo.member.domain.entity.Member;
+import demo.member.domain.entity.Notification;
+
 import demo.member.domain.event.NotificationCalculatedEvent;
 import demo.member.domain.event.NotificationEvent;
 import demo.member.domain.event.NotificationFailedEvent;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 
-import demo.common.domain.Money;
+import demo.common.domain.valueobject.Money;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;

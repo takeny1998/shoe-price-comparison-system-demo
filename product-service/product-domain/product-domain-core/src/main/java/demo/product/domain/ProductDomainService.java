@@ -1,10 +1,10 @@
 package demo.product.domain;
 
 import java.util.Optional;
-import demo.common.domain.IntegrationId;
-import demo.common.domain.MembershipGrade;
-import demo.common.domain.Money;
-import demo.common.domain.ObservationId;
+import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.MembershipGrade;
+import demo.common.domain.valueobject.Money;
+import demo.common.domain.valueobject.ObservationId;
 import demo.product.domain.entity.IntegrationApproval;
 import demo.product.domain.entity.Observation;
 import demo.product.domain.entity.Product;

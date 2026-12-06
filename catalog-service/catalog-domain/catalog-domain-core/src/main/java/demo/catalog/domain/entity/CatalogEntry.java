@@ -1,7 +1,7 @@
 package demo.catalog.domain.entity;
 
 import demo.catalog.domain.exception.CatalogEntryDomainException;
-import demo.common.domain.CatalogEntryId;
+import demo.common.domain.valueobject.CatalogEntryId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;

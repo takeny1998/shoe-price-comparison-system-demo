@@ -2,14 +2,14 @@ package demo.member.messaging;
 
 import lombok.RequiredArgsConstructor;
 
-import demo.common.domain.MemberId;
-import demo.common.domain.Money;
-import demo.common.domain.ObservationId;
-import demo.common.domain.ProductId;
+import demo.common.domain.valueobject.MemberId;
+import demo.common.domain.valueobject.Money;
+import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.ProductId;
 import demo.common.messaging.MemberMessages.NotificationCandidate;
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.OpportunityMessages.ProfitNotice;
-import demo.member.application.ports.input.NotificationMessageListener;
+import demo.member.application.ports.input.message.listener.NotificationMessageListener;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -38,7 +38,7 @@ public final class MemberNotificationMessageAdapter {
     public void receiveCandidate(final MessageEnvelope<NotificationCandidate> message) {
         final NotificationCandidate payload = message.payload();
         final ProfitNotice profit = payload.profit();
-        listener.createNotification(new NotificationMessageListener.NotificationCreationRequest(
+        listener.createNotification(new NotificationMessageListener.CreationRequest(
                 message.flowId(), profit.profitId(), new MemberId(payload.memberId()),
                 new ProductId(profit.buyingProductId()), new ObservationId(profit.buyingObservationId()),
                 new ProductId(profit.sellingProductId()), new ObservationId(profit.sellingObservationId()),

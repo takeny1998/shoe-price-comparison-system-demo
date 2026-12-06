@@ -1,15 +1,15 @@
 package demo.product.application;
 
-import demo.common.domain.Money;
-import demo.common.domain.ObservationId;
-import demo.common.domain.ProductId;
-import demo.common.domain.ProductMarketId;
-import demo.common.domain.TradeType;
+import demo.common.domain.valueobject.Money;
+import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.ProductId;
+import demo.common.domain.valueobject.ProductMarketId;
+import demo.common.domain.valueobject.TradeType;
 import demo.product.application.mapper.ProductDataMapper;
-import demo.product.application.ports.input.ProductApplicationService.CollectionCommand;
-import demo.product.application.ports.input.ProductApplicationService.CollectionReceipt;
-import demo.product.application.ports.output.ObservationRepository;
-import demo.product.application.ports.output.ProductRepository;
+import demo.product.application.ports.input.service.ProductApplicationService.CollectionCommand;
+import demo.product.application.ports.input.service.ProductApplicationService.CollectionReceipt;
+import demo.product.application.ports.output.repository.ObservationRepository;
+import demo.product.application.ports.output.repository.ProductRepository;
 import demo.product.domain.ProductDomainService;
 import demo.product.domain.entity.Observation;
 import java.math.BigDecimal;

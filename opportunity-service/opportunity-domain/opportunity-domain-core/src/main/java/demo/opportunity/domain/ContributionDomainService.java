@@ -1,13 +1,13 @@
 package demo.opportunity.domain;
 
 import demo.opportunity.domain.entity.Contribution.Draft;
-import demo.common.domain.CatalogEntryId;
-import demo.common.domain.IntegrationId;
+import demo.common.domain.valueobject.CatalogEntryId;
+import demo.common.domain.valueobject.IntegrationId;
 import demo.opportunity.domain.entity.Contribution;
-import demo.opportunity.domain.entity.Contribution.ContributionReleasedEvent;
+import demo.opportunity.domain.event.ContributionReleasedEvent;
 import demo.opportunity.domain.entity.Opportunity;
 import demo.opportunity.domain.event.ContributionEvent;
-import demo.opportunity.domain.valueobject.ContributionStatus;
+import demo.common.domain.valueobject.ContributionStatus;
 import java.util.List;
 import java.util.Map;
 

@@ -1,11 +1,13 @@
 package demo.integration.application;
 
+import demo.integration.application.mapper.IntegrationDataMapper;
+
 import java.util.Optional;
-import demo.integration.application.ports.input.IntegrationMessageListener.CreationRequest;
-import demo.integration.application.ports.output.IntegrationContributionOutbox;
-import demo.integration.application.ports.output.IntegrationRepository;
-import demo.integration.application.ports.output.IntegrationContributionOutbox.ContributionSaga;
-import demo.integration.application.ports.output.IntegrationSagaStatus;
+import demo.integration.application.ports.input.message.listener.IntegrationMessageListener.CreationRequest;
+import demo.integration.application.ports.output.repository.IntegrationContributionOutboxRepository;
+import demo.integration.application.ports.output.repository.IntegrationRepository;
+import demo.integration.application.ports.output.repository.IntegrationContributionOutboxRepository.ContributionSaga;
+import demo.integration.application.ports.output.repository.IntegrationSagaStatus;
 import demo.integration.domain.IntegrationDomainService;
 import demo.integration.domain.entity.Integration;
 import demo.integration.domain.event.IntegrationCreatedEvent;
@@ -15,7 +17,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class IntegrationCreateHelper {
     private final IntegrationRepository repository;
-    private final IntegrationContributionOutbox contributions;
+    private final IntegrationContributionOutboxRepository contributions;
     private final IntegrationDomainService domain;
     private final IntegrationDataMapper mapper;
 

@@ -1,17 +1,20 @@
 package demo.product.application;
 
-import demo.common.domain.MemberId;
-import demo.common.domain.MembershipGrade;
-import demo.common.domain.Money;
-import demo.common.domain.ObservationId;
-import demo.common.domain.ProductId;
-import demo.common.domain.ProductMarketId;
-import demo.common.domain.TradeType;
-import demo.product.application.ports.input.ProductApplicationService.CollectionCommand;
-import demo.product.application.ports.input.ProductMessageListener.ProfitCalculationRequest;
+import demo.product.application.helper.ProductApprovalRequestHelper;
+import demo.product.application.helper.ProductProfitCalculationRequestHelper;
+
+import demo.common.domain.valueobject.MemberId;
+import demo.common.domain.valueobject.MembershipGrade;
+import demo.common.domain.valueobject.Money;
+import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.ProductId;
+import demo.common.domain.valueobject.ProductMarketId;
+import demo.common.domain.valueobject.TradeType;
+import demo.product.application.ports.input.service.ProductApplicationService.CollectionCommand;
+import demo.product.application.ports.input.message.listener.ProfitCalculationRequest;
 import demo.product.application.mapper.ProductDataMapper;
-import demo.product.application.ports.output.ObservationRepository;
-import demo.product.application.ports.output.ProductRepository;
+import demo.product.application.ports.output.repository.ObservationRepository;
+import demo.product.application.ports.output.repository.ProductRepository;
 import demo.product.domain.ProductDomainService;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;

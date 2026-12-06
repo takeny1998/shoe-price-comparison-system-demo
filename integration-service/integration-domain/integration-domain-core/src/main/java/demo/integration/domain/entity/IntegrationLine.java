@@ -1,8 +1,8 @@
 package demo.integration.domain.entity;
 
-import demo.common.domain.CatalogEntryId;
-import demo.common.domain.Money;
-import demo.common.domain.ProductId;
+import demo.common.domain.valueobject.CatalogEntryId;
+import demo.common.domain.valueobject.Money;
+import demo.common.domain.valueobject.ProductId;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.EqualsAndHashCode;

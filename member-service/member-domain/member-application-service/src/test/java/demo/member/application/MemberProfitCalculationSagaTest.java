@@ -1,5 +1,10 @@
 package demo.member.application;
 
+import demo.member.domain.valueobject.NotificationStatus;
+
+import demo.member.application.helper.NotificationProfitCalculationRequestHelper;
+import demo.member.application.saga.MemberProfitCalculationSaga;
+
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import jakarta.validation.ConstraintViolationException;
@@ -7,24 +12,24 @@ import org.junit.jupiter.api.AfterAll;
 import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
 import jakarta.validation.ValidatorFactory;
 import jakarta.validation.Validation;
-import demo.common.domain.ProfitCalculationStatus;
-import demo.common.domain.MemberId;
-import demo.common.domain.MembershipGrade;
-import demo.common.domain.Money;
-import demo.common.domain.ObservationId;
-import demo.common.domain.ProductId;
-import demo.member.application.ports.input.NotificationMessageListener.NotificationCreationRequest;
-import demo.member.application.ports.input.NotificationMessageListener.ProfitCalculationResponse;
-import demo.member.application.ports.output.MemberCalculationOutbox;
-import demo.member.application.ports.output.MemberDeliveryOutbox;
-import demo.member.application.ports.output.NotificationRepository;
-import demo.member.application.ports.output.MemberReceiptOutbox;
-import demo.member.application.ports.output.MemberCalculationOutbox.CalculationRequest;
-import demo.member.application.ports.output.MemberRepository;
-import demo.member.domain.Member;
-import demo.member.domain.Notification;
+import demo.common.domain.valueobject.ProfitCalculationStatus;
+import demo.common.domain.valueobject.MemberId;
+import demo.common.domain.valueobject.MembershipGrade;
+import demo.common.domain.valueobject.Money;
+import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.ProductId;
+import demo.member.application.ports.input.message.listener.NotificationMessageListener.CreationRequest;
+import demo.member.application.ports.input.message.listener.NotificationMessageListener.ProfitCalculationResponse;
+import demo.member.application.ports.output.repository.ProductOutboxRepository;
+import demo.member.application.ports.output.repository.DeliveryOutboxRepository;
+import demo.member.application.ports.output.repository.NotificationRepository;
+import demo.member.application.ports.output.repository.OpportunityOutboxRepository;
+import demo.member.application.ports.output.repository.ProductOutboxRepository.CalculationRequest;
+import demo.member.application.ports.output.repository.MemberRepository;
+import demo.member.domain.entity.Member;
+import demo.member.domain.entity.Notification;
 import demo.member.domain.NotificationDomainServiceImpl;
-import demo.member.domain.NotificationSettings;
+import demo.member.domain.valueobject.NotificationSettings;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.List;
@@ -56,9 +61,9 @@ final class MemberProfitCalculationSagaTest {
     void rejectsInconsistentResultsBeforeLookingUpOrCompletingTheSaga() {
         final MemberRepository members = mock(MemberRepository.class);
         final NotificationRepository notifications = mock(NotificationRepository.class);
-        final MemberReceiptOutbox receipts = mock(MemberReceiptOutbox.class);
-        final MemberDeliveryOutbox deliveries = mock(MemberDeliveryOutbox.class);
-        final MemberCalculationOutbox calculations = mock(MemberCalculationOutbox.class);
+        final OpportunityOutboxRepository receipts = mock(OpportunityOutboxRepository.class);
+        final DeliveryOutboxRepository deliveries = mock(DeliveryOutboxRepository.class);
+        final ProductOutboxRepository calculations = mock(ProductOutboxRepository.class);
         final MemberProfitCalculationSaga saga = new MemberProfitCalculationSaga(members, notifications, calculations, receipts, deliveries, Runnable::run,
                 new NotificationDomainServiceImpl(Clock.systemUTC()), memberId -> true, VALIDATION.getValidator());
         final UUID sagaId = UUID.randomUUID();
@@ -82,9 +87,9 @@ final class MemberProfitCalculationSagaTest {
     void separatesMemberRequestsAndCompletesEachCorrelatedResponseOnce() {
         final MemberRepository members = mock(MemberRepository.class);
         final NotificationRepository notifications = mock(NotificationRepository.class);
-        final MemberReceiptOutbox receipts = mock(MemberReceiptOutbox.class);
-        final MemberDeliveryOutbox deliveries = mock(MemberDeliveryOutbox.class);
-        final MemberCalculationOutbox calculations = mock(MemberCalculationOutbox.class);
+        final OpportunityOutboxRepository receipts = mock(OpportunityOutboxRepository.class);
+        final DeliveryOutboxRepository deliveries = mock(DeliveryOutboxRepository.class);
+        final ProductOutboxRepository calculations = mock(ProductOutboxRepository.class);
         final NotificationMessageListenerImpl listener = new NotificationMessageListenerImpl(new NotificationProfitCalculationRequestHelper(members, calculations, receipts, Runnable::run),
                 new MemberProfitCalculationSaga(members, notifications, calculations, receipts, deliveries, Runnable::run, new NotificationDomainServiceImpl(Clock.systemUTC()),
                         memberId -> true, VALIDATION.getValidator()));
@@ -96,7 +101,7 @@ final class MemberProfitCalculationSagaTest {
         when(members.findById(a)).thenReturn(Optional.of(new Member(a, settings)));
         when(members.findById(b)).thenReturn(Optional.of(new Member(b, settings)));
 
-        final NotificationCreationRequest first = candidate(a, profit, flow);
+        final CreationRequest first = candidate(a, profit, flow);
         when(calculations.hasStarted(first)).thenReturn(false, true);
         listener.createNotification(first);
         listener.createNotification(first);
@@ -118,18 +123,18 @@ final class MemberProfitCalculationSagaTest {
 
         final InOrder completion = inOrder(notifications, receipts, deliveries, calculations);
         completion.verify(notifications).save(argThat(n -> n.memberId().equals(a)
-                && n.status() == Notification.Status.FAILED && n.failures().equals(List.of("모의 견적 실패"))));
+                && n.status() == NotificationStatus.FAILED && n.failures().equals(List.of("모의 견적 실패"))));
         completion.verify(receipts).saveReceipt(argThat(r -> r.memberId().equals(a) && r.flowId().equals(flow)));
         completion.verify(calculations).markCompleted(aRequest.sagaId());
-        completion.verify(notifications).save(argThat(n -> n.memberId().equals(b) && n.status() == Notification.Status.SATISFIED));
+        completion.verify(notifications).save(argThat(n -> n.memberId().equals(b) && n.status() == NotificationStatus.SATISFIED));
         completion.verify(deliveries).saveDelivery(argThat(d -> d.memberId().equals(b)));
         completion.verify(receipts).saveReceipt(argThat(r -> r.memberId().equals(b) && r.sagaId().equals(bRequest.sagaId())));
         completion.verify(calculations).markCompleted(bRequest.sagaId());
         verify(deliveries, times(1)).saveDelivery(org.mockito.ArgumentMatchers.any());
     }
 
-    private NotificationCreationRequest candidate(final MemberId member, final UUID profit, final UUID flow) {
-        return new NotificationCreationRequest(flow, profit, member, new ProductId(UUID.randomUUID()),
+    private CreationRequest candidate(final MemberId member, final UUID profit, final UUID flow) {
+        return new CreationRequest(flow, profit, member, new ProductId(UUID.randomUUID()),
                 new ObservationId(UUID.randomUUID()), new ProductId(UUID.randomUUID()), new ObservationId(UUID.randomUUID()),
                 new Money(BigDecimal.TEN), new Money(BigDecimal.valueOf(20)));
     }

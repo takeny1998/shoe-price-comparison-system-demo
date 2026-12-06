@@ -1,9 +1,11 @@
 package demo.opportunity.application;
 
+import demo.opportunity.application.mapper.ProfitDataMapper;
+
 import lombok.RequiredArgsConstructor;
 
-import demo.opportunity.application.ports.input.ProfitQueryHandler;
-import demo.opportunity.application.ports.output.ProfitRepository;
+import demo.opportunity.application.ports.input.handler.query.ProfitQueryHandler;
+import demo.opportunity.application.ports.output.repository.ProfitRepository;
 import java.util.List;
 
 @RequiredArgsConstructor
@@ -12,7 +14,7 @@ public final class ProfitApplicationService implements ProfitQueryHandler {
     private final ProfitDataMapper mapper = new ProfitDataMapper();
 
     @Override
-    public List<ProfitResult> find(final ProfitQuery query) {
+    public List<ProfitFindResult> find(final ProfitQuery query) {
         return profits.findAll(query.entryId()).stream().map(mapper::toResult).toList();
     }
 }

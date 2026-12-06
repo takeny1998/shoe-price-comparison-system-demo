@@ -1,16 +1,20 @@
 package demo.integration.application;
 
+import demo.integration.application.mapper.IntegrationDataMapper;
+import demo.integration.application.saga.IntegrationApprovalSaga;
+import demo.integration.application.saga.IntegrationContributionSaga;
+
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 
-import demo.integration.application.ports.input.IntegrationMessageListener;
-import demo.integration.application.ports.output.IntegrationCreationOutbox;
-import demo.integration.application.ports.output.IntegrationCreationOutbox.CreationResponse;
-import demo.integration.application.ports.output.IntegrationRepository;
-import demo.integration.application.ports.output.IntegrationTransaction;
+import demo.integration.application.ports.input.message.listener.IntegrationMessageListener;
+import demo.integration.application.ports.output.repository.IntegrationCreationOutboxRepository;
+import demo.integration.application.ports.output.repository.IntegrationCreationOutboxRepository.CreationResponse;
+import demo.integration.application.ports.output.repository.IntegrationRepository;
+import demo.integration.application.ports.output.transaction.IntegrationTransaction;
 import demo.integration.domain.event.IntegrationCreatedEvent;
 import java.util.Optional;
 
@@ -21,7 +25,7 @@ public final class IntegrationMessageListenerImpl implements IntegrationMessageL
     private final IntegrationContributionSaga contribution;
     private final IntegrationApprovalSaga approval;
     private final Validator validator;
-    private final IntegrationCreationOutbox creationOutbox;
+    private final IntegrationCreationOutboxRepository creationOutbox;
     private final IntegrationTransaction transaction;
     private final IntegrationDataMapper mapper;
 

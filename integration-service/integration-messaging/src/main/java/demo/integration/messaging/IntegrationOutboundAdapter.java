@@ -1,21 +1,21 @@
 package demo.integration.messaging;
 
-import demo.common.domain.Money;
+import demo.common.domain.valueobject.Money;
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.OpportunityMessages;
 import demo.common.messaging.ProductMessages;
-import demo.integration.application.ports.output.IntegrationRequestOutbox;
-import demo.integration.application.ports.output.IntegrationRequestOutbox.Approval;
-import demo.integration.application.ports.output.IntegrationRequestOutbox.Cancellation;
-import demo.integration.application.ports.output.IntegrationRequestOutbox.Contribution;
-import demo.integration.application.ports.output.IntegrationRequestOutbox.Release;
-import demo.integration.application.ports.output.IntegrationRequestOutbox.Transmission;
+import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository;
+import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Approval;
+import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Cancellation;
+import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Contribution;
+import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Release;
+import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Transmission;
 import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class IntegrationOutboundAdapter {
-    private final IntegrationRequestOutbox store;
+    private final IntegrationOutboxDispatchRepository store;
     private final Consumer<MessageEnvelope<?>> publish;
 
     public void publishPending() {

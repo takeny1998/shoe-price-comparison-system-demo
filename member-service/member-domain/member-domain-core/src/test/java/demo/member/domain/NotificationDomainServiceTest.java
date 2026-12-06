@@ -1,9 +1,15 @@
 package demo.member.domain;
 
+import demo.member.domain.valueobject.NotificationStatus;
+
+import demo.member.domain.entity.Member;
+import demo.member.domain.entity.Notification;
+import demo.member.domain.valueobject.NotificationSettings;
+
 import java.util.Optional;
-import demo.common.domain.MemberId;
-import demo.common.domain.MembershipGrade;
-import demo.common.domain.Money;
+import demo.common.domain.valueobject.MemberId;
+import demo.common.domain.valueobject.MembershipGrade;
+import demo.common.domain.valueobject.Money;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.List;
@@ -25,23 +31,23 @@ final class NotificationDomainServiceTest {
         final Notification.Draft draft = new Notification.Draft(id, UUID.randomUUID());
         final NotificationFailedEvent failure = assertInstanceOf(NotificationFailedEvent.class,
                 domain.createNotification(draft, Optional.of(subscribed), Optional.empty(), List.of("계산 실패"), true));
-        assertEquals(Notification.Status.FAILED, failure.notification().status());
+        assertEquals(NotificationStatus.FAILED, failure.notification().status());
         final NotificationCalculatedEvent calculation = assertInstanceOf(NotificationCalculatedEvent.class,
                 domain.createNotification(draft, Optional.of(subscribed), Optional.of(money(4000)), List.of(), false));
-        assertEquals(Notification.Status.CALCULATED, calculation.notification().status());
+        assertEquals(NotificationStatus.CALCULATED, calculation.notification().status());
         assertEquals(money(4000), calculation.profit());
-        assertEquals(Notification.Status.SATISFIED,
+        assertEquals(NotificationStatus.SATISFIED,
                 domain.createNotification(new Notification.Draft(id, UUID.randomUUID()), Optional.of(subscribed), Optional.of(money(5000)), List.of(), true).notification().status());
     }
 
     @Test
     void requiresMemberSubscriptionAndDeliveryTarget() {
         final Member unsubscribed = new Member(id, new NotificationSettings(false, MembershipGrade.LEVEL_0, money(5000)));
-        assertEquals(Notification.Status.FAILED,
+        assertEquals(NotificationStatus.FAILED,
                 domain.createNotification(new Notification.Draft(id, UUID.randomUUID()), Optional.empty(), Optional.of(money(5000)), List.of(), true).notification().status());
-        assertEquals(Notification.Status.FAILED,
+        assertEquals(NotificationStatus.FAILED,
                 domain.createNotification(new Notification.Draft(id, UUID.randomUUID()), Optional.of(unsubscribed), Optional.of(money(5000)), List.of(), true).notification().status());
-        assertEquals(Notification.Status.FAILED,
+        assertEquals(NotificationStatus.FAILED,
                 domain.createNotification(new Notification.Draft(id, UUID.randomUUID()), Optional.of(subscribed), Optional.of(money(5000)), List.of(), false).notification().status());
     }
 

@@ -1,14 +1,14 @@
 package demo.catalog.dataaccess;
 
-import demo.catalog.application.ports.output.CatalogEntryRepository;
-import demo.catalog.application.ports.output.CatalogBindingReferenceRepository;
-import demo.catalog.application.ports.output.CatalogInterpretationOutbox;
-import demo.catalog.application.ports.output.CatalogTransaction;
+import demo.catalog.application.ports.output.repository.CatalogEntryRepository;
+import demo.catalog.application.ports.output.repository.CatalogBindingReferenceRepository;
+import demo.catalog.application.ports.output.repository.ProductOutboxRepository;
+import demo.catalog.application.ports.output.transaction.CatalogTransaction;
 import demo.catalog.domain.entity.CatalogEntry;
 import demo.catalog.domain.valueobject.CatalogBindingId;
-import demo.common.domain.BindingText;
-import demo.common.domain.CatalogEntryId;
-import demo.common.domain.ObservationId;
+import demo.common.domain.valueobject.BindingText;
+import demo.common.domain.valueobject.CatalogEntryId;
+import demo.common.domain.valueobject.ObservationId;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -19,7 +19,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
 
-public final class MemoryCatalogEntryRepository implements CatalogEntryRepository, CatalogBindingReferenceRepository, CatalogInterpretationOutbox, CatalogTransaction {
+public final class MemoryCatalogEntryRepository implements CatalogEntryRepository, CatalogBindingReferenceRepository, ProductOutboxRepository, CatalogTransaction {
     private final CatalogEntryDataAccessMapper mapper = new CatalogEntryDataAccessMapper();
     private State state = new State(Map.of(), Map.of(), Map.of());
 

@@ -67,14 +67,14 @@ public final class Contribution {
         this.createdAt = createdAt;
     }
 
-    public static Contribution create(final Draft draft, final ContributionStatus status, final Instant now) {
-        return new Contribution(new ContributionId(UUID.randomUUID()), draft.integrationId(), draft.line().productId(),
-                draft.observationId(), draft.revision(), draft.marketId(), draft.line().authorityAt(), draft.integratedAt(),
-                draft.line().validUntil(), draft.line(), List.of(), status, Optional.empty(), now);
-    }
-
     public record Draft(IntegrationId integrationId, ObservationId observationId, long revision,
-                        ProductMarketId marketId, Instant integratedAt, ContributionLine line) {}
+                        ProductMarketId marketId, Instant integratedAt, ContributionLine line) {
+        public Contribution initialize(final ContributionStatus status, final Instant now) {
+            return new Contribution(new ContributionId(UUID.randomUUID()), integrationId, line.productId(),
+                    observationId, revision, marketId, line.authorityAt(), integratedAt, line.validUntil(), line,
+                    List.of(), status, Optional.empty(), now);
+        }
+    }
 
     public void bindHistories(final List<OpportunityHistory> captured) {
         histories = List.copyOf(captured);

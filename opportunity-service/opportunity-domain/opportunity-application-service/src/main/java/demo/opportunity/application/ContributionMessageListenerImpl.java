@@ -19,9 +19,11 @@ import demo.opportunity.domain.entity.Contribution.ContributionReleasedEvent;
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
 import java.util.LinkedHashSet;
+import java.util.ArrayList;
 import java.util.List;
 import demo.opportunity.domain.event.ContributionEvent;
 import demo.opportunity.domain.entity.Contribution;
+import demo.opportunity.domain.entity.Contribution.Draft;
 import demo.opportunity.domain.entity.Opportunity;
 import demo.opportunity.domain.entity.OpportunityHistory;
 import demo.opportunity.domain.valueobject.ContributionStatus;
@@ -49,8 +51,13 @@ public final class ContributionMessageListenerImpl implements OpportunityMessage
         if (commits.replayResponse(request.sagaId(), false)) {
             return;
         }
-        final ContributionEvent event = domain.createContribution(mapper.toDraft(request),
-                opportunities.findAllByMarket(request.marketId()));
+        final Draft draft = mapper.toDraft(request);
+        final List<Opportunity> candidates = new ArrayList<>(opportunities.findAllByMarket(request.marketId()));
+        final CatalogEntryId entryId = draft.line().catalogEntryId();
+        if (candidates.stream().noneMatch(opportunity -> opportunity.entryId().equals(entryId))) {
+            candidates.add(Opportunity.create(draft.marketId(), entryId));
+        }
+        final ContributionEvent event = domain.createContribution(draft, candidates);
         final Contribution contribution = event.contribution();
         commits.commit(event, new ContributionResponse(UUID.randomUUID(), request.flowId(), request.sagaId(), request.integrationId(),
                 contribution.id(), contribution.status(), event.failures()));

@@ -37,10 +37,10 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
                 .anyMatch(state -> state.authorityAt().isAfter(authorityAt)
                         || (state.authorityAt().equals(authorityAt) && state.integratedAt().isAfter(draft.integratedAt())));
         if (stale) {
-            final Contribution rejected = Contribution.create(draft, ContributionStatus.FAILED, now);
+            final Contribution rejected = draft.initialize(ContributionStatus.FAILED, now);
             return new ContributionFailedEvent(rejected, List.of("현재 시장 상태보다 오래된 기여입니다."));
         }
-        final Contribution contribution = Contribution.create(draft, ContributionStatus.COMPLETED, now);
+        final Contribution contribution = draft.initialize(ContributionStatus.COMPLETED, now);
         final List<Opportunity> changed = opportunities.applyContribution(contribution, current, now);
         return new ContributionCompletedEvent(contribution, changed);
     }

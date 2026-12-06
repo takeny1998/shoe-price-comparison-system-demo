@@ -60,11 +60,13 @@ public final class Integration {
 
     public List<String> failures() { return List.copyOf(failures); }
 
-    public static Integration create(final ProductId productId, final ObservationId observationId, final long revision,
-                                     final ProductMarketId market, final TradeType tradeType, final IntegrationLine line,
-                                     final Instant observedAt, final Instant validUntil, final Instant now) {
-        return new Integration(new IntegrationId(UUID.randomUUID()), productId, observationId, revision,
-                market, tradeType, line, observedAt, validUntil, now, IntegrationStatus.PENDING, List.of());
+    public record Draft(ProductId productId, ObservationId observationId, long revision,
+                        ProductMarketId market, TradeType tradeType, IntegrationLine.Draft line,
+                        Instant observedAt, Instant validUntil) {
+        public Integration initialize(final Instant now) {
+            return new Integration(new IntegrationId(UUID.randomUUID()), productId, observationId, revision,
+                    market, tradeType, line.initialize(), observedAt, validUntil, now, IntegrationStatus.PENDING, List.of());
+        }
     }
 
     public void contribute() {

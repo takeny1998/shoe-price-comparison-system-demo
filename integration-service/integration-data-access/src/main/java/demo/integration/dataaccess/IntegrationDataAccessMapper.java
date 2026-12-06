@@ -1,6 +1,8 @@
 package demo.integration.dataaccess;
 
+import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
+import demo.common.domain.Money;
 import demo.common.domain.ObservationId;
 import demo.common.domain.ProductId;
 import demo.common.domain.ProductMarketId;
@@ -10,26 +12,37 @@ import demo.integration.domain.entity.IntegrationLine;
 import demo.integration.domain.valueobject.IntegrationStatus;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 final class IntegrationDataAccessMapper {
     IntegrationSnapshot toSnapshot(final Integration integration) {
+        final IntegrationLine line = integration.line();
+        final IntegrationLineSnapshot lineSnapshot = new IntegrationLineSnapshot(line.id(), line.productId(), line.entryId(),
+                line.sellingPrice(), line.buyingPrice());
         return new IntegrationSnapshot(integration.id(), integration.productId(), integration.observationId(),
-                integration.revision(), integration.market(), integration.tradeType(), integration.line(),
+                integration.revision(), integration.market(), integration.tradeType(), lineSnapshot,
                 integration.observedAt(), integration.validUntil(), integration.createdAt(),
                 integration.status(), integration.failures());
     }
 
     Integration toDomain(final IntegrationSnapshot snapshot) {
+        final IntegrationLineSnapshot line = snapshot.line();
+        final IntegrationLine restored = new IntegrationLine(line.id(), line.productId(), line.entryId(),
+                line.sellingPrice(), line.buyingPrice());
         return new Integration(snapshot.id(), snapshot.productId(), snapshot.observationId(), snapshot.revision(),
-                snapshot.market(), snapshot.tradeType(), snapshot.line(), snapshot.observedAt(), snapshot.validUntil(),
+                snapshot.market(), snapshot.tradeType(), restored, snapshot.observedAt(), snapshot.validUntil(),
                 snapshot.createdAt(), snapshot.status(), snapshot.failures());
     }
 }
 
 record IntegrationSnapshot(IntegrationId id, ProductId productId, ObservationId observationId, long revision,
-                           ProductMarketId market, TradeType tradeType, IntegrationLine line, Instant observedAt,
+                           ProductMarketId market, TradeType tradeType, IntegrationLineSnapshot line, Instant observedAt,
                            Instant validUntil, Instant createdAt, IntegrationStatus status, List<String> failures) {
     IntegrationSnapshot {
         failures = List.copyOf(failures);
     }
 }
+
+record IntegrationLineSnapshot(UUID id, ProductId productId, CatalogEntryId entryId,
+                               Optional<Money> sellingPrice, Optional<Money> buyingPrice) {}

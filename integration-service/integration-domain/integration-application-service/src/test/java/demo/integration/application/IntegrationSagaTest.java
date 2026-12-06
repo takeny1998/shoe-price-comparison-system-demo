@@ -14,6 +14,7 @@ import demo.integration.application.ports.output.IntegrationRepository;
 import demo.integration.application.ports.output.IntegrationWorkflowStore;
 import demo.integration.application.ports.output.IntegrationWorkflowStore.Approval;
 import demo.integration.application.ports.output.IntegrationWorkflowStore.Cancellation;
+import demo.integration.application.ports.output.IntegrationWorkflowStore.Contribution;
 import demo.integration.application.ports.output.IntegrationWorkflowStore.Release;
 import demo.integration.application.ports.output.IntegrationWorkflowStore.Transmission;
 import demo.integration.domain.IntegrationDomainServiceImpl;
@@ -74,6 +75,9 @@ final class IntegrationSagaTest {
         listener.createIntegration(request);
         final Transmission started = store.pending().getFirst();
         assertEquals(1, store.pending().size());
+        final Contribution obligation = assertInstanceOf(Contribution.class, started.payload());
+        assertEquals(Optional.empty(), obligation.sellingPrice());
+        assertEquals(Optional.of(request.price()), obligation.buyingPrice());
         final IntegrationId id = store.findByFlowId(request.flowId()).orElseThrow();
         assertEquals(IntegrationStatus.PENDING, store.findById(id).orElseThrow().status());
         store.markPublished(started.messageId());

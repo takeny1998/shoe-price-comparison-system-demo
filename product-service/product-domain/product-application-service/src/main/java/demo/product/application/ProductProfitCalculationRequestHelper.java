@@ -23,7 +23,9 @@ public final class ProductProfitCalculationRequestHelper {
     }
 
     public void calculateProfit(final ProfitCalculationRequest request) {
-        if (outbox.hasProfitResponse(request.sagaId())) {
+        final var previous = outbox.findProfitResponse(request.sagaId());
+        if (previous.isPresent()) {
+            outbox.queue(previous.get());
             return;
         }
         final Optional<Observation> buying = observations.findById(request.buyingObservationId())

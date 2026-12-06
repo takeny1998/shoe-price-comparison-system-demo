@@ -11,32 +11,43 @@ import demo.common.domain.TradeType;
 import demo.product.domain.valueobject.IntegrationApprovalStatus;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface ProductOutbox {
     void saveIntegrationRequest(IntegrationRequest request);
 
-    boolean hasApprovalResponse(UUID sagaId, boolean cancellation);
+    Optional<Transmission> findApprovalResponse(UUID sagaId, boolean cancellation);
 
     void saveApprovalResponse(ApprovalResponse response);
 
-    boolean hasProfitResponse(UUID sagaId);
+    Optional<Transmission> findProfitResponse(UUID sagaId);
 
     void saveProfitResponse(ProfitResponse response);
 
+    void queue(Transmission transmission);
+
+    List<Transmission> pending();
+
+    void markPublished(UUID messageId);
+
+    record Transmission(UUID messageId, UUID flowId, UUID sagaId, Payload payload) {}
+
+    sealed interface Payload permits IntegrationRequest, ApprovalResponse, ProfitResponse {}
+
     record IntegrationRequest(UUID flowId, ProductId productId, ObservationId observationId, long revision,
                               CatalogEntryId catalogEntryId, ProductMarketId market, TradeType tradeType,
-                              Money price, Instant observedAt, Instant integratedAt, Instant validUntil) {}
+                              Money price, Instant observedAt, Instant integratedAt, Instant validUntil) implements Payload {}
 
     record ApprovalResponse(UUID flowId, UUID sagaId, IntegrationId integrationId,
-                            IntegrationApprovalStatus status, boolean cancellation, List<String> failures) {
+                            IntegrationApprovalStatus status, boolean cancellation, List<String> failures) implements Payload {
         public ApprovalResponse {
             failures = List.copyOf(failures);
         }
     }
 
     record ProfitResponse(UUID flowId, UUID sagaId, UUID profitId, MemberId memberId,
-                          Money profit, List<String> failures) {
+                          Money profit, List<String> failures) implements Payload {
         public ProfitResponse {
             failures = List.copyOf(failures);
         }

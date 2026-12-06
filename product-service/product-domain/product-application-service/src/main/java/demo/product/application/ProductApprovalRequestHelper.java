@@ -33,7 +33,9 @@ public final class ProductApprovalRequestHelper {
     }
 
     public void acceptIntegration(final ApprovalRequest request) {
-        if (outbox.hasApprovalResponse(request.sagaId(), false)) {
+        final var previous = outbox.findApprovalResponse(request.sagaId(), false);
+        if (previous.isPresent()) {
+            outbox.queue(previous.get());
             return;
         }
         final Optional<Observation> requested = observations.findById(request.observationId());
@@ -53,7 +55,9 @@ public final class ProductApprovalRequestHelper {
     }
 
     public void cancelIntegration(final ApprovalRequest request) {
-        if (outbox.hasApprovalResponse(request.sagaId(), true)) {
+        final var previous = outbox.findApprovalResponse(request.sagaId(), true);
+        if (previous.isPresent()) {
+            outbox.queue(previous.get());
             return;
         }
         final ApprovalResult result = domain.cancelIntegration(

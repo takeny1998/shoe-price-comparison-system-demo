@@ -43,7 +43,7 @@ public record DemoRuntime(CatalogApplicationService catalog, ProductApplicationS
 
     public void interpret(final CollectionReceipt collected, final BindingText binding, final UUID flowId,
                           final Instant changedAt) {
-        interpretations.publish(flowId, collected.productId().value(), collected.observationId().value(),
+        interpretations.queueInterpretation(flowId, collected.productId().value(), collected.observationId().value(),
                 catalog.findBindingOwner(binding).orElseThrow(), changedAt);
     }
 

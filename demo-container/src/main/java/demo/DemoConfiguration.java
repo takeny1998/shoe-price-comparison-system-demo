@@ -51,7 +51,8 @@ import demo.product.dataaccess.MemoryIntegrationApprovalRepository;
 import demo.product.dataaccess.MemoryObservationRepository;
 import demo.product.dataaccess.MemoryProductRepository;
 import demo.product.domain.ProductDomainServiceImpl;
-import demo.product.messaging.MemoryProductOutbox;
+import demo.product.dataaccess.MemoryProductOutbox;
+import demo.product.messaging.ProductOutboundAdapter;
 import demo.product.messaging.ProductInboundAdapter;
 import java.time.Clock;
 import java.util.HashSet;
@@ -69,10 +70,10 @@ public final class DemoConfiguration {
         final var catalogOutbox = new MemoryOutbox();
         final var catalog = new CatalogApplicationServiceImpl(new MemoryCatalogEntryRepository(),
                 new CatalogDomainServiceImpl(clock), new CatalogEntryDataMapper());
-        final var interpretation = new CatalogInterpretationPublisher(catalogOutbox);
+        final var interpretation = new CatalogInterpretationPublisher(catalogOutbox, bus::enqueue);
 
-        final var productMessages = new MemoryOutbox();
-        final var productOutbox = new MemoryProductOutbox(productMessages);
+        final var productOutbox = new MemoryProductOutbox();
+        final var productOutbound = new ProductOutboundAdapter(productOutbox, bus::enqueue);
         final var productRepository = new MemoryProductRepository();
         final var observations = new MemoryObservationRepository();
         final var approvals = new MemoryIntegrationApprovalRepository();
@@ -131,15 +132,9 @@ public final class DemoConfiguration {
         return new DemoRuntime(catalog, product, integrations, opportunities, profits, members, notificationRepository,
                 bus, interpretation, memberInbound, deliveryTargets,
                 new MemberDeliveryPublisherAdapter(notificationRepository, send),
-                List.of(() -> publish(catalogOutbox, bus), () -> publish(productMessages, bus),
+                List.of(interpretation::publishPending, productOutbound::publishPending,
                         integrationOutbound::publishPending, opportunityOutbound::publishPending,
                         memberOutbound::publishPending));
     }
 
-    private static void publish(final MemoryOutbox outbox, final MemoryMessageBus bus) {
-        for (final var message : outbox.pending()) {
-            bus.enqueue(message);
-            outbox.markPublished(message.messageId());
-        }
-    }
 }

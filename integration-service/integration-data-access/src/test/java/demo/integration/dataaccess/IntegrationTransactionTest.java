@@ -1,0 +1,79 @@
+package demo.integration.dataaccess;
+
+import demo.common.domain.CatalogEntryId;
+import demo.common.domain.Money;
+import demo.common.domain.ObservationId;
+import demo.common.domain.ProductId;
+import demo.common.domain.ProductMarketId;
+import demo.common.domain.TradeType;
+import demo.integration.application.ports.output.IntegrationContributionOutbox.ContributionSaga;
+import demo.integration.application.ports.output.IntegrationCreationOutbox.CreationResponse;
+import demo.integration.application.ports.output.IntegrationObservationOutbox.ApprovalSaga;
+import demo.integration.application.ports.output.IntegrationRequestOutbox.Approval;
+import demo.integration.application.ports.output.IntegrationRequestOutbox.Release;
+import demo.integration.application.ports.output.IntegrationRequestOutbox.Transmission;
+import demo.integration.application.ports.output.IntegrationSagaStatus;
+import demo.integration.domain.entity.Integration;
+import demo.integration.domain.entity.IntegrationLine;
+import demo.integration.domain.valueobject.IntegrationStatus;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+final class IntegrationTransactionTest {
+    @Test
+    void restoresTheRoundBothSagaStatesAndOutboxWhenACommitFails() {
+        final MemoryIntegrationRepository storage = new MemoryIntegrationRepository();
+        final UUID flowId = UUID.randomUUID();
+        final UUID sagaId = UUID.randomUUID();
+        final ProductId productId = new ProductId(UUID.randomUUID());
+        final IntegrationLine.Draft line = new IntegrationLine.Draft(productId, new CatalogEntryId(UUID.randomUUID()),
+                Optional.empty(), Optional.of(new Money(BigDecimal.TEN)));
+        final Integration integration = new Integration.Draft(productId, new ObservationId(UUID.randomUUID()), 1L,
+                new ProductMarketId("BUY-A", "001"), TradeType.BUYING, line, Instant.EPOCH, Instant.EPOCH.plusSeconds(60))
+                .initialize(Instant.EPOCH);
+        final UUID contributionId = UUID.randomUUID();
+        final ContributionSaga contributed = new ContributionSaga(sagaId, flowId, integration.id(),
+                Optional.of(contributionId), IntegrationSagaStatus.COMPLETED);
+        final ApprovalSaga processing = new ApprovalSaga(sagaId, flowId, integration.id(), contributionId,
+                IntegrationSagaStatus.PROCESSING);
+        final Transmission approval = new Transmission(UUID.randomUUID(), sagaId, flowId,
+                new Approval(integration.id(), integration.observationId(), integration.revision()));
+        final CreationResponse response = new CreationResponse(UUID.randomUUID(), flowId, integration.id(),
+                integration.observationId(), integration.revision(), IntegrationStatus.PENDING, integration.createdAt());
+        integration.contribute();
+        storage.execute(() -> {
+            storage.saveCreated(integration, flowId);
+            storage.saveContributionSaga(contributed);
+            storage.saveApprovalSaga(processing);
+            storage.saveObservationRequest(approval);
+            storage.saveCreationResponse(response);
+        });
+
+        assertThrows(IllegalStateException.class, () -> storage.execute(() -> {
+            final Integration loaded = storage.findById(integration.id()).orElseThrow();
+            loaded.approve();
+            storage.save(loaded);
+            storage.saveContributionSaga(new ContributionSaga(sagaId, flowId, integration.id(),
+                    Optional.of(contributionId), IntegrationSagaStatus.COMPENSATING));
+            storage.saveApprovalSaga(new ApprovalSaga(sagaId, flowId, integration.id(), contributionId,
+                    IntegrationSagaStatus.COMPLETED));
+            storage.markPublished(approval.messageId());
+            storage.saveObservationRequest(new Transmission(UUID.randomUUID(), sagaId, flowId, new Release(integration.id())));
+            storage.markCreationResponsePublished(response.messageId());
+            throw new IllegalStateException("확정 전 실패");
+        }));
+
+        assertEquals(IntegrationStatus.CONTRIBUTED, storage.findById(integration.id()).orElseThrow().status());
+        assertEquals(Optional.of(contributed), storage.findContributionSaga(sagaId));
+        assertEquals(Optional.of(processing), storage.findApprovalSaga(sagaId));
+        assertEquals(List.of(approval), storage.pending());
+        assertEquals(List.of(response), storage.pendingCreationResponses());
+    }
+}

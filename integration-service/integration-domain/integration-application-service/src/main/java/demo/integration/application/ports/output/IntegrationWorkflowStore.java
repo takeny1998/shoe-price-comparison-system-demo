@@ -13,9 +13,12 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface IntegrationWorkflowStore {
-    Optional<Saga> findSaga(UUID sagaId);
+    Optional<ContributionSaga> findContributionSaga(UUID sagaId);
 
-    void commit(Integration integration, Saga saga, List<Transmission> messages);
+    Optional<ApprovalSaga> findApprovalSaga(UUID sagaId);
+
+    void commit(Integration integration, Optional<ContributionSaga> contribution,
+                Optional<ApprovalSaga> approval, List<Transmission> messages);
 
     List<Transmission> pending();
 
@@ -25,8 +28,11 @@ public interface IntegrationWorkflowStore {
         STARTED, PROCESSING, COMPENSATING, COMPLETED, CANCELLED
     }
 
-    record Saga(UUID sagaId, UUID flowId, IntegrationId integrationId, Optional<UUID> contributionId,
-                SagaStatus contribution, Optional<SagaStatus> approval) {}
+    record ContributionSaga(UUID sagaId, UUID flowId, IntegrationId integrationId,
+                            Optional<UUID> contributionId, SagaStatus status) {}
+
+    record ApprovalSaga(UUID sagaId, UUID flowId, IntegrationId integrationId, UUID contributionId,
+                        SagaStatus status) {}
 
     record Transmission(UUID messageId, UUID sagaId, UUID flowId, Payload payload) {}
 

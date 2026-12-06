@@ -133,15 +133,16 @@ final class IntegrationSagaTest {
     }
     private static final class WorkflowRecorder implements IntegrationRepository, IntegrationWorkflowStore, IntegrationCreationOutbox {
         private Integration round;
-        private Saga saga;
+        private Optional<ContributionSaga> contributionSaga = Optional.empty();
+        private Optional<ApprovalSaga> approvalSaga = Optional.empty();
         private final List<Transmission> recorded = new ArrayList<>();
         private Optional<CreationResponse> response = Optional.empty();
         private Optional<CreationResponse> pendingResponse = Optional.empty();
 
         @Override
-        public void commitCreation(final Integration integration, final Saga saga,
+        public void commitCreation(final Integration integration, final ContributionSaga saga,
                                    final Transmission contribution, final CreationResponse created) {
-            commit(integration, saga, List.of(contribution));
+            commit(integration, Optional.of(saga), Optional.empty(), List.of(contribution));
             response = Optional.of(created);
             queueCreationResponse(created);
         }
@@ -173,18 +174,25 @@ final class IntegrationSagaTest {
 
         @Override
         public Optional<IntegrationId> findByFlowId(final UUID flowId) {
-            return Optional.ofNullable(saga).filter(value -> value.flowId().equals(flowId)).map(Saga::integrationId);
+            return response.filter(value -> value.flowId().equals(flowId)).map(CreationResponse::integrationId);
         }
 
         @Override
-        public Optional<Saga> findSaga(final UUID sagaId) {
-            return Optional.ofNullable(saga).filter(value -> value.sagaId().equals(sagaId));
+        public Optional<ContributionSaga> findContributionSaga(final UUID sagaId) {
+            return contributionSaga.filter(value -> value.sagaId().equals(sagaId));
         }
 
         @Override
-        public void commit(final Integration integration, final Saga next, final List<Transmission> messages) {
+        public Optional<ApprovalSaga> findApprovalSaga(final UUID sagaId) {
+            return approvalSaga.filter(value -> value.sagaId().equals(sagaId));
+        }
+
+        @Override
+        public void commit(final Integration integration, final Optional<ContributionSaga> contribution,
+                           final Optional<ApprovalSaga> approval, final List<Transmission> messages) {
             round = integration;
-            saga = next;
+            contributionSaga = contribution.or(() -> contributionSaga);
+            approvalSaga = approval.or(() -> approvalSaga);
             recorded.addAll(messages);
         }
 

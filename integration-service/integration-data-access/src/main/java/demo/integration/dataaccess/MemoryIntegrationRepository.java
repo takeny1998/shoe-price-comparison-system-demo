@@ -4,7 +4,8 @@ import demo.common.domain.IntegrationId;
 import demo.integration.application.ports.output.IntegrationCreationOutbox;
 import demo.integration.application.ports.output.IntegrationRepository;
 import demo.integration.application.ports.output.IntegrationWorkflowStore;
-import demo.integration.application.ports.output.IntegrationWorkflowStore.Saga;
+import demo.integration.application.ports.output.IntegrationWorkflowStore.ApprovalSaga;
+import demo.integration.application.ports.output.IntegrationWorkflowStore.ContributionSaga;
 import demo.integration.application.ports.output.IntegrationWorkflowStore.Transmission;
 import demo.integration.domain.entity.Integration;
 import java.util.Collections;
@@ -17,7 +18,7 @@ import java.util.UUID;
 
 public final class MemoryIntegrationRepository implements IntegrationRepository, IntegrationWorkflowStore, IntegrationCreationOutbox {
     private final IntegrationDataAccessMapper mapper = new IntegrationDataAccessMapper();
-    private volatile State state = new State(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
+    private volatile State state = new State(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
 
     @Override
     public Optional<Integration> findById(final IntegrationId id) {
@@ -30,40 +31,49 @@ public final class MemoryIntegrationRepository implements IntegrationRepository,
     }
 
     @Override
-    public Optional<Saga> findSaga(final UUID sagaId) {
-        return Optional.ofNullable(state.sagas().get(sagaId));
+    public Optional<ContributionSaga> findContributionSaga(final UUID sagaId) {
+        return Optional.ofNullable(state.contributions().get(sagaId));
     }
 
     @Override
-    public synchronized void commit(final Integration integration, final Saga saga, final List<Transmission> messages) {
-        save(integration, saga, messages, Optional.empty());
+    public Optional<ApprovalSaga> findApprovalSaga(final UUID sagaId) {
+        return Optional.ofNullable(state.approvals().get(sagaId));
     }
 
     @Override
-    public synchronized void commitCreation(final Integration integration, final Saga saga,
+    public synchronized void commit(final Integration integration, final Optional<ContributionSaga> contribution,
+                                    final Optional<ApprovalSaga> approval, final List<Transmission> messages) {
+        save(integration, contribution, approval, messages, Optional.empty());
+    }
+
+    @Override
+    public synchronized void commitCreation(final Integration integration, final ContributionSaga saga,
                                             final Transmission contribution, final CreationResponse response) {
-        save(integration, saga, List.of(contribution), Optional.of(response));
+        save(integration, Optional.of(saga), Optional.empty(), List.of(contribution), Optional.of(response));
     }
 
-    private void save(final Integration integration, final Saga saga, final List<Transmission> messages,
+    private void save(final Integration integration, final Optional<ContributionSaga> contribution,
+                      final Optional<ApprovalSaga> approval, final List<Transmission> messages,
                       final Optional<CreationResponse> creationResponse) {
         final HashMap<IntegrationId,IntegrationSnapshot> integrations = new HashMap<>(state.integrations());
         final HashMap<UUID,IntegrationId> flowIds = new HashMap<>(state.flowIds());
-        final HashMap<UUID,Saga> sagas = new HashMap<>(state.sagas());
+        final Map<UUID, ContributionSaga> contributions = new HashMap<>(state.contributions());
+        final Map<UUID, ApprovalSaga> approvals = new HashMap<>(state.approvals());
         final LinkedHashMap<UUID,Transmission> outbox = new LinkedHashMap<>(state.outbox());
         integrations.put(integration.id(), mapper.toSnapshot(integration));
-        flowIds.putIfAbsent(saga.flowId(), integration.id());
-        sagas.put(saga.sagaId(), saga);
+        contribution.ifPresent(saga -> contributions.put(saga.sagaId(), saga));
+        approval.ifPresent(saga -> approvals.put(saga.sagaId(), saga));
         for (final Transmission message : messages) {
             outbox.putIfAbsent(message.messageId(), message);
         }
         final Map<UUID, CreationResponse> responses = new HashMap<>(state.responses());
         final Map<UUID, CreationResponse> pendingResponses = new LinkedHashMap<>(state.pendingResponses());
         creationResponse.ifPresent(response -> {
+            flowIds.put(response.flowId(), integration.id());
             responses.put(response.flowId(), response);
             pendingResponses.put(response.messageId(), response);
         });
-        state = new State(Map.copyOf(integrations), Map.copyOf(flowIds), Map.copyOf(sagas),
+        state = new State(Map.copyOf(integrations), Map.copyOf(flowIds), Map.copyOf(contributions), Map.copyOf(approvals),
                 Collections.unmodifiableMap(outbox), Map.copyOf(responses), Collections.unmodifiableMap(pendingResponses));
     }
 
@@ -76,7 +86,7 @@ public final class MemoryIntegrationRepository implements IntegrationRepository,
     public synchronized void markPublished(final UUID messageId) {
         final LinkedHashMap<UUID,Transmission> outbox = new LinkedHashMap<>(state.outbox());
         outbox.remove(messageId);
-        state = new State(state.integrations(), state.flowIds(), state.sagas(),
+        state = new State(state.integrations(), state.flowIds(), state.contributions(), state.approvals(),
                 Collections.unmodifiableMap(outbox), state.responses(), state.pendingResponses());
     }
 
@@ -89,7 +99,7 @@ public final class MemoryIntegrationRepository implements IntegrationRepository,
     public synchronized void queueCreationResponse(final CreationResponse response) {
         final Map<UUID, CreationResponse> pending = new LinkedHashMap<>(state.pendingResponses());
         pending.putIfAbsent(response.messageId(), response);
-        state = new State(state.integrations(), state.flowIds(), state.sagas(), state.outbox(),
+        state = new State(state.integrations(), state.flowIds(), state.contributions(), state.approvals(), state.outbox(),
                 state.responses(), Collections.unmodifiableMap(pending));
     }
 
@@ -102,11 +112,12 @@ public final class MemoryIntegrationRepository implements IntegrationRepository,
     public synchronized void markCreationResponsePublished(final UUID messageId) {
         final Map<UUID, CreationResponse> pending = new LinkedHashMap<>(state.pendingResponses());
         pending.remove(messageId);
-        state = new State(state.integrations(), state.flowIds(), state.sagas(), state.outbox(),
+        state = new State(state.integrations(), state.flowIds(), state.contributions(), state.approvals(), state.outbox(),
                 state.responses(), Collections.unmodifiableMap(pending));
     }
 
     private record State(Map<IntegrationId, IntegrationSnapshot> integrations, Map<UUID, IntegrationId> flowIds,
-                         Map<UUID, Saga> sagas, Map<UUID, Transmission> outbox,
+                         Map<UUID, ContributionSaga> contributions, Map<UUID, ApprovalSaga> approvals,
+                         Map<UUID, Transmission> outbox,
                          Map<UUID, CreationResponse> responses, Map<UUID, CreationResponse> pendingResponses) {}
 }

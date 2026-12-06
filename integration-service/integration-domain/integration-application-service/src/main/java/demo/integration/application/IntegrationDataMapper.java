@@ -6,7 +6,6 @@ import demo.integration.application.ports.output.IntegrationCreationOutbox.Creat
 import demo.integration.application.ports.output.IntegrationWorkflowStore.Approval;
 import demo.integration.application.ports.output.IntegrationWorkflowStore.Contribution;
 import demo.integration.application.ports.output.IntegrationWorkflowStore.Payload;
-import demo.integration.application.ports.output.IntegrationWorkflowStore.Saga;
 import demo.integration.application.ports.output.IntegrationWorkflowStore.Transmission;
 import demo.integration.domain.entity.Integration;
 import demo.integration.domain.entity.IntegrationLine;
@@ -41,7 +40,7 @@ public final class IntegrationDataMapper {
         return new Approval(integration.id(), integration.observationId(), integration.revision());
     }
 
-    public Transmission toTransmission(final Saga saga, final Payload payload) {
-        return new Transmission(UUID.randomUUID(), saga.sagaId(), saga.flowId(), payload);
+    public Transmission toTransmission(final UUID sagaId, final UUID flowId, final Payload payload) {
+        return new Transmission(UUID.randomUUID(), sagaId, flowId, payload);
     }
 }

@@ -1,25 +1,25 @@
 package demo;
 
-import java.util.Optional;
-import demo.common.domain.valueobject.IntegrationId;
 import demo.catalog.application.ports.input.service.CatalogApplicationService;
 import demo.catalog.application.ports.input.service.CatalogApplicationService.InterpretationCommand;
 import demo.common.domain.valueobject.BindingText;
+import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.MemberId;
 import demo.common.messaging.MemoryMessageBus;
 import demo.integration.application.ports.input.service.IntegrationApplicationService;
+import demo.member.application.outbox.scheduler.DiscordDeliveryOutboxScheduler;
+import demo.member.application.ports.input.handler.query.NotificationQueryHandler;
 import demo.member.application.ports.input.service.MemberApplicationService;
 import demo.member.application.ports.output.repository.DeliveryOutboxRepository;
-import demo.member.application.ports.input.handler.query.NotificationQueryHandler;
-import demo.member.messaging.MemberDeliveryPublisherAdapter;
-import demo.member.messaging.MemberNotificationMessageAdapter;
-import demo.opportunity.application.ports.input.handler.query.ProfitQueryHandler;
+import demo.member.messaging.ProfitNoticeRouter;
 import demo.opportunity.application.ports.input.handler.query.ContributionQueryHandler;
+import demo.opportunity.application.ports.input.handler.query.ProfitQueryHandler;
 import demo.product.application.ports.input.service.ProductApplicationService;
 import demo.product.application.ports.input.service.ProductApplicationService.CollectionCommand;
 import demo.product.application.ports.input.service.ProductApplicationService.CollectionReceipt;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -27,8 +27,8 @@ public record DemoRuntime(CatalogApplicationService catalog, ProductApplicationS
                           IntegrationApplicationService integrations, ContributionQueryHandler contributions,
                           ProfitQueryHandler profits, MemberApplicationService members,
                           NotificationQueryHandler notifications, DeliveryOutboxRepository deliveryOutbox, MemoryMessageBus bus,
-                          MemberNotificationMessageAdapter routes,
-                          Set<MemberId> targets, MemberDeliveryPublisherAdapter delivery, List<Runnable> publishers) {
+                          ProfitNoticeRouter routes,
+                          Set<MemberId> targets, DiscordDeliveryOutboxScheduler delivery, List<Runnable> publishers) {
     public DemoRuntime {
         publishers = List.copyOf(publishers);
     }

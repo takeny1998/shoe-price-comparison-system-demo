@@ -1,15 +1,16 @@
 package demo;
 
-import demo.common.domain.valueobject.ProfitCalculationStatus;
 import demo.catalog.application.ports.input.service.CatalogApplicationService.RegisterCommand;
 import demo.catalog.application.ports.input.service.CatalogApplicationService.TransferBindingsCommand;
 import demo.common.domain.valueobject.BindingText;
 import demo.common.domain.valueobject.CatalogEntryId;
+import demo.common.domain.valueobject.ContributionStatus;
 import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.MemberId;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ObservationId;
 import demo.common.domain.valueobject.ProductMarketId;
+import demo.common.domain.valueobject.ProfitCalculationStatus;
 import demo.common.domain.valueobject.TradeType;
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.OpportunityMessages;
@@ -18,9 +19,8 @@ import demo.integration.domain.valueobject.IntegrationStatus;
 import demo.member.application.ports.input.service.MemberApplicationService.RegisterMemberCommand;
 import demo.member.application.ports.output.repository.DeliveryOutboxRepository.Delivery;
 import demo.member.domain.valueobject.NotificationStatus;
-import demo.opportunity.application.ports.input.handler.query.ProfitQueryHandler.ProfitQuery;
 import demo.opportunity.application.ports.input.handler.query.ProfitQueryHandler.ProfitFindResult;
-import demo.common.domain.valueobject.ContributionStatus;
+import demo.opportunity.application.ports.input.handler.query.ProfitQueryHandler.ProfitQuery;
 import demo.product.application.ports.input.service.ProductApplicationService.CollectionCommand;
 import demo.product.application.ports.input.service.ProductApplicationService.CollectionReceipt;
 import demo.product.application.ports.input.service.ProductApplicationService.ObservationFindResult;
@@ -205,7 +205,7 @@ final class DemoFlowAcceptanceTest {
 
     @Test
     void resendsTheSameIntegrationCreationResponseWithoutStartingAnotherContribution() {
-        final List<demo.integration.messaging.IntegrationCreateResponsePublisher.CreationResponseMessage> responses =
+        final List<demo.integration.messaging.message.CreationResponseMessage> responses =
                 new java.util.ArrayList<>();
         final DemoRuntime demo = DemoConfiguration.assemble(Clock.fixed(NOW, ZoneOffset.UTC),
                 delivery -> true, receipt -> {}, responses::add);
@@ -213,7 +213,7 @@ final class DemoFlowAcceptanceTest {
         final CollectionCommand command = collectAndInterpret(demo, BUY, TradeType.BUYING, 100_000);
         demo.drainMessages();
         assertEquals(1, responses.size());
-        final demo.integration.messaging.IntegrationCreateResponsePublisher.CreationResponseMessage first = responses.getFirst();
+        final demo.integration.messaging.message.CreationResponseMessage first = responses.getFirst();
         final demo.common.messaging.ProductMessages.IntegrationCreation retransmission =
                 new demo.common.messaging.ProductMessages.IntegrationCreation(
                         demo.product().findObservation(command.observationId()).orElseThrow().productId().value(),

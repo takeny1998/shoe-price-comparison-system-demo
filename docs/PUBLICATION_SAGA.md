@@ -35,7 +35,7 @@ flowchart LR
 
 [공개 응용](../opportunity-service/opportunity-domain/opportunity-application-service/src/main/java/demo/opportunity/application/ContributionMessageListenerImpl.java)의 `releaseProfits`는 공개하지 않은 완료 기여를 대상으로 동작합니다. 도메인이 현재 유효한 시장 후보에서 양수 차액을 계산하고, 응용이 수익과 알림 후보 Outbox, 기여의 공개 시각을 함께 저장합니다. [공개 조회](../opportunity-service/opportunity-domain/opportunity-application-service/src/main/java/demo/opportunity/application/ProfitApplicationService.java)는 확정 수익의 저장소를 읽습니다.
 
-[회원별 견적 사가](../member-service/member-domain/member-application-service/src/main/java/demo/member/application/saga/MemberProfitCalculationSaga.java)는 Product 계산 결과를 받아 해당 회원의 알림을 평가합니다. 견적 실패는 `FAILED`, 계산에 성공했으나 기준 미달이면 `CALCULATED`, 기준을 충족하면 `SATISFIED`입니다. 적격 알림에는 별도 전달 의무가 기록됩니다. [전달 어댑터](../member-service/member-messaging/src/main/java/demo/member/messaging/MemberDeliveryPublisherAdapter.java)는 전송이 실패한 의무를 동일 ID로 보존하며 다음 회원의 전송을 계속합니다.
+[회원별 견적 사가](../member-service/member-domain/member-application-service/src/main/java/demo/member/application/saga/MemberProfitCalculationSaga.java)는 Product 계산 결과를 받아 해당 회원의 알림을 평가합니다. 견적 실패는 `FAILED`, 계산에 성공했으나 기준 미달이면 `CALCULATED`, 기준을 충족하면 `SATISFIED`입니다. 적격 알림에는 별도 전달 의무가 기록됩니다. [전달 어댑터](../member-service/member-domain/member-application-service/src/main/java/demo/member/application/outbox/scheduler/DiscordDeliveryOutboxScheduler.java)는 전송이 실패한 의무를 동일 ID로 보존하며 다음 회원의 전송을 계속합니다.
 
 ## 저장과 전송의 완료 경계
 

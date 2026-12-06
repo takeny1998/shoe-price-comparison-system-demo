@@ -1,9 +1,5 @@
 package demo.opportunity.dataaccess;
 
-import org.junit.jupiter.api.AfterAll;
-import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
-import jakarta.validation.ValidatorFactory;
-import jakarta.validation.Validation;
 import demo.common.domain.valueobject.CatalogEntryId;
 import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.Money;
@@ -13,12 +9,16 @@ import demo.common.domain.valueobject.ProductMarketId;
 import demo.common.messaging.MessageEnvelope;
 import demo.opportunity.application.ContributionMessageListenerImpl;
 import demo.opportunity.application.ProfitApplicationService;
+import demo.opportunity.application.outbox.scheduler.OpportunityOutboxScheduler;
+import demo.opportunity.application.ports.input.handler.query.ProfitQueryHandler.ProfitQuery;
 import demo.opportunity.application.ports.input.message.listener.OpportunityMessageListener.ContributionRequest;
 import demo.opportunity.application.ports.input.message.listener.OpportunityMessageListener.ReleaseRequest;
-import demo.opportunity.application.ports.input.handler.query.ProfitQueryHandler.ProfitQuery;
 import demo.opportunity.domain.ContributionDomainServiceImpl;
 import demo.opportunity.domain.OpportunityDomainServiceImpl;
-import demo.opportunity.messaging.OpportunityOutboundAdapter;
+import demo.opportunity.messaging.publisher.memory.ContributionResponseMemoryPublisher;
+import demo.opportunity.messaging.publisher.memory.ProfitNotificationMemoryPublisher;
+import jakarta.validation.Validation;
+import jakarta.validation.ValidatorFactory;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -27,6 +27,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
+import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -94,7 +97,7 @@ final class OpportunityReleaseApplicationTest {
         listener.releaseProfits(request);
         contributionResponses.pendingResponses().forEach(contributionResponses::markResponsePublished);
         final UUID noticeId = profitNotices.pendingNotices().getFirst().messageId();
-        final OpportunityOutboundAdapter failed = new OpportunityOutboundAdapter(contributionResponses, profitNotices, message -> {
+        final OpportunityOutboxScheduler failed = publisher(contributionResponses, profitNotices, message -> {
             throw new IllegalStateException("전달 실패");
         });
         assertThrows(IllegalStateException.class, failed::publishPending);
@@ -103,7 +106,7 @@ final class OpportunityReleaseApplicationTest {
         assertEquals(1, new ProfitApplicationService(profitRepository).find(new ProfitQuery(entry)).size());
 
         final List<MessageEnvelope<?>> published = new ArrayList<>();
-        new OpportunityOutboundAdapter(contributionResponses, profitNotices, published::add).publishPending();
+        publisher(contributionResponses, profitNotices, published::add).publishPending();
         assertEquals(noticeId, published.getFirst().messageId());
         assertTrue(profitNotices.pendingNotices().isEmpty());
     }
@@ -129,5 +132,11 @@ final class OpportunityReleaseApplicationTest {
                 new ProductId(UUID.randomUUID()), new ObservationId(UUID.randomUUID()), 1,
                 new ProductMarketId(market, "001"), entry, selling ? money : null, selling ? null : money,
                 NOW.minusSeconds(30), NOW.minusSeconds(10), NOW.plusSeconds(90));
+    }
+
+    private OpportunityOutboxScheduler publisher(final IntegrationOutboxRepositoryImpl responses, final NotificationOutboxRepositoryImpl notices,
+                                                 final Consumer<MessageEnvelope<?>> transport) {
+        return new OpportunityOutboxScheduler(responses, new ContributionResponseMemoryPublisher(transport),
+                notices, new ProfitNotificationMemoryPublisher(transport));
     }
 }

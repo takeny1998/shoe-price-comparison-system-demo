@@ -3,6 +3,8 @@ package demo.catalog.application.ports.input;
 import demo.catalog.domain.valueobject.CatalogBindingId;
 import demo.common.domain.BindingText;
 import demo.common.domain.CatalogEntryId;
+import jakarta.validation.constraints.AssertTrue;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,13 +21,16 @@ public interface CatalogApplicationService {
         public RegisterCommand {
             bindings = List.copyOf(bindings);
         }
+        @AssertTrue(message = "같은 요청에 바인딩을 중복 등록할 수 없습니다.")
+        public boolean isBindingListUnique() {
+            return new HashSet<>(bindings).size() == bindings.size();
+        }
     }
 
     record TransferCommand(CatalogEntryId sourceId, CatalogEntryId targetId) {
-        public TransferCommand {
-            if (sourceId.equals(targetId)) {
-                throw new IllegalArgumentException("이전 출발지와 대상은 서로 달라야 합니다.");
-            }
+        @AssertTrue(message = "이전 출발지와 대상은 서로 달라야 합니다.")
+        public boolean isEntryPairDistinct() {
+            return !sourceId.equals(targetId);
         }
     }
 

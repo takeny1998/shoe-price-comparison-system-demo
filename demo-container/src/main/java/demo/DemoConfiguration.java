@@ -78,7 +78,7 @@ public final class DemoConfiguration {
         final MemoryMessageBus bus = new MemoryMessageBus();
         final MemoryOutbox catalogOutbox = new MemoryOutbox();
         final CatalogApplicationServiceImpl catalog = new CatalogApplicationServiceImpl(new MemoryCatalogEntryRepository(),
-                new CatalogDomainServiceImpl(clock), new CatalogEntryDataMapper());
+                new CatalogDomainServiceImpl(clock), new CatalogEntryDataMapper(), VALIDATION.getValidator());
         final CatalogInterpretationPublisher interpretation = new CatalogInterpretationPublisher(catalogOutbox, bus::enqueue);
 
         final MemoryProductOutbox productOutbox = new MemoryProductOutbox();

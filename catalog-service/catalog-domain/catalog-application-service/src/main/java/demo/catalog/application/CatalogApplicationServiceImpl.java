@@ -12,7 +12,11 @@ import demo.catalog.domain.event.CatalogBindingsTransferredEvent;
 import demo.catalog.domain.event.CatalogEntryRegisteredEvent;
 import demo.common.domain.BindingText;
 import demo.common.domain.CatalogEntryId;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Validator;
 import java.util.List;
+import java.util.Set;
 import java.util.Optional;
 
 @RequiredArgsConstructor
@@ -20,9 +24,14 @@ public final class CatalogApplicationServiceImpl implements CatalogApplicationSe
     private final CatalogEntryRepository repository;
     private final CatalogDomainService domain;
     private final CatalogEntryDataMapper mapper;
+    private final Validator validator;
 
     @Override
     public RegisterResult registerEntry(final RegisterCommand command) {
+        final Set<ConstraintViolation<RegisterCommand>> violations = validator.validate(command);
+        if (!violations.isEmpty()) {
+            throw new ConstraintViolationException(violations);
+        }
         final Optional<CatalogEntry> target = CatalogEntry.registrationTarget(repository.findByBindings(command.bindings()));
         final CatalogEntryRegisteredEvent event = domain.registerEntry(target, command.bindings());
         repository.save(event.entry());
@@ -31,6 +40,10 @@ public final class CatalogApplicationServiceImpl implements CatalogApplicationSe
 
     @Override
     public TransferResult transferBindings(final TransferCommand command) {
+        final Set<ConstraintViolation<TransferCommand>> violations = validator.validate(command);
+        if (!violations.isEmpty()) {
+            throw new ConstraintViolationException(violations);
+        }
         final CatalogEntry source = repository.findById(command.sourceId()).orElseThrow(
                 () -> new CatalogNotFoundException("이전 출발지 정규 상품이 없습니다. ID=" + command.sourceId()));
         final CatalogEntry target = repository.findById(command.targetId()).orElseThrow(

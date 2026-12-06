@@ -1,5 +1,6 @@
 package demo.product.domain.entity;
 
+import org.jspecify.annotations.Nullable;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.experimental.Accessors;
@@ -30,7 +31,7 @@ public final class Observation {
     @Getter
     private long revision;
     @Getter
-    private CatalogEntryId catalogEntryId;
+    private @Nullable CatalogEntryId catalogEntryId;
 
     public boolean updateCatalogEntry(final CatalogEntryId interpretedEntryId) {
         if (Objects.equals(catalogEntryId, interpretedEntryId)) {

@@ -1,5 +1,6 @@
 package demo.member.application;
 
+import java.util.Objects;
 import demo.member.application.ports.input.NotificationMessageListener.NotificationCreationRequest;
 import demo.member.application.ports.input.NotificationMessageListener.ProfitCalculationResponse;
 import demo.member.application.ports.output.DeliveryTargets;
@@ -35,12 +36,13 @@ public final class MemberProfitCalculationSaga {
         final Member member = members.findById(candidate.memberId()).orElse(null);
         final Notification notification = new Notification(null, candidate.memberId(), candidate.profitId(),
                 null, null, null, null, List.of());
-        final boolean hasTarget = member != null && response.failures().isEmpty() && targets.exists(member.id());
+        final boolean hasTarget = member != null && response.failures().isEmpty() && targets.exists(candidate.memberId());
         domain.createNotification(notification, member, response.profit(), response.failures(), hasTarget);
         final Receipt receipt = new Receipt(UUID.randomUUID(), candidate.flowId(), response.sagaId(), candidate.profitId(),
                 candidate.memberId(), notification.id(), notification.status());
         final Optional<Delivery> delivery = notification.status() == Notification.Status.SATISFIED
-                ? Optional.of(new Delivery(UUID.randomUUID(), notification.id(), member.id(), notification.profit()))
+                ? Optional.of(new Delivery(UUID.randomUUID(), notification.id(), candidate.memberId(),
+                        Objects.requireNonNull(notification.profit())))
                 : Optional.empty();
         store.complete(calculation, notification, receipt, delivery);
     }

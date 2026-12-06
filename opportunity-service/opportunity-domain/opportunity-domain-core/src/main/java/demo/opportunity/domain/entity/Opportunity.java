@@ -1,5 +1,6 @@
 package demo.opportunity.domain.entity;
 
+import org.jspecify.annotations.Nullable;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.experimental.Accessors;
@@ -49,16 +50,21 @@ public final class Opportunity {
                 authorityAt, integratedAt, validUntil, now);
     }
 
+    public void deactivate(final Instant invalidatedAt) {
+        state = new State(state.integrationId(), state.productId(), state.observationId(), state.sellingPrice(),
+                state.buyingPrice(), state.authorityAt(), state.integratedAt(), state.validUntil(), invalidatedAt);
+    }
+
     public void restore(final OpportunityHistory history, final Instant compensatedAt) {
         final State previous = history.previous();
         final State restored = previous.observationId() == null ? state : previous;
-        final Instant invalidatedAt = history.active() ? null
+        final @Nullable Instant invalidatedAt = history.active() ? null
                 : previous.invalidatedAt() == null ? compensatedAt : previous.invalidatedAt();
         state = new State(restored.integrationId(), restored.productId(), restored.observationId(), restored.sellingPrice(),
                 restored.buyingPrice(), restored.authorityAt(), restored.integratedAt(), restored.validUntil(), invalidatedAt);
     }
 
-    public record State(IntegrationId integrationId, ProductId productId, ObservationId observationId,
-                        Money sellingPrice, Money buyingPrice, Instant authorityAt, Instant integratedAt,
-                        Instant validUntil, Instant invalidatedAt) {}
+    public record State(@Nullable IntegrationId integrationId, @Nullable ProductId productId, @Nullable ObservationId observationId,
+                        @Nullable Money sellingPrice, @Nullable Money buyingPrice, @Nullable Instant authorityAt, @Nullable Instant integratedAt,
+                        @Nullable Instant validUntil, @Nullable Instant invalidatedAt) {}
 }

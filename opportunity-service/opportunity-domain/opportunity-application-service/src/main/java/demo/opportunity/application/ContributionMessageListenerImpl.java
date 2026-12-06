@@ -20,6 +20,7 @@ import demo.opportunity.domain.entity.Contribution;
 import demo.opportunity.domain.entity.OpportunityHistory;
 import demo.opportunity.domain.valueobject.ContributionStatus;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -42,7 +43,7 @@ public final class ContributionMessageListenerImpl implements OpportunityMessage
         final ContributionEvent event = domain.createContribution(contribution,
                 opportunities.findAllByMarket(contribution.marketId()));
         commits.commit(event, new ContributionResponse(UUID.randomUUID(), request.flowId(), request.sagaId(), request.integrationId(),
-                contribution.id(), contribution.status(), event.failures()));
+                contribution.id(), Objects.requireNonNull(contribution.status()), event.failures()));
     }
 
     @Override
@@ -53,15 +54,15 @@ public final class ContributionMessageListenerImpl implements OpportunityMessage
         final Contribution contribution = contributions.findByIntegrationId(request.integrationId()).orElseThrow();
         final Map<IntegrationId, ContributionStatus> predecessorStatuses = contribution.histories().stream()
                 .filter(OpportunityHistory::active)
-                .map(history -> history.previous().integrationId())
+                .map(history -> Objects.requireNonNull(history.previous().integrationId()))
                 .distinct()
                 .collect(Collectors.toMap(Function.identity(),
-                        id -> contributions.findByIntegrationId(id).orElseThrow().status()));
+                        id -> Objects.requireNonNull(contributions.findByIntegrationId(id).orElseThrow().status())));
         final ContributionEvent event = domain.cancelContribution(contribution,
                 opportunities.findAllByIds(contribution.histories().stream().map(OpportunityHistory::opportunityId).toList()),
                 predecessorStatuses);
         commits.commit(event, new ContributionResponse(UUID.randomUUID(), request.flowId(), request.sagaId(), request.integrationId(),
-                contribution.id(), contribution.status(), event.failures()));
+                contribution.id(), Objects.requireNonNull(contribution.status()), event.failures()));
     }
 
     @Override

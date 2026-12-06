@@ -1,5 +1,6 @@
 package demo.opportunity.domain;
 
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 
 import demo.common.domain.CatalogEntryId;
@@ -25,10 +26,12 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
         final Instant now = clock.instant();
         contribution.initialize(now);
         final boolean stale = current.stream().map(Opportunity::state)
-                .filter(state -> state.authorityAt() != null)
-                .anyMatch(state -> state.authorityAt().isAfter(contribution.authorityAt())
-                        || (state.authorityAt().equals(contribution.authorityAt())
-                        && state.integratedAt().isAfter(contribution.integratedAt())));
+                .anyMatch(state -> {
+                    final Instant authorityAt = state.authorityAt();
+                    return authorityAt != null && (authorityAt.isAfter(contribution.authorityAt())
+                            || (authorityAt.equals(contribution.authorityAt())
+                            && Objects.requireNonNull(state.integratedAt()).isAfter(contribution.integratedAt())));
+                });
         if (stale) {
             contribution.updateStatus(ContributionStatus.FAILED);
             return new ContributionEvent(contribution, List.of(), List.of("현재 시장 상태보다 오래된 기여입니다."));
@@ -62,9 +65,7 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
 
                 if (history.active()
                         && predecessorStatuses.get(history.previous().integrationId()) != ContributionStatus.COMPLETED) {
-                    final Opportunity.State applied = opportunity.state();
-                    opportunity.deactivate(applied.integrationId(), applied.productId(), applied.observationId(),
-                            applied.authorityAt(), applied.integratedAt(), applied.validUntil(), compensatedAt);
+                    opportunity.deactivate(compensatedAt);
                 } else {
                     opportunity.restore(history, compensatedAt);
                 }

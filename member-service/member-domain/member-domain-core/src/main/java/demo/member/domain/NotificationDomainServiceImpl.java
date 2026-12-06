@@ -1,5 +1,6 @@
 package demo.member.domain;
 
+import org.jspecify.annotations.Nullable;
 import lombok.RequiredArgsConstructor;
 
 import demo.common.domain.Money;
@@ -12,7 +13,7 @@ public final class NotificationDomainServiceImpl implements NotificationDomainSe
     private final Clock clock;
 
     @Override
-    public Notification createNotification(final Notification notification, final Member member, final Money profit,
+    public Notification createNotification(final Notification notification, final @Nullable Member member, final @Nullable Money profit,
                                            final List<String> calculationFailures, final boolean deliveryTargetAvailable) {
         final Instant now = clock.instant();
         if (!calculationFailures.isEmpty()) {

@@ -1,5 +1,6 @@
 package demo.opportunity.dataaccess;
 
+import org.jspecify.annotations.Nullable;
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
 import demo.common.domain.ObservationId;
@@ -44,8 +45,8 @@ final class ContributionDataAccessMapper {
 record ContributionSnapshot(ContributionId id, IntegrationId integrationId, ProductId productId,
                             ObservationId observationId, long revision, ProductMarketId marketId, Instant authorityAt,
                             Instant integratedAt, Instant validUntil, ContributionLine line,
-                            List<OpportunityHistorySnapshot> histories, ContributionStatus status,
-                            Instant releasedAt, Instant createdAt) {
+                            List<OpportunityHistorySnapshot> histories, @Nullable ContributionStatus status,
+                            @Nullable Instant releasedAt, @Nullable Instant createdAt) {
     ContributionSnapshot {
         histories = List.copyOf(histories);
     }

@@ -2,6 +2,8 @@
 
 Java 21로 가상 시장 두 곳의 가격 관측부터 공개 수익 조회, 회원별 견적과 모의 전달까지 실행합니다. 운영 SRS에서 선택한 식별권, 독립 관측, 비동기 승인, 조건부 보상, 수익 공개의 책임 경계를 따라갈 수 있습니다.
 
+빌드에는 OpenJDK 21.0.8 이상인 Java 21을 사용합니다. Maven은 생산 코드의 모듈 간 null 계약을 검사합니다. [모듈 간 null 계약](docs/NULL_CONTRACTS.md)
+
 ```sh
 ./mvnw -B -ntp install
 java -jar demo-container/target/demo-container-1.0.0-SNAPSHOT.jar

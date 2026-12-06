@@ -1,5 +1,6 @@
 package demo.member.dataaccess;
 
+import org.jspecify.annotations.Nullable;
 import demo.common.domain.MemberId;
 import demo.common.domain.Money;
 import demo.member.application.ports.input.NotificationMessageListener.NotificationCreationRequest;
@@ -99,7 +100,7 @@ public final class MemoryNotificationRepository implements MemberNotificationSto
     private record CandidateKey(MemberId memberId, UUID profitId, UUID flowId) {}
     private record NotificationKey(MemberId memberId, UUID profitId) {}
     private record NotificationSnapshot(UUID id, MemberId memberId, UUID profitId, Notification.Status status,
-                                        Money minimum, Money profit, Instant createdAt, List<String> failures) {
+                                        @Nullable Money minimum, @Nullable Money profit, Instant createdAt, List<String> failures) {
         NotificationSnapshot {
             failures = List.copyOf(failures);
         }

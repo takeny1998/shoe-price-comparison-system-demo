@@ -1,5 +1,6 @@
 package demo.opportunity.domain.entity;
 
+import java.util.Objects;
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.Money;
 import demo.common.domain.ObservationId;
@@ -14,10 +15,12 @@ public record Profit(ProfitId id, CatalogEntryId entryId, ProductMarketId sellin
                      ObservationId sellingObservationId, ObservationId buyingObservationId,
                      Money sellingPrice, Money buyingPrice, Money amount, Instant createdAt) {
     public static Profit create(final Opportunity selling, final Opportunity buying,
+                                final Money sellingPrice, final Money buyingPrice,
                                 final Money amount, final Instant createdAt) {
         return new Profit(new ProfitId(UUID.randomUUID()), selling.entryId(), selling.marketId(), buying.marketId(),
-                selling.state().productId(), buying.state().productId(),
-                selling.state().observationId(), buying.state().observationId(),
-                selling.state().sellingPrice(), buying.state().buyingPrice(), amount, createdAt);
+                Objects.requireNonNull(selling.state().productId()), Objects.requireNonNull(buying.state().productId()),
+                Objects.requireNonNull(selling.state().observationId()),
+                Objects.requireNonNull(buying.state().observationId()),
+                sellingPrice, buyingPrice, amount, createdAt);
     }
 }

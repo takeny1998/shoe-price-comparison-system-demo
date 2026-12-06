@@ -1,5 +1,6 @@
 package demo.product.domain.entity;
 
+import org.jspecify.annotations.Nullable;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.experimental.Accessors;
@@ -20,7 +21,7 @@ public final class Product {
     @Getter
     private final TradeType tradeType;
     @Getter
-    private ObservationId currentObservationId;
+    private @Nullable ObservationId currentObservationId;
 
     public static Product initialize(final ProductMarketId market, final TradeType tradeType) {
         return new Product(new ProductId(UUID.randomUUID()), market, tradeType, null);

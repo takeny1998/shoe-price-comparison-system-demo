@@ -1,5 +1,6 @@
 package demo.opportunity.application.ports.input;
 
+import org.jspecify.annotations.Nullable;
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
 import demo.common.domain.Money;
@@ -19,7 +20,7 @@ public interface OpportunityMessageListener {
 
     record ContributionRequest(UUID flowId, UUID sagaId, IntegrationId integrationId, ProductId productId,
                                ObservationId observationId, long revision, ProductMarketId marketId,
-                               CatalogEntryId entryId, Money sellingPrice, Money buyingPrice, Instant authorityAt,
+                               CatalogEntryId entryId, @Nullable Money sellingPrice, @Nullable Money buyingPrice, Instant authorityAt,
                                Instant integratedAt, Instant validUntil) {
         public ContributionRequest {
             Objects.requireNonNull(sagaId);

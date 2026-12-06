@@ -1,5 +1,6 @@
 package demo.member.application.ports.input;
 
+import org.jspecify.annotations.Nullable;
 import demo.common.domain.MemberId;
 import demo.common.domain.Money;
 import demo.common.domain.ObservationId;
@@ -19,7 +20,7 @@ public interface NotificationMessageListener {
                                        ProductId sellingProductId, ObservationId sellingObservationId,
                                        Money buyingPrice, Money sellingPrice) {}
 
-    record ProfitCalculationResponse(UUID sagaId, UUID profitId, MemberId memberId, Money profit,
+    record ProfitCalculationResponse(UUID sagaId, UUID profitId, MemberId memberId, @Nullable Money profit,
                                      List<String> failures) {
         public ProfitCalculationResponse {
             failures = List.copyOf(failures);

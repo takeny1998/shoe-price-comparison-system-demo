@@ -1,5 +1,6 @@
 package demo.product.domain;
 
+import org.jspecify.annotations.Nullable;
 import demo.common.domain.IntegrationId;
 import demo.common.domain.MembershipGrade;
 import demo.common.domain.Money;
@@ -11,7 +12,7 @@ import java.time.Instant;
 import java.util.List;
 
 public interface ProductDomainService {
-    Observation acceptCollection(Product product, Observation current, ObservationId observationId,
+    Observation acceptCollection(Product product, @Nullable Observation current, ObservationId observationId,
                                  Money price, Instant observedAt, Instant validUntil);
 
     ApprovalResult acceptIntegration(Product product, Observation observation, IncomingIntegration incoming);

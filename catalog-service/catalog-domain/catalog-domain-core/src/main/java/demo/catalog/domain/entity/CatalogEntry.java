@@ -1,5 +1,7 @@
 package demo.catalog.domain.entity;
 
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 import demo.common.domain.CatalogEntryId;
 import java.util.ArrayList;
 import java.util.List;
@@ -7,10 +9,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 public final class CatalogEntry {
-    private CatalogEntryId id;
+    private @Nullable CatalogEntryId id;
     private final List<CatalogBinding> bindings;
 
-    public CatalogEntry(final CatalogEntryId id, final List<CatalogBinding> bindings) {
+    public CatalogEntry(final @Nullable CatalogEntryId id, final List<CatalogBinding> bindings) {
         this.id = id;
         this.bindings = new ArrayList<>(bindings);
     }
@@ -30,7 +32,7 @@ public final class CatalogEntry {
     }
 
     public CatalogEntryId id() {
-        return id;
+        return Objects.requireNonNull(id, "CatalogEntry.id 초기화가 필요합니다.");
     }
 
     public List<CatalogBinding> bindings() {

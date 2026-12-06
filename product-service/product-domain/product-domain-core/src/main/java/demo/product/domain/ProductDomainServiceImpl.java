@@ -1,5 +1,6 @@
 package demo.product.domain;
 
+import org.jspecify.annotations.Nullable;
 import lombok.RequiredArgsConstructor;
 
 import demo.common.domain.MembershipGrade;
@@ -20,7 +21,7 @@ public final class ProductDomainServiceImpl implements ProductDomainService {
     private final Clock clock;
 
     @Override
-    public Observation acceptCollection(final Product product, final Observation current,
+    public Observation acceptCollection(final Product product, final @Nullable Observation current,
                                         final ObservationId observationId, final Money price,
                                         final Instant observedAt, final Instant validUntil) {
         if (current != null && !observedAt.isAfter(current.observedAt())) {

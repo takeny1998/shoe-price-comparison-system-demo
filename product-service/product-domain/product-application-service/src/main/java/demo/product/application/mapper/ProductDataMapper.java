@@ -15,7 +15,7 @@ public final class ProductDataMapper {
     public IntegrationRequest toIntegrationRequest(final ReintegrationRequest request, final Product product,
                                                    final Observation observation) {
         return new IntegrationRequest(request.flowId(), product.id(), observation.id(),
-                observation.revision(), observation.catalogEntryId(), product.market(), product.tradeType(),
+                observation.revision(), request.catalogEntryId(), product.market(), product.tradeType(),
                 observation.observedPrice(), observation.observedAt(), request.changedAt(), observation.validUntil());
     }
 }

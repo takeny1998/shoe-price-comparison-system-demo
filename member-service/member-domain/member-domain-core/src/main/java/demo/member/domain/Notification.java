@@ -1,5 +1,7 @@
 package demo.member.domain;
 
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 
@@ -11,25 +13,22 @@ import java.util.UUID;
 
 @Accessors(fluent = true)
 public final class Notification {
-    @Getter
-    private UUID id;
+    private @Nullable UUID id;
     @Getter
     private final MemberId memberId;
     @Getter
     private final UUID profitId;
+    private @Nullable Status status;
     @Getter
-    private Status status;
+    private @Nullable Money minimumAtEvaluation;
     @Getter
-    private Money minimumAtEvaluation;
-    @Getter
-    private Money profit;
-    @Getter
-    private Instant createdAt;
+    private @Nullable Money profit;
+    private @Nullable Instant createdAt;
     @Getter
     private List<String> failures;
 
-    public Notification(final UUID id, final MemberId memberId, final UUID profitId, final Status status,
-                        final Money minimumAtEvaluation, final Money profit, final Instant createdAt,
+    public Notification(final @Nullable UUID id, final MemberId memberId, final UUID profitId, final @Nullable Status status,
+                        final @Nullable Money minimumAtEvaluation, final @Nullable Money profit, final @Nullable Instant createdAt,
                         final List<String> failures) {
         this.id = id;
         this.memberId = memberId;
@@ -39,6 +38,18 @@ public final class Notification {
         this.profit = profit;
         this.createdAt = createdAt;
         this.failures = List.copyOf(failures);
+    }
+
+    public UUID id() {
+        return Objects.requireNonNull(id, "Notification.id 초기화가 필요합니다.");
+    }
+
+    public Status status() {
+        return Objects.requireNonNull(status, "Notification.status 초기화가 필요합니다.");
+    }
+
+    public Instant createdAt() {
+        return Objects.requireNonNull(createdAt, "Notification.createdAt 초기화가 필요합니다.");
     }
 
     public void initialize(final Instant now) {

@@ -1,5 +1,6 @@
 package demo.opportunity.domain;
 
+import java.util.Objects;
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.Money;
 import demo.opportunity.domain.entity.Contribution;
@@ -44,20 +45,22 @@ public final class OpportunityDomainServiceImpl implements OpportunityDomainServ
         final List<Opportunity> effective = current.stream()
                 .filter(opportunity -> affectedEntries.contains(opportunity.entryId()))
                 .filter(Opportunity::isActive)
-                .filter(opportunity -> opportunity.state().validUntil().isAfter(evaluatedAt))
+                .filter(opportunity -> Objects.requireNonNull(opportunity.state().validUntil()).isAfter(evaluatedAt))
                 .toList();
         final List<Profit> profits = new ArrayList<>();
         for (final Opportunity selling : effective) {
-            if (selling.state().sellingPrice() == null) {
+            final Money sellingPrice = selling.state().sellingPrice();
+            if (sellingPrice == null) {
                 continue;
             }
             for (final Opportunity buying : effective) {
-                if (!buying.entryId().equals(selling.entryId()) || buying.state().buyingPrice() == null) {
+                final Money buyingPrice = buying.state().buyingPrice();
+                if (!buying.entryId().equals(selling.entryId()) || buyingPrice == null) {
                     continue;
                 }
-                final Money amount = selling.state().sellingPrice().subtract(buying.state().buyingPrice());
+                final Money amount = sellingPrice.subtract(buyingPrice);
                 if (amount.isPositive()) {
-                    profits.add(Profit.create(selling, buying, amount, evaluatedAt));
+                    profits.add(Profit.create(selling, buying, sellingPrice, buyingPrice, amount, evaluatedAt));
                 }
             }
         }

@@ -1,5 +1,6 @@
 package demo.product.dataaccess;
 
+import org.jspecify.annotations.Nullable;
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.Money;
 import demo.common.domain.ObservationId;
@@ -21,4 +22,4 @@ final class ObservationDataAccessMapper {
 }
 
 record ObservationSnapshot(ObservationId id, ProductId productId, Money price, Instant observedAt,
-                           Instant validUntil, Instant createdAt, long revision, CatalogEntryId catalogEntryId) {}
+                           Instant validUntil, Instant createdAt, long revision, @Nullable CatalogEntryId catalogEntryId) {}

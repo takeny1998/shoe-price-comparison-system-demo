@@ -2,7 +2,7 @@ name: 공개 데모 검증
 
 on:
   push:
-    branches: [main, codex/srs-original-based-demo-rebuild-261205]
+    branches: [main, codex/srs-original-based-demo-rebuild-261205, codex/srs-original-based-demo-rebuild-261206]
   pull_request:
     branches: [main]
   workflow_dispatch:

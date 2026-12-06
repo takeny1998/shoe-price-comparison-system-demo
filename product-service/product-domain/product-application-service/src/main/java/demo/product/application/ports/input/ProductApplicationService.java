@@ -1,5 +1,6 @@
 package demo.product.application.ports.input;
 
+import org.jspecify.annotations.Nullable;
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.Money;
 import demo.common.domain.ObservationId;
@@ -34,5 +35,5 @@ public interface ProductApplicationService {
     record CollectionReceipt(ProductId productId, ObservationId observationId) {}
 
     record ObservationResult(ProductId productId, ObservationId observationId, Money price,
-                             Instant observedAt, Instant validUntil, long revision, CatalogEntryId catalogEntryId) {}
+                             Instant observedAt, Instant validUntil, long revision, @Nullable CatalogEntryId catalogEntryId) {}
 }

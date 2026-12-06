@@ -1,5 +1,6 @@
 package demo.product.application.ports.output;
 
+import org.jspecify.annotations.Nullable;
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
 import demo.common.domain.MemberId;
@@ -31,7 +32,7 @@ public interface ProductOutbox {
 
     void markPublished(UUID messageId);
 
-    record Transmission(UUID messageId, UUID flowId, UUID sagaId, Payload payload) {}
+    record Transmission(UUID messageId, UUID flowId, @Nullable UUID sagaId, Payload payload) {}
 
     sealed interface Payload permits IntegrationRequest, ApprovalResponse, ProfitResponse {}
 
@@ -47,7 +48,7 @@ public interface ProductOutbox {
     }
 
     record ProfitResponse(UUID flowId, UUID sagaId, UUID profitId, MemberId memberId,
-                          Money profit, List<String> failures) implements Payload {
+                          @Nullable Money profit, List<String> failures) implements Payload {
         public ProfitResponse {
             failures = List.copyOf(failures);
         }

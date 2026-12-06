@@ -1,5 +1,7 @@
 package demo.catalog.domain.entity;
 
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 import lombok.AllArgsConstructor;
 
 import demo.catalog.domain.valueobject.CatalogBindingId;
@@ -8,11 +10,11 @@ import java.util.UUID;
 
 @AllArgsConstructor
 public final class CatalogBinding {
-    private CatalogBindingId id;
+    private @Nullable CatalogBindingId id;
     private final BindingText text;
 
     public CatalogBindingId id() {
-        return id;
+        return Objects.requireNonNull(id, "CatalogBinding.id 초기화가 필요합니다.");
     }
 
     public BindingText text() {

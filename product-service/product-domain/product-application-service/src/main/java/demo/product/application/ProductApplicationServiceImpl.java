@@ -1,5 +1,6 @@
 package demo.product.application;
 
+import demo.common.domain.ObservationId;
 import lombok.RequiredArgsConstructor;
 
 import demo.common.domain.ObservationId;
@@ -27,8 +28,8 @@ public final class ProductApplicationServiceImpl implements ProductApplicationSe
         }
         final Product product = products.findByMarket(command.market(), command.tradeType())
                 .orElseGet(() -> Product.initialize(command.market(), command.tradeType()));
-        final Observation current = product.currentObservationId() == null ? null
-                : observations.findById(product.currentObservationId()).orElseThrow();
+        final ObservationId currentId = product.currentObservationId();
+        final Observation current = currentId == null ? null : observations.findById(currentId).orElseThrow();
         final Observation created = domain.acceptCollection(product, current, command.observationId(),
                 command.price(), command.observedAt(), command.validUntil());
         observations.save(created);

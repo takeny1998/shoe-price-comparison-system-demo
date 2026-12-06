@@ -1,5 +1,6 @@
 package demo.common.messaging;
 
+import org.jspecify.annotations.Nullable;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
@@ -12,7 +13,7 @@ import java.util.UUID;
 public final class OpportunityMessages {
 
     public record ContributionRequest(UUID integrationId, UUID productId, UUID observationId, long revision,
-            String marketCode, String marketProductCode, UUID entryId, BigDecimal sellingPrice, BigDecimal buyingPrice,
+            String marketCode, String marketProductCode, UUID entryId, @Nullable BigDecimal sellingPrice, @Nullable BigDecimal buyingPrice,
             Instant authorityAt, Instant integratedAt, Instant validUntil) {}
 
     public record CancellationRequest(UUID integrationId) {}

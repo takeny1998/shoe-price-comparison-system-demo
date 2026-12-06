@@ -1,5 +1,6 @@
 package demo.opportunity.messaging;
 
+import java.util.Objects;
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
 import demo.common.domain.Money;
@@ -18,7 +19,8 @@ public final class OpportunityInboundAdapter {
 
     public void receiveContribution(final MessageEnvelope<OpportunityMessages.ContributionRequest> message) {
         final ContributionRequest payload = message.payload();
-        listener.createContribution(new OpportunityMessageListener.ContributionRequest(message.flowId(), message.sagaId(),
+        listener.createContribution(new OpportunityMessageListener.ContributionRequest(message.flowId(),
+                Objects.requireNonNull(message.sagaId(), "사가 메시지에는 sagaId가 필요합니다."),
                 new IntegrationId(payload.integrationId()), new ProductId(payload.productId()),
                 new ObservationId(payload.observationId()), payload.revision(),
                 new ProductMarketId(payload.marketCode(), payload.marketProductCode()), new CatalogEntryId(payload.entryId()),
@@ -29,11 +31,13 @@ public final class OpportunityInboundAdapter {
 
     public void receiveCancellation(final MessageEnvelope<OpportunityMessages.CancellationRequest> message) {
         listener.cancelContribution(new OpportunityMessageListener.CancellationRequest(
-                message.flowId(), message.sagaId(), new IntegrationId(message.payload().integrationId())));
+                message.flowId(), Objects.requireNonNull(message.sagaId(), "사가 메시지에는 sagaId가 필요합니다."),
+                new IntegrationId(message.payload().integrationId())));
     }
 
     public void receiveRelease(final MessageEnvelope<OpportunityMessages.ReleaseRequest> message) {
         listener.releaseProfits(new OpportunityMessageListener.ReleaseRequest(
-                message.flowId(), message.sagaId(), new IntegrationId(message.payload().integrationId())));
+                message.flowId(), Objects.requireNonNull(message.sagaId(), "사가 메시지에는 sagaId가 필요합니다."),
+                new IntegrationId(message.payload().integrationId())));
     }
 }

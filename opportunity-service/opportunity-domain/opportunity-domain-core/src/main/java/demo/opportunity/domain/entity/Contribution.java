@@ -1,5 +1,7 @@
 package demo.opportunity.domain.entity;
 
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 
@@ -16,8 +18,7 @@ import java.util.UUID;
 
 @Accessors(fluent = true)
 public final class Contribution {
-    @Getter
-    private ContributionId id;
+    private @Nullable ContributionId id;
     @Getter
     private final IntegrationId integrationId;
     @Getter
@@ -39,17 +40,17 @@ public final class Contribution {
     @Getter
     private List<OpportunityHistory> histories;
     @Getter
-    private ContributionStatus status;
+    private @Nullable ContributionStatus status;
     @Getter
-    private Instant releasedAt;
+    private @Nullable Instant releasedAt;
     @Getter
-    private Instant createdAt;
+    private @Nullable Instant createdAt;
 
-    public Contribution(final ContributionId id, final IntegrationId integrationId, final ProductId productId,
+    public Contribution(final @Nullable ContributionId id, final IntegrationId integrationId, final ProductId productId,
                         final ObservationId observationId, final long revision, final ProductMarketId marketId,
                         final Instant authorityAt, final Instant integratedAt, final Instant validUntil,
                         final ContributionLine line, final List<OpportunityHistory> histories,
-                        final ContributionStatus status, final Instant releasedAt, final Instant createdAt) {
+                        final @Nullable ContributionStatus status, final @Nullable Instant releasedAt, final @Nullable Instant createdAt) {
         this.id = id;
         this.integrationId = integrationId;
         this.productId = productId;
@@ -64,6 +65,10 @@ public final class Contribution {
         this.status = status;
         this.releasedAt = releasedAt;
         this.createdAt = createdAt;
+    }
+
+    public ContributionId id() {
+        return Objects.requireNonNull(id, "Contribution.id 초기화가 필요합니다.");
     }
 
     public void initialize(final Instant now) {

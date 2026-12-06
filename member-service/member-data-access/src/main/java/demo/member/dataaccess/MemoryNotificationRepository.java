@@ -6,7 +6,7 @@ import demo.member.application.ports.input.NotificationMessageListener.Notificat
 import demo.member.application.ports.output.MemberCalculationOutbox;
 import demo.member.application.ports.output.MemberDeliveryOutbox;
 import demo.member.application.ports.output.MemberReceiptOutbox;
-import demo.member.application.ports.output.NotificationEvaluationTransaction;
+import demo.member.application.ports.output.MemberNotificationTransaction;
 import demo.member.application.ports.output.NotificationRepository;
 import demo.member.domain.Notification;
 import java.time.Instant;
@@ -21,16 +21,16 @@ import java.util.UUID;
 
 public final class MemoryNotificationRepository
         implements NotificationRepository, MemberCalculationOutbox, MemberReceiptOutbox,
-                   MemberDeliveryOutbox, NotificationEvaluationTransaction {
+                   MemberDeliveryOutbox, MemberNotificationTransaction {
     private State state = new State();
 
     @Override
-    public synchronized void execute(final Runnable evaluation) {
+    public synchronized void execute(final Runnable operation) {
         final State previous = state;
         state = previous.copy();
         boolean committed = false;
         try {
-            evaluation.run();
+            operation.run();
             committed = true;
         } finally {
             if (!committed) {

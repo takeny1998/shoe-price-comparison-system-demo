@@ -85,7 +85,7 @@ final class MemberProfitCalculationSagaTest {
         final MemberReceiptOutbox receipts = mock(MemberReceiptOutbox.class);
         final MemberDeliveryOutbox deliveries = mock(MemberDeliveryOutbox.class);
         final MemberCalculationOutbox calculations = mock(MemberCalculationOutbox.class);
-        final NotificationMessageListenerImpl listener = new NotificationMessageListenerImpl(new NotificationProfitCalculationRequestHelper(members, calculations, receipts),
+        final NotificationMessageListenerImpl listener = new NotificationMessageListenerImpl(new NotificationProfitCalculationRequestHelper(members, calculations, receipts, Runnable::run),
                 new MemberProfitCalculationSaga(members, notifications, calculations, receipts, deliveries, Runnable::run, new NotificationDomainServiceImpl(Clock.systemUTC()),
                         memberId -> true, VALIDATION.getValidator()));
         final MemberId a = new MemberId(UUID.randomUUID());

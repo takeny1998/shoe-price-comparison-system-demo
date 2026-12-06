@@ -14,7 +14,7 @@ import demo.member.application.mapper.NotificationDataMapper;
 import demo.member.application.ports.output.MemberCalculationOutbox;
 import demo.member.application.ports.output.MemberDeliveryOutbox;
 import demo.member.application.ports.output.MemberReceiptOutbox;
-import demo.member.application.ports.output.NotificationEvaluationTransaction;
+import demo.member.application.ports.output.MemberNotificationTransaction;
 import demo.member.application.ports.output.NotificationRepository;
 import demo.member.application.ports.output.MemberCalculationOutbox.CalculationRequest;
 import demo.member.application.ports.output.MemberDeliveryOutbox.Delivery;
@@ -33,7 +33,7 @@ public final class MemberProfitCalculationSaga {
     private final MemberCalculationOutbox calculations;
     private final MemberReceiptOutbox receipts;
     private final MemberDeliveryOutbox deliveries;
-    private final NotificationEvaluationTransaction transaction;
+    private final MemberNotificationTransaction transaction;
     private final NotificationDomainService domain;
     private final DeliveryTargets targets;
     private final Validator validator;

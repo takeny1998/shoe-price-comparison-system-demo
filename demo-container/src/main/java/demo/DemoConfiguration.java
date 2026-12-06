@@ -126,7 +126,7 @@ public final class DemoConfiguration {
         final MemberProfitCalculationSaga memberSaga = new MemberProfitCalculationSaga(memberRepository, notificationRepository, notificationRepository,
                 notificationRepository, notificationRepository, notificationRepository, new NotificationDomainServiceImpl(clock), deliveryTargets::contains, VALIDATION.getValidator());
         final NotificationMessageListenerImpl notifications = new NotificationMessageListenerImpl(
-                new NotificationProfitCalculationRequestHelper(memberRepository, notificationRepository, notificationRepository), memberSaga);
+                new NotificationProfitCalculationRequestHelper(memberRepository, notificationRepository, notificationRepository, notificationRepository), memberSaga);
         final MemberNotificationMessageAdapter memberInbound = new MemberNotificationMessageAdapter(notifications, bus::enqueue);
         final MemberProfitResponseMessageAdapter memberResponses = new MemberProfitResponseMessageAdapter(notifications);
         final MemberOutboundAdapter memberOutbound = new MemberOutboundAdapter(notificationRepository, notificationRepository, bus::enqueue, receipts);

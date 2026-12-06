@@ -1,6 +1,7 @@
 package demo.integration.application;
 
 import demo.common.domain.TradeType;
+import demo.integration.application.ports.input.IntegrationApplicationService.IntegrationResult;
 import demo.integration.application.ports.input.IntegrationMessageListener.CreationRequest;
 import demo.integration.application.ports.output.IntegrationCreationOutbox.CreationResponse;
 import demo.integration.application.ports.output.IntegrationRequestOutbox.Approval;
@@ -14,6 +15,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 public final class IntegrationDataMapper {
+    public IntegrationResult toFindResult(final Integration integration) {
+        return new IntegrationResult(integration.id(), integration.status(), integration.failures());
+    }
+
     public Integration.Draft toIntegration(final CreationRequest request) {
         final IntegrationLine.Draft line = new IntegrationLine.Draft(request.productId(), request.entryId(),
                 request.tradeType() == TradeType.SELLING ? Optional.of(request.price()) : Optional.empty(),

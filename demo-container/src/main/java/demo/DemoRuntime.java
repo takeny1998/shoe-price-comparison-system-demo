@@ -7,14 +7,14 @@ import demo.catalog.application.ports.input.CatalogApplicationService.Interpreta
 import demo.common.domain.BindingText;
 import demo.common.domain.MemberId;
 import demo.common.messaging.MemoryMessageBus;
-import demo.integration.application.ports.output.IntegrationRepository;
+import demo.integration.application.ports.input.IntegrationApplicationService;
 import demo.member.application.ports.input.MemberApplicationService;
 import demo.member.application.ports.output.MemberDeliveryOutbox;
 import demo.member.application.ports.input.NotificationQueryHandler;
 import demo.member.messaging.MemberDeliveryPublisherAdapter;
 import demo.member.messaging.MemberNotificationMessageAdapter;
 import demo.opportunity.application.ports.input.ProfitQueryHandler;
-import demo.opportunity.application.ports.output.ContributionRepository;
+import demo.opportunity.application.ports.input.ContributionQueryHandler;
 import demo.product.application.ports.input.ProductApplicationService;
 import demo.product.application.ports.input.ProductApplicationService.CollectionCommand;
 import demo.product.application.ports.input.ProductApplicationService.CollectionReceipt;
@@ -24,7 +24,7 @@ import java.util.Set;
 import java.util.UUID;
 
 public record DemoRuntime(CatalogApplicationService catalog, ProductApplicationService product,
-                          IntegrationRepository integrations, ContributionRepository contributions,
+                          IntegrationApplicationService integrations, ContributionQueryHandler contributions,
                           ProfitQueryHandler profits, MemberApplicationService members,
                           NotificationQueryHandler notifications, MemberDeliveryOutbox deliveryOutbox, MemoryMessageBus bus,
                           MemberNotificationMessageAdapter routes,

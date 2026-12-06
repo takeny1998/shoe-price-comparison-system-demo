@@ -77,7 +77,7 @@ final class DemoFlowAcceptanceTest {
         assertNotEquals(buyId, sellId);
         assertEquals(sellId.value(), ((OpportunityMessages.ReleaseRequest) heldRelease.payload()).integrationId());
         assertEquals(IntegrationStatus.APPROVED, demo.integrations().findById(sellId).orElseThrow().status());
-        assertEquals(ContributionStatus.COMPLETED, demo.contributions().findByIntegrationId(sellId).orElseThrow().status());
+        assertEquals(ContributionStatus.COMPLETED, demo.contributions().findStatus(sellId).orElseThrow());
         assertEquals(money(100_000), demo.product().findObservation(buying.observationId()).orElseThrow().price());
         assertEquals(money(150_000), demo.product().findObservation(selling.observationId()).orElseThrow().price());
 
@@ -129,7 +129,7 @@ final class DemoFlowAcceptanceTest {
         assertEquals(new DemoRuntime.Outcome("CANCELLED", List.of(
                         "요청한 관측이 현재 관측이 아닙니다.", "관측 해석 Revision이 일치하지 않습니다.")),
                 demo.integrationOutcome(sellId).orElseThrow());
-        assertEquals(ContributionStatus.CANCELLED, demo.contributions().findByIntegrationId(sellId).orElseThrow().status());
+        assertEquals(ContributionStatus.CANCELLED, demo.contributions().findStatus(sellId).orElseThrow());
         assertEquals(IntegrationStatus.APPROVED, demo.integrations().findById(
                 demo.integrations().findByFlowId(buying.flowId()).orElseThrow()).orElseThrow().status());
         assertTrue(demo.profits().find(new ProfitQuery(entry)).isEmpty());

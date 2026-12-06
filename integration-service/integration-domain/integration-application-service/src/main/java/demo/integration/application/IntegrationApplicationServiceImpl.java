@@ -1,0 +1,24 @@
+package demo.integration.application;
+
+import demo.common.domain.IntegrationId;
+import demo.integration.application.ports.input.IntegrationApplicationService;
+import demo.integration.application.ports.output.IntegrationRepository;
+import java.util.Optional;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
+public final class IntegrationApplicationServiceImpl implements IntegrationApplicationService {
+    private final IntegrationRepository integrations;
+    private final IntegrationDataMapper mapper;
+
+    @Override
+    public Optional<IntegrationResult> findById(final IntegrationId id) {
+        return integrations.findById(id).map(mapper::toFindResult);
+    }
+
+    @Override
+    public Optional<IntegrationId> findByFlowId(final UUID flowId) {
+        return integrations.findByFlowId(flowId);
+    }
+}

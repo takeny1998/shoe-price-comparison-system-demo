@@ -16,6 +16,7 @@ import demo.common.messaging.MemberMessages.NotificationCandidate;
 import demo.common.messaging.MemoryMessageBus;
 import demo.common.messaging.OpportunityMessages;
 import demo.common.messaging.ProductMessages;
+import demo.integration.application.IntegrationApplicationServiceImpl;
 import demo.integration.application.IntegrationApprovalSaga;
 import demo.integration.application.IntegrationContributionSaga;
 import demo.integration.application.IntegrationCreateHelper;
@@ -43,6 +44,7 @@ import demo.member.messaging.MemberNotificationMessageAdapter;
 import demo.member.messaging.MemberOutboundAdapter;
 import demo.member.messaging.MemberProfitResponseMessageAdapter;
 import demo.opportunity.application.ContributionMessageListenerImpl;
+import demo.opportunity.application.ContributionQueryService;
 import demo.opportunity.application.ProfitApplicationService;
 import demo.opportunity.dataaccess.MemoryOpportunityStore;
 import demo.opportunity.domain.ContributionDomainServiceImpl;
@@ -144,7 +146,8 @@ public final class DemoConfiguration {
         bus.subscribe(ProductMessages.ProfitCalculationRequest.class, productInbound::receiveCalculation);
         bus.subscribe(ProductMessages.ProfitCalculationResponse.class, memberResponses::receive);
 
-        return new DemoRuntime(catalog, product, integrations, opportunities, profits, members, new NotificationQueryService(notificationRepository),
+        return new DemoRuntime(catalog, product, new IntegrationApplicationServiceImpl(integrations, integrationMapper),
+                new ContributionQueryService(opportunities), profits, members, new NotificationQueryService(notificationRepository),
                 notificationRepository, bus, memberInbound, deliveryTargets,
                 new MemberDeliveryPublisherAdapter(notificationRepository, send),
                 List.of(interpretation::publishPending, productOutbound::publishPending,

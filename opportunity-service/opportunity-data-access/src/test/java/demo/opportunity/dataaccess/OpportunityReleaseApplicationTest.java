@@ -1,9 +1,5 @@
 package demo.opportunity.dataaccess;
 
-import demo.opportunity.application.ports.output.repository.NotificationOutboxRepository.NotificationOutboxMessage;
-import demo.opportunity.application.outbox.scheduler.integration.IntegrationOutboxHelper;
-import demo.opportunity.application.outbox.scheduler.notification.NotificationOutboxHelper;
-import demo.outbox.OutboxStatus;
 import demo.common.domain.valueobject.CatalogEntryId;
 import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.Money;
@@ -13,7 +9,10 @@ import demo.common.domain.valueobject.ProductMarketId;
 import demo.common.messaging.MessageEnvelope;
 import demo.opportunity.application.ContributionMessageListenerImpl;
 import demo.opportunity.application.ProfitApplicationService;
+import demo.opportunity.application.outbox.model.notification.NotificationOutboxMessage;
 import demo.opportunity.application.outbox.scheduler.OpportunityOutboxScheduler;
+import demo.opportunity.application.outbox.scheduler.integration.IntegrationOutboxHelper;
+import demo.opportunity.application.outbox.scheduler.notification.NotificationOutboxHelper;
 import demo.opportunity.application.ports.input.handler.query.ProfitQueryHandler.ProfitQuery;
 import demo.opportunity.application.ports.input.message.listener.OpportunityMessageListener.ContributionRequest;
 import demo.opportunity.application.ports.input.message.listener.OpportunityMessageListener.ReleaseRequest;
@@ -27,6 +26,7 @@ import demo.opportunity.domain.ContributionDomainServiceImpl;
 import demo.opportunity.domain.OpportunityDomainServiceImpl;
 import demo.opportunity.messaging.publisher.memory.ContributionResponseMemoryPublisher;
 import demo.opportunity.messaging.publisher.memory.ProfitNotificationMemoryPublisher;
+import demo.outbox.OutboxStatus;
 import jakarta.validation.Validation;
 import jakarta.validation.ValidatorFactory;
 import java.math.BigDecimal;
@@ -131,7 +131,7 @@ final class OpportunityReleaseApplicationTest {
             final IntegrationOutboxRepositoryImpl contributionResponses, final ProfitRepositoryImpl profitRepository,
             final NotificationOutboxRepositoryImpl profitNotices, final OpportunityMemoryTransaction transaction) {
         final ContributionDomainServiceImpl domain = new ContributionDomainServiceImpl(Clock.fixed(NOW, ZoneOffset.UTC), new OpportunityDomainServiceImpl());
-        return new ContributionMessageListenerImpl(contributions, opportunities, contributionResponses, domain, profitRepository, profitNotices, transaction, VALIDATION.getValidator());
+        return new ContributionMessageListenerImpl(contributions, opportunities, new IntegrationOutboxHelper(contributionResponses), domain, profitRepository, new NotificationOutboxHelper(profitNotices), transaction, VALIDATION.getValidator());
     }
 
     private ReleaseRequest seed(final ContributionMessageListenerImpl listener) {

@@ -1,13 +1,14 @@
 package demo.opportunity.application.mapper;
 
+import demo.opportunity.application.outbox.model.notification.NotificationEventPayload;
 import demo.opportunity.application.ports.input.handler.query.ProfitQueryHandler.ProfitFindResult;
-import demo.opportunity.application.ports.output.repository.NotificationOutboxRepository.NotificationOutboxMessage;
 import demo.opportunity.domain.entity.Profit;
-import java.util.UUID;
 
 public final class ProfitDataMapper {
-    public NotificationOutboxMessage toNotification(final UUID flowId, final UUID sagaId, final Profit profit) {
-        return new NotificationOutboxMessage(UUID.randomUUID(), flowId, sagaId, profit);
+    public NotificationEventPayload toNotificationPayload(final Profit profit) {
+        return new NotificationEventPayload(profit.id(), profit.entryId(),
+                profit.buyingProductId(), profit.buyingObservationId(), profit.sellingProductId(), profit.sellingObservationId(),
+                profit.buyingPrice(), profit.sellingPrice());
     }
 
     public ProfitFindResult toResult(final Profit profit) {

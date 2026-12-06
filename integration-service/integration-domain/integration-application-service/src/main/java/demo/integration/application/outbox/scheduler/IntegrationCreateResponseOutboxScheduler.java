@@ -1,11 +1,10 @@
 package demo.integration.application.outbox.scheduler;
 
+import demo.integration.application.outbox.model.observation.CreationResponse;
 import demo.integration.application.outbox.scheduler.observation.ObservationOutboxHelper;
-import demo.outbox.OutboxStatus;
-import demo.outbox.OutboxScheduler;
 import demo.integration.application.ports.output.message.publisher.IntegrationCreateResponseMessagePublisher;
-import demo.integration.application.ports.output.repository.ObservationOutboxRepository;
-import demo.integration.application.ports.output.repository.ObservationOutboxRepository.CreationResponse;
+import demo.outbox.OutboxScheduler;
+import demo.outbox.OutboxStatus;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

@@ -1,6 +1,5 @@
 package demo;
 
-import demo.outbox.OutboxStatus;
 import demo.catalog.application.ports.input.service.CatalogApplicationService.RegisterCommand;
 import demo.catalog.application.ports.input.service.CatalogApplicationService.TransferBindingsCommand;
 import demo.common.domain.valueobject.BindingText;
@@ -17,11 +16,12 @@ import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.OpportunityMessages;
 import demo.common.messaging.ProductMessages;
 import demo.integration.domain.valueobject.IntegrationStatus;
+import demo.member.application.outbox.model.delivery.Delivery;
 import demo.member.application.ports.input.service.MemberApplicationService.RegisterMemberCommand;
-import demo.member.application.ports.output.repository.DeliveryOutboxRepository.Delivery;
 import demo.member.domain.valueobject.NotificationStatus;
 import demo.opportunity.application.ports.input.handler.query.ProfitQueryHandler.ProfitFindResult;
 import demo.opportunity.application.ports.input.handler.query.ProfitQueryHandler.ProfitQuery;
+import demo.outbox.OutboxStatus;
 import demo.product.application.ports.input.service.ProductApplicationService.CollectionCommand;
 import demo.product.application.ports.input.service.ProductApplicationService.CollectionReceipt;
 import demo.product.application.ports.input.service.ProductApplicationService.ObservationFindResult;
@@ -91,7 +91,7 @@ final class DemoFlowAcceptanceTest {
         assertEquals(money(50_000), demo.notifications().findNotification(b, profit.id().value()).orElseThrow().profit().orElseThrow());
         assertEquals(NotificationStatus.CALCULATED, demo.notifications().findNotification(b, profit.id().value()).orElseThrow().status());
         final Delivery delivery = demo.deliveryOutbox().findDeliveriesByOutboxStatus(OutboxStatus.STARTED).getFirst();
-        assertEquals(a, delivery.memberId());
+        assertEquals(a, delivery.payload().memberId());
         assertEquals(1, demo.deliverPending());
         assertTrue(demo.deliveryOutbox().deliveryCompleted(delivery.messageId()));
         assertTrue(demo.bus().failed().isEmpty());
@@ -143,7 +143,7 @@ final class DemoFlowAcceptanceTest {
         final HashSet<UUID> attempted = new HashSet<UUID>();
         final DemoRuntime demo = DemoConfiguration.assemble(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> {
             attempted.add(delivery.messageId());
-            return !blocked.contains(delivery.memberId());
+            return !blocked.contains(delivery.payload().memberId());
         }, receipt -> {});
         final CatalogEntryId entry = registerCatalog(demo);
         final MemberId a = registerMember(demo, 2, 40_000);
@@ -157,7 +157,7 @@ final class DemoFlowAcceptanceTest {
         final UUID profit = demo.profits().find(new ProfitQuery(entry)).getFirst().id().value();
         assertEquals(2, demo.deliveryOutbox().findDeliveriesByOutboxStatus(OutboxStatus.STARTED).size());
         final UUID aMessage = demo.deliveryOutbox().findDeliveriesByOutboxStatus(OutboxStatus.STARTED).stream()
-                .filter(message -> message.memberId().equals(a)).findFirst().orElseThrow().messageId();
+                .filter(message -> message.payload().memberId().equals(a)).findFirst().orElseThrow().messageId();
         assertEquals(1, demo.deliverPending());
         assertEquals(aMessage, demo.deliveryOutbox().findDeliveriesByOutboxStatus(OutboxStatus.STARTED).getFirst().messageId());
         assertEquals(NotificationStatus.SATISFIED, demo.notifications().findNotification(a, profit).orElseThrow().status());
@@ -200,7 +200,7 @@ final class DemoFlowAcceptanceTest {
         assertEquals(new DemoRuntime.Outcome("FAILED", List.of("합성 실패")),
                 demo.notificationOutcome(a, profit).orElseThrow());
         assertEquals(NotificationStatus.SATISFIED, demo.notifications().findNotification(b, profit).orElseThrow().status());
-        assertEquals(b, demo.deliveryOutbox().findDeliveriesByOutboxStatus(OutboxStatus.STARTED).getFirst().memberId());
+        assertEquals(b, demo.deliveryOutbox().findDeliveriesByOutboxStatus(OutboxStatus.STARTED).getFirst().payload().memberId());
         assertTrue(demo.bus().failed().isEmpty());
     }
 

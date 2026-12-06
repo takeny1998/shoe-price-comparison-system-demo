@@ -1,8 +1,8 @@
 package demo.opportunity.dataaccess.adapter;
 
-import demo.outbox.OutboxStatus;
+import demo.opportunity.application.outbox.model.notification.NotificationOutboxMessage;
 import demo.opportunity.application.ports.output.repository.NotificationOutboxRepository;
-import demo.opportunity.application.ports.output.repository.NotificationOutboxRepository.NotificationOutboxMessage;
+import demo.outbox.OutboxStatus;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

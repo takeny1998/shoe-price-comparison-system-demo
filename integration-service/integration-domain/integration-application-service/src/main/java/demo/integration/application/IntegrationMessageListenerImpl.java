@@ -1,16 +1,14 @@
 package demo.integration.application;
 
 import demo.integration.application.mapper.IntegrationDataMapper;
+import demo.integration.application.outbox.scheduler.observation.ObservationOutboxHelper;
 import demo.integration.application.ports.input.message.listener.IntegrationMessageListener;
 import demo.integration.application.ports.output.repository.IntegrationRepository;
-import demo.integration.application.ports.output.repository.ObservationOutboxRepository;
-import demo.integration.application.ports.output.repository.ObservationOutboxRepository.CreationResponse;
 import demo.integration.application.ports.output.transaction.IntegrationTransaction;
 import demo.integration.domain.event.IntegrationCreatedEvent;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
-import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 
@@ -21,7 +19,7 @@ public final class IntegrationMessageListenerImpl implements IntegrationMessageL
     private final IntegrationContributionSaga contribution;
     private final IntegrationApprovalSaga approval;
     private final Validator validator;
-    private final ObservationOutboxRepository creationOutbox;
+    private final ObservationOutboxHelper creationOutbox;
     private final IntegrationTransaction transaction;
     private final IntegrationDataMapper mapper;
 
@@ -32,14 +30,12 @@ public final class IntegrationMessageListenerImpl implements IntegrationMessageL
             throw new ConstraintViolationException(violations);
         }
         transaction.execute(() -> {
-            final Optional<CreationResponse> response = creationOutbox.findCreationResponse(request.flowId());
-            if (response.isPresent()) {
-                creationOutbox.queueCreationResponse(response.get());
+            if (creationOutbox.replayCreationResponse(request.flowId())) {
                 return;
             }
             if (repository.findByFlowId(request.flowId()).isEmpty()) {
                 final IntegrationCreatedEvent created = creation.createIntegration(request);
-                creationOutbox.saveCreationResponse(mapper.toCreationResponse(request.flowId(), created));
+                creationOutbox.saveCreationResponse(request.flowId(), mapper.toCreationResponsePayload(created));
             }
         });
     }

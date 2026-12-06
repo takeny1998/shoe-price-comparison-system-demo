@@ -1,10 +1,10 @@
 package demo.member.dataaccess.adapter;
 
-import demo.outbox.OutboxStatus;
+import demo.member.application.outbox.model.opportunity.Receipt;
 import demo.member.application.ports.input.message.listener.NotificationMessageListener.CreationRequest;
 import demo.member.application.ports.output.repository.OpportunityOutboxRepository;
-import demo.member.application.ports.output.repository.OpportunityOutboxRepository.Receipt;
 import demo.member.dataaccess.adapter.MemberMemoryTransaction.CandidateKey;
+import demo.outbox.OutboxStatus;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,7 +24,7 @@ public final class OpportunityOutboxRepositoryImpl implements OpportunityOutboxR
     @Override
     public void saveReceipt(final Receipt receipt) {
         synchronized (transaction) {
-            transaction.state.receipts().put(new CandidateKey(receipt.memberId(), receipt.profitId(), receipt.flowId()), receipt);
+            transaction.state.receipts().put(new CandidateKey(receipt.payload().memberId(), receipt.payload().profitId(), receipt.flowId()), receipt);
             transaction.state.pendingReceipts().save(receipt.messageId(), receipt);
         }
     }

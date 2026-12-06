@@ -1,28 +1,26 @@
 package demo.opportunity.application;
 
+import demo.common.domain.valueobject.CatalogEntryId;
+import demo.common.domain.valueobject.ContributionStatus;
+import demo.common.domain.valueobject.IntegrationId;
 import demo.opportunity.application.mapper.ContributionDataMapper;
 import demo.opportunity.application.mapper.ProfitDataMapper;
-
-import demo.common.domain.valueobject.CatalogEntryId;
-import demo.common.domain.valueobject.IntegrationId;
+import demo.opportunity.application.outbox.scheduler.integration.IntegrationOutboxHelper;
+import demo.opportunity.application.outbox.scheduler.notification.NotificationOutboxHelper;
 import demo.opportunity.application.ports.input.message.listener.OpportunityMessageListener;
 import demo.opportunity.application.ports.output.repository.ContributionRepository;
-import demo.opportunity.application.ports.output.repository.IntegrationOutboxRepository;
-import demo.opportunity.application.ports.output.repository.IntegrationOutboxRepository.ContributionResponse;
 import demo.opportunity.application.ports.output.repository.OpportunityRepository;
-import demo.opportunity.application.ports.output.transaction.OpportunityTransaction;
-import demo.opportunity.application.ports.output.repository.NotificationOutboxRepository;
 import demo.opportunity.application.ports.output.repository.ProfitRepository;
+import demo.opportunity.application.ports.output.transaction.OpportunityTransaction;
 import demo.opportunity.domain.ContributionDomainService;
 import demo.opportunity.domain.entity.Contribution;
-import demo.opportunity.domain.event.ContributionReleasedEvent;
 import demo.opportunity.domain.entity.Contribution.Draft;
 import demo.opportunity.domain.entity.Opportunity;
 import demo.opportunity.domain.entity.OpportunityHistory;
 import demo.opportunity.domain.entity.Profit;
 import demo.opportunity.domain.event.ContributionEvent;
+import demo.opportunity.domain.event.ContributionReleasedEvent;
 import demo.opportunity.domain.exception.OpportunityNotFoundException;
-import demo.common.domain.valueobject.ContributionStatus;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
@@ -30,9 +28,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -41,10 +37,10 @@ import lombok.RequiredArgsConstructor;
 public final class ContributionMessageListenerImpl implements OpportunityMessageListener {
     private final ContributionRepository contributions;
     private final OpportunityRepository opportunities;
-    private final IntegrationOutboxRepository responses;
+    private final IntegrationOutboxHelper responses;
     private final ContributionDomainService domain;
     private final ProfitRepository profits;
-    private final NotificationOutboxRepository notices;
+    private final NotificationOutboxHelper notices;
     private final OpportunityTransaction transaction;
     private final Validator validator;
     private final ContributionDataMapper mapper = new ContributionDataMapper();
@@ -57,7 +53,7 @@ public final class ContributionMessageListenerImpl implements OpportunityMessage
             throw new ConstraintViolationException(violations);
         }
         transaction.execute(() -> {
-            if (replayResponse(request.sagaId(), false)) {
+            if (responses.replayResponse(request.sagaId(), false)) {
                 return;
             }
             final Draft draft = mapper.toDraft(request);
@@ -69,14 +65,14 @@ public final class ContributionMessageListenerImpl implements OpportunityMessage
             final ContributionEvent event = domain.createContribution(draft, candidates);
             contributions.save(event.contribution());
             opportunities.saveOpportunities(event.changed());
-            responses.saveResponse(mapper.toResponse(request.flowId(), request.sagaId(), event));
+            responses.saveResponseOutboxMessage(request.flowId(), request.sagaId(), mapper.toResponsePayload(event));
         });
     }
 
     @Override
     public void cancelContribution(final CancellationRequest request) {
         transaction.execute(() -> {
-            if (replayResponse(request.sagaId(), true)) {
+            if (responses.replayResponse(request.sagaId(), true)) {
                 return;
             }
             final Contribution contribution = contributions.findByIntegrationId(request.integrationId()).orElseThrow(
@@ -93,7 +89,7 @@ public final class ContributionMessageListenerImpl implements OpportunityMessage
                     predecessorStatuses);
             opportunities.saveOpportunities(event.changed());
             contributions.save(event.contribution());
-            responses.saveResponse(mapper.toResponse(request.flowId(), request.sagaId(), event));
+            responses.saveResponseOutboxMessage(request.flowId(), request.sagaId(), mapper.toResponsePayload(event));
         });
     }
 
@@ -115,15 +111,9 @@ public final class ContributionMessageListenerImpl implements OpportunityMessage
                     contribution, entryIds, opportunities.findAllByCatalogEntries(entryIds));
             profits.saveProfits(event.profits());
             for (final Profit profit : event.profits()) {
-                notices.saveNotice(profitMapper.toNotification(request.flowId(), request.sagaId(), profit));
+                notices.saveNotificationOutboxMessage(request.flowId(), request.sagaId(), profitMapper.toNotificationPayload(profit));
             }
             contributions.save(event.contribution());
         });
-    }
-
-    private boolean replayResponse(final UUID sagaId, final boolean cancellation) {
-        final Optional<ContributionResponse> stored = responses.findResponse(sagaId, cancellation);
-        stored.ifPresent(responses::queueResponse);
-        return stored.isPresent();
     }
 }

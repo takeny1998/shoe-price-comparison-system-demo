@@ -11,11 +11,11 @@ import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.OpportunityMessages;
 import demo.common.messaging.ProductMessages;
 import demo.common.messaging.ProductMessages.IntegrationCreation;
+import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Approval;
+import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Cancellation;
+import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Contribution;
+import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Release;
 import demo.integration.application.ports.input.message.listener.IntegrationMessageListener;
-import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Approval;
-import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Cancellation;
-import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Contribution;
-import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Release;
 import demo.integration.messaging.exception.IntegrationMessagingException;
 import java.util.UUID;
 

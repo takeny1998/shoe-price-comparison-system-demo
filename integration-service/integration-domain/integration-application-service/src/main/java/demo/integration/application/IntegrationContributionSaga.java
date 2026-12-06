@@ -1,12 +1,12 @@
 package demo.integration.application;
 
 import demo.integration.application.mapper.IntegrationDataMapper;
+import demo.integration.application.outbox.model.contribution.ContributionSaga;
+import demo.integration.application.outbox.model.observation.ApprovalSaga;
+import demo.integration.application.outbox.scheduler.contribution.IntegrationContributionOutboxHelper;
+import demo.integration.application.outbox.scheduler.observation.ObservationOutboxHelper;
 import demo.integration.application.ports.input.message.listener.IntegrationMessageListener.ContributionResponse;
-import demo.integration.application.ports.output.repository.IntegrationContributionOutboxRepository;
-import demo.integration.application.ports.output.repository.IntegrationContributionOutboxRepository.ContributionSaga;
 import demo.integration.application.ports.output.repository.IntegrationRepository;
-import demo.integration.application.ports.output.repository.ObservationOutboxRepository;
-import demo.integration.application.ports.output.repository.ObservationOutboxRepository.ApprovalSaga;
 import demo.integration.application.ports.output.transaction.IntegrationTransaction;
 import demo.integration.application.saga.SagaStatus;
 import demo.integration.domain.entity.Integration;
@@ -17,8 +17,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class IntegrationContributionSaga {
     private final IntegrationRepository repository;
-    private final IntegrationContributionOutboxRepository contributions;
-    private final ObservationOutboxRepository observations;
+    private final IntegrationContributionOutboxHelper contributions;
+    private final ObservationOutboxHelper observations;
     private final IntegrationTransaction transaction;
     private final IntegrationDataMapper mapper;
 
@@ -41,7 +41,7 @@ public final class IntegrationContributionSaga {
             repository.save(integration);
             contributions.saveContributionSaga(contribution);
             observations.saveApprovalSaga(approval);
-            observations.saveObservationRequest(mapper.toTransmission(approval.sagaId(), approval.flowId(), mapper.toApproval(integration)));
+            observations.saveApprovalRequest(approval, mapper.toApproval(integration));
         });
     }
 

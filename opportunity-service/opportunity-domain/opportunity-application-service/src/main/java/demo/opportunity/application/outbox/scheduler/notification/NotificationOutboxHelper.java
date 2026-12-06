@@ -1,9 +1,11 @@
 package demo.opportunity.application.outbox.scheduler.notification;
 
+import demo.opportunity.application.outbox.model.notification.NotificationEventPayload;
+import demo.opportunity.application.outbox.model.notification.NotificationOutboxMessage;
 import demo.opportunity.application.ports.output.repository.NotificationOutboxRepository;
-import demo.opportunity.application.ports.output.repository.NotificationOutboxRepository.NotificationOutboxMessage;
 import demo.outbox.OutboxStatus;
 import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -16,5 +18,9 @@ public final class NotificationOutboxHelper {
 
     public void updateOutboxMessage(final NotificationOutboxMessage message, final OutboxStatus status) {
         repository.updateNoticeStatus(message.messageId(), status);
+    }
+
+    public void saveNotificationOutboxMessage(final UUID flowId, final UUID sagaId, final NotificationEventPayload payload) {
+        repository.saveNotice(new NotificationOutboxMessage(UUID.randomUUID(), flowId, sagaId, payload));
     }
 }

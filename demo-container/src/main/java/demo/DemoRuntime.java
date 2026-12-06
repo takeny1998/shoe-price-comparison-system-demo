@@ -1,7 +1,5 @@
 package demo;
 
-import demo.outbox.OutboxStatus;
-import demo.outbox.OutboxScheduler;
 import demo.catalog.application.ports.input.service.CatalogApplicationService;
 import demo.catalog.application.ports.input.service.CatalogApplicationService.InterpretationCommand;
 import demo.common.domain.valueobject.BindingText;
@@ -9,6 +7,7 @@ import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.MemberId;
 import demo.common.messaging.MemoryMessageBus;
 import demo.integration.application.ports.input.service.IntegrationApplicationService;
+import demo.member.application.outbox.model.delivery.Delivery;
 import demo.member.application.outbox.scheduler.DiscordDeliveryOutboxScheduler;
 import demo.member.application.ports.input.handler.query.NotificationQueryHandler;
 import demo.member.application.ports.input.service.MemberApplicationService;
@@ -16,6 +15,8 @@ import demo.member.application.ports.output.repository.DeliveryOutboxRepository;
 import demo.member.messaging.ProfitNoticeRouter;
 import demo.opportunity.application.ports.input.handler.query.ContributionQueryHandler;
 import demo.opportunity.application.ports.input.handler.query.ProfitQueryHandler;
+import demo.outbox.OutboxScheduler;
+import demo.outbox.OutboxStatus;
 import demo.product.application.ports.input.service.ProductApplicationService;
 import demo.product.application.ports.input.service.ProductApplicationService.CollectionCommand;
 import demo.product.application.ports.input.service.ProductApplicationService.CollectionReceipt;
@@ -69,7 +70,7 @@ public record DemoRuntime(CatalogApplicationService catalog, ProductApplicationS
     }
 
     public int deliverPending() {
-        final List<DeliveryOutboxRepository.Delivery> deliveries = deliveryOutbox.findDeliveriesByOutboxStatus(OutboxStatus.STARTED);
+        final List<Delivery> deliveries = deliveryOutbox.findDeliveriesByOutboxStatus(OutboxStatus.STARTED);
         delivery.processOutboxMessage();
         return (int) deliveries.stream().filter(message -> deliveryOutbox.deliveryCompleted(message.messageId())).count();
     }

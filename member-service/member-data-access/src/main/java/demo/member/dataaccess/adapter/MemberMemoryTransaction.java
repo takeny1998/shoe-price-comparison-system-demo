@@ -1,17 +1,14 @@
 package demo.member.dataaccess.adapter;
 
-import demo.outbox.memory.MemoryOutbox;
 import demo.common.domain.valueobject.MemberId;
-import demo.member.application.ports.output.repository.DeliveryOutboxRepository.Delivery;
-import demo.member.application.ports.output.repository.OpportunityOutboxRepository.Receipt;
-import demo.member.application.ports.output.repository.ProductOutboxRepository.CalculationRequest;
+import demo.member.application.outbox.model.delivery.Delivery;
+import demo.member.application.outbox.model.opportunity.Receipt;
+import demo.member.application.outbox.model.product.CalculationRequest;
 import demo.member.application.ports.output.transaction.MemberNotificationTransaction;
 import demo.member.dataaccess.mapper.NotificationDataAccessMapper.NotificationSnapshot;
+import demo.outbox.memory.MemoryOutbox;
 import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 public final class MemberMemoryTransaction implements MemberNotificationTransaction {

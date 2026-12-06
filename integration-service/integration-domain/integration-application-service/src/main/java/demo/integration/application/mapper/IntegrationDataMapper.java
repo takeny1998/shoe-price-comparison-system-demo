@@ -1,18 +1,15 @@
 package demo.integration.application.mapper;
 
 import demo.common.domain.valueobject.TradeType;
-import demo.integration.application.ports.input.service.IntegrationApplicationService.IntegrationResult;
+import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Approval;
+import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Contribution;
+import demo.integration.application.outbox.model.observation.IntegrationCreatedPayload;
 import demo.integration.application.ports.input.message.listener.IntegrationMessageListener.CreationRequest;
-import demo.integration.application.ports.output.repository.ObservationOutboxRepository.CreationResponse;
-import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Approval;
-import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Contribution;
-import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Payload;
-import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Transmission;
+import demo.integration.application.ports.input.service.IntegrationApplicationService.IntegrationResult;
 import demo.integration.domain.entity.Integration;
 import demo.integration.domain.entity.IntegrationLine;
 import demo.integration.domain.event.IntegrationCreatedEvent;
 import java.util.Optional;
-import java.util.UUID;
 
 public final class IntegrationDataMapper {
     public IntegrationResult toFindResult(final Integration integration) {
@@ -35,9 +32,9 @@ public final class IntegrationDataMapper {
                 integration.createdAt(), integration.validUntil());
     }
 
-    public CreationResponse toCreationResponse(final UUID flowId, final IntegrationCreatedEvent event) {
+    public IntegrationCreatedPayload toCreationResponsePayload(final IntegrationCreatedEvent event) {
         final Integration integration = event.integration();
-        return new CreationResponse(UUID.randomUUID(), flowId, integration.id(), integration.observationId(),
+        return new IntegrationCreatedPayload(integration.id(), integration.observationId(),
                 integration.revision(), integration.status(), event.createdAt());
     }
 
@@ -45,7 +42,4 @@ public final class IntegrationDataMapper {
         return new Approval(integration.id(), integration.observationId(), integration.revision());
     }
 
-    public Transmission<?> toTransmission(final UUID sagaId, final UUID flowId, final Payload payload) {
-        return new Transmission<>(UUID.randomUUID(), sagaId, flowId, payload);
-    }
 }

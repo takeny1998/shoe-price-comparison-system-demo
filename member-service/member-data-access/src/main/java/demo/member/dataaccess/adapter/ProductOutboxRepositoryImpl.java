@@ -1,10 +1,10 @@
 package demo.member.dataaccess.adapter;
 
-import demo.outbox.OutboxStatus;
+import demo.member.application.outbox.model.product.CalculationRequest;
 import demo.member.application.ports.input.message.listener.NotificationMessageListener.CreationRequest;
 import demo.member.application.ports.output.repository.ProductOutboxRepository;
-import demo.member.application.ports.output.repository.ProductOutboxRepository.CalculationRequest;
 import demo.member.dataaccess.adapter.MemberMemoryTransaction.CandidateKey;
+import demo.outbox.OutboxStatus;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,7 +24,7 @@ public final class ProductOutboxRepositoryImpl implements ProductOutboxRepositor
     @Override
     public void start(final CalculationRequest request) {
         synchronized (transaction) {
-            final CreationRequest candidate = request.candidate();
+            final CreationRequest candidate = request.payload().candidate();
             transaction.state.candidateSagas().put(new CandidateKey(candidate.memberId(), candidate.profitId(), candidate.flowId()), request.sagaId());
             transaction.state.started().put(request.sagaId(), request);
             transaction.state.pendingCalculations().save(request.messageId(), request);

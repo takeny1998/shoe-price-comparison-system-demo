@@ -1,6 +1,5 @@
 package demo.opportunity.dataaccess;
 
-import demo.outbox.OutboxStatus;
 import demo.common.domain.valueobject.CatalogEntryId;
 import demo.common.domain.valueobject.ContributionStatus;
 import demo.common.domain.valueobject.IntegrationId;
@@ -9,9 +8,11 @@ import demo.common.domain.valueobject.ObservationId;
 import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.ProductMarketId;
 import demo.opportunity.application.ContributionMessageListenerImpl;
+import demo.opportunity.application.outbox.model.integration.ContributionResponse;
+import demo.opportunity.application.outbox.scheduler.integration.IntegrationOutboxHelper;
+import demo.opportunity.application.outbox.scheduler.notification.NotificationOutboxHelper;
 import demo.opportunity.application.ports.input.message.listener.OpportunityMessageListener.CancellationRequest;
 import demo.opportunity.application.ports.input.message.listener.OpportunityMessageListener.ContributionRequest;
-import demo.opportunity.application.ports.output.repository.IntegrationOutboxRepository.ContributionResponse;
 import demo.opportunity.dataaccess.adapter.ContributionRepositoryImpl;
 import demo.opportunity.dataaccess.adapter.IntegrationOutboxRepositoryImpl;
 import demo.opportunity.dataaccess.adapter.NotificationOutboxRepositoryImpl;
@@ -22,6 +23,7 @@ import demo.opportunity.domain.ContributionDomainServiceImpl;
 import demo.opportunity.domain.OpportunityDomainServiceImpl;
 import demo.opportunity.domain.entity.Opportunity;
 import demo.opportunity.domain.exception.OpportunityNotFoundException;
+import demo.outbox.OutboxStatus;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
 import jakarta.validation.ValidatorFactory;
@@ -60,7 +62,7 @@ final class OpportunityCompensationApplicationTest {
         final ContributionDomainServiceImpl domain = new ContributionDomainServiceImpl(
                 Clock.fixed(now, ZoneOffset.UTC), new OpportunityDomainServiceImpl());
         final ContributionMessageListenerImpl listener = new ContributionMessageListenerImpl(
-                contributions, opportunities, contributionResponses, domain, profitRepository, profitNotices, transaction, VALIDATION.getValidator());
+                contributions, opportunities, new IntegrationOutboxHelper(contributionResponses), domain, profitRepository, new NotificationOutboxHelper(profitNotices), transaction, VALIDATION.getValidator());
         final ProductMarketId market = new ProductMarketId("BUY-A", "001");
         final CatalogEntryId entry = new CatalogEntryId(UUID.randomUUID());
         final ProductId productId = new ProductId(UUID.randomUUID());
@@ -79,7 +81,7 @@ final class OpportunityCompensationApplicationTest {
         listener.createContribution(new ContributionRequest(UUID.randomUUID(), sagaId, integrationId, productId,
                 observationId, 1, market, entry, positive, positive, now, now, now.plusSeconds(90)));
         final ContributionResponse response = contributionResponses.findResponsesByOutboxStatus(OutboxStatus.STARTED).getFirst();
-        assertEquals(ContributionStatus.COMPLETED, response.status());
+        assertEquals(ContributionStatus.COMPLETED, response.payload().status());
         contributionResponses.updateResponseStatus(response, OutboxStatus.COMPLETED);
         final ContributionRequest invalidReplay = new ContributionRequest(UUID.randomUUID(), sagaId, integrationId,
                 productId, observationId, 1, market, entry, null, null, now, now, now.plusSeconds(90));
@@ -97,7 +99,7 @@ final class OpportunityCompensationApplicationTest {
         final NotificationOutboxRepositoryImpl profitNotices = new NotificationOutboxRepositoryImpl(transaction);
         final ContributionDomainServiceImpl domain = new ContributionDomainServiceImpl(
                 Clock.systemUTC(), new OpportunityDomainServiceImpl());
-        final ContributionMessageListenerImpl listener = new ContributionMessageListenerImpl(contributions, opportunities, contributionResponses, domain, profitRepository, profitNotices, transaction, VALIDATION.getValidator());
+        final ContributionMessageListenerImpl listener = new ContributionMessageListenerImpl(contributions, opportunities, new IntegrationOutboxHelper(contributionResponses), domain, profitRepository, new NotificationOutboxHelper(profitNotices), transaction, VALIDATION.getValidator());
         final IntegrationId missing = new IntegrationId(UUID.randomUUID());
         final CancellationRequest request = new CancellationRequest(UUID.randomUUID(), UUID.randomUUID(), missing);
         final OpportunityNotFoundException failure = assertThrows(OpportunityNotFoundException.class,
@@ -117,7 +119,7 @@ final class OpportunityCompensationApplicationTest {
         final NotificationOutboxRepositoryImpl profitNotices = new NotificationOutboxRepositoryImpl(transaction);
         final ContributionDomainServiceImpl domain = new ContributionDomainServiceImpl(
                 Clock.fixed(integratedAt, ZoneOffset.UTC), new OpportunityDomainServiceImpl());
-        final ContributionMessageListenerImpl listener = new ContributionMessageListenerImpl(contributions, opportunities, contributionResponses, domain, profitRepository, profitNotices, transaction, VALIDATION.getValidator());
+        final ContributionMessageListenerImpl listener = new ContributionMessageListenerImpl(contributions, opportunities, new IntegrationOutboxHelper(contributionResponses), domain, profitRepository, new NotificationOutboxHelper(profitNotices), transaction, VALIDATION.getValidator());
         final ProductMarketId market = new ProductMarketId("BUY-A", "001");
         final CatalogEntryId entry = new CatalogEntryId(UUID.randomUUID());
         final ProductId productId = new ProductId(UUID.randomUUID());
@@ -143,8 +145,8 @@ final class OpportunityCompensationApplicationTest {
         assertEquals(ContributionStatus.CANCELLED, contributions.findByIntegrationId(second.integrationId()).orElseThrow().status());
 
         final ContributionResponse response = contributionResponses.findResponsesByOutboxStatus(OutboxStatus.STARTED).stream()
-                .filter(message -> message.integrationId().equals(second.integrationId()))
-                .filter(message -> message.status() == ContributionStatus.CANCELLED)
+                .filter(message -> message.payload().integrationId().equals(second.integrationId()))
+                .filter(message -> message.payload().status() == ContributionStatus.CANCELLED)
                 .findFirst().orElseThrow();
         contributionResponses.updateResponseStatus(response, OutboxStatus.COMPLETED);
         listener.cancelContribution(cancel);

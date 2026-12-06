@@ -1,10 +1,10 @@
 package demo.integration.dataaccess.adapter;
 
-import demo.outbox.OutboxStatus;
-import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Transmission;
+import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage;
+import demo.integration.application.outbox.model.observation.ApprovalSaga;
+import demo.integration.application.outbox.model.observation.CreationResponse;
 import demo.integration.application.ports.output.repository.ObservationOutboxRepository;
-import demo.integration.application.ports.output.repository.ObservationOutboxRepository.ApprovalSaga;
-import demo.integration.application.ports.output.repository.ObservationOutboxRepository.CreationResponse;
+import demo.outbox.OutboxStatus;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -29,7 +29,7 @@ public final class ObservationOutboxRepositoryImpl implements ObservationOutboxR
     }
 
     @Override
-    public void saveObservationRequest(final Transmission<?> message) {
+    public void saveObservationRequest(final IntegrationRequestOutboxMessage<?> message) {
         synchronized (transaction) {
             transaction.state.requests().queue(message.messageId(), message);
         }
@@ -68,6 +68,13 @@ public final class ObservationOutboxRepositoryImpl implements ObservationOutboxR
     public void updateCreationResponseStatus(final UUID messageId, final OutboxStatus status) {
         synchronized (transaction) {
             transaction.state.pendingResponses().updateStatus(messageId, status);
+        }
+    }
+
+    @Override
+    public void updateRequestStatus(final UUID messageId, final OutboxStatus status) {
+        synchronized (transaction) {
+            transaction.state.requests().updateStatus(messageId, status);
         }
     }
 }

@@ -1,15 +1,19 @@
 package demo.catalog.application.mapper;
 
+import demo.catalog.application.outbox.model.product.InterpretationPayload;
 import demo.catalog.application.ports.input.service.CatalogApplicationService.ArticleCatalogBindingResult;
 import demo.catalog.application.ports.input.service.CatalogApplicationService.CatalogBindingResult;
+import demo.catalog.application.ports.input.service.CatalogApplicationService.CatalogBindingTransferResult;
 import demo.catalog.application.ports.input.service.CatalogApplicationService.CatalogEntryResult;
 import demo.catalog.application.ports.input.service.CatalogApplicationService.RegisterCommand;
 import demo.catalog.application.ports.input.service.CatalogApplicationService.RegisterResult;
+import demo.catalog.application.ports.output.repository.CatalogBindingReferenceRepository.BindingReference;
 import demo.catalog.domain.entity.CatalogBinding;
-import demo.catalog.application.ports.input.service.CatalogApplicationService.CatalogBindingTransferResult;
 import demo.catalog.domain.entity.CatalogEntry;
 import demo.catalog.domain.event.CatalogBindingsTransferredEvent;
 import demo.catalog.domain.event.CatalogEntryRegisteredEvent;
+import demo.common.domain.valueobject.CatalogEntryId;
+import java.time.Instant;
 
 public final class CatalogEntryDataMapper {
     public CatalogEntry.Draft toCatalogEntry(final RegisterCommand command) {
@@ -29,5 +33,10 @@ public final class CatalogEntryDataMapper {
 
     public CatalogBindingTransferResult toTransferResult(final CatalogBindingsTransferredEvent event) {
         return new CatalogBindingTransferResult(event.sourceId(), event.targetId(), event.moved());
+    }
+
+    public InterpretationPayload toInterpretationPayload(final BindingReference reference, final CatalogEntryId owner,
+                                                         final Instant changedAt) {
+        return new InterpretationPayload(reference.productId(), reference.observationId(), owner, changedAt);
     }
 }

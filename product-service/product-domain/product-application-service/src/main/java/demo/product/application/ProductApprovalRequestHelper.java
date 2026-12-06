@@ -1,12 +1,11 @@
 package demo.product.application;
 
 import demo.common.domain.valueobject.IntegrationApprovalStatus;
+import demo.product.application.mapper.ProductDataMapper;
+import demo.product.application.outbox.scheduler.integration.IntegrationOutboxHelper;
 import demo.product.application.ports.input.message.listener.ProductMessageListener.ApprovalRequest;
 import demo.product.application.ports.output.repository.IntegrationApprovalRepository;
-import demo.product.application.ports.output.repository.IntegrationOutboxRepository;
 import demo.product.application.ports.output.repository.ObservationRepository;
-import demo.product.application.ports.output.repository.ProductOutboxDispatchRepository.ApprovalResponse;
-import demo.product.application.ports.output.repository.ProductOutboxDispatchRepository.Transmission;
 import demo.product.application.ports.output.repository.ProductRepository;
 import demo.product.application.ports.output.transaction.ProductTransaction;
 import demo.product.domain.ProductDomainService;
@@ -25,20 +24,18 @@ public final class ProductApprovalRequestHelper {
     private final ObservationRepository observations;
     private final IntegrationApprovalRepository approvals;
     private final ProductDomainService domain;
-    private final IntegrationOutboxRepository outbox;
+    private final IntegrationOutboxHelper outbox;
     private final ProductTransaction transaction;
+    private final ProductDataMapper mapper = new ProductDataMapper();
 
     public void acceptIntegration(final ApprovalRequest request) {
         transaction.execute(() -> {
-            final Optional<Transmission<?>> previous = outbox.findApprovalResponse(request.sagaId(), false);
-            if (previous.isPresent()) {
-                outbox.queue(previous.get());
+            if (outbox.replayApprovalResponse(request.sagaId(), false)) {
                 return;
             }
             final Optional<Observation> requested = observations.findById(request.observationId());
             if (requested.isEmpty()) {
-                outbox.saveApprovalResponse(new ApprovalResponse(request.flowId(), request.sagaId(),
-                        request.integrationId(), IntegrationApprovalStatus.FAILED, false,
+                outbox.saveResponseOutboxMessage(mapper.toApprovalResponse(request, IntegrationApprovalStatus.FAILED, false,
                         List.of("관측을 찾을 수 없습니다.")));
                 return;
             }
@@ -48,24 +45,20 @@ public final class ProductApprovalRequestHelper {
             final IntegrationApprovalEvent result = domain.acceptIntegration(product, observation,
                     new IncomingIntegration(request.integrationId(), request.observationId(), request.revision()));
             approvals.save(result.approval());
-            outbox.saveApprovalResponse(new ApprovalResponse(request.flowId(), request.sagaId(), request.integrationId(),
-                    result.approval().status(), false, result.failureMessages()));
+            outbox.saveResponseOutboxMessage(mapper.toApprovalResponse(request, result.approval().status(), false, result.failureMessages()));
         });
     }
 
     public void cancelIntegration(final ApprovalRequest request) {
         transaction.execute(() -> {
-            final Optional<Transmission<?>> previous = outbox.findApprovalResponse(request.sagaId(), true);
-            if (previous.isPresent()) {
-                outbox.queue(previous.get());
+            if (outbox.replayApprovalResponse(request.sagaId(), true)) {
                 return;
             }
             final IntegrationApprovalEvent result = domain.cancelIntegration(
                     approvals.findByIntegrationId(request.integrationId()).orElseThrow(() ->
                             new ProductNotFoundException("통합 승인 기록을 찾을 수 없습니다. ID=" + request.integrationId())));
             approvals.save(result.approval());
-            outbox.saveApprovalResponse(new ApprovalResponse(request.flowId(), request.sagaId(), request.integrationId(),
-                    result.approval().status(), true, result.failureMessages()));
+            outbox.saveResponseOutboxMessage(mapper.toApprovalResponse(request, result.approval().status(), true, result.failureMessages()));
         });
     }
 }

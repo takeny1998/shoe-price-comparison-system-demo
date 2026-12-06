@@ -7,11 +7,11 @@ import demo.common.domain.valueobject.ObservationId;
 import demo.common.domain.valueobject.ProductId;
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.ProductMessages;
+import demo.product.application.outbox.model.ProductOutboxMessage.ApprovalResponse;
+import demo.product.application.outbox.model.ProductOutboxMessage.IntegrationRequest;
+import demo.product.application.outbox.model.ProductOutboxMessage.ProfitResponse;
 import demo.product.application.ports.input.message.listener.ProductMessageListener;
 import demo.product.application.ports.input.message.listener.ProfitCalculationRequest;
-import demo.product.application.ports.output.repository.ProductOutboxDispatchRepository.ApprovalResponse;
-import demo.product.application.ports.output.repository.ProductOutboxDispatchRepository.IntegrationRequest;
-import demo.product.application.ports.output.repository.ProductOutboxDispatchRepository.ProfitResponse;
 import java.util.UUID;
 
 public final class ProductMessagingDataMapper {

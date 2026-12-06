@@ -1,15 +1,14 @@
 package demo.integration.dataaccess.adapter;
 
-import demo.outbox.memory.MemoryOutbox;
 import demo.common.domain.valueobject.IntegrationId;
-import demo.integration.application.ports.output.repository.IntegrationContributionOutboxRepository.ContributionSaga;
-import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Transmission;
-import demo.integration.application.ports.output.repository.ObservationOutboxRepository.ApprovalSaga;
-import demo.integration.application.ports.output.repository.ObservationOutboxRepository.CreationResponse;
+import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage;
+import demo.integration.application.outbox.model.contribution.ContributionSaga;
+import demo.integration.application.outbox.model.observation.ApprovalSaga;
+import demo.integration.application.outbox.model.observation.CreationResponse;
 import demo.integration.application.ports.output.transaction.IntegrationTransaction;
 import demo.integration.dataaccess.mapper.IntegrationDataAccessMapper.IntegrationSnapshot;
+import demo.outbox.memory.MemoryOutbox;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -33,7 +32,7 @@ public final class IntegrationMemoryTransaction implements IntegrationTransactio
 
     record State(Map<IntegrationId, IntegrationSnapshot> integrations, Map<UUID, IntegrationId> flowIds,
                          Map<UUID, ContributionSaga> contributions, Map<UUID, ApprovalSaga> approvals,
-                         MemoryOutbox<Transmission<?>> requests, Map<UUID, CreationResponse> responses,
+                         MemoryOutbox<IntegrationRequestOutboxMessage<?>> requests, Map<UUID, CreationResponse> responses,
                          MemoryOutbox<CreationResponse> pendingResponses) {
         private State() {
             this(new HashMap<>(), new HashMap<>(), new HashMap<>(), new HashMap<>(), new MemoryOutbox<>(),

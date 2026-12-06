@@ -1,17 +1,17 @@
 package demo.product.application.outbox.scheduler;
 
-import demo.outbox.OutboxStatus;
 import demo.outbox.OutboxScheduler;
+import demo.outbox.OutboxStatus;
+import demo.product.application.outbox.model.ProductOutboxMessage;
+import demo.product.application.outbox.model.ProductOutboxMessage.ApprovalResponse;
+import demo.product.application.outbox.model.ProductOutboxMessage.IntegrationRequest;
+import demo.product.application.outbox.model.ProductOutboxMessage.ProfitResponse;
 import demo.product.application.outbox.scheduler.integration.IntegrationOutboxHelper;
 import demo.product.application.outbox.scheduler.member.MemberOutboxHelper;
 import demo.product.application.ports.output.message.publisher.IntegrationRequestMessagePublisher;
 import demo.product.application.ports.output.message.publisher.ProductApprovalResponseMessagePublisher;
 import demo.product.application.ports.output.message.publisher.ProductProfitCalculationResponseMessagePublisher;
 import demo.product.application.ports.output.repository.ProductOutboxDispatchRepository;
-import demo.product.application.ports.output.repository.ProductOutboxDispatchRepository.ApprovalResponse;
-import demo.product.application.ports.output.repository.ProductOutboxDispatchRepository.IntegrationRequest;
-import demo.product.application.ports.output.repository.ProductOutboxDispatchRepository.ProfitResponse;
-import demo.product.application.ports.output.repository.ProductOutboxDispatchRepository.Transmission;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -26,7 +26,7 @@ public final class ProductOutboxScheduler implements OutboxScheduler {
 
     @Override
     public void processOutboxMessage() {
-        for (final Transmission<?> message : outbox.findByOutboxStatus(OutboxStatus.STARTED)) {
+        for (final ProductOutboxMessage<?> message : outbox.findByOutboxStatus(OutboxStatus.STARTED)) {
             switch (message.payload()) {
                 case IntegrationRequest payload -> integrationRequests.publish(message.withPayload(payload), integrationOutbox::updateOutboxMessage);
                 case ApprovalResponse payload -> approvals.publish(message.withPayload(payload), integrationOutbox::updateOutboxMessage);

@@ -4,11 +4,10 @@ import demo.common.domain.valueobject.MembershipGrade;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ProfitCalculationStatus;
 import demo.product.application.exception.QuoteReferenceMismatchException;
+import demo.product.application.mapper.ProductDataMapper;
+import demo.product.application.outbox.scheduler.member.MemberOutboxHelper;
 import demo.product.application.ports.input.message.listener.ProfitCalculationRequest;
-import demo.product.application.ports.output.repository.MemberOutboxRepository;
 import demo.product.application.ports.output.repository.ObservationRepository;
-import demo.product.application.ports.output.repository.ProductOutboxDispatchRepository.ProfitResponse;
-import demo.product.application.ports.output.repository.ProductOutboxDispatchRepository.Transmission;
 import demo.product.application.ports.output.transaction.ProductTransaction;
 import demo.product.domain.ProductDomainService;
 import demo.product.domain.entity.Observation;
@@ -20,8 +19,9 @@ import lombok.RequiredArgsConstructor;
 public final class ProductProfitCalculationRequestHelper {
     private final ObservationRepository observations;
     private final ProductDomainService domain;
-    private final MemberOutboxRepository outbox;
+    private final MemberOutboxHelper outbox;
     private final ProductTransaction transaction;
+    private final ProductDataMapper mapper = new ProductDataMapper();
 
     public void calculateProfit(final ProfitCalculationRequest request, final MembershipGrade grade) {
         transaction.execute(() -> {
@@ -33,20 +33,16 @@ public final class ProductProfitCalculationRequestHelper {
                     || !observation.observedPrice().equals(request.sellingPrice())).isPresent()) {
                 throw new QuoteReferenceMismatchException("견적 상품 또는 가격이 관측 사실과 일치하지 않습니다. 견적 ID=" + request.profitId());
             }
-            final Optional<Transmission<?>> previous = outbox.findProfitResponse(request.sagaId());
-            if (previous.isPresent()) {
-                outbox.queue(previous.get());
+            if (outbox.replayProfitResponse(request.sagaId())) {
                 return;
             }
             if (buying.isEmpty() || selling.isEmpty()) {
-                outbox.saveProfitResponse(new ProfitResponse(request.flowId(), request.sagaId(), request.profitId(),
-                        request.memberId(), ProfitCalculationStatus.FAILED, Optional.empty(), List.of("견적 근거가 되는 관측을 찾을 수 없습니다.")));
+                outbox.saveResponseOutboxMessage(mapper.toProfitResponse(request, ProfitCalculationStatus.FAILED, Optional.empty(), List.of("견적 근거가 되는 관측을 찾을 수 없습니다.")));
                 return;
             }
             final Money profit = domain.calculateProfit(
                     buying.get().observedPrice(), selling.get().observedPrice(), grade);
-            outbox.saveProfitResponse(new ProfitResponse(request.flowId(), request.sagaId(), request.profitId(),
-                    request.memberId(), ProfitCalculationStatus.COMPLETED, Optional.of(profit), List.of()));
+            outbox.saveResponseOutboxMessage(mapper.toProfitResponse(request, ProfitCalculationStatus.COMPLETED, Optional.of(profit), List.of()));
         });
     }
 }

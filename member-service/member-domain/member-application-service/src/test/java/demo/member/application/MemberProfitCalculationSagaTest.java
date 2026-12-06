@@ -6,6 +6,10 @@ import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ObservationId;
 import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.ProfitCalculationStatus;
+import demo.member.application.outbox.model.product.CalculationRequest;
+import demo.member.application.outbox.scheduler.delivery.DeliveryOutboxHelper;
+import demo.member.application.outbox.scheduler.opportunity.OpportunityOutboxHelper;
+import demo.member.application.outbox.scheduler.product.ProductOutboxHelper;
 import demo.member.application.ports.input.message.listener.NotificationMessageListener.CreationRequest;
 import demo.member.application.ports.input.message.listener.NotificationMessageListener.ProfitCalculationResponse;
 import demo.member.application.ports.output.repository.DeliveryOutboxRepository;
@@ -13,7 +17,6 @@ import demo.member.application.ports.output.repository.MemberRepository;
 import demo.member.application.ports.output.repository.NotificationRepository;
 import demo.member.application.ports.output.repository.OpportunityOutboxRepository;
 import demo.member.application.ports.output.repository.ProductOutboxRepository;
-import demo.member.application.ports.output.repository.ProductOutboxRepository.CalculationRequest;
 import demo.member.application.saga.MemberProfitCalculationSaga;
 import demo.member.domain.NotificationDomainServiceImpl;
 import demo.member.domain.entity.Member;
@@ -60,7 +63,7 @@ final class MemberProfitCalculationSagaTest {
         final OpportunityOutboxRepository receipts = mock(OpportunityOutboxRepository.class);
         final DeliveryOutboxRepository deliveries = mock(DeliveryOutboxRepository.class);
         final ProductOutboxRepository calculations = mock(ProductOutboxRepository.class);
-        final MemberProfitCalculationSaga saga = new MemberProfitCalculationSaga(members, notifications, calculations, receipts, deliveries, Runnable::run,
+        final MemberProfitCalculationSaga saga = new MemberProfitCalculationSaga(members, notifications, new ProductOutboxHelper(calculations), new OpportunityOutboxHelper(receipts), new DeliveryOutboxHelper(deliveries), Runnable::run,
                 new NotificationDomainServiceImpl(Clock.systemUTC()), memberId -> true, VALIDATION.getValidator());
         final UUID sagaId = UUID.randomUUID();
         final UUID profit = UUID.randomUUID();
@@ -86,8 +89,8 @@ final class MemberProfitCalculationSagaTest {
         final OpportunityOutboxRepository receipts = mock(OpportunityOutboxRepository.class);
         final DeliveryOutboxRepository deliveries = mock(DeliveryOutboxRepository.class);
         final ProductOutboxRepository calculations = mock(ProductOutboxRepository.class);
-        final NotificationMessageListenerImpl listener = new NotificationMessageListenerImpl(new NotificationProfitCalculationRequestHelper(members, calculations, receipts, Runnable::run),
-                new MemberProfitCalculationSaga(members, notifications, calculations, receipts, deliveries, Runnable::run, new NotificationDomainServiceImpl(Clock.systemUTC()),
+        final NotificationMessageListenerImpl listener = new NotificationMessageListenerImpl(new NotificationProfitCalculationRequestHelper(members, new ProductOutboxHelper(calculations), new OpportunityOutboxHelper(receipts), Runnable::run),
+                new MemberProfitCalculationSaga(members, notifications, new ProductOutboxHelper(calculations), new OpportunityOutboxHelper(receipts), new DeliveryOutboxHelper(deliveries), Runnable::run, new NotificationDomainServiceImpl(Clock.systemUTC()),
                         memberId -> true, VALIDATION.getValidator()));
         final MemberId a = new MemberId(UUID.randomUUID());
         final MemberId b = new MemberId(UUID.randomUUID());
@@ -107,8 +110,8 @@ final class MemberProfitCalculationSagaTest {
         final CalculationRequest aRequest = requests.getAllValues().getFirst();
         final CalculationRequest bRequest = requests.getAllValues().getLast();
         assertNotEquals(aRequest.sagaId(), bRequest.sagaId());
-        assertEquals(a, aRequest.candidate().memberId());
-        assertEquals(b, bRequest.candidate().memberId());
+        assertEquals(a, aRequest.payload().candidate().memberId());
+        assertEquals(b, bRequest.payload().candidate().memberId());
         when(calculations.findStarted(aRequest.sagaId())).thenReturn(Optional.of(aRequest));
         when(calculations.findStarted(bRequest.sagaId())).thenReturn(Optional.of(bRequest), Optional.empty());
 
@@ -120,11 +123,11 @@ final class MemberProfitCalculationSagaTest {
         final InOrder completion = inOrder(notifications, receipts, deliveries, calculations);
         completion.verify(notifications).save(argThat(n -> n.memberId().equals(a)
                 && n.status() == NotificationStatus.FAILED && n.failures().equals(List.of("모의 견적 실패"))));
-        completion.verify(receipts).saveReceipt(argThat(r -> r.memberId().equals(a) && r.flowId().equals(flow)));
+        completion.verify(receipts).saveReceipt(argThat(r -> r.payload().memberId().equals(a) && r.flowId().equals(flow)));
         completion.verify(calculations).markCompleted(aRequest.sagaId());
         completion.verify(notifications).save(argThat(n -> n.memberId().equals(b) && n.status() == NotificationStatus.SATISFIED));
-        completion.verify(deliveries).saveDelivery(argThat(d -> d.memberId().equals(b)));
-        completion.verify(receipts).saveReceipt(argThat(r -> r.memberId().equals(b) && r.sagaId().equals(bRequest.sagaId())));
+        completion.verify(deliveries).saveDelivery(argThat(d -> d.payload().memberId().equals(b)));
+        completion.verify(receipts).saveReceipt(argThat(r -> r.payload().memberId().equals(b) && r.sagaId().equals(bRequest.sagaId())));
         completion.verify(calculations).markCompleted(bRequest.sagaId());
         verify(deliveries, times(1)).saveDelivery(org.mockito.ArgumentMatchers.any());
     }

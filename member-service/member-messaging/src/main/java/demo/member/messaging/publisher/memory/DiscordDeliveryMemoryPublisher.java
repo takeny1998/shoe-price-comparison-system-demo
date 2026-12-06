@@ -1,14 +1,14 @@
 package demo.member.messaging.publisher.memory;
 
+import demo.common.domain.valueobject.MemberId;
+import demo.member.application.outbox.model.delivery.Delivery;
+import demo.member.application.ports.output.message.publisher.DiscordDeliveryMessagePublisher;
 import demo.outbox.OutboxStatus;
-import java.util.function.BiConsumer;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import demo.common.domain.valueobject.MemberId;
-import demo.member.application.ports.output.message.publisher.DiscordDeliveryMessagePublisher;
-import demo.member.application.ports.output.repository.DeliveryOutboxRepository.Delivery;
+import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 import lombok.RequiredArgsConstructor;
 
@@ -24,7 +24,7 @@ public final class DiscordDeliveryMemoryPublisher implements DiscordDeliveryMess
         try {
             sent = transport.test(delivery);
         } catch (final RuntimeException failure) {
-            failures.put(delivery.messageId(), new DeliveryFailure(delivery.messageId(), delivery.memberId(), failure));
+            failures.put(delivery.messageId(), new DeliveryFailure(delivery.messageId(), delivery.payload().memberId(), failure));
             return;
         }
         if (sent) {

@@ -1,18 +1,18 @@
 package demo.integration.dataaccess;
 
-import demo.outbox.OutboxStatus;
 import demo.common.domain.valueobject.CatalogEntryId;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ObservationId;
 import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.ProductMarketId;
 import demo.common.domain.valueobject.TradeType;
-import demo.integration.application.ports.output.repository.IntegrationContributionOutboxRepository.ContributionSaga;
-import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Approval;
-import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Release;
-import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Transmission;
-import demo.integration.application.ports.output.repository.ObservationOutboxRepository.ApprovalSaga;
-import demo.integration.application.ports.output.repository.ObservationOutboxRepository.CreationResponse;
+import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage;
+import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Approval;
+import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Release;
+import demo.integration.application.outbox.model.contribution.ContributionSaga;
+import demo.integration.application.outbox.model.observation.ApprovalSaga;
+import demo.integration.application.outbox.model.observation.CreationResponse;
+import demo.integration.application.outbox.model.observation.IntegrationCreatedPayload;
 import demo.integration.application.saga.SagaStatus;
 import demo.integration.dataaccess.adapter.IntegrationContributionOutboxRepositoryImpl;
 import demo.integration.dataaccess.adapter.IntegrationMemoryTransaction;
@@ -22,6 +22,7 @@ import demo.integration.dataaccess.adapter.ObservationOutboxRepositoryImpl;
 import demo.integration.domain.entity.Integration;
 import demo.integration.domain.entity.IntegrationLine;
 import demo.integration.domain.valueobject.IntegrationStatus;
+import demo.outbox.OutboxStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -53,10 +54,10 @@ final class IntegrationTransactionTest {
                 Optional.of(contributionId), SagaStatus.COMPLETED);
         final ApprovalSaga processing = new ApprovalSaga(sagaId, flowId, integration.id(), contributionId,
                 SagaStatus.PROCESSING);
-        final Transmission<?> approval = new Transmission<>(UUID.randomUUID(), sagaId, flowId,
+        final IntegrationRequestOutboxMessage<?> approval = new IntegrationRequestOutboxMessage<>(UUID.randomUUID(), sagaId, flowId,
                 new Approval(integration.id(), integration.observationId(), integration.revision()));
-        final CreationResponse response = new CreationResponse(UUID.randomUUID(), flowId, integration.id(),
-                integration.observationId(), integration.revision(), IntegrationStatus.PENDING, integration.createdAt());
+        final CreationResponse response = new CreationResponse(UUID.randomUUID(), flowId, new IntegrationCreatedPayload(integration.id(),
+                integration.observationId(), integration.revision(), IntegrationStatus.PENDING, integration.createdAt()));
         integration.contribute();
         transaction.execute(() -> {
             integrations.saveCreated(integration, flowId);
@@ -74,8 +75,8 @@ final class IntegrationTransactionTest {
                     Optional.of(contributionId), SagaStatus.COMPENSATING));
             integrationObservations.saveApprovalSaga(new ApprovalSaga(sagaId, flowId, integration.id(), contributionId,
                     SagaStatus.COMPLETED));
-            integrationDispatch.updateOutboxStatus(approval.messageId(), OutboxStatus.COMPLETED);
-            integrationObservations.saveObservationRequest(new Transmission<>(UUID.randomUUID(), sagaId, flowId, new Release(integration.id())));
+            integrationObservations.updateRequestStatus(approval.messageId(), OutboxStatus.COMPLETED);
+            integrationObservations.saveObservationRequest(new IntegrationRequestOutboxMessage<>(UUID.randomUUID(), sagaId, flowId, new Release(integration.id())));
             integrationObservations.updateCreationResponseStatus(response.messageId(), OutboxStatus.COMPLETED);
             throw new IllegalStateException("확정 전 실패");
         }));

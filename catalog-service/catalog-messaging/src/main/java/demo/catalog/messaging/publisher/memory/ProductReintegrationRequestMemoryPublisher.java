@@ -1,13 +1,13 @@
 package demo.catalog.messaging.publisher.memory;
 
-import demo.common.messaging.MemoryPublication;
-import demo.outbox.OutboxStatus;
-import java.util.function.BiConsumer;
+import demo.catalog.application.outbox.model.product.InterpretationRequest;
 import demo.catalog.application.ports.output.message.publisher.ProductReintegrationRequestPublisher;
-import demo.catalog.application.ports.output.repository.ProductOutboxRepository.InterpretationRequest;
 import demo.catalog.messaging.mapper.ProductReintegrationRequestMessagingDataMapper;
+import demo.common.messaging.MemoryPublication;
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.ProductMessages.CatalogInterpretation;
+import demo.outbox.OutboxStatus;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 

@@ -1,14 +1,12 @@
 package demo.opportunity.application.outbox.scheduler;
 
-import demo.opportunity.application.outbox.scheduler.notification.NotificationOutboxHelper;
+import demo.opportunity.application.outbox.model.notification.NotificationOutboxMessage;
 import demo.opportunity.application.outbox.scheduler.integration.IntegrationOutboxHelper;
-import demo.outbox.OutboxStatus;
-import demo.outbox.OutboxScheduler;
+import demo.opportunity.application.outbox.scheduler.notification.NotificationOutboxHelper;
 import demo.opportunity.application.ports.output.message.publisher.ContributionResponseMessagePublisher;
 import demo.opportunity.application.ports.output.message.publisher.ProfitNotificationMessagePublisher;
-import demo.opportunity.application.ports.output.repository.IntegrationOutboxRepository;
-import demo.opportunity.application.ports.output.repository.NotificationOutboxRepository;
-import demo.opportunity.application.ports.output.repository.NotificationOutboxRepository.NotificationOutboxMessage;
+import demo.outbox.OutboxScheduler;
+import demo.outbox.OutboxStatus;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -20,7 +18,7 @@ public final class OpportunityOutboxScheduler implements OutboxScheduler {
 
     @Override
     public void processOutboxMessage() {
-        for (final demo.opportunity.application.ports.output.repository.IntegrationOutboxRepository.ContributionResponse response : contributions.findByOutboxStatus(OutboxStatus.STARTED)) {
+        for (final demo.opportunity.application.outbox.model.integration.ContributionResponse response : contributions.findByOutboxStatus(OutboxStatus.STARTED)) {
             responsePublisher.publish(response, contributions::updateOutboxMessage);
         }
         for (final NotificationOutboxMessage message : releases.findByOutboxStatus(OutboxStatus.STARTED)) {

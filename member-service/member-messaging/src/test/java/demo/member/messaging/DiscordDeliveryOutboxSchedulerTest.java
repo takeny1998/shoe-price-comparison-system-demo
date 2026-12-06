@@ -1,13 +1,14 @@
 package demo.member.messaging;
 
-import demo.member.application.outbox.scheduler.delivery.DeliveryOutboxHelper;
-import demo.outbox.OutboxStatus;
 import demo.common.domain.valueobject.MemberId;
 import demo.common.domain.valueobject.Money;
+import demo.member.application.outbox.model.delivery.Delivery;
+import demo.member.application.outbox.model.delivery.DiscordDeliveryPayload;
 import demo.member.application.outbox.scheduler.DiscordDeliveryOutboxScheduler;
+import demo.member.application.outbox.scheduler.delivery.DeliveryOutboxHelper;
 import demo.member.application.ports.output.repository.DeliveryOutboxRepository;
-import demo.member.application.ports.output.repository.DeliveryOutboxRepository.Delivery;
 import demo.member.messaging.publisher.memory.DiscordDeliveryMemoryPublisher;
+import demo.outbox.OutboxStatus;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -70,6 +71,6 @@ final class DiscordDeliveryOutboxSchedulerTest {
     }
 
     private Delivery delivery() {
-        return new Delivery(UUID.randomUUID(), UUID.randomUUID(), new MemberId(UUID.randomUUID()), new Money(BigDecimal.TEN));
+        return new Delivery(UUID.randomUUID(), new DiscordDeliveryPayload(UUID.randomUUID(), new MemberId(UUID.randomUUID()), new Money(BigDecimal.TEN)));
     }
 }

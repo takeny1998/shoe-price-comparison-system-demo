@@ -1,15 +1,13 @@
 package demo.member.application.outbox.scheduler;
 
+import demo.member.application.outbox.model.opportunity.Receipt;
+import demo.member.application.outbox.model.product.CalculationRequest;
 import demo.member.application.outbox.scheduler.opportunity.OpportunityOutboxHelper;
 import demo.member.application.outbox.scheduler.product.ProductOutboxHelper;
-import demo.outbox.OutboxStatus;
-import demo.outbox.OutboxScheduler;
 import demo.member.application.ports.output.message.publisher.OpportunityResponseMessagePublisher;
 import demo.member.application.ports.output.message.publisher.ProfitCalculationRequestMessagePublisher;
-import demo.member.application.ports.output.repository.OpportunityOutboxRepository;
-import demo.member.application.ports.output.repository.OpportunityOutboxRepository.Receipt;
-import demo.member.application.ports.output.repository.ProductOutboxRepository;
-import demo.member.application.ports.output.repository.ProductOutboxRepository.CalculationRequest;
+import demo.outbox.OutboxScheduler;
+import demo.outbox.OutboxStatus;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

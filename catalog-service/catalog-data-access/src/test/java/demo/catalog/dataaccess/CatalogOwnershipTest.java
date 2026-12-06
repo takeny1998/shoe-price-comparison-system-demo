@@ -1,8 +1,8 @@
 package demo.catalog.dataaccess;
 
-import demo.outbox.OutboxStatus;
 import demo.catalog.application.CatalogApplicationServiceImpl;
 import demo.catalog.application.mapper.CatalogEntryDataMapper;
+import demo.catalog.application.outbox.scheduler.product.ProductOutboxHelper;
 import demo.catalog.application.ports.input.service.CatalogApplicationService;
 import demo.catalog.application.ports.input.service.CatalogApplicationService.CatalogBindingTransferResult;
 import demo.catalog.application.ports.input.service.CatalogApplicationService.CatalogEntryResult;
@@ -18,6 +18,7 @@ import demo.catalog.domain.CatalogDomainServiceImpl;
 import demo.common.domain.valueobject.BindingText;
 import demo.common.domain.valueobject.ObservationId;
 import demo.common.domain.valueobject.ProductId;
+import demo.outbox.OutboxStatus;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
 import jakarta.validation.ValidatorFactory;
@@ -44,7 +45,7 @@ final class CatalogOwnershipTest {
     private final CatalogMemoryTransaction transaction = new CatalogMemoryTransaction();
     private final ProductOutboxRepositoryImpl outbox = new ProductOutboxRepositoryImpl(transaction);
     private final CatalogApplicationService catalog = new CatalogApplicationServiceImpl(
-            new CatalogEntryRepositoryImpl(transaction), new CatalogBindingReferenceRepositoryImpl(transaction), outbox, transaction, new CatalogDomainServiceImpl(Clock.systemUTC()),
+            new CatalogEntryRepositoryImpl(transaction), new CatalogBindingReferenceRepositoryImpl(transaction), new ProductOutboxHelper(outbox), transaction, new CatalogDomainServiceImpl(Clock.systemUTC()),
             new CatalogEntryDataMapper(), VALIDATION.getValidator());
 
     @Test

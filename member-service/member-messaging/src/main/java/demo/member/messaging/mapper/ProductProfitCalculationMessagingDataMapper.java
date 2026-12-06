@@ -5,9 +5,9 @@ import demo.common.domain.valueobject.Money;
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.ProductMessages.ProfitCalculationRequest;
 import demo.common.messaging.ProductMessages.ProfitCalculationResponse;
+import demo.member.application.outbox.model.product.CalculationRequest;
 import demo.member.application.ports.input.message.listener.NotificationMessageListener;
 import demo.member.application.ports.input.message.listener.NotificationMessageListener.CreationRequest;
-import demo.member.application.ports.output.repository.ProductOutboxRepository.CalculationRequest;
 import java.util.UUID;
 
 public final class ProductProfitCalculationMessagingDataMapper {
@@ -15,7 +15,7 @@ public final class ProductProfitCalculationMessagingDataMapper {
         return new ProfitCalculationRequest(candidate.profitId(), candidate.memberId().value(),
                 candidate.buyingProductId().value(), candidate.buyingObservationId().value(),
                 candidate.sellingProductId().value(), candidate.sellingObservationId().value(),
-                candidate.buyingPrice().amount(), candidate.sellingPrice().amount(), request.grade().level());
+                candidate.buyingPrice().amount(), candidate.sellingPrice().amount(), request.payload().grade().level());
     }
 
     public NotificationMessageListener.ProfitCalculationResponse toProfitCalculationResponse(final MessageEnvelope<ProfitCalculationResponse> message, final UUID sagaId) {

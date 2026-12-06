@@ -1,10 +1,10 @@
 package demo.member.messaging.publisher.memory;
 
 import demo.common.messaging.MemoryPublication;
+import demo.member.application.outbox.model.opportunity.Receipt;
+import demo.member.application.ports.output.message.publisher.OpportunityResponseMessagePublisher;
 import demo.outbox.OutboxStatus;
 import java.util.function.BiConsumer;
-import demo.member.application.ports.output.message.publisher.OpportunityResponseMessagePublisher;
-import demo.member.application.ports.output.repository.OpportunityOutboxRepository.Receipt;
 import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 

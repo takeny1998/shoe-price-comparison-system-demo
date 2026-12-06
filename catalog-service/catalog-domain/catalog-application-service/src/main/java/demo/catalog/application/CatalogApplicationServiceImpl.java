@@ -1,36 +1,34 @@
 package demo.catalog.application;
 
-import demo.catalog.domain.exception.CatalogNotFoundException;
-import lombok.RequiredArgsConstructor;
-
 import demo.catalog.application.mapper.CatalogEntryDataMapper;
+import demo.catalog.application.outbox.model.product.InterpretationPayload;
+import demo.catalog.application.outbox.scheduler.product.ProductOutboxHelper;
 import demo.catalog.application.ports.input.service.CatalogApplicationService;
-import demo.catalog.application.ports.output.repository.CatalogEntryRepository;
 import demo.catalog.application.ports.output.repository.CatalogBindingReferenceRepository;
-import demo.catalog.application.ports.output.repository.ProductOutboxRepository;
-import demo.catalog.application.ports.output.transaction.CatalogTransaction;
 import demo.catalog.application.ports.output.repository.CatalogBindingReferenceRepository.BindingReference;
-import demo.catalog.application.ports.output.repository.ProductOutboxRepository.InterpretationRequest;
+import demo.catalog.application.ports.output.repository.CatalogEntryRepository;
+import demo.catalog.application.ports.output.transaction.CatalogTransaction;
 import demo.catalog.domain.CatalogDomainService;
 import demo.catalog.domain.entity.CatalogBinding;
 import demo.catalog.domain.entity.CatalogEntry;
 import demo.catalog.domain.event.CatalogBindingsTransferredEvent;
 import demo.catalog.domain.event.CatalogEntryRegisteredEvent;
+import demo.catalog.domain.exception.CatalogNotFoundException;
 import demo.common.domain.valueobject.BindingText;
 import demo.common.domain.valueobject.CatalogEntryId;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
 import java.util.List;
-import java.util.Set;
 import java.util.Optional;
-import java.util.UUID;
+import java.util.Set;
+import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class CatalogApplicationServiceImpl implements CatalogApplicationService {
     private final CatalogEntryRepository repository;
     private final CatalogBindingReferenceRepository references;
-    private final ProductOutboxRepository interpretations;
+    private final ProductOutboxHelper interpretations;
     private final CatalogTransaction transaction;
     private final CatalogDomainService domain;
     private final CatalogEntryDataMapper mapper;
@@ -62,12 +60,11 @@ public final class CatalogApplicationServiceImpl implements CatalogApplicationSe
             final CatalogEntry target = repository.findById(command.targetId()).orElseThrow(
                     () -> new CatalogNotFoundException("이전 대상 정규 상품이 없습니다. ID=" + command.targetId()));
             final CatalogBindingsTransferredEvent event = domain.transferBindings(source, target);
-            final List<InterpretationRequest> reinterpretations = references.findByBindingIds(event.moved()).stream()
-                    .map(reference -> new InterpretationRequest(UUID.randomUUID(), UUID.randomUUID(), reference.productId(),
-                            reference.observationId(), event.targetId(), event.createdAt()))
+            final List<InterpretationPayload> reinterpretations = references.findByBindingIds(event.moved()).stream()
+                    .map(reference -> mapper.toInterpretationPayload(reference, event.targetId(), event.createdAt()))
                     .toList();
             repository.saveAll(List.of(source, target));
-            reinterpretations.forEach(interpretations::saveInterpretation);
+            interpretations.saveChanged(reinterpretations);
             return mapper.toTransferResult(event);
         });
     }
@@ -82,8 +79,8 @@ public final class CatalogApplicationServiceImpl implements CatalogApplicationSe
                     .findFirst().orElseThrow(() -> new CatalogNotFoundException("조회한 상품에 해석할 바인딩이 없습니다. ID=" + owner.id()));
             final BindingReference reference = new BindingReference(binding.id(), command.productId(), command.observationId());
             references.saveReference(reference);
-            interpretations.saveInterpretation(new InterpretationRequest(UUID.randomUUID(), command.flowId(),
-                    command.productId(), command.observationId(), owner.id(), command.changedAt()));
+            interpretations.saveRequestOutboxMessage(command.flowId(),
+                    mapper.toInterpretationPayload(reference, owner.id(), command.changedAt()));
         });
     }
 

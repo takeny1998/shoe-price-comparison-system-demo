@@ -1,17 +1,16 @@
 package demo.opportunity.dataaccess.adapter;
 
-import demo.outbox.memory.MemoryOutbox;
 import demo.common.domain.valueobject.IntegrationId;
-import demo.opportunity.application.ports.output.repository.IntegrationOutboxRepository.ContributionResponse;
-import demo.opportunity.application.ports.output.repository.NotificationOutboxRepository.NotificationOutboxMessage;
+import demo.opportunity.application.outbox.model.integration.ContributionResponse;
+import demo.opportunity.application.outbox.model.notification.NotificationOutboxMessage;
 import demo.opportunity.application.ports.output.transaction.OpportunityTransaction;
 import demo.opportunity.dataaccess.mapper.ContributionDataAccessMapper.ContributionSnapshot;
 import demo.opportunity.dataaccess.mapper.OpportunityDataAccessMapper.OpportunitySnapshot;
 import demo.opportunity.dataaccess.mapper.ProfitDataAccessMapper.ProfitSnapshot;
 import demo.opportunity.domain.valueobject.OpportunityId;
 import demo.opportunity.domain.valueobject.ProfitId;
+import demo.outbox.memory.MemoryOutbox;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

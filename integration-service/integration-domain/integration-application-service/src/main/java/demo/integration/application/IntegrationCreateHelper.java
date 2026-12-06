@@ -1,23 +1,22 @@
 package demo.integration.application;
 
 import demo.integration.application.mapper.IntegrationDataMapper;
-
-import java.util.Optional;
+import demo.integration.application.outbox.model.contribution.ContributionSaga;
+import demo.integration.application.outbox.scheduler.contribution.IntegrationContributionOutboxHelper;
 import demo.integration.application.ports.input.message.listener.IntegrationMessageListener.CreationRequest;
-import demo.integration.application.ports.output.repository.IntegrationContributionOutboxRepository;
 import demo.integration.application.ports.output.repository.IntegrationRepository;
-import demo.integration.application.ports.output.repository.IntegrationContributionOutboxRepository.ContributionSaga;
 import demo.integration.application.saga.SagaStatus;
 import demo.integration.domain.IntegrationDomainService;
 import demo.integration.domain.entity.Integration;
 import demo.integration.domain.event.IntegrationCreatedEvent;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class IntegrationCreateHelper {
     private final IntegrationRepository repository;
-    private final IntegrationContributionOutboxRepository contributions;
+    private final IntegrationContributionOutboxHelper contributions;
     private final IntegrationDomainService domain;
     private final IntegrationDataMapper mapper;
 
@@ -28,7 +27,7 @@ public final class IntegrationCreateHelper {
                 Optional.empty(), SagaStatus.STARTED);
         repository.saveCreated(integration, request.flowId());
         contributions.saveContributionSaga(saga);
-        contributions.saveContributionRequest(mapper.toTransmission(saga.sagaId(), saga.flowId(), mapper.toContribution(event)));
+        contributions.saveContributionRequest(saga, mapper.toContribution(event));
         return event;
     }
 }

@@ -1,14 +1,13 @@
 package demo.integration.application;
 
-import demo.integration.application.mapper.IntegrationDataMapper;
+import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Cancellation;
+import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Release;
+import demo.integration.application.outbox.model.contribution.ContributionSaga;
+import demo.integration.application.outbox.model.observation.ApprovalSaga;
+import demo.integration.application.outbox.scheduler.contribution.IntegrationContributionOutboxHelper;
+import demo.integration.application.outbox.scheduler.observation.ObservationOutboxHelper;
 import demo.integration.application.ports.input.message.listener.IntegrationMessageListener.ApprovalResponse;
-import demo.integration.application.ports.output.repository.IntegrationContributionOutboxRepository;
-import demo.integration.application.ports.output.repository.IntegrationContributionOutboxRepository.ContributionSaga;
-import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Cancellation;
-import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Release;
 import demo.integration.application.ports.output.repository.IntegrationRepository;
-import demo.integration.application.ports.output.repository.ObservationOutboxRepository;
-import demo.integration.application.ports.output.repository.ObservationOutboxRepository.ApprovalSaga;
 import demo.integration.application.ports.output.transaction.IntegrationTransaction;
 import demo.integration.application.saga.SagaStatus;
 import demo.integration.domain.IntegrationDomainService;
@@ -20,11 +19,10 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class IntegrationApprovalSaga {
     private final IntegrationRepository repository;
-    private final IntegrationContributionOutboxRepository contributions;
-    private final ObservationOutboxRepository observations;
+    private final IntegrationContributionOutboxHelper contributions;
+    private final ObservationOutboxHelper observations;
     private final IntegrationTransaction transaction;
     private final IntegrationDomainService domain;
-    private final IntegrationDataMapper mapper;
 
     public void process(final ApprovalResponse response) {
         transaction.execute(() -> {
@@ -40,7 +38,7 @@ public final class IntegrationApprovalSaga {
                     saga.contributionId(), SagaStatus.COMPLETED);
             repository.save(integration);
             observations.saveApprovalSaga(approved);
-            observations.saveObservationRequest(mapper.toTransmission(saga.sagaId(), saga.flowId(), new Release(saga.integrationId())));
+            observations.saveReleaseRequest(approved, new Release(saga.integrationId()));
         });
     }
 
@@ -72,7 +70,7 @@ public final class IntegrationApprovalSaga {
             repository.save(integration);
             contributions.saveContributionSaga(contribution);
             observations.saveApprovalSaga(approval);
-            contributions.saveContributionRequest(mapper.toTransmission(saga.sagaId(), saga.flowId(), new Cancellation(saga.integrationId())));
+            contributions.saveCancellationRequest(contribution, new Cancellation(saga.integrationId()));
         });
     }
 

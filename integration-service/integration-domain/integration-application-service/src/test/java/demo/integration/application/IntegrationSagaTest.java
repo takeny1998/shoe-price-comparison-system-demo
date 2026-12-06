@@ -1,6 +1,5 @@
 package demo.integration.application;
 
-import demo.outbox.OutboxStatus;
 import demo.common.domain.valueobject.CatalogEntryId;
 import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.Money;
@@ -9,21 +8,27 @@ import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.ProductMarketId;
 import demo.common.domain.valueobject.TradeType;
 import demo.integration.application.mapper.IntegrationDataMapper;
+import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage;
+import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Approval;
+import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Cancellation;
+import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Contribution;
+import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Release;
+import demo.integration.application.outbox.model.contribution.ContributionSaga;
+import demo.integration.application.outbox.model.observation.ApprovalSaga;
+import demo.integration.application.outbox.model.observation.CreationResponse;
+import demo.integration.application.outbox.scheduler.contribution.IntegrationContributionOutboxHelper;
+import demo.integration.application.outbox.scheduler.observation.ObservationOutboxHelper;
 import demo.integration.application.ports.input.message.listener.IntegrationMessageListener.ApprovalResponse;
 import demo.integration.application.ports.input.message.listener.IntegrationMessageListener.ContributionResponse;
 import demo.integration.application.ports.input.message.listener.IntegrationMessageListener.CreationRequest;
 import demo.integration.application.ports.output.repository.IntegrationContributionOutboxRepository;
 import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository;
-import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Approval;
-import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Cancellation;
-import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Contribution;
-import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Release;
-import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Transmission;
 import demo.integration.application.ports.output.repository.IntegrationRepository;
 import demo.integration.application.ports.output.repository.ObservationOutboxRepository;
 import demo.integration.domain.IntegrationDomainServiceImpl;
 import demo.integration.domain.entity.Integration;
 import demo.integration.domain.valueobject.IntegrationStatus;
+import demo.outbox.OutboxStatus;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
 import jakarta.validation.ValidatorFactory;
@@ -55,13 +60,15 @@ final class IntegrationSagaTest {
 
     private static final Instant NOW = Instant.parse("2026-12-05T03:00:00Z");
     private final WorkflowRecorder store = new WorkflowRecorder();
+    private final IntegrationContributionOutboxHelper contributionOutbox = new IntegrationContributionOutboxHelper(store);
+    private final ObservationOutboxHelper observationOutbox = new ObservationOutboxHelper(store);
     private final IntegrationDomainServiceImpl domain = new IntegrationDomainServiceImpl(Clock.fixed(NOW, ZoneOffset.UTC));
     private final IntegrationDataMapper mapper = new IntegrationDataMapper();
     private final IntegrationMessageListenerImpl listener = new IntegrationMessageListenerImpl(store,
-            new IntegrationCreateHelper(store, store, domain, mapper),
-            new IntegrationContributionSaga(store, store, store, Runnable::run, mapper),
-            new IntegrationApprovalSaga(store, store, store, Runnable::run, domain, mapper),
-            VALIDATION.getValidator(), store, Runnable::run, mapper);
+            new IntegrationCreateHelper(store, contributionOutbox, domain, mapper),
+            new IntegrationContributionSaga(store, contributionOutbox, observationOutbox, Runnable::run, mapper),
+            new IntegrationApprovalSaga(store, contributionOutbox, observationOutbox, Runnable::run, domain),
+            VALIDATION.getValidator(), observationOutbox, Runnable::run, mapper);
 
     @Test
     void rejectsNonPositivePriceBeforeCreatingRoundOrTransmission() {
@@ -79,22 +86,22 @@ final class IntegrationSagaTest {
         final CreationRequest request = request();
         listener.createIntegration(request);
         listener.createIntegration(request);
-        final Transmission<?> started = store.findByOutboxStatus(OutboxStatus.STARTED).getFirst();
+        final IntegrationRequestOutboxMessage<?> started = store.findByOutboxStatus(OutboxStatus.STARTED).getFirst();
         assertEquals(1, store.findByOutboxStatus(OutboxStatus.STARTED).size());
         final Contribution obligation = assertInstanceOf(Contribution.class, started.payload());
         assertEquals(Optional.empty(), obligation.sellingPrice());
         assertEquals(Optional.of(request.price()), obligation.buyingPrice());
         final IntegrationId id = store.findByFlowId(request.flowId()).orElseThrow();
         assertEquals(IntegrationStatus.PENDING, store.findById(id).orElseThrow().status());
-        store.updateOutboxStatus(started.messageId(), OutboxStatus.COMPLETED);
+        store.updateRequestStatus(started.messageId(), OutboxStatus.COMPLETED);
 
         final ContributionResponse contribution = new ContributionResponse(started.sagaId(), id, UUID.randomUUID(), List.of());
         listener.onContributionCompleted(contribution);
         listener.onContributionCompleted(contribution);
-        final Transmission<?> approval = store.findByOutboxStatus(OutboxStatus.STARTED).getFirst();
+        final IntegrationRequestOutboxMessage<?> approval = store.findByOutboxStatus(OutboxStatus.STARTED).getFirst();
         assertEquals(1, store.findByOutboxStatus(OutboxStatus.STARTED).size());
         assertInstanceOf(Approval.class, approval.payload());
-        store.updateOutboxStatus(approval.messageId(), OutboxStatus.COMPLETED);
+        store.updateRequestStatus(approval.messageId(), OutboxStatus.COMPLETED);
 
         final ApprovalResponse response = new ApprovalResponse(approval.sagaId(), id, List.of());
         listener.onIntegrationApproved(response);
@@ -109,12 +116,12 @@ final class IntegrationSagaTest {
     void failedApprovalWaitsForTheCorrelatedCompensationResponse() {
         final CreationRequest request = request();
         listener.createIntegration(request);
-        final Transmission<?> started = store.findByOutboxStatus(OutboxStatus.STARTED).getFirst();
-        store.updateOutboxStatus(started.messageId(), OutboxStatus.COMPLETED);
+        final IntegrationRequestOutboxMessage<?> started = store.findByOutboxStatus(OutboxStatus.STARTED).getFirst();
+        store.updateRequestStatus(started.messageId(), OutboxStatus.COMPLETED);
         final IntegrationId id = store.findByFlowId(request.flowId()).orElseThrow();
         final ContributionResponse contribution = new ContributionResponse(started.sagaId(), id, UUID.randomUUID(), List.of());
         listener.onContributionCompleted(contribution);
-        store.updateOutboxStatus(store.findByOutboxStatus(OutboxStatus.STARTED).getFirst().messageId(), OutboxStatus.COMPLETED);
+        store.updateRequestStatus(store.findByOutboxStatus(OutboxStatus.STARTED).getFirst().messageId(), OutboxStatus.COMPLETED);
 
         final ApprovalResponse approval = new ApprovalResponse(started.sagaId(), id, List.of("해석 불일치"));
         listener.onIntegrationFailed(approval);
@@ -142,7 +149,7 @@ final class IntegrationSagaTest {
         private Optional<UUID> flowId = Optional.empty();
         private Optional<ContributionSaga> contributionSaga = Optional.empty();
         private Optional<ApprovalSaga> approvalSaga = Optional.empty();
-        private final List<Transmission<?>> recorded = new ArrayList<>();
+        private final List<IntegrationRequestOutboxMessage<?>> recorded = new ArrayList<>();
         private Optional<CreationResponse> response = Optional.empty();
         private Optional<CreationResponse> pendingResponse = Optional.empty();
 
@@ -214,22 +221,22 @@ final class IntegrationSagaTest {
         }
 
         @Override
-        public void saveContributionRequest(final Transmission<?> message) {
+        public void saveContributionRequest(final IntegrationRequestOutboxMessage<?> message) {
             recorded.add(message);
         }
 
         @Override
-        public void saveObservationRequest(final Transmission<?> message) {
+        public void saveObservationRequest(final IntegrationRequestOutboxMessage<?> message) {
             recorded.add(message);
         }
 
         @Override
-        public List<Transmission<?>> findByOutboxStatus(final OutboxStatus status) {
+        public List<IntegrationRequestOutboxMessage<?>> findByOutboxStatus(final OutboxStatus status) {
             return List.copyOf(recorded);
         }
 
         @Override
-        public void updateOutboxStatus(final UUID messageId, final OutboxStatus status) {
+        public void updateRequestStatus(final UUID messageId, final OutboxStatus status) {
             recorded.removeIf(message -> message.messageId().equals(messageId));
         }
     }

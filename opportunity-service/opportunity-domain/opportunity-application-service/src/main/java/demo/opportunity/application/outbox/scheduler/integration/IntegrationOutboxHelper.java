@@ -1,9 +1,12 @@
 package demo.opportunity.application.outbox.scheduler.integration;
 
+import demo.opportunity.application.outbox.model.integration.ContributionEventPayload;
+import demo.opportunity.application.outbox.model.integration.ContributionResponse;
 import demo.opportunity.application.ports.output.repository.IntegrationOutboxRepository;
-import demo.opportunity.application.ports.output.repository.IntegrationOutboxRepository.ContributionResponse;
 import demo.outbox.OutboxStatus;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -16,5 +19,15 @@ public final class IntegrationOutboxHelper {
 
     public void updateOutboxMessage(final ContributionResponse message, final OutboxStatus status) {
         repository.updateResponseStatus(message, status);
+    }
+
+    public void saveResponseOutboxMessage(final UUID flowId, final UUID sagaId, final ContributionEventPayload payload) {
+        repository.saveResponse(new ContributionResponse(UUID.randomUUID(), flowId, sagaId, payload));
+    }
+
+    public boolean replayResponse(final UUID sagaId, final boolean cancellation) {
+        final Optional<ContributionResponse> response = repository.findResponse(sagaId, cancellation);
+        response.ifPresent(repository::queueResponse);
+        return response.isPresent();
     }
 }

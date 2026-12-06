@@ -1,12 +1,12 @@
 package demo.integration.messaging.publisher.memory;
 
 import demo.common.messaging.MemoryPublication;
-import demo.outbox.OutboxStatus;
-import java.util.function.BiConsumer;
+import demo.integration.application.outbox.model.observation.CreationResponse;
 import demo.integration.application.ports.output.message.publisher.IntegrationCreateResponseMessagePublisher;
-import demo.integration.application.ports.output.repository.ObservationOutboxRepository.CreationResponse;
 import demo.integration.messaging.mapper.IntegrationCreateResponseMessagingDataMapper;
 import demo.integration.messaging.message.CreationResponseMessage;
+import demo.outbox.OutboxStatus;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 

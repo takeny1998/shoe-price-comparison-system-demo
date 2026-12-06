@@ -1,18 +1,17 @@
 package demo.opportunity.application.mapper;
 
-import demo.opportunity.application.ports.output.repository.IntegrationOutboxRepository.ContributionResponse;
-import demo.opportunity.domain.entity.Contribution;
-import demo.opportunity.domain.event.ContributionEvent;
-import java.util.Optional;
-import java.util.UUID;
+import demo.opportunity.application.outbox.model.integration.ContributionEventPayload;
 import demo.opportunity.application.ports.input.message.listener.OpportunityMessageListener.ContributionRequest;
+import demo.opportunity.domain.entity.Contribution;
 import demo.opportunity.domain.entity.Contribution.Draft;
+import demo.opportunity.domain.event.ContributionEvent;
 import demo.opportunity.domain.valueobject.ContributionLine;
+import java.util.Optional;
 
 public final class ContributionDataMapper {
-    public ContributionResponse toResponse(final UUID flowId, final UUID sagaId, final ContributionEvent event) {
+    public ContributionEventPayload toResponsePayload(final ContributionEvent event) {
         final Contribution contribution = event.contribution();
-        return new ContributionResponse(UUID.randomUUID(), flowId, sagaId, contribution.integrationId(),
+        return new ContributionEventPayload(contribution.integrationId(),
                 contribution.id(), contribution.status(), event.failureMessages());
     }
 

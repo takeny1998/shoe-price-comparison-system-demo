@@ -1,8 +1,9 @@
 package demo.integration.dataaccess.adapter;
 
+import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage;
+import demo.integration.application.outbox.model.contribution.ContributionSaga;
 import demo.integration.application.ports.output.repository.IntegrationContributionOutboxRepository;
-import demo.integration.application.ports.output.repository.IntegrationContributionOutboxRepository.ContributionSaga;
-import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Transmission;
+import demo.outbox.OutboxStatus;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -26,9 +27,16 @@ public final class IntegrationContributionOutboxRepositoryImpl implements Integr
     }
 
     @Override
-    public void saveContributionRequest(final Transmission<?> message) {
+    public void saveContributionRequest(final IntegrationRequestOutboxMessage<?> message) {
         synchronized (transaction) {
             transaction.state.requests().queue(message.messageId(), message);
+        }
+    }
+
+    @Override
+    public void updateRequestStatus(final UUID messageId, final OutboxStatus status) {
+        synchronized (transaction) {
+            transaction.state.requests().updateStatus(messageId, status);
         }
     }
 }

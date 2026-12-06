@@ -1,14 +1,11 @@
 package demo.catalog.dataaccess.adapter;
 
+import demo.catalog.application.outbox.model.product.InterpretationRequest;
+import demo.catalog.application.ports.output.repository.ProductOutboxRepository;
+import demo.catalog.dataaccess.adapter.CatalogMemoryTransaction.State;
 import demo.outbox.OutboxStatus;
 import demo.outbox.memory.MemoryOutbox;
-import demo.catalog.application.ports.output.repository.ProductOutboxRepository;
-import demo.catalog.application.ports.output.repository.ProductOutboxRepository.InterpretationRequest;
-import demo.catalog.dataaccess.adapter.CatalogMemoryTransaction.State;
-import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 

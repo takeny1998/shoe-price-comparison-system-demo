@@ -1,26 +1,28 @@
 package demo.member.application.mapper;
 
+import demo.common.domain.valueobject.MembershipGrade;
+import demo.member.application.outbox.model.delivery.DiscordDeliveryPayload;
+import demo.member.application.outbox.model.opportunity.OpportunityPayload;
+import demo.member.application.outbox.model.product.ProductEventPayload;
 import demo.member.application.ports.input.message.listener.NotificationMessageListener.CreationRequest;
-import demo.member.application.ports.output.repository.ProductOutboxRepository.CalculationRequest;
-import demo.member.application.ports.output.repository.DeliveryOutboxRepository.Delivery;
-import demo.member.application.ports.output.repository.OpportunityOutboxRepository.Receipt;
 import demo.member.domain.entity.Notification;
 import demo.member.domain.event.NotificationCalculatedEvent;
-import java.util.UUID;
 
 public final class NotificationDataMapper {
     public Notification.Draft toNotification(final CreationRequest candidate) {
         return new Notification.Draft(candidate.memberId(), candidate.profitId());
     }
 
-    public Receipt toReceipt(final CalculationRequest calculation, final Notification notification) {
-        final CreationRequest candidate = calculation.candidate();
-        return new Receipt(UUID.randomUUID(), candidate.flowId(), calculation.sagaId(), candidate.profitId(),
-                candidate.memberId(), notification.id().value(), notification.status());
+    public ProductEventPayload toProductPayload(final CreationRequest candidate, final MembershipGrade grade) {
+        return new ProductEventPayload(candidate, grade);
     }
 
-    public Delivery toDelivery(final NotificationCalculatedEvent event) {
+    public OpportunityPayload toOpportunityPayload(final CreationRequest candidate, final Notification notification) {
+        return new OpportunityPayload(candidate.profitId(), candidate.memberId(), notification.id().value(), notification.status());
+    }
+
+    public DiscordDeliveryPayload toDiscordDeliveryPayload(final NotificationCalculatedEvent event) {
         final Notification notification = event.notification();
-        return new Delivery(UUID.randomUUID(), notification.id().value(), notification.memberId(), event.profit());
+        return new DiscordDeliveryPayload(notification.id().value(), notification.memberId(), event.profit());
     }
 }

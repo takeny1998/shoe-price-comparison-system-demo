@@ -1,10 +1,10 @@
 package demo.opportunity.dataaccess.adapter;
 
-import demo.outbox.OutboxStatus;
 import demo.common.domain.valueobject.ContributionStatus;
+import demo.opportunity.application.outbox.model.integration.ContributionResponse;
 import demo.opportunity.application.ports.output.repository.IntegrationOutboxRepository;
-import demo.opportunity.application.ports.output.repository.IntegrationOutboxRepository.ContributionResponse;
 import demo.opportunity.dataaccess.adapter.OpportunityMemoryTransaction.ResponseKey;
+import demo.outbox.OutboxStatus;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -31,7 +31,7 @@ public final class IntegrationOutboxRepositoryImpl implements IntegrationOutboxR
     @Override
     public void saveResponse(final ContributionResponse response) {
         synchronized (transaction) {
-            final ResponseKey key = new ResponseKey(response.sagaId(), response.status() == ContributionStatus.CANCELLED);
+            final ResponseKey key = new ResponseKey(response.sagaId(), response.payload().status() == ContributionStatus.CANCELLED);
             transaction.state.responses().put(key, response);
             transaction.state.pendingResponses().save(response.messageId(), response);
         }

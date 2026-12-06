@@ -1,14 +1,15 @@
 package demo.product.dataaccess;
 
-import demo.outbox.OutboxStatus;
 import demo.common.domain.valueobject.CatalogEntryId;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ObservationId;
 import demo.common.domain.valueobject.ProductMarketId;
 import demo.common.domain.valueobject.TradeType;
+import demo.outbox.OutboxStatus;
 import demo.product.application.ProductApplicationServiceImpl;
 import demo.product.application.ResolutionMessageListenerImpl;
 import demo.product.application.mapper.ProductDataMapper;
+import demo.product.application.outbox.scheduler.integration.IntegrationOutboxHelper;
 import demo.product.application.ports.input.message.listener.ProductMessageListener.ReintegrationRequest;
 import demo.product.application.ports.input.service.ProductApplicationService.CollectionCommand;
 import demo.product.application.ports.input.service.ProductApplicationService.CollectionReceipt;
@@ -79,7 +80,7 @@ final class ProductObservationTest {
         final ReintegrationRequest request = new ReintegrationRequest(UUID.randomUUID(), UUID.randomUUID(),
                 receipt.productId(), receipt.observationId(), new CatalogEntryId(UUID.randomUUID()), TIME);
         final ResolutionMessageListenerImpl resolution = new ResolutionMessageListenerImpl(
-                observations, products, new ProductDataMapper(), productIntegrationOutbox, transaction);
+                observations, products, new ProductDataMapper(), new IntegrationOutboxHelper(productIntegrationOutbox), transaction);
 
         assertThrows(IllegalStateException.class, () -> transaction.execute((Runnable) () -> {
             resolution.onReintegrationRequest(request);

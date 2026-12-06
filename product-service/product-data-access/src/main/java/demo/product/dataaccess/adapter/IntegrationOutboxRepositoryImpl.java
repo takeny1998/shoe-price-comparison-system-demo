@@ -1,9 +1,10 @@
 package demo.product.dataaccess.adapter;
 
+import demo.outbox.OutboxStatus;
+import demo.product.application.outbox.model.ProductOutboxMessage;
+import demo.product.application.outbox.model.ProductOutboxMessage.ApprovalResponse;
+import demo.product.application.outbox.model.ProductOutboxMessage.IntegrationRequest;
 import demo.product.application.ports.output.repository.IntegrationOutboxRepository;
-import demo.product.application.ports.output.repository.ProductOutboxDispatchRepository.ApprovalResponse;
-import demo.product.application.ports.output.repository.ProductOutboxDispatchRepository.IntegrationRequest;
-import demo.product.application.ports.output.repository.ProductOutboxDispatchRepository.Transmission;
 import demo.product.dataaccess.adapter.ProductMemoryTransaction.ApprovalKey;
 import java.util.Optional;
 import java.util.UUID;
@@ -14,32 +15,38 @@ public final class IntegrationOutboxRepositoryImpl implements IntegrationOutboxR
     private final ProductMemoryTransaction transaction;
 
     @Override
-    public void saveIntegrationRequest(final IntegrationRequest request) {
+    public void saveIntegrationRequest(final ProductOutboxMessage<IntegrationRequest> transmission) {
         synchronized (transaction) {
-            queue(new Transmission<>(UUID.randomUUID(), request.flowId(), Optional.empty(), request));
+            queue(transmission);
         }
     }
 
     @Override
-    public Optional<Transmission<?>> findApprovalResponse(final UUID sagaId, final boolean cancellation) {
+    public Optional<ProductOutboxMessage<?>> findApprovalResponse(final UUID sagaId, final boolean cancellation) {
         synchronized (transaction) {
             return Optional.ofNullable(transaction.state.approvalResponses().get(new ApprovalKey(sagaId, cancellation)));
         }
     }
 
     @Override
-    public void saveApprovalResponse(final ApprovalResponse response) {
+    public void saveApprovalResponse(final ProductOutboxMessage<ApprovalResponse> transmission) {
         synchronized (transaction) {
-            final Transmission<?> transmission = new Transmission<>(UUID.randomUUID(), response.flowId(), Optional.of(response.sagaId()), response);
-            transaction.state.approvalResponses().put(new ApprovalKey(response.sagaId(), response.cancellation()), transmission);
+            transaction.state.approvalResponses().put(new ApprovalKey(transmission.payload().sagaId(), transmission.payload().cancellation()), transmission);
             queue(transmission);
         }
     }
 
     @Override
-    public void queue(final Transmission<?> transmission) {
+    public void queue(final ProductOutboxMessage<?> transmission) {
         synchronized (transaction) {
             transaction.state.pending().queue(transmission.messageId(), transmission);
+        }
+    }
+
+    @Override
+    public void updateOutboxStatus(final UUID messageId, final OutboxStatus status) {
+        synchronized (transaction) {
+            transaction.state.pending().updateStatus(messageId, status);
         }
     }
 }

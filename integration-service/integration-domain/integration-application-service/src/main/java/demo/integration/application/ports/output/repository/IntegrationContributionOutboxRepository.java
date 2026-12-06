@@ -1,8 +1,8 @@
 package demo.integration.application.ports.output.repository;
 
-import demo.integration.application.saga.SagaStatus;
-import demo.common.domain.valueobject.IntegrationId;
-import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository.Transmission;
+import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage;
+import demo.integration.application.outbox.model.contribution.ContributionSaga;
+import demo.outbox.OutboxStatus;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -11,8 +11,7 @@ public interface IntegrationContributionOutboxRepository {
 
     void saveContributionSaga(ContributionSaga saga);
 
-    void saveContributionRequest(Transmission<?> message);
+    void saveContributionRequest(IntegrationRequestOutboxMessage<?> message);
 
-    record ContributionSaga(UUID sagaId, UUID flowId, IntegrationId integrationId,
-                            Optional<UUID> contributionId, SagaStatus status) {}
+    void updateRequestStatus(UUID messageId, OutboxStatus status);
 }

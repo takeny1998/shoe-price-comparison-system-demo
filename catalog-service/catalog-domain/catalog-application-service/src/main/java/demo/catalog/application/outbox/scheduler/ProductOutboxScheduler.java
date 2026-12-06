@@ -1,11 +1,10 @@
 package demo.catalog.application.outbox.scheduler;
 
+import demo.catalog.application.outbox.model.product.InterpretationRequest;
 import demo.catalog.application.outbox.scheduler.product.ProductOutboxHelper;
-import demo.outbox.OutboxStatus;
-import demo.outbox.OutboxScheduler;
 import demo.catalog.application.ports.output.message.publisher.ProductReintegrationRequestPublisher;
-import demo.catalog.application.ports.output.repository.ProductOutboxRepository;
-import demo.catalog.application.ports.output.repository.ProductOutboxRepository.InterpretationRequest;
+import demo.outbox.OutboxScheduler;
+import demo.outbox.OutboxStatus;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

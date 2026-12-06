@@ -1,5 +1,7 @@
 package demo.product.application;
 
+import demo.product.application.exception.ProductApplicationException;
+import demo.product.domain.exception.ProductNotFoundException;
 import lombok.RequiredArgsConstructor;
 
 import demo.product.application.mapper.ProductDataMapper;
@@ -18,11 +20,13 @@ public final class ResolutionMessageListenerImpl {
     private final ProductOutbox outbox;
 
     public void onReintegrationRequest(final ReintegrationRequest request) {
-        final Product product = products.findById(request.productId()).orElseThrow();
+        final Product product = products.findById(request.productId()).orElseThrow(
+                () -> new ProductNotFoundException("재해석 대상 상품을 찾을 수 없습니다. ID=" + request.productId()));
         if (!product.isCurrent(request.observationId())) {
             return;
         }
-        final Observation observation = observations.findById(request.observationId()).orElseThrow();
+        final Observation observation = observations.findById(request.observationId()).orElseThrow(
+                () -> new ProductApplicationException("상품의 현재 관측을 찾을 수 없습니다. ID=" + request.observationId()));
         if (observation.updateCatalogEntry(request.catalogEntryId())) {
             observations.save(observation);
             outbox.saveIntegrationRequest(mapper.toIntegrationRequest(request, product, observation));

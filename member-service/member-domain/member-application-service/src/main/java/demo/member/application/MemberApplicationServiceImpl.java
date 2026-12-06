@@ -1,5 +1,6 @@
 package demo.member.application;
 
+import demo.member.domain.exception.MemberNotFoundException;
 import demo.member.application.ports.input.MemberApplicationService;
 import demo.member.application.ports.output.MemberRepository;
 import demo.member.domain.Member;
@@ -21,7 +22,8 @@ public final class MemberApplicationServiceImpl implements MemberApplicationServ
 
     @Override
     public void updateSettings(final UpdateMemberSettingsCommand command) {
-        final Member member = repository.findById(command.memberId()).orElseThrow();
+        final Member member = repository.findById(command.memberId()).orElseThrow(
+                () -> new MemberNotFoundException("설정 대상 회원을 찾을 수 없습니다. ID=" + command.memberId()));
         member.replaceNotificationSettings(command.settings());
         repository.save(member);
     }

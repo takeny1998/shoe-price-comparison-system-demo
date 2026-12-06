@@ -1,0 +1,56 @@
+package demo.member.dataaccess;
+
+import demo.common.domain.MemberId;
+import demo.common.domain.MembershipGrade;
+import demo.common.domain.Money;
+import demo.common.domain.ObservationId;
+import demo.common.domain.ProductId;
+import demo.member.application.ports.input.NotificationMessageListener.NotificationCreationRequest;
+import demo.member.application.ports.output.MemberNotificationStore.CalculationRequest;
+import demo.member.application.ports.output.MemberNotificationStore.Delivery;
+import demo.member.application.ports.output.MemberNotificationStore.Receipt;
+import demo.member.domain.Notification;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+final class MemberNotificationStorageTest {
+    @Test
+    void preservesTheDeliveryAndReceiptIdentitiesAcrossCompletionAndReplay() {
+        final var store = new MemoryNotificationRepository();
+        final var member = new MemberId(UUID.randomUUID());
+        final UUID profit = UUID.randomUUID();
+        final var candidate = candidate(member, profit, UUID.randomUUID());
+        final var calculation = new CalculationRequest(UUID.randomUUID(), UUID.randomUUID(),
+                candidate, MembershipGrade.LEVEL_1);
+        final var notification = new Notification(UUID.randomUUID(), member, profit, Notification.Status.SATISFIED,
+                candidate.buyingPrice(), candidate.sellingPrice(), Instant.parse("2026-12-05T04:00:00Z"), List.of());
+        final var receipt = new Receipt(UUID.randomUUID(), candidate.flowId(), calculation.sagaId(), profit, member,
+                notification.id(), notification.status());
+        final var delivery = new Delivery(UUID.randomUUID(), notification.id(), member, notification.profit());
+        store.start(calculation);
+        store.complete(calculation, notification, receipt, Optional.of(delivery));
+        assertEquals(notification.id(), store.findNotification(member, profit).orElseThrow().id());
+        assertTrue(store.findStarted(calculation.sagaId()).isEmpty());
+        assertEquals(List.of(delivery), store.pendingDeliveries());
+        store.markDeliveryCompleted(delivery.messageId());
+        store.markDeliveryCompleted(delivery.messageId());
+        assertTrue(store.deliveryCompleted(delivery.messageId()));
+        assertTrue(store.pendingDeliveries().isEmpty());
+        store.markReceiptPublished(receipt.messageId());
+        assertTrue(store.replayOrStarted(candidate));
+        assertEquals(List.of(receipt), store.pendingReceipts());
+    }
+
+    private NotificationCreationRequest candidate(final MemberId member, final UUID profit, final UUID flow) {
+        return new NotificationCreationRequest(flow, profit, member, new ProductId(UUID.randomUUID()),
+                new ObservationId(UUID.randomUUID()), new ProductId(UUID.randomUUID()), new ObservationId(UUID.randomUUID()),
+                new Money(BigDecimal.TEN), new Money(BigDecimal.valueOf(20)));
+    }
+}

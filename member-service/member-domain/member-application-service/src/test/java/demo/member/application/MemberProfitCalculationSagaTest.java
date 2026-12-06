@@ -1,0 +1,82 @@
+package demo.member.application;
+
+import demo.common.domain.MemberId;
+import demo.common.domain.MembershipGrade;
+import demo.common.domain.Money;
+import demo.common.domain.ObservationId;
+import demo.common.domain.ProductId;
+import demo.member.application.ports.input.NotificationMessageListener.NotificationCreationRequest;
+import demo.member.application.ports.input.NotificationMessageListener.ProfitCalculationResponse;
+import demo.member.application.ports.output.MemberNotificationStore;
+import demo.member.application.ports.output.MemberNotificationStore.CalculationRequest;
+import demo.member.application.ports.output.MemberRepository;
+import demo.member.domain.Member;
+import demo.member.domain.Notification;
+import demo.member.domain.NotificationDomainServiceImpl;
+import demo.member.domain.NotificationSettings;
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+final class MemberProfitCalculationSagaTest {
+    @Test
+    void separatesMemberRequestsAndCompletesEachCorrelatedResponseOnce() {
+        final var members = mock(MemberRepository.class);
+        final var store = mock(MemberNotificationStore.class);
+        final var listener = new NotificationMessageListenerImpl(new NotificationProfitCalculationRequestHelper(members, store),
+                new MemberProfitCalculationSaga(members, store, new NotificationDomainServiceImpl(Clock.systemUTC()),
+                        memberId -> true));
+        final MemberId a = new MemberId(UUID.randomUUID());
+        final MemberId b = new MemberId(UUID.randomUUID());
+        final UUID profit = UUID.randomUUID();
+        final UUID flow = UUID.randomUUID();
+        final var settings = new NotificationSettings(true, MembershipGrade.LEVEL_1, new Money(new BigDecimal("5000")));
+        when(members.findById(a)).thenReturn(Optional.of(new Member(a, settings)));
+        when(members.findById(b)).thenReturn(Optional.of(new Member(b, settings)));
+
+        final var first = candidate(a, profit, flow);
+        when(store.replayOrStarted(first)).thenReturn(false, true);
+        listener.createNotification(first);
+        listener.createNotification(first);
+        listener.createNotification(candidate(b, profit, flow));
+        final var requests = ArgumentCaptor.forClass(CalculationRequest.class);
+        verify(store, times(2)).start(requests.capture());
+        final var aRequest = requests.getAllValues().getFirst();
+        final var bRequest = requests.getAllValues().getLast();
+        assertNotEquals(aRequest.sagaId(), bRequest.sagaId());
+        assertEquals(a, aRequest.candidate().memberId());
+        assertEquals(b, bRequest.candidate().memberId());
+        when(store.findStarted(aRequest.sagaId())).thenReturn(Optional.of(aRequest));
+        when(store.findStarted(bRequest.sagaId())).thenReturn(Optional.of(bRequest), Optional.empty());
+
+        listener.onProfitCalculationFailed(new ProfitCalculationResponse(aRequest.sagaId(), profit, a, null, List.of("모의 견적 실패")));
+        final var success = new ProfitCalculationResponse(bRequest.sagaId(), profit, b, settings.minimumProfit(), List.of());
+        listener.onProfitCalculationCompleted(success);
+        listener.onProfitCalculationCompleted(success);
+
+        verify(store).complete(eq(aRequest), argThat(n -> n.status() == Notification.Status.FAILED),
+                argThat(r -> r.memberId().equals(a) && r.flowId().equals(flow)), eq(Optional.empty()));
+        verify(store).complete(eq(bRequest), argThat(n -> n.status() == Notification.Status.SATISFIED),
+                argThat(r -> r.memberId().equals(b) && r.sagaId().equals(bRequest.sagaId())),
+                argThat(d -> d.isPresent() && d.get().memberId().equals(b)));
+    }
+
+    private NotificationCreationRequest candidate(final MemberId member, final UUID profit, final UUID flow) {
+        return new NotificationCreationRequest(flow, profit, member, new ProductId(UUID.randomUUID()),
+                new ObservationId(UUID.randomUUID()), new ProductId(UUID.randomUUID()), new ObservationId(UUID.randomUUID()),
+                new Money(BigDecimal.TEN), new Money(BigDecimal.valueOf(20)));
+    }
+}

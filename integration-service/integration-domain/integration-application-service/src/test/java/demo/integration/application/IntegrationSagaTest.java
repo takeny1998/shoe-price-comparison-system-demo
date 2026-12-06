@@ -1,4 +1,4 @@
-package demo.integration.dataaccess;
+package demo.integration.application;
 
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
@@ -7,24 +7,24 @@ import demo.common.domain.ObservationId;
 import demo.common.domain.ProductId;
 import demo.common.domain.ProductMarketId;
 import demo.common.domain.TradeType;
-import demo.integration.application.IntegrationApprovalSaga;
-import demo.integration.application.IntegrationContributionSaga;
-import demo.integration.application.IntegrationCreateHelper;
-import demo.integration.application.IntegrationDataMapper;
-import demo.integration.application.IntegrationMessageListenerImpl;
 import demo.integration.application.ports.input.IntegrationMessageListener.ApprovalResponse;
 import demo.integration.application.ports.input.IntegrationMessageListener.ContributionResponse;
 import demo.integration.application.ports.input.IntegrationMessageListener.CreationRequest;
 import demo.integration.application.ports.output.IntegrationWorkflowStore.Approval;
 import demo.integration.application.ports.output.IntegrationWorkflowStore.Cancellation;
 import demo.integration.application.ports.output.IntegrationWorkflowStore.Release;
+import demo.integration.application.ports.output.IntegrationRepository;
+import demo.integration.application.ports.output.IntegrationWorkflowStore;
 import demo.integration.domain.IntegrationDomainServiceImpl;
+import demo.integration.domain.entity.Integration;
 import demo.integration.domain.valueobject.IntegrationStatus;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 final class IntegrationSagaTest {
     private static final Instant NOW = Instant.parse("2026-12-05T03:00:00Z");
-    private final MemoryIntegrationRepository store = new MemoryIntegrationRepository();
+    private final WorkflowRecorder store = new WorkflowRecorder();
     private final IntegrationDomainServiceImpl domain = new IntegrationDomainServiceImpl(Clock.fixed(NOW, ZoneOffset.UTC));
     private final IntegrationDataMapper mapper = new IntegrationDataMapper();
     private final IntegrationMessageListenerImpl listener = new IntegrationMessageListenerImpl(store,
@@ -98,5 +98,42 @@ final class IntegrationSagaTest {
         return new CreationRequest(UUID.randomUUID(), new ProductId(UUID.randomUUID()), new ObservationId(UUID.randomUUID()),
                 1, new ProductMarketId("BUY-A", "001"), TradeType.BUYING, new CatalogEntryId(UUID.randomUUID()),
                 new Money(BigDecimal.TEN), NOW, NOW.plusSeconds(60));
+    }
+    private static final class WorkflowRecorder implements IntegrationRepository, IntegrationWorkflowStore {
+        private Integration round;
+        private Saga saga;
+        private final List<Transmission> recorded = new ArrayList<>();
+
+        @Override
+        public Optional<Integration> findById(final IntegrationId id) {
+            return Optional.ofNullable(round).filter(value -> value.id().equals(id));
+        }
+
+        @Override
+        public Optional<IntegrationId> findByFlowId(final UUID flowId) {
+            return Optional.ofNullable(saga).filter(value -> value.flowId().equals(flowId)).map(Saga::integrationId);
+        }
+
+        @Override
+        public Optional<Saga> findSaga(final UUID sagaId) {
+            return Optional.ofNullable(saga).filter(value -> value.sagaId().equals(sagaId));
+        }
+
+        @Override
+        public void commit(final Integration integration, final Saga next, final List<Transmission> messages) {
+            round = integration;
+            saga = next;
+            recorded.addAll(messages);
+        }
+
+        @Override
+        public List<Transmission> pending() {
+            return List.copyOf(recorded);
+        }
+
+        @Override
+        public void markPublished(final UUID messageId) {
+            recorded.removeIf(message -> message.messageId().equals(messageId));
+        }
     }
 }

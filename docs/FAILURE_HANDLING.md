@@ -1,9 +1,11 @@
 # 실패 처리와 전파
 
-운영 원본 기준은 `a49bc682c46ff678a1160fac9c7c9ff466ff04ad`입니다. 데모는 같은 책임 경계에서 합성 가격과 메모리 저장·전송을 사용합니다. 아래 분류는 컨벤션 V9 §12.7을 따른 변경 조건의 기록입니다.
+운영 원본 기준은 `a49bc682c46ff678a1160fac9c7c9ff466ff04ad`입니다. 데모는 운영의 책임 경계를 대조해 합성 가격과 메모리 저장·전송으로 구현합니다. 아래 분류는 컨벤션 V9 §12.7을 따른 변경 조건의 기록입니다.
 
 | 조건과 수행 작업 | 분류와 보호하는 업무 명제 | 정상 상태에서 발생 가능한가 | 소유 경계와 결과 | 고유 검증 |
 | --- | --- | --- | --- | --- |
+| 바인딩 요청 내부 중복 및 동일 대상 이전 | P1. 명령의 바인딩과 출발·도착 계약 | 가능. 요청 자료의 조건 | Catalog 응용에서 조회·저장 전에 검증 | `rejectsInvalidRegistrationAndTransferBeforeStoringChanges` |
+| 통합·관측의 0원, 잘못된 시각, 범위 밖 등급 | P1. 입력 계약을 확립한 뒤 회차 또는 견적을 처리 | 가능. 요청 자료의 조건 | Integration·Product·Member 응용 입력에서 거절. 메시지 큐의 처리는 `INPUT_REJECTED` | `rejectsNonPositivePriceBeforeCreatingRoundOrTransmission`, `ProductInputContractTest`, `MemberApplicationServiceTest` |
 | 기여 요청의 제공 가격이 양수가 아니거나 두 방향 가격이 모두 비어 있음 | P1. 적어도 한 방향의 유효한 가격을 제공 | 가능. 외부 요청의 조건 | `ContributionMessageListenerImpl`에서 Jakarta 검증 후 저장·응답 전 거절. 운영 `OpportunityMessageListener`의 `Line` 제약에 대응 | `validatesContributionPricesBeforeSavingOrReplaying` |
 | 견적 응답 상태·금액·사유 조합 불일치 | P1. 완료는 금액과 빈 사유, 실패는 빈 금액과 실패 사유를 전달 | 가능. 외부 응답의 조건 | Member 응용 처리 시작 전 거절. `PENDING`과 상태 누락은 메시지 수신에서도 거절. 운영 `NotificationMessageListener.ProfitCalculationResponse`와 대응 | `rejectsInconsistentResultsBeforeLookingUpOrCompletingTheSaga` |
 | 견적의 요청 관측이 저장소에 없음 | Q. 근거 부재를 견적 업무 실패로 전달 | 가능. 유효한 요청의 관측이 이미 정리될 수 있음 | `ProductProfitCalculationRequestHelper`가 `FAILED` 응답을 생성. 공개 데모의 불변 관측 기반 견적 계약 | `reportsMissingObservationAsBusinessFailure` |

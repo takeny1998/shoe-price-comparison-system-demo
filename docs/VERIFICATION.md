@@ -17,11 +17,14 @@ Java 21.0.12와 Maven 3.9.11을 사용했습니다. Opportunity 모듈 검사에
 | 기여·이력·시장 재평가 | 지연 기여 거절, 뒤늦은 보상에서 최신 상태 보호, 만료·다른 상품 제외, 공개 후 보상 거절 | `ContributionDomainServiceTest` |
 | 연속 취소 | A 취소 직후 B 유지, B 취소 뒤 두 기여 모두 취소 및 시장 비활성, 중복 취소 효과 없음 | `ContributionDomainServiceTest.cancellingSuccessiveContributionsDoesNotResurrectCancelledPredecessor` |
 | 저장 경계의 회차 출처 | 관측 ID와 시각이 같은 서로 다른 Revision의 회차를 식별하고, 저장에서 읽은 선행 상태를 반영하며 기존 취소 응답을 재발행 | `OpportunityCompensationApplicationTest` |
-| 통합 Saga | 생성·기여·승인 중복에 요청 한 번, 사가 ID와 기여 ID가 맞는 보상 응답만 반영 | `IntegrationSagaTest` |
+| 통합 Saga | 생성·기여·승인 중복에 기여·승인·공개 요청 각각 한 번, 상관 ID가 맞는 보상 응답만 반영 | `IntegrationSagaTest` |
+| 생성 완료 재발행 | 같은 생성 요청을 재수신해 동일한 응답 ID를 발행하고 새 기여 의무를 만들지 않음 | `DemoFlowAcceptanceTest.resendsTheSameIntegrationCreationResponseWithoutStartingAnotherContribution` |
 | 공개 확정 | 스냅샷 준비 전과 참조 교체 전 실패에 부분 저장 0건, 교체 후 발행 실패는 기존 ID로 재시도 | `OpportunityReleaseApplicationTest` |
 | 회원 판단 | 계산 실패, 기준 미달, 적격, 구독·전달 대상 부재를 분리 | `NotificationDomainServiceTest` |
 | 회원별 응답 | A 실패와 B 성공을 독립 저장, 중복 응답에 알림·전달 의무 유지, 저장한 전달·응답 식별자 보존 | `MemberProfitCalculationSagaTest`, `MemberNotificationStorageTest` |
-| 다섯 업무 영역 | 정상 공개와 개인화, Catalog 이전 뒤 재해석, 승인 실패 뒤 보상, 회원 계산 실패 및 전달 실패 격리 | `DemoFlowAcceptanceTest` |
+| 다섯 업무 영역 | 정상 공개와 개인화, Catalog 이전만으로 재해석·신규 통합 요청, 승인 실패 뒤 보상, 회원 계산 실패 및 전달 실패 격리 | `DemoFlowAcceptanceTest` |
+
+원본 코드 패턴의 보정 커밋과 메서드별 근거는 [원본 코드 대조](SOURCE_ALIGNMENT.md)에 기록합니다.
 
 보상 경로는 `ContributionMessageListenerImpl.cancelContribution`에서 기여 상태를 준비하고, `ContributionDomainServiceImpl.cancelContribution`에서 현재 회차 소유권과 이력 복원 적격성을 판단합니다. 정상 복원과 공개 확정 후 취소 거절은 기존 테스트가 계속 검증합니다.
 

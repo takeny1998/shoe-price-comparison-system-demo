@@ -1,5 +1,9 @@
 package demo.opportunity.dataaccess;
 
+import org.junit.jupiter.api.AfterAll;
+import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
+import jakarta.validation.ValidatorFactory;
+import jakarta.validation.Validation;
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
 import demo.common.domain.Money;
@@ -30,6 +34,14 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class OpportunityReleaseApplicationTest {
+    private static final ValidatorFactory VALIDATION = Validation.byDefaultProvider().configure()
+            .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
+
+    @AfterAll
+    static void closeValidator() {
+        VALIDATION.close();
+    }
+
     private static final Instant NOW = Instant.parse("2026-12-05T04:00:00Z");
     private final CatalogEntryId entry = new CatalogEntryId(UUID.randomUUID());
 
@@ -87,7 +99,7 @@ final class OpportunityReleaseApplicationTest {
 
     private ContributionMessageListenerImpl listener(final MemoryOpportunityStore store) {
         final ContributionDomainServiceImpl domain = new ContributionDomainServiceImpl(Clock.fixed(NOW, ZoneOffset.UTC), new OpportunityDomainServiceImpl());
-        return new ContributionMessageListenerImpl(store, store, store, domain, store);
+        return new ContributionMessageListenerImpl(store, store, store, domain, store, VALIDATION.getValidator());
     }
 
     private ReleaseRequest seed(final ContributionMessageListenerImpl listener) {

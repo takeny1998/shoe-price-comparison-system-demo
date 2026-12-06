@@ -1,5 +1,9 @@
 package demo.opportunity.application;
 
+import jakarta.validation.ConstraintViolation;
+import java.util.Set;
+import jakarta.validation.Validator;
+import jakarta.validation.ConstraintViolationException;
 import demo.opportunity.domain.exception.OpportunityNotFoundException;
 import lombok.RequiredArgsConstructor;
 
@@ -33,10 +37,15 @@ public final class ContributionMessageListenerImpl implements OpportunityMessage
     private final ContributionCommitPort commits;
     private final ContributionDomainService domain;
     private final ReleaseRepository releases;
+    private final Validator validator;
     private final ContributionDataMapper mapper = new ContributionDataMapper();
 
     @Override
     public void createContribution(final ContributionRequest request) {
+        final Set<ConstraintViolation<ContributionRequest>> violations = validator.validate(request);
+        if (!violations.isEmpty()) {
+            throw new ConstraintViolationException(violations);
+        }
         if (commits.replayResponse(request.sagaId(), false)) {
             return;
         }

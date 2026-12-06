@@ -1,24 +1,80 @@
-# SRS 공개 데모
+# 신발 리셀 시스템 · 공개 Java 데모
 
-Java 21로 가상 시장 두 곳의 가격 관측부터 공개 수익 조회, 회원별 견적과 모의 전달까지 실행합니다. 운영 SRS에서 선택한 식별권, 독립 관측, 비동기 승인, 조건부 보상, 수익 공개의 책임 경계를 따라갈 수 있습니다. [원본 메서드와 보정 근거](docs/SOURCE_ALIGNMENT.md)
+여러 시장에서 확보한 가격을 비교해 거래 기회를 공개하고, 회원마다 달라지는 구매 조건을 반영해 전달 여부를 결정하는 시스템입니다. 이 데모는 신발 리셀 시스템의 설계 판단을 **가상 상품 한 개, 구매·판매 시장 두 곳, 회원 두 명**으로 실행합니다.
 
-빌드에는 OpenJDK 21.0.8 이상인 Java 21을 사용합니다. Maven은 생산 코드의 모듈 간 null 계약을 검사합니다. [모듈 간 null 계약](docs/NULL_CONTRACTS.md)
+## 1. 프로젝트 개요
+
+구매시장과 판매시장의 데이터는 서로 다른 시각에 도착합니다. 동일 상품을 가리키는 식별 기준도 나중에 바뀔 수 있습니다. 시장 반영과 수익 공개 사이에 관측이나 해석이 바뀌면, 이미 반영한 상태를 조건에 따라 복원해야 합니다. 한 번 공개한 수익의 회원별 계산과 전달은 별도 작업으로 이어집니다.
+
+데모는 Java 21 단일 프로세스에서 입력 포트, 도메인, 저장소, Outbox와 수신·발행 어댑터를 연결합니다. 실제 상품·사이즈 매칭, 쿠폰·적립·결제 정책, 외부 수집, 운영 DB·브로커, 인증·인가와 Discord 전송은 공개 범위에서 제외했습니다.
+
+## 2. 실행 방법
+
+JDK 21의 최신 패치 버전이 필요합니다. 저장소에 포함된 Maven Wrapper를 사용합니다. 첫 빌드에는 Maven과 의존성을 내려받을 네트워크 연결이 필요합니다.
 
 ```sh
-./mvnw -B -ntp install
+git clone https://github.com/takeny1998/shoe-price-comparison-system-demo.git
+cd shoe-price-comparison-system-demo
+java -version
+./mvnw -B -ntp clean install
 java -jar demo-container/target/demo-container-1.0.0-SNAPSHOT.jar
 ```
 
-구매 시장의 관측 가격은 100,000원이고 판매 시장의 관측 가격은 150,000원입니다. 두 시장을 각각 반영한 뒤 공개 차액 50,000원을 조회합니다. 등급 2인 회원 A의 개인화 차액은 55,000원으로 전달 기준을 충족합니다. 등급 0인 회원 B의 개인화 차액은 50,000원으로 회원이 설정한 최소 기준에 미달합니다.
+Windows에서는 Maven 명령을 `mvnw.cmd -B -ntp clean install`로 실행합니다. 소스에서 시작하려면 [DemoApplication](demo-container/src/main/java/demo/DemoApplication.java)의 `main`을 실행하면 됩니다.
 
-| 업무 영역 | 시작할 코드 |
+정상 시나리오는 가상 구매가 100,000원과 판매가 150,000원을 한 시장씩 반영합니다. 회원 A의 등급 2 할인은 5,000원이며 최소 수익은 50,000원입니다. 회원 B는 등급 0이며 최소 수익은 60,000원입니다.
+
+```text
+구매 시장만 확정했을 때 공개 결과 0건
+공개 차액 50000.00원
+회원 A 55000.00원, 전달 적격
+회원 B 50000.00원, 최소 기준 미달
+모의 전달 완료 1건
+```
+
+실패 시나리오는 오래된 기여, 견적 근거 관측 부재, 기여 가격 입력 누락을 각각 실행합니다.
+
+```sh
+java -jar demo-container/target/demo-container-1.0.0-SNAPSHOT.jar --failure-demo
+```
+
+```text
+업무 실패 - 기여 실패 (CANCELLED): 현재 시장 상태보다 오래된 기여입니다.
+업무 실패 - 회원 견적 실패 (FAILED): 견적 근거가 되는 관측을 찾을 수 없습니다.
+입력 거절: 매도 가격이나 매수 가격이 필요합니다.
+```
+
+## 3. 핵심 문제 해결 · PublicationSaga
+
+### 관측과 해석의 수명주기 분리
+
+각 시장에서 확보한 가격과 관측 시각을 독립적인 `Observation`으로 저장합니다. 식별 기준이 바뀌면 관측의 ID·가격·시각은 보존하고, 해석의 `Revision`을 높여 새 통합 회차를 만듭니다. 최초 해석은 합성 시나리오가 요청합니다. 기존 바인딩을 다른 Catalog 항목으로 이전하면 영향을 받는 관측의 재해석 발행 의무가 자동으로 기록됩니다.
+
+### 시장 상태 반영과 수익 공개 분리
+
+| 단계 | 현재 데모에서 확인할 동작 |
 | --- | --- |
-| Catalog 식별권, 중복 바인딩과 이전 | [CatalogApplicationServiceImpl](catalog-service/catalog-domain/catalog-application-service/src/main/java/demo/catalog/application/CatalogApplicationServiceImpl.java) |
-| Product 관측, 해석 변경, 승인과 견적 | [ProductApplicationServiceImpl](product-service/product-domain/product-application-service/src/main/java/demo/product/application/ProductApplicationServiceImpl.java), [ProductMessageListenerImpl](product-service/product-domain/product-application-service/src/main/java/demo/product/application/ProductMessageListenerImpl.java) |
-| Integration 회차와 두 Saga | [IntegrationMessageListenerImpl](integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/IntegrationMessageListenerImpl.java) |
-| Opportunity 기여·보상·공개 및 공개 Profit 조회 | [ContributionMessageListenerImpl](opportunity-service/opportunity-domain/opportunity-application-service/src/main/java/demo/opportunity/application/ContributionMessageListenerImpl.java), [ProfitApplicationService](opportunity-service/opportunity-domain/opportunity-application-service/src/main/java/demo/opportunity/application/ProfitApplicationService.java) |
-| Member 견적 응답, 적격 판단과 전달 의무 | [MemberProfitCalculationSaga](member-service/member-domain/member-application-service/src/main/java/demo/member/application/MemberProfitCalculationSaga.java) |
+| 기여 · Contribution | 회차의 시장 데이터를 적용하고 변경 전 상태를 이력으로 남깁니다. 이미 더 최신 상태가 있으면 실패를 응답합니다. |
+| 승인 · Approval | Product가 현재 `ObservationId`와 `Revision`을 함께 확인합니다. 불일치하면 Integration이 보상을 요청합니다. 최신 회차의 상태를 보존하고, 이미 취소된 선행 기여는 복원하지 않습니다. |
+| 공개 · Release | 승인된 회차의 영향을 받는 상품에서 현재 유효한 구매·판매 가격을 비교합니다. 공개 수익·알림 Outbox·회차의 공개 시각을 한 메모리 트랜잭션에서 확정합니다. |
+| 회원별 계산과 전달 | Member가 회원별 견적을 요청하고, Product가 등급별 합성 할인으로 계산합니다. Member가 최소 수익에 도달한 회원의 전달 의무만 기록합니다. |
 
-실행은 양수 관측 가격과 단일 JVM의 메모리 저장소·모의 큐를 사용합니다. 첫 해석은 합성 시나리오가 요청합니다. Catalog 이전은 해당 바인딩을 사용한 관측의 재해석 발행 의무를 기록합니다. 통합 생성 요청을 같은 흐름으로 다시 받으면 생성 완료 응답을 같은 식별자로 발행합니다. 연속 취소 시 현재 회차의 소유권과 선행 회차의 복원 적격성을 각각 확인합니다. 두 회차가 모두 취소되면 해당 시장 상태는 비활성입니다. [아키텍처](docs/ARCHITECTURE.md), [데이터 생명주기](docs/DATA_LIFECYCLE.md), [설계 판단과 한계](docs/DECISIONS_AND_LIMITATIONS.md), [검증 기록](docs/VERIFICATION.md)
+공개 확정이 PublicationSaga의 전환점입니다. 이후 기여 취소는 거절되며, 모의 전달이 실패하면 해당 회원의 전달 의무를 유지해 다시 시도할 수 있습니다. 공개 수익 조회는 읽기 포트에서 확정된 결과를 읽습니다. [호출 순서, 보상 조건과 검증 코드](docs/PUBLICATION_SAGA.md)
 
-`java -jar demo-container/target/demo-container-1.0.0-SNAPSHOT.jar --failure-demo`를 실행하면 저장된 업무 실패 사유와 입력 거절을 확인할 수 있습니다. [실패 처리와 전파](docs/FAILURE_HANDLING.md)
+## 4. 코드 읽는 순서
+
+[DemoConfiguration](demo-container/src/main/java/demo/DemoConfiguration.java)에서 실제 포트 구현, 메시지 구독과 발행 순서를 확인할 수 있습니다.
+
+| 업무 영역 | 읽기 시작점 |
+| --- | --- |
+| Catalog · 상품 식별권 | [CatalogApplicationServiceImpl](catalog-service/catalog-domain/catalog-application-service/src/main/java/demo/catalog/application/CatalogApplicationServiceImpl.java) |
+| Product · 독립 관측, 승인, 견적 | [ProductApplicationServiceImpl](product-service/product-domain/product-application-service/src/main/java/demo/product/application/ProductApplicationServiceImpl.java) · [ProductDomainServiceImpl](product-service/product-domain/product-domain-core/src/main/java/demo/product/domain/ProductDomainServiceImpl.java) |
+| Integration · 회차와 두 사가 | [IntegrationMessageListenerImpl](integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/IntegrationMessageListenerImpl.java) · [기여 사가](integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/IntegrationContributionSaga.java) · [승인 사가](integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/IntegrationApprovalSaga.java) |
+| Opportunity · 반영, 취소, 공개 조회 | [ContributionMessageListenerImpl](opportunity-service/opportunity-domain/opportunity-application-service/src/main/java/demo/opportunity/application/ContributionMessageListenerImpl.java) · [ProfitApplicationService](opportunity-service/opportunity-domain/opportunity-application-service/src/main/java/demo/opportunity/application/ProfitApplicationService.java) |
+| Member · 회원별 계산, 적격 판단, 전달 | [MemberProfitCalculationSaga](member-service/member-domain/member-application-service/src/main/java/demo/member/application/MemberProfitCalculationSaga.java) · [MemberDeliveryPublisherAdapter](member-service/member-messaging/src/main/java/demo/member/messaging/MemberDeliveryPublisherAdapter.java) |
+
+## 5. 검증
+
+전체 Maven 빌드는 생산 코드의 모듈 간 null 계약과 JUnit 검증을 실행합니다. [종단 간 테스트](demo-container/src/test/java/demo/DemoFlowAcceptanceTest.java)는 정상 공개와 회원별 계산, 바인딩 이전과 관측 재해석, 승인 실패와 보상, 동일 완료 응답의 재발행, 회원별 계산·전달 실패 격리를 검증합니다.
+
+데모의 수익과 실패 사례는 합성 입력으로 재현합니다. 운영에서 사용한 처리량, 잠금 경합, 실제 배포와 실수익은 이 저장소의 검증 범위 밖입니다. [공개 데모 검증 워크플로](.github/workflows/verify.yml)

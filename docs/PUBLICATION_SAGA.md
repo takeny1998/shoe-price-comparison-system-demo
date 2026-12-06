@@ -1,0 +1,55 @@
+# PublicationSaga · 공개 데모 설계와 검증
+
+[README로 돌아가기](../README.md)
+
+## 독립 관측에서 공개까지
+
+운영 설계 문서 V3.27의 핵심은 외부 시장 조회, 식별, 시장 상태 반영과 수익 공개를 각각의 수명주기로 분리하는 것입니다. 공개 데모에서는 독립적으로 도착하는 가상 양수 가격이 입력입니다. 식별은 Catalog 바인딩으로 표현합니다. 한 시장의 교체는 별도 회차이며, 수익 공개 때 같은 상품의 유효한 구매·판매 시장을 비교합니다.
+
+```mermaid
+flowchart LR
+    C["Catalog · 바인딩 소유권"] --> P["Product · 관측과 해석 Revision"]
+    P --> I["Integration · 새 회차"]
+    I --> G["Opportunity · 시장 적용과 이전 상태 기록"]
+    G --> A["Product · 관측 ID와 Revision 승인"]
+    A -->|승인| R["Opportunity · Release와 공개 수익 저장"]
+    A -->|거절| K["Opportunity · 조건부 보상"]
+    R --> Q["Profit 조회"]
+    R --> M["Member · 회원별 견적 사가"]
+    M -->|견적 요청| U["Product · 등급별 합성 계산"]
+    U -->|견적 결과| M
+    M -->|기준 충족| D["Delivery Outbox · 모의 전달"]
+```
+
+### 관측과 해석
+
+[수집 응용](../product-service/product-domain/product-application-service/src/main/java/demo/product/application/ProductApplicationServiceImpl.java)이 수집 입력을 확인하고, [Product 도메인](../product-service/product-domain/product-domain-core/src/main/java/demo/product/domain/ProductDomainServiceImpl.java)이 관측 소속과 현재성을 판단합니다. 같은 관측의 재수신은 최초 관측 사실을 유지합니다. [Catalog 이전](../catalog-service/catalog-domain/catalog-application-service/src/main/java/demo/catalog/application/CatalogApplicationServiceImpl.java)은 이동한 바인딩을 사용한 관측을 찾아 재해석 의무를 저장합니다. [Product 재해석](../product-service/product-domain/product-application-service/src/main/java/demo/product/application/ResolutionMessageListenerImpl.java)은 현재 관측에 실제 해석 변경이 있을 때만 수정한 Revision과 새 통합 요청을 저장합니다.
+
+### 기여와 승인
+
+[통합 수신 응용](../integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/IntegrationMessageListenerImpl.java)이 생성 입력을 검증하고 회차 생성을 조정합니다. 이미 완료된 흐름에는 기존 완료 응답을 같은 메시지 식별자로 다시 발행합니다. [기여 사가](../integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/IntegrationContributionSaga.java)는 시장 반영 결과에서 승인 단계로 진행하고, [승인 사가](../integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/IntegrationApprovalSaga.java)는 승인 결과에 따라 Release 또는 취소 의무를 저장합니다. Integration의 상태와 두 사가의 상관 상태는 별개로 저장합니다.
+
+[기여 도메인](../opportunity-service/opportunity-domain/opportunity-domain-core/src/main/java/demo/opportunity/domain/ContributionDomainServiceImpl.java)은 현재 시장이 취소 대상 회차의 적용 결과인지 확인합니다. 현재 회차가 더 최신이면 시장을 건드리지 않습니다. 이전 상태를 적용한 기여가 유효한 경우 그 상태를 복원합니다. 선행 기여도 이미 취소됐거나 복원할 활성 이력이 없으면 시장을 비활성화합니다. 서로 다른 회차를 연달아 취소해도 먼저 취소한 상태가 되살아나지 않도록 하는 조건은 공개 데모에 추가했습니다.
+
+### 공개 확정과 회원별 후속 처리
+
+[공개 응용](../opportunity-service/opportunity-domain/opportunity-application-service/src/main/java/demo/opportunity/application/ContributionMessageListenerImpl.java)의 `releaseProfits`는 공개하지 않은 완료 기여를 대상으로 동작합니다. 도메인이 현재 유효한 시장 후보에서 양수 차액을 계산하고, 응용이 수익과 알림 후보 Outbox, 기여의 공개 시각을 함께 저장합니다. [공개 조회](../opportunity-service/opportunity-domain/opportunity-application-service/src/main/java/demo/opportunity/application/ProfitApplicationService.java)는 확정 수익의 저장소를 읽습니다.
+
+[회원별 견적 사가](../member-service/member-domain/member-application-service/src/main/java/demo/member/application/MemberProfitCalculationSaga.java)는 Product 계산 결과를 받아 해당 회원의 알림을 평가합니다. 견적 실패는 `FAILED`, 계산에 성공했으나 기준 미달이면 `CALCULATED`, 기준을 충족하면 `SATISFIED`입니다. 적격 알림에는 별도 전달 의무가 기록됩니다. [전달 어댑터](../member-service/member-messaging/src/main/java/demo/member/messaging/MemberDeliveryPublisherAdapter.java)는 전송이 실패한 의무를 동일 ID로 보존하며 다음 회원의 전송을 계속합니다.
+
+## 저장과 전송의 완료 경계
+
+응용에서 업무 데이터와 Outbox를 같은 메모리 확정 범위에 저장합니다. [실행 조립](../demo-container/src/main/java/demo/DemoConfiguration.java)으로 연결한 발행 어댑터는 발행 성공 후 완료를 표시합니다. [메모리 큐](../common/common-messaging/src/main/java/demo/common/messaging/MemoryMessageBus.java)는 메시지의 계약 거절, 업무 예외와 명시적 일시 실패를 구분합니다. 일시 실패로 분류한 메시지는 같은 ID로 재투입할 수 있습니다. 업무 실패 이벤트는 상태와 사유를 담아 정상 응답 경로로 흐릅니다.
+
+운영의 데이터베이스 트랜잭션과 브로커 연결은 어댑터 경계를 유지한 채 단일 프로세스 메모리 저장과 전송으로 대체했습니다. 프로세스 간 내구성, 브로커 확인 응답, 운영 잠금과 실제 전송 성능은 이 실행에서 검증하지 않습니다.
+
+## 재현할 수 있는 반례
+
+| 명제 | 검증 코드 |
+| --- | --- |
+| 구매 시장만 적용한 상태에서는 수익이 보이지 않고, 두 시장 공개 후 회원별 적격과 기준 미달이 나뉩니다. | [DemoFlowAcceptanceTest](../demo-container/src/test/java/demo/DemoFlowAcceptanceTest.java#L48) |
+| 새 관측이 도착한 뒤 과거 관측 ID와 일치하지 않는 Revision으로 승인을 요청하면 두 불일치가 실패 사유에 남고 공개 전에 보상합니다. | [DemoFlowAcceptanceTest](../demo-container/src/test/java/demo/DemoFlowAcceptanceTest.java#L100) |
+| 바인딩 이전은 동일 관측의 Revision을 높여 새 회차를 만들고, 통합 생성 요청 재전달은 처음의 완료 응답을 다시 보냅니다. | [이전 후 재해석](../demo-container/src/test/java/demo/DemoFlowAcceptanceTest.java#L231) · [완료 응답 재전달](../demo-container/src/test/java/demo/DemoFlowAcceptanceTest.java#L207) |
+| 최신 상태를 보호하고 유효한 이력은 복원하며, 두 회차를 연속 취소해도 선행 기여가 되살아나지 않습니다. | [ContributionDomainServiceTest](../opportunity-service/opportunity-domain/opportunity-domain-core/src/test/java/demo/opportunity/domain/ContributionDomainServiceTest.java#L52) |
+| 공개 저장 중 오류가 나면 공개 시각, 수익, 알림 후보가 모두 이전 상태로 남습니다. | [OpportunityReleaseApplicationTest](../opportunity-service/opportunity-data-access/src/test/java/demo/opportunity/dataaccess/OpportunityReleaseApplicationTest.java#L49) |
+| 한 회원의 계산 또는 전달 실패에도 다른 회원의 결과가 유지됩니다. | [계산 실패 격리](../demo-container/src/test/java/demo/DemoFlowAcceptanceTest.java#L171) · [전달 실패 격리](../demo-container/src/test/java/demo/DemoFlowAcceptanceTest.java#L140) |

@@ -1,5 +1,9 @@
 package demo.opportunity.domain.entity;
 
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.experimental.Accessors;
+
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
 import demo.common.domain.Money;
@@ -11,29 +15,22 @@ import demo.opportunity.domain.valueobject.OpportunityId;
 import java.time.Instant;
 import java.util.UUID;
 
+@Accessors(fluent = true)
+@AllArgsConstructor
 public final class Opportunity {
+    @Getter
     private final OpportunityId id;
+    @Getter
     private final ProductMarketId marketId;
+    @Getter
     private final CatalogEntryId entryId;
+    @Getter
     private State state;
-
-    public Opportunity(final OpportunityId id, final ProductMarketId marketId, final CatalogEntryId entryId,
-                       final State state) {
-        this.id = id;
-        this.marketId = marketId;
-        this.entryId = entryId;
-        this.state = state;
-    }
 
     public static Opportunity create(final ProductMarketId marketId, final CatalogEntryId entryId) {
         return new Opportunity(new OpportunityId(UUID.randomUUID()), marketId, entryId,
                 new State(null, null, null, null, null, null, null, null, null));
     }
-
-    public OpportunityId id() { return id; }
-    public ProductMarketId marketId() { return marketId; }
-    public CatalogEntryId entryId() { return entryId; }
-    public State state() { return state; }
 
     public boolean isActive() {
         return state.observationId() != null && state.invalidatedAt() == null;

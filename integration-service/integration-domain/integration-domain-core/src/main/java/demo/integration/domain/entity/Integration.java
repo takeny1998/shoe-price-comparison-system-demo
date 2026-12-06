@@ -1,5 +1,8 @@
 package demo.integration.domain.entity;
 
+import lombok.Getter;
+import lombok.experimental.Accessors;
+
 import demo.common.domain.IntegrationId;
 import demo.common.domain.ObservationId;
 import demo.common.domain.ProductId;
@@ -11,17 +14,29 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+@Accessors(fluent = true)
 public final class Integration {
+    @Getter
     private IntegrationId id;
+    @Getter
     private final ProductId productId;
+    @Getter
     private final ObservationId observationId;
+    @Getter
     private final long revision;
+    @Getter
     private final ProductMarketId market;
+    @Getter
     private final TradeType tradeType;
+    @Getter
     private IntegrationLine line;
+    @Getter
     private final Instant observedAt;
+    @Getter
     private final Instant validUntil;
+    @Getter
     private Instant createdAt;
+    @Getter
     private IntegrationStatus status;
     private final List<String> failures;
 
@@ -43,17 +58,6 @@ public final class Integration {
         this.failures = new ArrayList<>(failures);
     }
 
-    public IntegrationId id() { return id; }
-    public ProductId productId() { return productId; }
-    public ObservationId observationId() { return observationId; }
-    public long revision() { return revision; }
-    public ProductMarketId market() { return market; }
-    public TradeType tradeType() { return tradeType; }
-    public IntegrationLine line() { return line; }
-    public Instant observedAt() { return observedAt; }
-    public Instant validUntil() { return validUntil; }
-    public Instant createdAt() { return createdAt; }
-    public IntegrationStatus status() { return status; }
     public List<String> failures() { return List.copyOf(failures); }
 
     public void initialize(final Instant now) {

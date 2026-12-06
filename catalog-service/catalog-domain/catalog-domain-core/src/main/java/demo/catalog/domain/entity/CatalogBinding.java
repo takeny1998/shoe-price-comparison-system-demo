@@ -1,17 +1,15 @@
 package demo.catalog.domain.entity;
 
+import lombok.AllArgsConstructor;
+
 import demo.catalog.domain.valueobject.CatalogBindingId;
 import demo.common.domain.BindingText;
 import java.util.UUID;
 
+@AllArgsConstructor
 public final class CatalogBinding {
     private CatalogBindingId id;
     private final BindingText text;
-
-    public CatalogBinding(final CatalogBindingId id, final BindingText text) {
-        this.id = id;
-        this.text = text;
-    }
 
     public CatalogBindingId id() {
         return id;

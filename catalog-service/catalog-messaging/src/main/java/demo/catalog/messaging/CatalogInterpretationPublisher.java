@@ -1,5 +1,7 @@
 package demo.catalog.messaging;
 
+import lombok.RequiredArgsConstructor;
+
 import demo.catalog.application.ports.input.CatalogApplicationService.CatalogEntryResult;
 import demo.common.messaging.MemoryOutbox;
 import demo.common.messaging.MessageEnvelope;
@@ -8,15 +10,11 @@ import java.util.function.Consumer;
 import java.time.Instant;
 import java.util.UUID;
 
+@RequiredArgsConstructor
 public final class CatalogInterpretationPublisher {
     private final MemoryOutbox outbox;
 
     private final Consumer<MessageEnvelope<?>> publish;
-
-    public CatalogInterpretationPublisher(final MemoryOutbox outbox, final Consumer<MessageEnvelope<?>> publish) {
-        this.outbox = outbox;
-        this.publish = publish;
-    }
 
     public void queueInterpretation(final UUID flowId, final UUID productId, final UUID observationId,
                         final CatalogEntryResult resolved, final Instant changedAt) {

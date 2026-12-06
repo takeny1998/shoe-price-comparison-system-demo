@@ -1,5 +1,7 @@
 package demo.product.domain;
 
+import lombok.RequiredArgsConstructor;
+
 import demo.common.domain.MembershipGrade;
 import demo.common.domain.Money;
 import demo.common.domain.ObservationId;
@@ -13,12 +15,9 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
+@RequiredArgsConstructor
 public final class ProductDomainServiceImpl implements ProductDomainService {
     private final Clock clock;
-
-    public ProductDomainServiceImpl(final Clock clock) {
-        this.clock = clock;
-    }
 
     @Override
     public Observation acceptCollection(final Product product, final Observation current,

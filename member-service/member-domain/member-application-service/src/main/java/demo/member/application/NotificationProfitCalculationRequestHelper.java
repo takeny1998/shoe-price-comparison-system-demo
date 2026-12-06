@@ -1,19 +1,17 @@
 package demo.member.application;
 
+import lombok.RequiredArgsConstructor;
+
 import demo.member.application.ports.input.NotificationMessageListener.NotificationCreationRequest;
 import demo.member.application.ports.output.MemberNotificationStore;
 import demo.member.application.ports.output.MemberNotificationStore.CalculationRequest;
 import demo.member.application.ports.output.MemberRepository;
 import java.util.UUID;
 
+@RequiredArgsConstructor
 public final class NotificationProfitCalculationRequestHelper {
     private final MemberRepository members;
     private final MemberNotificationStore store;
-
-    public NotificationProfitCalculationRequestHelper(final MemberRepository members, final MemberNotificationStore store) {
-        this.members = members;
-        this.store = store;
-    }
 
     public void requestCalculation(final NotificationCreationRequest request) {
         if (store.replayOrStarted(request)) {

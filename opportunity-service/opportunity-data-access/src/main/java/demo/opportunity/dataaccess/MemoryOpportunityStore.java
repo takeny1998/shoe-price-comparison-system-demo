@@ -1,5 +1,7 @@
 package demo.opportunity.dataaccess;
 
+import lombok.RequiredArgsConstructor;
+
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
 import demo.common.domain.ProductMarketId;
@@ -23,6 +25,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+@RequiredArgsConstructor
 public final class MemoryOpportunityStore implements
         ContributionRepository, OpportunityRepository, ProfitRepository, ContributionCommitPort, ReleaseRepository {
     private final ContributionDataAccessMapper contributionMapper = new ContributionDataAccessMapper();
@@ -35,11 +38,6 @@ public final class MemoryOpportunityStore implements
 
     public MemoryOpportunityStore() {
         this(() -> {}, () -> {});
-    }
-
-    public MemoryOpportunityStore(final Runnable beforeProfitSnapshots, final Runnable beforeReleaseCommit) {
-        this.beforeProfitSnapshots = beforeProfitSnapshots;
-        this.beforeReleaseCommit = beforeReleaseCommit;
     }
 
     @Override

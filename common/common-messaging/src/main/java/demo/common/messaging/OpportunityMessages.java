@@ -1,12 +1,15 @@
 package demo.common.messaging;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class OpportunityMessages {
-    private OpportunityMessages() {}
 
     public record ContributionRequest(UUID integrationId, UUID productId, UUID observationId, long revision,
             String marketCode, String marketProductCode, UUID entryId, BigDecimal sellingPrice, BigDecimal buyingPrice,

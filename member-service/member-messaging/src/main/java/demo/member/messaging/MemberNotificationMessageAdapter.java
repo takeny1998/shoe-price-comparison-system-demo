@@ -1,5 +1,7 @@
 package demo.member.messaging;
 
+import lombok.RequiredArgsConstructor;
+
 import demo.common.domain.MemberId;
 import demo.common.domain.Money;
 import demo.common.domain.ObservationId;
@@ -14,16 +16,11 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
+@RequiredArgsConstructor
 public final class MemberNotificationMessageAdapter {
     private final NotificationMessageListener listener;
     private final Consumer<MessageEnvelope<?>> publish;
     private final Set<MemberId> routes = new LinkedHashSet<>();
-
-    public MemberNotificationMessageAdapter(final NotificationMessageListener listener,
-                                            final Consumer<MessageEnvelope<?>> publish) {
-        this.listener = listener;
-        this.publish = publish;
-    }
 
     public void bind(final MemberId id) {
         routes.add(id);

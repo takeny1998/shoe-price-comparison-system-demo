@@ -1,5 +1,7 @@
 package demo.integration.application;
 
+import lombok.RequiredArgsConstructor;
+
 import demo.integration.application.ports.input.IntegrationMessageListener.ContributionResponse;
 import demo.integration.application.ports.output.IntegrationRepository;
 import demo.integration.application.ports.output.IntegrationWorkflowStore;
@@ -8,17 +10,11 @@ import demo.integration.application.ports.output.IntegrationWorkflowStore.SagaSt
 import java.util.List;
 import java.util.Objects;
 
+@RequiredArgsConstructor
 public final class IntegrationContributionSaga {
     private final IntegrationRepository repository;
     private final IntegrationWorkflowStore store;
     private final IntegrationDataMapper mapper;
-
-    public IntegrationContributionSaga(final IntegrationRepository repository, final IntegrationWorkflowStore store,
-                                      final IntegrationDataMapper mapper) {
-        this.repository = repository;
-        this.store = store;
-        this.mapper = mapper;
-    }
 
     public void process(final ContributionResponse response) {
         final var current = store.findSaga(response.sagaId())

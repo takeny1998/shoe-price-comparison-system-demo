@@ -1,5 +1,9 @@
 package demo.product.domain.entity;
 
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.experimental.Accessors;
+
 import demo.common.domain.IntegrationId;
 import demo.common.domain.ObservationId;
 import demo.common.domain.ProductId;
@@ -7,26 +11,23 @@ import demo.product.domain.valueobject.IntegrationApprovalStatus;
 import java.time.Instant;
 import java.util.UUID;
 
+@Accessors(fluent = true)
+@AllArgsConstructor
 public final class IntegrationApproval {
+    @Getter
     private final UUID id;
+    @Getter
     private final IntegrationId integrationId;
+    @Getter
     private final ProductId productId;
+    @Getter
     private final ObservationId observationId;
+    @Getter
     private final long revision;
+    @Getter
     private IntegrationApprovalStatus status;
+    @Getter
     private final Instant createdAt;
-
-    public IntegrationApproval(final UUID id, final IntegrationId integrationId, final ProductId productId,
-                               final ObservationId observationId, final long revision,
-                               final IntegrationApprovalStatus status, final Instant createdAt) {
-        this.id = id;
-        this.integrationId = integrationId;
-        this.productId = productId;
-        this.observationId = observationId;
-        this.revision = revision;
-        this.status = status;
-        this.createdAt = createdAt;
-    }
 
     public static IntegrationApproval create(final IntegrationId integrationId, final ProductId productId,
                                              final ObservationId observationId, final long revision,
@@ -34,14 +35,6 @@ public final class IntegrationApproval {
         return new IntegrationApproval(UUID.randomUUID(), integrationId, productId, observationId,
                 revision, status, now);
     }
-
-    public UUID id() { return id; }
-    public IntegrationId integrationId() { return integrationId; }
-    public ProductId productId() { return productId; }
-    public ObservationId observationId() { return observationId; }
-    public long revision() { return revision; }
-    public IntegrationApprovalStatus status() { return status; }
-    public Instant createdAt() { return createdAt; }
 
     public void updateStatus(final IntegrationApprovalStatus next) {
         status = next;

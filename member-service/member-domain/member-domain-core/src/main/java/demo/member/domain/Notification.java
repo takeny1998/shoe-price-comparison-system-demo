@@ -1,19 +1,31 @@
 package demo.member.domain;
 
+import lombok.Getter;
+import lombok.experimental.Accessors;
+
 import demo.common.domain.MemberId;
 import demo.common.domain.Money;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+@Accessors(fluent = true)
 public final class Notification {
+    @Getter
     private UUID id;
+    @Getter
     private final MemberId memberId;
+    @Getter
     private final UUID profitId;
+    @Getter
     private Status status;
+    @Getter
     private Money minimumAtEvaluation;
+    @Getter
     private Money profit;
+    @Getter
     private Instant createdAt;
+    @Getter
     private List<String> failures;
 
     public Notification(final UUID id, final MemberId memberId, final UUID profitId, final Status status,
@@ -28,15 +40,6 @@ public final class Notification {
         this.createdAt = createdAt;
         this.failures = List.copyOf(failures);
     }
-
-    public UUID id() { return id; }
-    public MemberId memberId() { return memberId; }
-    public UUID profitId() { return profitId; }
-    public Status status() { return status; }
-    public Money minimumAtEvaluation() { return minimumAtEvaluation; }
-    public Money profit() { return profit; }
-    public Instant createdAt() { return createdAt; }
-    public List<String> failures() { return failures; }
 
     public void initialize(final Instant now) {
         id = UUID.randomUUID();

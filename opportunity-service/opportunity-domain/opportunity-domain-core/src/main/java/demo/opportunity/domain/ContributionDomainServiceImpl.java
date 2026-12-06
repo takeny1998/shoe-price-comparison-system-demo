@@ -1,5 +1,7 @@
 package demo.opportunity.domain;
 
+import lombok.RequiredArgsConstructor;
+
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
 import demo.opportunity.domain.entity.Contribution;
@@ -13,14 +15,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+@RequiredArgsConstructor
 public final class ContributionDomainServiceImpl implements ContributionDomainService {
     private final Clock clock;
     private final OpportunityDomainService opportunities;
-
-    public ContributionDomainServiceImpl(final Clock clock, final OpportunityDomainService opportunities) {
-        this.clock = clock;
-        this.opportunities = opportunities;
-    }
 
     @Override
     public ContributionEvent createContribution(final Contribution contribution, final List<Opportunity> current) {

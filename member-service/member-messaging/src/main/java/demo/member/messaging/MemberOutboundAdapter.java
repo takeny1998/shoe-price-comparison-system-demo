@@ -1,22 +1,18 @@
 package demo.member.messaging;
 
+import lombok.RequiredArgsConstructor;
+
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.ProductMessages.ProfitCalculationRequest;
 import demo.member.application.ports.output.MemberNotificationStore;
 import demo.member.application.ports.output.MemberNotificationStore.Receipt;
 import java.util.function.Consumer;
 
+@RequiredArgsConstructor
 public final class MemberOutboundAdapter {
     private final MemberNotificationStore store;
     private final Consumer<MessageEnvelope<?>> publish;
     private final Consumer<Receipt> receipts;
-
-    public MemberOutboundAdapter(final MemberNotificationStore store, final Consumer<MessageEnvelope<?>> publish,
-                                 final Consumer<Receipt> receipts) {
-        this.store = store;
-        this.publish = publish;
-        this.receipts = receipts;
-    }
 
     public void publishPending() {
         for (final var request : store.pendingCalculations()) {

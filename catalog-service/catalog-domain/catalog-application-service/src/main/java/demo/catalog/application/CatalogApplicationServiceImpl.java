@@ -1,5 +1,7 @@
 package demo.catalog.application;
 
+import lombok.RequiredArgsConstructor;
+
 import demo.catalog.application.mapper.CatalogEntryDataMapper;
 import demo.catalog.application.ports.input.CatalogApplicationService;
 import demo.catalog.application.ports.output.CatalogEntryRepository;
@@ -14,18 +16,11 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 
+@RequiredArgsConstructor
 public final class CatalogApplicationServiceImpl implements CatalogApplicationService {
     private final CatalogEntryRepository repository;
     private final CatalogDomainService domain;
     private final CatalogEntryDataMapper mapper;
-
-    public CatalogApplicationServiceImpl(
-            final CatalogEntryRepository repository, final CatalogDomainService domain,
-            final CatalogEntryDataMapper mapper) {
-        this.repository = repository;
-        this.domain = domain;
-        this.mapper = mapper;
-    }
 
     @Override
     public RegisterResult registerEntry(final RegisterCommand command) {

@@ -1,5 +1,7 @@
 package demo.integration.application;
 
+import lombok.RequiredArgsConstructor;
+
 import demo.integration.application.ports.input.IntegrationMessageListener.CreationRequest;
 import demo.integration.application.ports.output.IntegrationWorkflowStore;
 import demo.integration.application.ports.output.IntegrationWorkflowStore.Saga;
@@ -8,17 +10,11 @@ import demo.integration.domain.IntegrationDomainService;
 import java.util.List;
 import java.util.UUID;
 
+@RequiredArgsConstructor
 public final class IntegrationCreateHelper {
     private final IntegrationWorkflowStore store;
     private final IntegrationDomainService domain;
     private final IntegrationDataMapper mapper;
-
-    public IntegrationCreateHelper(final IntegrationWorkflowStore store, final IntegrationDomainService domain,
-                                   final IntegrationDataMapper mapper) {
-        this.store = store;
-        this.domain = domain;
-        this.mapper = mapper;
-    }
 
     public void createIntegration(final CreationRequest request) {
         final var integration = mapper.toIntegration(request);

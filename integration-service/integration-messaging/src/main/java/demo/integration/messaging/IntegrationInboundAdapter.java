@@ -1,5 +1,7 @@
 package demo.integration.messaging;
 
+import lombok.RequiredArgsConstructor;
+
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
 import demo.common.domain.Money;
@@ -12,12 +14,9 @@ import demo.common.messaging.OpportunityMessages;
 import demo.common.messaging.ProductMessages;
 import demo.integration.application.ports.input.IntegrationMessageListener;
 
+@RequiredArgsConstructor
 public final class IntegrationInboundAdapter {
     private final IntegrationMessageListener listener;
-
-    public IntegrationInboundAdapter(final IntegrationMessageListener listener) {
-        this.listener = listener;
-    }
 
     public void receiveCreation(final MessageEnvelope<ProductMessages.IntegrationCreation> message) {
         final var payload = message.payload();

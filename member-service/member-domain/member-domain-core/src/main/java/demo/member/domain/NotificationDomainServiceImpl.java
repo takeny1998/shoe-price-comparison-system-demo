@@ -1,16 +1,15 @@
 package demo.member.domain;
 
+import lombok.RequiredArgsConstructor;
+
 import demo.common.domain.Money;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 
+@RequiredArgsConstructor
 public final class NotificationDomainServiceImpl implements NotificationDomainService {
     private final Clock clock;
-
-    public NotificationDomainServiceImpl(final Clock clock) {
-        this.clock = clock;
-    }
 
     @Override
     public Notification createNotification(final Notification notification, final Member member, final Money profit,

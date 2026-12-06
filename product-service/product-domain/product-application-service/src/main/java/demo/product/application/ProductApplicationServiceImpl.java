@@ -1,5 +1,7 @@
 package demo.product.application;
 
+import lombok.RequiredArgsConstructor;
+
 import demo.common.domain.ObservationId;
 import demo.product.application.mapper.ProductDataMapper;
 import demo.product.application.ports.input.ProductApplicationService;
@@ -10,19 +12,12 @@ import demo.product.domain.entity.Observation;
 import demo.product.domain.entity.Product;
 import java.util.Optional;
 
+@RequiredArgsConstructor
 public final class ProductApplicationServiceImpl implements ProductApplicationService {
     private final ProductRepository products;
     private final ObservationRepository observations;
     private final ProductDomainService domain;
     private final ProductDataMapper mapper;
-
-    public ProductApplicationServiceImpl(final ProductRepository products, final ObservationRepository observations,
-                                         final ProductDomainService domain, final ProductDataMapper mapper) {
-        this.products = products;
-        this.observations = observations;
-        this.domain = domain;
-        this.mapper = mapper;
-    }
 
     @Override
     public CollectionReceipt collect(final CollectionCommand command) {

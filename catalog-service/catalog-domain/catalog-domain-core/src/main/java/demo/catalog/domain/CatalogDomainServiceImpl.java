@@ -1,5 +1,7 @@
 package demo.catalog.domain;
 
+import lombok.RequiredArgsConstructor;
+
 import demo.catalog.domain.entity.CatalogBinding;
 import demo.catalog.domain.entity.CatalogEntry;
 import demo.catalog.domain.event.CatalogBindingsTransferredEvent;
@@ -7,12 +9,9 @@ import demo.catalog.domain.event.CatalogEntryRegisteredEvent;
 import java.time.Clock;
 import java.util.List;
 
+@RequiredArgsConstructor
 public final class CatalogDomainServiceImpl implements CatalogDomainService {
     private final Clock clock;
-
-    public CatalogDomainServiceImpl(final Clock clock) {
-        this.clock = clock;
-    }
 
     @Override
     public CatalogEntryRegisteredEvent registerEntry(

@@ -1,5 +1,8 @@
 package demo.opportunity.domain.entity;
 
+import lombok.Getter;
+import lombok.experimental.Accessors;
+
 import demo.common.domain.IntegrationId;
 import demo.common.domain.ObservationId;
 import demo.common.domain.ProductId;
@@ -11,20 +14,35 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+@Accessors(fluent = true)
 public final class Contribution {
+    @Getter
     private ContributionId id;
+    @Getter
     private final IntegrationId integrationId;
+    @Getter
     private final ProductId productId;
+    @Getter
     private final ObservationId observationId;
+    @Getter
     private final long revision;
+    @Getter
     private final ProductMarketId marketId;
+    @Getter
     private final Instant authorityAt;
+    @Getter
     private final Instant integratedAt;
+    @Getter
     private final Instant validUntil;
+    @Getter
     private final ContributionLine line;
+    @Getter
     private List<OpportunityHistory> histories;
+    @Getter
     private ContributionStatus status;
+    @Getter
     private Instant releasedAt;
+    @Getter
     private Instant createdAt;
 
     public Contribution(final ContributionId id, final IntegrationId integrationId, final ProductId productId,
@@ -47,21 +65,6 @@ public final class Contribution {
         this.releasedAt = releasedAt;
         this.createdAt = createdAt;
     }
-
-    public ContributionId id() { return id; }
-    public IntegrationId integrationId() { return integrationId; }
-    public ProductId productId() { return productId; }
-    public ObservationId observationId() { return observationId; }
-    public long revision() { return revision; }
-    public ProductMarketId marketId() { return marketId; }
-    public Instant authorityAt() { return authorityAt; }
-    public Instant integratedAt() { return integratedAt; }
-    public Instant validUntil() { return validUntil; }
-    public ContributionLine line() { return line; }
-    public List<OpportunityHistory> histories() { return histories; }
-    public ContributionStatus status() { return status; }
-    public Instant releasedAt() { return releasedAt; }
-    public Instant createdAt() { return createdAt; }
 
     public void initialize(final Instant now) {
         id = new ContributionId(UUID.randomUUID());

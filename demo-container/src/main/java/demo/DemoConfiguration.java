@@ -1,5 +1,8 @@
 package demo;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+
 import demo.catalog.application.CatalogApplicationServiceImpl;
 import demo.catalog.application.mapper.CatalogEntryDataMapper;
 import demo.catalog.dataaccess.MemoryCatalogEntryRepository;
@@ -61,8 +64,8 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class DemoConfiguration {
-    private DemoConfiguration() {}
 
     public static DemoRuntime assemble(final Clock clock, final Predicate<Delivery> send,
                                        final Consumer<Receipt> receipts) {

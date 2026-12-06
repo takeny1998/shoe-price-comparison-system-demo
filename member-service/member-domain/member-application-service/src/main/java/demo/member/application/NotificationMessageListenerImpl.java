@@ -1,16 +1,13 @@
 package demo.member.application;
 
+import lombok.RequiredArgsConstructor;
+
 import demo.member.application.ports.input.NotificationMessageListener;
 
+@RequiredArgsConstructor
 public final class NotificationMessageListenerImpl implements NotificationMessageListener {
     private final NotificationProfitCalculationRequestHelper helper;
     private final MemberProfitCalculationSaga saga;
-
-    public NotificationMessageListenerImpl(final NotificationProfitCalculationRequestHelper helper,
-                                           final MemberProfitCalculationSaga saga) {
-        this.helper = helper;
-        this.saga = saga;
-    }
 
     @Override
     public void createNotification(final NotificationCreationRequest request) {

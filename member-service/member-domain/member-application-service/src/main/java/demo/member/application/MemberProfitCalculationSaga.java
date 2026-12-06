@@ -1,5 +1,7 @@
 package demo.member.application;
 
+import lombok.RequiredArgsConstructor;
+
 import demo.member.application.ports.input.NotificationMessageListener.ProfitCalculationResponse;
 import demo.member.application.ports.output.DeliveryTargets;
 import demo.member.application.ports.output.MemberNotificationStore;
@@ -12,19 +14,12 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+@RequiredArgsConstructor
 public final class MemberProfitCalculationSaga {
     private final MemberRepository members;
     private final MemberNotificationStore store;
     private final NotificationDomainService domain;
     private final DeliveryTargets targets;
-
-    public MemberProfitCalculationSaga(final MemberRepository members, final MemberNotificationStore store,
-                                       final NotificationDomainService domain, final DeliveryTargets targets) {
-        this.members = members;
-        this.store = store;
-        this.domain = domain;
-        this.targets = targets;
-    }
 
     public void complete(final ProfitCalculationResponse response) {
         final var started = store.findStarted(response.sagaId())

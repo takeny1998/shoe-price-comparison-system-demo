@@ -1,15 +1,14 @@
 package demo.integration.domain;
 
+import lombok.RequiredArgsConstructor;
+
 import demo.integration.domain.entity.Integration;
 import java.time.Clock;
 import java.util.List;
 
+@RequiredArgsConstructor
 public final class IntegrationDomainServiceImpl implements IntegrationDomainService {
     private final Clock clock;
-
-    public IntegrationDomainServiceImpl(final Clock clock) {
-        this.clock = clock;
-    }
 
     @Override
     public void createIntegration(final Integration integration) {

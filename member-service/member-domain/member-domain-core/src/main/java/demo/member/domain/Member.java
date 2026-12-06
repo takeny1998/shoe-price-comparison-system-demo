@@ -1,19 +1,19 @@
 package demo.member.domain;
 
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.experimental.Accessors;
+
 import demo.common.domain.MemberId;
 import java.util.UUID;
 
+@Accessors(fluent = true)
+@AllArgsConstructor
 public final class Member {
+    @Getter
     private MemberId id;
+    @Getter
     private NotificationSettings settings;
-
-    public Member(final MemberId id, final NotificationSettings settings) {
-        this.id = id;
-        this.settings = settings;
-    }
-
-    public MemberId id() { return id; }
-    public NotificationSettings settings() { return settings; }
 
     public void initialize() {
         id = new MemberId(UUID.randomUUID());

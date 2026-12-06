@@ -1,19 +1,14 @@
 package demo.product.application;
 
+import lombok.RequiredArgsConstructor;
+
 import demo.product.application.ports.input.ProductMessageListener;
 
+@RequiredArgsConstructor
 public final class ProductMessageListenerImpl implements ProductMessageListener {
     private final ProductApprovalRequestHelper approval;
     private final ProductProfitCalculationRequestHelper profit;
     private final ResolutionMessageListenerImpl resolution;
-
-    public ProductMessageListenerImpl(final ProductApprovalRequestHelper approval,
-                                      final ProductProfitCalculationRequestHelper profit,
-                                      final ResolutionMessageListenerImpl resolution) {
-        this.approval = approval;
-        this.profit = profit;
-        this.resolution = resolution;
-    }
 
     @Override
     public void approveIntegration(final ApprovalRequest request) {

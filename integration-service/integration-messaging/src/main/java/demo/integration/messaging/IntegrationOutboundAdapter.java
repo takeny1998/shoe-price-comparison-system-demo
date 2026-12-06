@@ -1,5 +1,7 @@
 package demo.integration.messaging;
 
+import lombok.RequiredArgsConstructor;
+
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.OpportunityMessages;
 import demo.common.messaging.ProductMessages;
@@ -10,14 +12,10 @@ import demo.integration.application.ports.output.IntegrationWorkflowStore.Contri
 import demo.integration.application.ports.output.IntegrationWorkflowStore.Release;
 import java.util.function.Consumer;
 
+@RequiredArgsConstructor
 public final class IntegrationOutboundAdapter {
     private final IntegrationWorkflowStore store;
     private final Consumer<MessageEnvelope<?>> publish;
-
-    public IntegrationOutboundAdapter(final IntegrationWorkflowStore store, final Consumer<MessageEnvelope<?>> publish) {
-        this.store = store;
-        this.publish = publish;
-    }
 
     public void publishPending() {
         for (final var message : store.pending()) {

@@ -1,5 +1,8 @@
 package demo;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+
 import demo.catalog.application.ports.input.CatalogApplicationService.RegisterCommand;
 import demo.common.domain.BindingText;
 import demo.common.domain.Money;
@@ -17,8 +20,8 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class DemoApplication {
-    private DemoApplication() {}
 
     public static void main(final String[] args) {
         final Instant observedAt = Instant.parse("2026-12-05T00:00:00Z");

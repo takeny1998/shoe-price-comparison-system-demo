@@ -1,5 +1,7 @@
 package demo.opportunity.application;
 
+import lombok.RequiredArgsConstructor;
+
 import demo.opportunity.application.ports.input.OpportunityMessageListener;
 import demo.opportunity.application.ports.output.ContributionCommitPort;
 import demo.opportunity.application.ports.output.ContributionCommitPort.ContributionResponse;
@@ -22,6 +24,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+@RequiredArgsConstructor
 public final class ContributionMessageListenerImpl implements OpportunityMessageListener {
     private final ContributionRepository contributions;
     private final OpportunityRepository opportunities;
@@ -29,17 +32,6 @@ public final class ContributionMessageListenerImpl implements OpportunityMessage
     private final ContributionDomainService domain;
     private final ReleaseRepository releases;
     private final ContributionDataMapper mapper = new ContributionDataMapper();
-
-    public ContributionMessageListenerImpl(final ContributionRepository contributions,
-                                           final OpportunityRepository opportunities,
-                                           final ContributionCommitPort commits,
-                                           final ContributionDomainService domain, final ReleaseRepository releases) {
-        this.contributions = contributions;
-        this.opportunities = opportunities;
-        this.commits = commits;
-        this.domain = domain;
-        this.releases = releases;
-    }
 
     @Override
     public void createContribution(final ContributionRequest request) {

@@ -1,5 +1,7 @@
 package demo.product.messaging;
 
+import lombok.RequiredArgsConstructor;
+
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
 import demo.common.domain.MemberId;
@@ -10,12 +12,9 @@ import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.ProductMessages;
 import demo.product.application.ports.input.ProductMessageListener;
 
+@RequiredArgsConstructor
 public final class ProductInboundAdapter {
     private final ProductMessageListener listener;
-
-    public ProductInboundAdapter(final ProductMessageListener listener) {
-        this.listener = listener;
-    }
 
     public void receiveInterpretation(final MessageEnvelope<ProductMessages.CatalogInterpretation> message) {
         final var payload = message.payload();

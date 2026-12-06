@@ -1,5 +1,7 @@
 package demo.integration.application;
 
+import lombok.RequiredArgsConstructor;
+
 import demo.integration.application.ports.input.IntegrationMessageListener.ApprovalResponse;
 import demo.integration.application.ports.output.IntegrationRepository;
 import demo.integration.application.ports.output.IntegrationWorkflowStore;
@@ -11,19 +13,12 @@ import demo.integration.domain.IntegrationDomainService;
 import java.util.List;
 import java.util.Optional;
 
+@RequiredArgsConstructor
 public final class IntegrationApprovalSaga {
     private final IntegrationRepository repository;
     private final IntegrationWorkflowStore store;
     private final IntegrationDomainService domain;
     private final IntegrationDataMapper mapper;
-
-    public IntegrationApprovalSaga(final IntegrationRepository repository, final IntegrationWorkflowStore store,
-                                  final IntegrationDomainService domain, final IntegrationDataMapper mapper) {
-        this.repository = repository;
-        this.store = store;
-        this.domain = domain;
-        this.mapper = mapper;
-    }
 
     public void process(final ApprovalResponse response) {
         final var current = pending(response, SagaStatus.PROCESSING);

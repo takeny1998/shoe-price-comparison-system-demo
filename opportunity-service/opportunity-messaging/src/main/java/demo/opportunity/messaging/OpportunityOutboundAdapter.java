@@ -1,5 +1,7 @@
 package demo.opportunity.messaging;
 
+import lombok.RequiredArgsConstructor;
+
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.OpportunityMessages.ContributionResponse;
 import demo.common.messaging.OpportunityMessages.ProfitNotice;
@@ -7,17 +9,11 @@ import demo.opportunity.application.ports.output.ContributionCommitPort;
 import demo.opportunity.application.ports.output.ReleaseRepository;
 import java.util.function.Consumer;
 
+@RequiredArgsConstructor
 public final class OpportunityOutboundAdapter {
     private final ContributionCommitPort contributions;
     private final ReleaseRepository releases;
     private final Consumer<MessageEnvelope<?>> publish;
-
-    public OpportunityOutboundAdapter(final ContributionCommitPort contributions,
-                                      final ReleaseRepository releases, final Consumer<MessageEnvelope<?>> publish) {
-        this.contributions = contributions;
-        this.releases = releases;
-        this.publish = publish;
-    }
 
     public void publishPending() {
         for (final var response : contributions.pendingResponses()) {

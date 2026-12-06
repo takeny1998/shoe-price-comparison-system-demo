@@ -1,5 +1,7 @@
 package demo.product.application;
 
+import lombok.RequiredArgsConstructor;
+
 import demo.product.application.ports.input.ProductMessageListener.ApprovalRequest;
 import demo.product.application.ports.output.IntegrationApprovalRepository;
 import demo.product.application.ports.output.ObservationRepository;
@@ -15,22 +17,13 @@ import demo.product.domain.valueobject.IntegrationApprovalStatus;
 import java.util.List;
 import java.util.Optional;
 
+@RequiredArgsConstructor
 public final class ProductApprovalRequestHelper {
     private final ProductRepository products;
     private final ObservationRepository observations;
     private final IntegrationApprovalRepository approvals;
     private final ProductDomainService domain;
     private final ProductOutbox outbox;
-
-    public ProductApprovalRequestHelper(final ProductRepository products, final ObservationRepository observations,
-                                        final IntegrationApprovalRepository approvals,
-                                        final ProductDomainService domain, final ProductOutbox outbox) {
-        this.products = products;
-        this.observations = observations;
-        this.approvals = approvals;
-        this.domain = domain;
-        this.outbox = outbox;
-    }
 
     public void acceptIntegration(final ApprovalRequest request) {
         final var previous = outbox.findApprovalResponse(request.sagaId(), false);

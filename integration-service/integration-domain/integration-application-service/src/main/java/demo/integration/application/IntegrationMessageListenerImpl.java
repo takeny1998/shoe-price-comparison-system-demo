@@ -1,22 +1,16 @@
 package demo.integration.application;
 
+import lombok.RequiredArgsConstructor;
+
 import demo.integration.application.ports.input.IntegrationMessageListener;
 import demo.integration.application.ports.output.IntegrationRepository;
 
+@RequiredArgsConstructor
 public final class IntegrationMessageListenerImpl implements IntegrationMessageListener {
     private final IntegrationRepository repository;
     private final IntegrationCreateHelper creation;
     private final IntegrationContributionSaga contribution;
     private final IntegrationApprovalSaga approval;
-
-    public IntegrationMessageListenerImpl(final IntegrationRepository repository,
-            final IntegrationCreateHelper creation, final IntegrationContributionSaga contribution,
-            final IntegrationApprovalSaga approval) {
-        this.repository = repository;
-        this.creation = creation;
-        this.contribution = contribution;
-        this.approval = approval;
-    }
 
     @Override
     public void createIntegration(final CreationRequest request) {

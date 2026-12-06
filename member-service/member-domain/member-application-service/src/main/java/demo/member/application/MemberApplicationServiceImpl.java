@@ -1,18 +1,16 @@
 package demo.member.application;
 
+import lombok.RequiredArgsConstructor;
+
 import demo.member.application.ports.input.MemberApplicationService;
 import demo.member.application.ports.output.MemberRepository;
 import demo.member.domain.Member;
 import demo.member.domain.MemberDomainService;
 
+@RequiredArgsConstructor
 public final class MemberApplicationServiceImpl implements MemberApplicationService {
     private final MemberRepository repository;
     private final MemberDomainService domain;
-
-    public MemberApplicationServiceImpl(final MemberRepository repository, final MemberDomainService domain) {
-        this.repository = repository;
-        this.domain = domain;
-    }
 
     @Override
     public MemberRegisteredResult register(final RegisterMemberCommand command) {

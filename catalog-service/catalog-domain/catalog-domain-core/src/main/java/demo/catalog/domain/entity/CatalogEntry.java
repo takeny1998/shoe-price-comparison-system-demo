@@ -52,7 +52,6 @@ public final class CatalogEntry {
 
     public void addBindings(final List<CatalogBinding> moved) {
         for (final CatalogBinding binding : moved) {
-            binding.initializeIfNot();
             if (bindings.stream().noneMatch(existing -> existing.id().equals(binding.id()))) {
                 bindings.add(binding);
             }

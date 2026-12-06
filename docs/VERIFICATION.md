@@ -21,7 +21,8 @@ Java 21.0.12와 Maven 3.9.11을 사용했습니다. Opportunity 모듈 검사에
 | 생성 완료 재발행 | 같은 생성 요청을 재수신해 동일한 응답 ID를 발행하고 새 기여 의무를 만들지 않음 | `DemoFlowAcceptanceTest.resendsTheSameIntegrationCreationResponseWithoutStartingAnotherContribution` |
 | 공개 확정 | 스냅샷 준비 전과 참조 교체 전 실패에 부분 저장 0건, 교체 후 발행 실패는 기존 ID로 재시도 | `OpportunityReleaseApplicationTest` |
 | 회원 판단 | 계산 실패, 기준 미달, 적격, 구독·전달 대상 부재를 분리 | `NotificationDomainServiceTest` |
-| 회원별 응답 | A 실패와 B 성공을 독립 저장, 중복 응답에 알림·전달 의무 유지, 저장한 전달·응답 식별자 보존 | `MemberProfitCalculationSagaTest`, `MemberNotificationStorageTest` |
+| 회원별 응답 조정 | 실패 알림은 전달 의무 없음, 적격 알림은 전달 의무를 기록한 뒤 수신 확인과 사가를 완료, 중복 응답 무효화 | `MemberProfitCalculationSagaTest` |
+| 회원 평가 확정 | 저장 중 예외에 알림·응답·전달의 부분 저장 없음, 견적 사가는 대기 유지, 이후 정상 확정에서 전달과 응답 ID 보존 | `MemberNotificationStorageTest` |
 | 다섯 업무 영역 | 정상 공개와 개인화, Catalog 이전만으로 재해석·신규 통합 요청, 승인 실패 뒤 보상, 회원 계산 실패 및 전달 실패 격리 | `DemoFlowAcceptanceTest` |
 
 원본 코드 패턴의 보정 커밋과 메서드별 근거는 [원본 코드 대조](SOURCE_ALIGNMENT.md)에 기록합니다.
@@ -33,3 +34,10 @@ Java 21.0.12와 Maven 3.9.11을 사용했습니다. Opportunity 모듈 검사에
 V9 증분 보정에서 기존 기준 `91416fb94d7c36c4883c43ba99eecb2dc98e93f3`의 0원 관측이 저장된 뒤 통합에서 거절됨을 재현했습니다. 양수 관측 입력, 등급 변환과 Product 응답 재발행을 보정했습니다. Product·Catalog·Integration·Member 테스트를 업무 판단, 응용 조정, 저장 의미에 맞춰 나눴습니다. Opportunity의 연속 취소와 공개 확정 검증 및 다섯 업무 영역의 종단 간 검증은 유지했습니다.
 
 운영 예외와 공개 데모의 계약, 회귀 반례와 실행 방법은 [실패 처리와 전파](FAILURE_HANDLING.md)에 기록합니다.
+
+
+## 도메인 테스트의 소유 범위
+
+`ProductDomainServiceTest.rejectsAnObservationBelongingToAnotherProduct`는 실제 수집에 쓰는 도메인 서비스가 다른 상품의 관측을 차단하고 현재 참조를 유지하는지 확인합니다. 승인·기여·회원 알림의 기존 테스트에 구체 결과 이벤트 단언을 추가했습니다. Catalog 및 알림 엔티티의 기존 테스트는 생성 입력 변경에 맞게 자료를 조립합니다.
+
+`IntegrationLine`, `OpportunityHistory`, `Profit`의 ID 기반 동등성은 운영 모델에 맞춰 유지합니다. 공개 실행에서 이 객체의 `equals`에 의존하는 비교·선택 경로를 확인하지 못했으므로, 구현 당시 동등성을 확인한 전용 테스트 세 건은 V9 §15.1A와 §15.14에 따라 상시 검증에서 제외했습니다. 운영 경로에 연결된 보상·공개·저장 복원 테스트는 계속 실행합니다.

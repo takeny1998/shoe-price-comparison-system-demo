@@ -30,6 +30,7 @@ import demo.integration.messaging.IntegrationOutboundAdapter;
 import demo.member.application.MemberApplicationServiceImpl;
 import demo.member.application.MemberProfitCalculationSaga;
 import demo.member.application.NotificationMessageListenerImpl;
+import demo.member.application.NotificationQueryService;
 import demo.member.application.NotificationProfitCalculationRequestHelper;
 import demo.member.application.ports.output.MemberDeliveryOutbox.Delivery;
 import demo.member.application.ports.output.MemberReceiptOutbox.Receipt;
@@ -148,7 +149,7 @@ public final class DemoConfiguration {
         bus.subscribe(ProductMessages.ProfitCalculationRequest.class, productInbound::receiveCalculation);
         bus.subscribe(ProductMessages.ProfitCalculationResponse.class, memberResponses::receive);
 
-        return new DemoRuntime(catalog, product, integrations, opportunities, profits, members, notificationRepository,
+        return new DemoRuntime(catalog, product, integrations, opportunities, profits, members, new NotificationQueryService(notificationRepository),
                 notificationRepository, bus, memberInbound, deliveryTargets,
                 new MemberDeliveryPublisherAdapter(notificationRepository, send),
                 List.of(interpretation::publishPending, productOutbound::publishPending,

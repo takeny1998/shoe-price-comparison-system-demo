@@ -9,7 +9,7 @@ import demo.common.domain.ObservationId;
 import demo.common.domain.ProductMarketId;
 import demo.common.domain.TradeType;
 import demo.member.application.ports.input.MemberApplicationService.RegisterMemberCommand;
-import demo.member.domain.Notification;
+import demo.member.application.ports.input.NotificationQueryHandler.NotificationResult;
 import demo.opportunity.application.ports.input.ProfitQueryHandler.ProfitQuery;
 import demo.opportunity.application.ports.input.ProfitQueryHandler.ProfitResult;
 import demo.product.application.ports.input.ProductApplicationService.CollectionCommand;
@@ -60,8 +60,8 @@ public final class DemoApplication {
             throw new IllegalStateException("합성 메시지 처리 실패", demo.bus().failed().getFirst().cause());
         }
         final ProfitResult profit = demo.profits().find(query).getFirst();
-        final Notification a = demo.notifications().findNotification(memberA, profit.id().value()).orElseThrow();
-        final Notification b = demo.notifications().findNotification(memberB, profit.id().value()).orElseThrow();
+        final NotificationResult a = demo.notifications().findNotification(memberA, profit.id().value()).orElseThrow();
+        final NotificationResult b = demo.notifications().findNotification(memberB, profit.id().value()).orElseThrow();
         System.out.printf("공개 차액 %s원%n", profit.amount().amount());
         System.out.printf("회원 A %s원, %s%n", a.profit().map(Money::amount).map(BigDecimal::toPlainString).orElse("미산정"), describe(a.status()));
         System.out.printf("회원 B %s원, %s%n", b.profit().map(Money::amount).map(BigDecimal::toPlainString).orElse("미산정"), describe(b.status()));

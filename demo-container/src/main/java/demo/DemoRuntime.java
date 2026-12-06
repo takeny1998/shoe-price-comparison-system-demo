@@ -10,7 +10,7 @@ import demo.common.messaging.MemoryMessageBus;
 import demo.integration.application.ports.output.IntegrationRepository;
 import demo.member.application.ports.input.MemberApplicationService;
 import demo.member.application.ports.output.MemberDeliveryOutbox;
-import demo.member.application.ports.output.NotificationRepository;
+import demo.member.application.ports.input.NotificationQueryHandler;
 import demo.member.messaging.MemberDeliveryPublisherAdapter;
 import demo.member.messaging.MemberNotificationMessageAdapter;
 import demo.opportunity.application.ports.input.ProfitQueryHandler;
@@ -26,7 +26,7 @@ import java.util.UUID;
 public record DemoRuntime(CatalogApplicationService catalog, ProductApplicationService product,
                           IntegrationRepository integrations, ContributionRepository contributions,
                           ProfitQueryHandler profits, MemberApplicationService members,
-                          NotificationRepository notifications, MemberDeliveryOutbox deliveryOutbox, MemoryMessageBus bus,
+                          NotificationQueryHandler notifications, MemberDeliveryOutbox deliveryOutbox, MemoryMessageBus bus,
                           MemberNotificationMessageAdapter routes,
                           Set<MemberId> targets, MemberDeliveryPublisherAdapter delivery, List<Runnable> publishers) {
     public DemoRuntime {

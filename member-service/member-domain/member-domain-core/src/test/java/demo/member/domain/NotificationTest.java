@@ -14,8 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class NotificationTest {
-    private final Notification notification = Notification.create(new MemberId(UUID.randomUUID()),
-            UUID.randomUUID(), Instant.EPOCH);
+    private final Notification notification = new Notification.Draft(new MemberId(UUID.randomUUID()),
+            UUID.randomUUID()).initialize(Instant.EPOCH);
     private final Money amount = new Money(BigDecimal.TEN);
 
     @Test

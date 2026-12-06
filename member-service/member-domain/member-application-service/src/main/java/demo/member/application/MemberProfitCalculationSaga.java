@@ -5,7 +5,8 @@ import java.util.Set;
 import jakarta.validation.Validator;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
-import demo.member.domain.NotificationDomainService.NotificationEvaluatedEvent;
+import demo.member.domain.event.NotificationCalculatedEvent;
+import demo.member.domain.event.NotificationEvent;
 import demo.member.application.ports.input.NotificationMessageListener.NotificationCreationRequest;
 import demo.member.application.ports.input.NotificationMessageListener.ProfitCalculationResponse;
 import demo.member.application.ports.output.DeliveryTargets;
@@ -44,13 +45,15 @@ public final class MemberProfitCalculationSaga {
         final NotificationCreationRequest candidate = calculation.candidate();
         final Optional<Member> member = members.findById(candidate.memberId());
         final boolean hasTarget = member.isPresent() && response.status() == ProfitCalculationStatus.COMPLETED && targets.exists(candidate.memberId());
-        final NotificationEvaluatedEvent evaluated = domain.createNotification(candidate.memberId(), candidate.profitId(),
-                member, Optional.ofNullable(response.profit()), response.failures(), hasTarget);
+        final Notification.Draft draft = new Notification.Draft(candidate.memberId(), candidate.profitId());
+        final NotificationEvent evaluated = domain.createNotification(draft, member, Optional.ofNullable(response.profit()), response.failures(), hasTarget);
         final Notification notification = evaluated.notification();
         final Receipt receipt = new Receipt(UUID.randomUUID(), candidate.flowId(), response.sagaId(), candidate.profitId(),
                 candidate.memberId(), notification.id(), notification.status());
-        final Optional<Delivery> delivery = evaluated.deliveryProfit()
-                .map(profit -> new Delivery(UUID.randomUUID(), notification.id(), candidate.memberId(), profit));
+        final Optional<Delivery> delivery = evaluated instanceof NotificationCalculatedEvent calculated
+                && notification.status() == Notification.Status.SATISFIED
+                ? Optional.of(new Delivery(UUID.randomUUID(), notification.id(), candidate.memberId(), calculated.profit()))
+                : Optional.empty();
         store.complete(calculation, notification, receipt, delivery);
     }
 }

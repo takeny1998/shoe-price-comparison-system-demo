@@ -43,9 +43,11 @@ public final class Notification {
         this.failures = List.copyOf(failures);
     }
 
-    public static Notification create(final MemberId memberId, final UUID profitId, final Instant now) {
-        return new Notification(UUID.randomUUID(), memberId, profitId, Status.PENDING,
-                Optional.empty(), Optional.empty(), now, List.of());
+    public record Draft(MemberId memberId, UUID profitId) {
+        public Notification initialize(final Instant now) {
+            return new Notification(UUID.randomUUID(), memberId, profitId, Status.PENDING,
+                    Optional.empty(), Optional.empty(), now, List.of());
+        }
     }
 
     public void recordMinimumProfitAtEvaluation(final Money minimum) {

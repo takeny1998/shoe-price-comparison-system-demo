@@ -1,5 +1,6 @@
 package demo.product.domain;
 
+import demo.product.domain.exception.ProductDomainException;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 
@@ -25,7 +26,7 @@ public final class ProductDomainServiceImpl implements ProductDomainService {
                                         final ObservationId observationId, final Money price,
                                         final Instant observedAt, final Instant validUntil) {
         if (current.filter(observation -> !observedAt.isAfter(observation.observedAt())).isPresent()) {
-            throw new IllegalStateException("현재 관측보다 최신 관측만 수용할 수 있습니다.");
+            throw new ProductDomainException("현재 관측보다 최신 관측만 수용할 수 있습니다.");
         }
         final Observation observation = new Observation(
                 observationId, product.id(), price, observedAt, validUntil, clock.instant(), 0, Optional.empty());

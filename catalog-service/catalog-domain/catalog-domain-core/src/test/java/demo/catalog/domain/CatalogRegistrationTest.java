@@ -1,5 +1,6 @@
 package demo.catalog.domain;
 
+import demo.catalog.domain.exception.CatalogEntryDomainException;
 import java.util.Optional;
 import demo.catalog.domain.entity.CatalogEntry;
 import demo.common.domain.BindingText;
@@ -22,6 +23,6 @@ final class CatalogRegistrationTest {
         final CatalogEntry target = CatalogEntry.registrationTarget(List.of(first)).orElseThrow();
         assertTrue(domain.registerEntry(Optional.of(target), List.of(key)).added().isEmpty());
         assertEquals(List.of(registered.added().getFirst().id()), target.bindings().stream().map(binding -> binding.id()).toList());
-        assertThrows(IllegalStateException.class, () -> CatalogEntry.registrationTarget(List.of(first, second)));
+        assertThrows(CatalogEntryDomainException.class, () -> CatalogEntry.registrationTarget(List.of(first, second)));
     }
 }

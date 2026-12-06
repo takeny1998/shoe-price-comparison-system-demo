@@ -1,5 +1,6 @@
 package demo.opportunity.domain;
 
+import demo.opportunity.domain.exception.OpportunityDomainException;
 import java.util.Optional;
 import demo.opportunity.domain.ContributionDomainService.ContributionEvent;
 import demo.opportunity.domain.entity.Contribution.Draft;
@@ -107,7 +108,7 @@ final class ContributionDomainServiceTest {
         assertEquals(new Money(BigDecimal.valueOf(8)), released.profits().getFirst().amount());
         assertEquals(buying.line().productId(), released.profits().getFirst().buyingProductId());
         assertFalse(domain.canReleaseProfits(sold.contribution()));
-        assertThrows(IllegalStateException.class, () -> domain.cancelContribution(sold.contribution(), market, Map.of()));
+        assertThrows(OpportunityDomainException.class, () -> domain.cancelContribution(sold.contribution(), market, Map.of()));
     }
 
     private Draft contribution(final ProductMarketId market, final CatalogEntryId catalogEntry,

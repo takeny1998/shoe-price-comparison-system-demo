@@ -1,5 +1,6 @@
 package demo.opportunity.domain;
 
+import demo.opportunity.domain.exception.OpportunityDomainException;
 import java.util.Optional;
 import demo.opportunity.domain.entity.Contribution.Draft;
 import lombok.RequiredArgsConstructor;
@@ -47,7 +48,7 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
         final List<Opportunity> changed = new ArrayList<>();
         if (contribution.status() == ContributionStatus.COMPLETED) {
             if (contribution.releasedAt().isPresent()) {
-                throw new IllegalStateException("공개가 확정된 기여는 보상할 수 없습니다.");
+                throw new OpportunityDomainException("공개가 확정된 기여는 보상할 수 없습니다.");
             }
             final Instant compensatedAt = clock.instant();
             for (final OpportunityHistory history : contribution.histories()) {
@@ -70,7 +71,7 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
                 changed.add(opportunity);
             }
         } else if (contribution.status() != ContributionStatus.FAILED) {
-            throw new IllegalStateException("취소할 수 없는 기여 상태입니다.");
+            throw new OpportunityDomainException("취소할 수 없는 기여 상태입니다.");
         }
         contribution.updateStatus(ContributionStatus.CANCELLED);
         return new ContributionEvent(contribution, changed, List.of());

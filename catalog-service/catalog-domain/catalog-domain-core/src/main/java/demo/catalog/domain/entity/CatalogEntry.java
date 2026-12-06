@@ -1,5 +1,6 @@
 package demo.catalog.domain.entity;
 
+import demo.catalog.domain.exception.CatalogEntryDomainException;
 import demo.common.domain.BindingText;
 import demo.common.domain.CatalogEntryId;
 import java.util.ArrayList;
@@ -18,7 +19,7 @@ public final class CatalogEntry {
 
     public static Optional<CatalogEntry> registrationTarget(final List<CatalogEntry> matches) {
         if (matches.size() > 1) {
-            throw new IllegalStateException("서로 다른 정규 상품의 식별권이 충돌합니다.");
+            throw new CatalogEntryDomainException("서로 다른 정규 상품의 식별권이 충돌합니다.");
         }
         return matches.stream().findFirst();
     }

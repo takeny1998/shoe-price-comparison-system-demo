@@ -1,5 +1,6 @@
 package demo.product.domain;
 
+import demo.product.domain.exception.ProductDomainException;
 import java.util.Optional;
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
@@ -35,7 +36,7 @@ final class ProductDomainServiceTest {
         final Product product = Product.initialize(MARKET, TradeType.BUYING);
         final Observation current = domain.acceptCollection(product, Optional.empty(), new ObservationId(UUID.randomUUID()),
                 PRICE, TIME, TIME.plusSeconds(100));
-        assertThrows(IllegalStateException.class, () -> domain.acceptCollection(product, Optional.of(current),
+        assertThrows(ProductDomainException.class, () -> domain.acceptCollection(product, Optional.of(current),
                 new ObservationId(UUID.randomUUID()), PRICE, TIME.minusSeconds(1), TIME.plusSeconds(100)));
         assertEquals(Optional.of(current.id()), product.currentObservationId());
     }

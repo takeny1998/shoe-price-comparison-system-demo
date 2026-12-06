@@ -1,5 +1,10 @@
 package demo.member.application;
 
+import demo.common.domain.ProfitCalculationStatus;
+import java.util.Set;
+import jakarta.validation.Validator;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
 import demo.member.domain.NotificationDomainService.NotificationEvaluatedEvent;
 import demo.member.application.ports.input.NotificationMessageListener.NotificationCreationRequest;
 import demo.member.application.ports.input.NotificationMessageListener.ProfitCalculationResponse;
@@ -22,8 +27,13 @@ public final class MemberProfitCalculationSaga {
     private final MemberNotificationStore store;
     private final NotificationDomainService domain;
     private final DeliveryTargets targets;
+    private final Validator validator;
 
     public void complete(final ProfitCalculationResponse response) {
+        final Set<ConstraintViolation<ProfitCalculationResponse>> violations = validator.validate(response);
+        if (!violations.isEmpty()) {
+            throw new ConstraintViolationException(violations);
+        }
         final Optional<CalculationRequest> started = store.findStarted(response.sagaId())
                 .filter(request -> request.candidate().memberId().equals(response.memberId())
                         && request.candidate().profitId().equals(response.profitId()));
@@ -33,7 +43,7 @@ public final class MemberProfitCalculationSaga {
         final CalculationRequest calculation = started.get();
         final NotificationCreationRequest candidate = calculation.candidate();
         final Optional<Member> member = members.findById(candidate.memberId());
-        final boolean hasTarget = member.isPresent() && response.failures().isEmpty() && targets.exists(candidate.memberId());
+        final boolean hasTarget = member.isPresent() && response.status() == ProfitCalculationStatus.COMPLETED && targets.exists(candidate.memberId());
         final NotificationEvaluatedEvent evaluated = domain.createNotification(candidate.memberId(), candidate.profitId(),
                 member, Optional.ofNullable(response.profit()), response.failures(), hasTarget);
         final Notification notification = evaluated.notification();

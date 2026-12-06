@@ -1,5 +1,6 @@
 package demo.product.application;
 
+import demo.common.domain.ProfitCalculationStatus;
 import demo.common.domain.Money;
 import demo.product.application.ports.input.ProductMessageListener.ProfitCalculationRequest;
 import demo.product.application.ports.output.ObservationRepository;
@@ -32,12 +33,12 @@ public final class ProductProfitCalculationRequestHelper {
                         && observation.observedPrice().equals(request.sellingPrice()));
         if (buying.isEmpty() || selling.isEmpty()) {
             outbox.saveProfitResponse(new ProfitResponse(request.flowId(), request.sagaId(), request.profitId(),
-                    request.memberId(), Optional.empty(), List.of("견적 근거가 되는 관측을 찾을 수 없습니다.")));
+                    request.memberId(), ProfitCalculationStatus.FAILED, Optional.empty(), List.of("견적 근거가 되는 관측을 찾을 수 없습니다.")));
             return;
         }
         final Money profit = domain.calculateProfit(
                 buying.get().observedPrice(), selling.get().observedPrice(), request.grade());
         outbox.saveProfitResponse(new ProfitResponse(request.flowId(), request.sagaId(), request.profitId(),
-                request.memberId(), Optional.of(profit), List.of()));
+                request.memberId(), ProfitCalculationStatus.COMPLETED, Optional.of(profit), List.of()));
     }
 }

@@ -1,5 +1,6 @@
 package demo;
 
+import demo.common.domain.ProfitCalculationStatus;
 import demo.catalog.application.ports.input.CatalogApplicationService.RegisterCommand;
 import demo.catalog.application.ports.input.CatalogApplicationService.TransferCommand;
 import demo.common.domain.BindingText;
@@ -180,7 +181,7 @@ final class DemoFlowAcceptanceTest {
             demo.bus().dispatch(message);
         }
         demo.bus().enqueue(new MessageEnvelope<>(UUID.randomUUID(), held.flowId(), held.sagaId(),
-                new ProductMessages.ProfitCalculationResponse(calculation.profitId(), a.value(), null, List.of("합성 실패"))));
+                new ProductMessages.ProfitCalculationResponse(calculation.profitId(), a.value(), ProfitCalculationStatus.FAILED, null, List.of("합성 실패"))));
         demo.drainMessages();
 
         final UUID profit = demo.profits().find(new ProfitQuery(entry)).getFirst().id().value();

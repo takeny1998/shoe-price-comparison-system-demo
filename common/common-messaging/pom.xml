@@ -10,5 +10,12 @@
         <relativePath>../../pom.xml</relativePath>
     </parent>
     <artifactId>common-messaging</artifactId>
+    <dependencies>
+        <dependency>
+            <groupId>demo.srs</groupId>
+            <artifactId>common-domain</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+    </dependencies>
 
 </project>

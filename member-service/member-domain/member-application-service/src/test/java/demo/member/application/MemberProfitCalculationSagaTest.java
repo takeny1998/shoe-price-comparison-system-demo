@@ -1,5 +1,13 @@
 package demo.member.application;
 
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import jakarta.validation.ConstraintViolationException;
+import org.junit.jupiter.api.AfterAll;
+import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
+import jakarta.validation.ValidatorFactory;
+import jakarta.validation.Validation;
+import demo.common.domain.ProfitCalculationStatus;
 import demo.common.domain.MemberId;
 import demo.common.domain.MembershipGrade;
 import demo.common.domain.Money;
@@ -32,13 +40,42 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 final class MemberProfitCalculationSagaTest {
+    private static final ValidatorFactory VALIDATION = Validation.byDefaultProvider().configure()
+            .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
+
+    @AfterAll
+    static void closeValidator() {
+        VALIDATION.close();
+    }
+
+    @Test
+    void rejectsInconsistentResultsBeforeLookingUpOrCompletingTheSaga() {
+        final MemberRepository members = mock(MemberRepository.class);
+        final MemberNotificationStore store = mock(MemberNotificationStore.class);
+        final MemberProfitCalculationSaga saga = new MemberProfitCalculationSaga(members, store,
+                new NotificationDomainServiceImpl(Clock.systemUTC()), memberId -> true, VALIDATION.getValidator());
+        final UUID sagaId = UUID.randomUUID();
+        final UUID profit = UUID.randomUUID();
+        final MemberId member = new MemberId(UUID.randomUUID());
+        final Money amount = new Money(BigDecimal.TEN);
+        for (final ProfitCalculationResponse invalid : List.of(
+                new ProfitCalculationResponse(sagaId, profit, member, ProfitCalculationStatus.COMPLETED, null, List.of()),
+                new ProfitCalculationResponse(sagaId, profit, member, ProfitCalculationStatus.COMPLETED, amount, List.of("실패")),
+                new ProfitCalculationResponse(sagaId, profit, member, ProfitCalculationStatus.FAILED, null, List.of()),
+                new ProfitCalculationResponse(sagaId, profit, member, ProfitCalculationStatus.FAILED, amount, List.of("실패")),
+                new ProfitCalculationResponse(sagaId, profit, member, ProfitCalculationStatus.PENDING, null, List.of()))) {
+            assertThrows(ConstraintViolationException.class, () -> saga.complete(invalid));
+        }
+        verifyNoInteractions(members, store);
+    }
+
     @Test
     void separatesMemberRequestsAndCompletesEachCorrelatedResponseOnce() {
         final MemberRepository members = mock(MemberRepository.class);
         final MemberNotificationStore store = mock(MemberNotificationStore.class);
         final NotificationMessageListenerImpl listener = new NotificationMessageListenerImpl(new NotificationProfitCalculationRequestHelper(members, store),
                 new MemberProfitCalculationSaga(members, store, new NotificationDomainServiceImpl(Clock.systemUTC()),
-                        memberId -> true));
+                        memberId -> true, VALIDATION.getValidator()));
         final MemberId a = new MemberId(UUID.randomUUID());
         final MemberId b = new MemberId(UUID.randomUUID());
         final UUID profit = UUID.randomUUID();
@@ -62,8 +99,8 @@ final class MemberProfitCalculationSagaTest {
         when(store.findStarted(aRequest.sagaId())).thenReturn(Optional.of(aRequest));
         when(store.findStarted(bRequest.sagaId())).thenReturn(Optional.of(bRequest), Optional.empty());
 
-        listener.onProfitCalculationFailed(new ProfitCalculationResponse(aRequest.sagaId(), profit, a, null, List.of("모의 견적 실패")));
-        final ProfitCalculationResponse success = new ProfitCalculationResponse(bRequest.sagaId(), profit, b, settings.minimumProfit(), List.of());
+        listener.onProfitCalculationFailed(new ProfitCalculationResponse(aRequest.sagaId(), profit, a, ProfitCalculationStatus.FAILED, null, List.of("모의 견적 실패")));
+        final ProfitCalculationResponse success = new ProfitCalculationResponse(bRequest.sagaId(), profit, b, ProfitCalculationStatus.COMPLETED, settings.minimumProfit(), List.of());
         listener.onProfitCalculationCompleted(success);
         listener.onProfitCalculationCompleted(success);
 

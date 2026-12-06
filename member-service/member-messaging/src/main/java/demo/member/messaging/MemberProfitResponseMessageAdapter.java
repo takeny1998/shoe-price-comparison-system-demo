@@ -1,5 +1,6 @@
 package demo.member.messaging;
 
+import demo.common.domain.ProfitCalculationStatus;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
@@ -21,9 +22,9 @@ public final class MemberProfitResponseMessageAdapter {
         final demo.common.messaging.ProductMessages.ProfitCalculationResponse payload = message.payload();
         final demo.member.application.ports.input.NotificationMessageListener.ProfitCalculationResponse response = new NotificationMessageListener.ProfitCalculationResponse(
                 sagaId,
-                payload.profitId(), new MemberId(payload.memberId()),
+                payload.profitId(), new MemberId(payload.memberId()), payload.status(),
                 payload.profit() == null ? null : new Money(payload.profit()), payload.failures());
-        if (payload.failures().isEmpty()) {
+        if (payload.status() == ProfitCalculationStatus.COMPLETED) {
             listener.onProfitCalculationCompleted(response);
         } else {
             listener.onProfitCalculationFailed(response);

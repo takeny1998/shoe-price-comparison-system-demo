@@ -1,5 +1,8 @@
 package demo.member.application.ports.input;
 
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.AssertTrue;
+import demo.common.domain.ProfitCalculationStatus;
 import org.jspecify.annotations.Nullable;
 import demo.common.domain.MemberId;
 import demo.common.domain.Money;
@@ -20,10 +23,20 @@ public interface NotificationMessageListener {
                                        ProductId sellingProductId, ObservationId sellingObservationId,
                                        Money buyingPrice, Money sellingPrice) {}
 
-    record ProfitCalculationResponse(UUID sagaId, UUID profitId, MemberId memberId, @Nullable Money profit,
+    record ProfitCalculationResponse(UUID sagaId, UUID profitId, MemberId memberId, @NotNull ProfitCalculationStatus status, @Nullable Money profit,
                                      List<String> failures) {
         public ProfitCalculationResponse {
             failures = List.copyOf(failures);
+        }
+
+        @AssertTrue(message = "견적 응답 상태와 금액·실패 사유가 일치해야 합니다.")
+        public boolean isValidResult() {
+            return switch (status) {
+                case COMPLETED -> profit != null && failures.isEmpty();
+                case FAILED -> profit == null && !failures.isEmpty();
+                case PENDING -> false;
+                case null -> false;
+            };
         }
     }
 }

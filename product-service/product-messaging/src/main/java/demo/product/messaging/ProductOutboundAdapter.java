@@ -27,7 +27,7 @@ public final class ProductOutboundAdapter {
                 case ApprovalResponse response -> new ProductMessages.ApprovalResponse(response.integrationId().value(),
                         response.status().name(), response.cancellation(), response.failures());
                 case ProfitResponse response -> new ProductMessages.ProfitCalculationResponse(response.profitId(),
-                        response.memberId().value(), response.profit().map(Money::amount).orElse(null),
+                        response.memberId().value(), response.status(), response.profit().map(Money::amount).orElse(null),
                         response.failures());
             };
             publish.accept(new MessageEnvelope<>(message.messageId(), message.flowId(), message.sagaId().orElse(null), payload));

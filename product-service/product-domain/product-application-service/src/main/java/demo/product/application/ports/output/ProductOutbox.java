@@ -1,5 +1,6 @@
 package demo.product.application.ports.output;
 
+import demo.common.domain.ProfitCalculationStatus;
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
 import demo.common.domain.MemberId;
@@ -47,7 +48,7 @@ public interface ProductOutbox {
     }
 
     record ProfitResponse(UUID flowId, UUID sagaId, UUID profitId, MemberId memberId,
-                          Optional<Money> profit, List<String> failures) implements Payload {
+                          ProfitCalculationStatus status, Optional<Money> profit, List<String> failures) implements Payload {
         public ProfitResponse {
             failures = List.copyOf(failures);
         }

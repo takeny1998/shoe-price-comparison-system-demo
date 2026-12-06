@@ -2,8 +2,8 @@ package demo.member.messaging;
 
 import demo.common.domain.MemberId;
 import demo.common.domain.Money;
-import demo.member.application.ports.output.MemberNotificationStore;
-import demo.member.application.ports.output.MemberNotificationStore.Delivery;
+import demo.member.application.ports.output.MemberDeliveryOutbox;
+import demo.member.application.ports.output.MemberDeliveryOutbox.Delivery;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,7 +24,7 @@ import static org.mockito.Mockito.when;
 final class MemberDeliveryPublisherAdapterTest {
     @Test
     void sendingExceptionKeepsTheFirstObligationAndAllowsTheSecondMemberToFinish() {
-        final MemberNotificationStore store = mock(MemberNotificationStore.class);
+        final MemberDeliveryOutbox store = mock(MemberDeliveryOutbox.class);
         final Delivery first = delivery();
         final Delivery second = delivery();
         when(store.pendingDeliveries()).thenReturn(List.of(first, second), List.of(first));
@@ -53,7 +53,7 @@ final class MemberDeliveryPublisherAdapterTest {
 
     @Test
     void completionStorageFailureIsNotHandledAsTransportFailure() {
-        final MemberNotificationStore store = mock(MemberNotificationStore.class);
+        final MemberDeliveryOutbox store = mock(MemberDeliveryOutbox.class);
         final Delivery pending = delivery();
         when(store.pendingDeliveries()).thenReturn(List.of(pending));
         final IllegalStateException storageFailure = new IllegalStateException("완료 저장 실패");

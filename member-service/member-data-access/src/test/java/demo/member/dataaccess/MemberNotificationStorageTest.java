@@ -6,9 +6,9 @@ import demo.common.domain.Money;
 import demo.common.domain.ObservationId;
 import demo.common.domain.ProductId;
 import demo.member.application.ports.input.NotificationMessageListener.NotificationCreationRequest;
-import demo.member.application.ports.output.MemberNotificationStore.CalculationRequest;
-import demo.member.application.ports.output.MemberNotificationStore.Delivery;
-import demo.member.application.ports.output.MemberNotificationStore.Receipt;
+import demo.member.application.ports.output.MemberCalculationOutbox.CalculationRequest;
+import demo.member.application.ports.output.MemberDeliveryOutbox.Delivery;
+import demo.member.application.ports.output.MemberReceiptOutbox.Receipt;
 import demo.member.domain.Notification;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -44,7 +44,7 @@ final class MemberNotificationStorageTest {
         assertTrue(store.deliveryCompleted(delivery.messageId()));
         assertTrue(store.pendingDeliveries().isEmpty());
         store.markReceiptPublished(receipt.messageId());
-        assertTrue(store.replayOrStarted(candidate));
+        store.queueReceipt(store.findReceipt(candidate).orElseThrow());
         assertEquals(List.of(receipt), store.pendingReceipts());
     }
 

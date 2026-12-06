@@ -3,7 +3,10 @@ package demo.member.dataaccess;
 import demo.common.domain.MemberId;
 import demo.common.domain.Money;
 import demo.member.application.ports.input.NotificationMessageListener.NotificationCreationRequest;
+import demo.member.application.ports.output.MemberCalculationOutbox;
+import demo.member.application.ports.output.MemberDeliveryOutbox;
 import demo.member.application.ports.output.MemberNotificationStore;
+import demo.member.application.ports.output.MemberReceiptOutbox;
 import demo.member.domain.Notification;
 import java.time.Instant;
 import java.util.HashMap;
@@ -15,7 +18,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-public final class MemoryNotificationRepository implements MemberNotificationStore {
+public final class MemoryNotificationRepository implements MemberNotificationStore, MemberCalculationOutbox, MemberReceiptOutbox, MemberDeliveryOutbox {
     private final Map<CandidateKey, UUID> candidateSagas = new HashMap<>();
     private final Map<UUID, CalculationRequest> started = new HashMap<>();
     private final Map<UUID, CalculationRequest> pendingCalculations = new LinkedHashMap<>();
@@ -26,13 +29,18 @@ public final class MemoryNotificationRepository implements MemberNotificationSto
     private final Set<UUID> completedDeliveries = new HashSet<>();
 
     @Override
-    public boolean replayOrStarted(final NotificationCreationRequest request) {
-        final CandidateKey key = new CandidateKey(request.memberId(), request.profitId(), request.flowId());
-        final Receipt receipt = receipts.get(key);
-        if (receipt != null) {
-            pendingReceipts.putIfAbsent(receipt.messageId(), receipt);
-        }
-        return candidateSagas.containsKey(key);
+    public boolean hasStarted(final NotificationCreationRequest request) {
+        return candidateSagas.containsKey(new CandidateKey(request.memberId(), request.profitId(), request.flowId()));
+    }
+
+    @Override
+    public Optional<Receipt> findReceipt(final NotificationCreationRequest request) {
+        return Optional.ofNullable(receipts.get(new CandidateKey(request.memberId(), request.profitId(), request.flowId())));
+    }
+
+    @Override
+    public void queueReceipt(final Receipt receipt) {
+        pendingReceipts.putIfAbsent(receipt.messageId(), receipt);
     }
 
     @Override

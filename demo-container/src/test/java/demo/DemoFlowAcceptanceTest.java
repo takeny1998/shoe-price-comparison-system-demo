@@ -16,7 +16,7 @@ import demo.common.messaging.OpportunityMessages;
 import demo.common.messaging.ProductMessages;
 import demo.integration.domain.valueobject.IntegrationStatus;
 import demo.member.application.ports.input.MemberApplicationService.RegisterMemberCommand;
-import demo.member.application.ports.output.MemberNotificationStore.Delivery;
+import demo.member.application.ports.output.MemberDeliveryOutbox.Delivery;
 import demo.member.domain.Notification.Status;
 import demo.opportunity.application.ports.input.ProfitQueryHandler.ProfitQuery;
 import demo.opportunity.application.ports.input.ProfitQueryHandler.ProfitResult;
@@ -89,10 +89,10 @@ final class DemoFlowAcceptanceTest {
         assertEquals(Status.SATISFIED, demo.notifications().findNotification(a, profit.id().value()).orElseThrow().status());
         assertEquals(money(50_000), demo.notifications().findNotification(b, profit.id().value()).orElseThrow().profit().orElseThrow());
         assertEquals(Status.CALCULATED, demo.notifications().findNotification(b, profit.id().value()).orElseThrow().status());
-        final Delivery delivery = demo.notifications().pendingDeliveries().getFirst();
+        final Delivery delivery = demo.deliveryOutbox().pendingDeliveries().getFirst();
         assertEquals(a, delivery.memberId());
         assertEquals(1, demo.delivery().deliverPending());
-        assertTrue(demo.notifications().deliveryCompleted(delivery.messageId()));
+        assertTrue(demo.deliveryOutbox().deliveryCompleted(delivery.messageId()));
         assertTrue(demo.bus().failed().isEmpty());
     }
 
@@ -154,17 +154,17 @@ final class DemoFlowAcceptanceTest {
         demo.drainMessages();
 
         final UUID profit = demo.profits().find(new ProfitQuery(entry)).getFirst().id().value();
-        assertEquals(2, demo.notifications().pendingDeliveries().size());
-        final UUID aMessage = demo.notifications().pendingDeliveries().stream()
+        assertEquals(2, demo.deliveryOutbox().pendingDeliveries().size());
+        final UUID aMessage = demo.deliveryOutbox().pendingDeliveries().stream()
                 .filter(message -> message.memberId().equals(a)).findFirst().orElseThrow().messageId();
         assertEquals(1, demo.delivery().deliverPending());
-        assertEquals(aMessage, demo.notifications().pendingDeliveries().getFirst().messageId());
+        assertEquals(aMessage, demo.deliveryOutbox().pendingDeliveries().getFirst().messageId());
         assertEquals(Status.SATISFIED, demo.notifications().findNotification(a, profit).orElseThrow().status());
         assertEquals(Status.SATISFIED, demo.notifications().findNotification(b, profit).orElseThrow().status());
         blocked.clear();
         assertEquals(1, demo.delivery().deliverPending());
         assertEquals(2, attempted.size());
-        assertTrue(demo.notifications().pendingDeliveries().isEmpty());
+        assertTrue(demo.deliveryOutbox().pendingDeliveries().isEmpty());
     }
 
     @Test
@@ -199,7 +199,7 @@ final class DemoFlowAcceptanceTest {
         assertEquals(new DemoRuntime.Outcome("FAILED", List.of("합성 실패")),
                 demo.notificationOutcome(a, profit).orElseThrow());
         assertEquals(Status.SATISFIED, demo.notifications().findNotification(b, profit).orElseThrow().status());
-        assertEquals(b, demo.notifications().pendingDeliveries().getFirst().memberId());
+        assertEquals(b, demo.deliveryOutbox().pendingDeliveries().getFirst().memberId());
         assertTrue(demo.bus().failed().isEmpty());
     }
 

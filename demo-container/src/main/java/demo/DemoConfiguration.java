@@ -31,8 +31,8 @@ import demo.member.application.MemberApplicationServiceImpl;
 import demo.member.application.MemberProfitCalculationSaga;
 import demo.member.application.NotificationMessageListenerImpl;
 import demo.member.application.NotificationProfitCalculationRequestHelper;
-import demo.member.application.ports.output.MemberNotificationStore.Delivery;
-import demo.member.application.ports.output.MemberNotificationStore.Receipt;
+import demo.member.application.ports.output.MemberDeliveryOutbox.Delivery;
+import demo.member.application.ports.output.MemberReceiptOutbox.Receipt;
 import demo.member.dataaccess.MemoryMemberRepository;
 import demo.member.dataaccess.MemoryNotificationRepository;
 import demo.member.domain.MemberDomainServiceImpl;
@@ -127,13 +127,13 @@ public final class DemoConfiguration {
         final MemoryNotificationRepository notificationRepository = new MemoryNotificationRepository();
         final MemberApplicationServiceImpl members = new MemberApplicationServiceImpl(memberRepository, new MemberDomainServiceImpl(clock));
         final Set<MemberId> deliveryTargets = new HashSet<>();
-        final MemberProfitCalculationSaga memberSaga = new MemberProfitCalculationSaga(memberRepository, notificationRepository,
+        final MemberProfitCalculationSaga memberSaga = new MemberProfitCalculationSaga(memberRepository, notificationRepository, notificationRepository,
                 new NotificationDomainServiceImpl(clock), deliveryTargets::contains, VALIDATION.getValidator());
         final NotificationMessageListenerImpl notifications = new NotificationMessageListenerImpl(
-                new NotificationProfitCalculationRequestHelper(memberRepository, notificationRepository), memberSaga);
+                new NotificationProfitCalculationRequestHelper(memberRepository, notificationRepository, notificationRepository), memberSaga);
         final MemberNotificationMessageAdapter memberInbound = new MemberNotificationMessageAdapter(notifications, bus::enqueue);
         final MemberProfitResponseMessageAdapter memberResponses = new MemberProfitResponseMessageAdapter(notifications);
-        final MemberOutboundAdapter memberOutbound = new MemberOutboundAdapter(notificationRepository, bus::enqueue, receipts);
+        final MemberOutboundAdapter memberOutbound = new MemberOutboundAdapter(notificationRepository, notificationRepository, bus::enqueue, receipts);
 
         bus.subscribe(ProductMessages.CatalogInterpretation.class, productInbound::receiveInterpretation);
         bus.subscribe(ProductMessages.IntegrationCreation.class, integrationInbound::receiveCreation);
@@ -149,7 +149,7 @@ public final class DemoConfiguration {
         bus.subscribe(ProductMessages.ProfitCalculationResponse.class, memberResponses::receive);
 
         return new DemoRuntime(catalog, product, integrations, opportunities, profits, members, notificationRepository,
-                bus, memberInbound, deliveryTargets,
+                notificationRepository, bus, memberInbound, deliveryTargets,
                 new MemberDeliveryPublisherAdapter(notificationRepository, send),
                 List.of(interpretation::publishPending, productOutbound::publishPending,
                         integrationOutbound::publishPending, integrationResponsesPublisher::publishPending, opportunityOutbound::publishPending,

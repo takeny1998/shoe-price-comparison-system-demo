@@ -15,8 +15,10 @@ import demo.common.domain.ObservationId;
 import demo.common.domain.ProductId;
 import demo.member.application.ports.input.NotificationMessageListener.NotificationCreationRequest;
 import demo.member.application.ports.input.NotificationMessageListener.ProfitCalculationResponse;
+import demo.member.application.ports.output.MemberCalculationOutbox;
 import demo.member.application.ports.output.MemberNotificationStore;
-import demo.member.application.ports.output.MemberNotificationStore.CalculationRequest;
+import demo.member.application.ports.output.MemberReceiptOutbox;
+import demo.member.application.ports.output.MemberCalculationOutbox.CalculationRequest;
 import demo.member.application.ports.output.MemberRepository;
 import demo.member.domain.Member;
 import demo.member.domain.Notification;
@@ -52,7 +54,8 @@ final class MemberProfitCalculationSagaTest {
     void rejectsInconsistentResultsBeforeLookingUpOrCompletingTheSaga() {
         final MemberRepository members = mock(MemberRepository.class);
         final MemberNotificationStore store = mock(MemberNotificationStore.class);
-        final MemberProfitCalculationSaga saga = new MemberProfitCalculationSaga(members, store,
+        final MemberCalculationOutbox calculations = mock(MemberCalculationOutbox.class);
+        final MemberProfitCalculationSaga saga = new MemberProfitCalculationSaga(members, store, calculations,
                 new NotificationDomainServiceImpl(Clock.systemUTC()), memberId -> true, VALIDATION.getValidator());
         final UUID sagaId = UUID.randomUUID();
         final UUID profit = UUID.randomUUID();
@@ -68,15 +71,16 @@ final class MemberProfitCalculationSagaTest {
                 new ProfitCalculationResponse(sagaId, profit, member, ProfitCalculationStatus.PENDING, null, List.of()))) {
             assertThrows(ConstraintViolationException.class, () -> saga.complete(invalid));
         }
-        verifyNoInteractions(members, store);
+        verifyNoInteractions(members, store, calculations);
     }
 
     @Test
     void separatesMemberRequestsAndCompletesEachCorrelatedResponseOnce() {
         final MemberRepository members = mock(MemberRepository.class);
         final MemberNotificationStore store = mock(MemberNotificationStore.class);
-        final NotificationMessageListenerImpl listener = new NotificationMessageListenerImpl(new NotificationProfitCalculationRequestHelper(members, store),
-                new MemberProfitCalculationSaga(members, store, new NotificationDomainServiceImpl(Clock.systemUTC()),
+        final MemberCalculationOutbox calculations = mock(MemberCalculationOutbox.class);
+        final NotificationMessageListenerImpl listener = new NotificationMessageListenerImpl(new NotificationProfitCalculationRequestHelper(members, calculations, mock(MemberReceiptOutbox.class)),
+                new MemberProfitCalculationSaga(members, store, calculations, new NotificationDomainServiceImpl(Clock.systemUTC()),
                         memberId -> true, VALIDATION.getValidator()));
         final MemberId a = new MemberId(UUID.randomUUID());
         final MemberId b = new MemberId(UUID.randomUUID());
@@ -87,19 +91,19 @@ final class MemberProfitCalculationSagaTest {
         when(members.findById(b)).thenReturn(Optional.of(new Member(b, settings)));
 
         final NotificationCreationRequest first = candidate(a, profit, flow);
-        when(store.replayOrStarted(first)).thenReturn(false, true);
+        when(calculations.hasStarted(first)).thenReturn(false, true);
         listener.createNotification(first);
         listener.createNotification(first);
         listener.createNotification(candidate(b, profit, flow));
         final ArgumentCaptor<CalculationRequest> requests = ArgumentCaptor.forClass(CalculationRequest.class);
-        verify(store, times(2)).start(requests.capture());
+        verify(calculations, times(2)).start(requests.capture());
         final CalculationRequest aRequest = requests.getAllValues().getFirst();
         final CalculationRequest bRequest = requests.getAllValues().getLast();
         assertNotEquals(aRequest.sagaId(), bRequest.sagaId());
         assertEquals(a, aRequest.candidate().memberId());
         assertEquals(b, bRequest.candidate().memberId());
-        when(store.findStarted(aRequest.sagaId())).thenReturn(Optional.of(aRequest));
-        when(store.findStarted(bRequest.sagaId())).thenReturn(Optional.of(bRequest), Optional.empty());
+        when(calculations.findStarted(aRequest.sagaId())).thenReturn(Optional.of(aRequest));
+        when(calculations.findStarted(bRequest.sagaId())).thenReturn(Optional.of(bRequest), Optional.empty());
 
         listener.onProfitCalculationFailed(new ProfitCalculationResponse(aRequest.sagaId(), profit, a, ProfitCalculationStatus.FAILED, null, List.of("모의 견적 실패")));
         final ProfitCalculationResponse success = new ProfitCalculationResponse(bRequest.sagaId(), profit, b, ProfitCalculationStatus.COMPLETED, settings.minimumProfit(), List.of());

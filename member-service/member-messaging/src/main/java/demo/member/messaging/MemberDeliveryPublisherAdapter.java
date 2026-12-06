@@ -7,13 +7,13 @@ import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
-import demo.member.application.ports.output.MemberNotificationStore;
-import demo.member.application.ports.output.MemberNotificationStore.Delivery;
+import demo.member.application.ports.output.MemberDeliveryOutbox;
+import demo.member.application.ports.output.MemberDeliveryOutbox.Delivery;
 import java.util.function.Predicate;
 
 @RequiredArgsConstructor
 public final class MemberDeliveryPublisherAdapter {
-    private final MemberNotificationStore store;
+    private final MemberDeliveryOutbox store;
     private final Predicate<Delivery> send;
     private final Map<UUID, DeliveryFailure> failures = new LinkedHashMap<>();
 

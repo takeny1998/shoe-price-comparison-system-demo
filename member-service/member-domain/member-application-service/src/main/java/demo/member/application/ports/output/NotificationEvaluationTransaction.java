@@ -1,5 +1,5 @@
 package demo.member.application.ports.output;
 
 public interface NotificationEvaluationTransaction {
-    void execute(Runnable writes);
+    void execute(Runnable evaluation);
 }

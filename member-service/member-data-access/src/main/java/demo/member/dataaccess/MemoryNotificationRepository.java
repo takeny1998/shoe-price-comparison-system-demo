@@ -25,12 +25,12 @@ public final class MemoryNotificationRepository
     private State state = new State();
 
     @Override
-    public synchronized void execute(final Runnable writes) {
+    public synchronized void execute(final Runnable evaluation) {
         final State previous = state;
         state = previous.copy();
         boolean committed = false;
         try {
-            writes.run();
+            evaluation.run();
             committed = true;
         } finally {
             if (!committed) {

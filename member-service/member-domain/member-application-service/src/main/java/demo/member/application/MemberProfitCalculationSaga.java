@@ -44,25 +44,25 @@ public final class MemberProfitCalculationSaga {
         if (!violations.isEmpty()) {
             throw new ConstraintViolationException(violations);
         }
-        final Optional<CalculationRequest> started = calculations.findStarted(response.sagaId())
-                .filter(request -> request.candidate().memberId().equals(response.memberId())
-                        && request.candidate().profitId().equals(response.profitId()));
-        if (started.isEmpty()) {
-            return;
-        }
-        final CalculationRequest calculation = started.get();
-        final NotificationCreationRequest candidate = calculation.candidate();
-        final Optional<Member> member = members.findById(candidate.memberId());
-        final boolean hasTarget = member.isPresent() && response.status() == ProfitCalculationStatus.COMPLETED && targets.exists(candidate.memberId());
-        final Notification.Draft draft = mapper.toNotification(candidate);
-        final NotificationEvent evaluated = domain.createNotification(draft, member, Optional.ofNullable(response.profit()), response.failures(), hasTarget);
-        final Notification notification = evaluated.notification();
-        final Receipt receipt = mapper.toReceipt(calculation, notification);
-        final Optional<Delivery> delivery = evaluated instanceof NotificationCalculatedEvent calculated
-                && notification.status() == Notification.Status.SATISFIED
-                ? Optional.of(mapper.toDelivery(calculated))
-                : Optional.empty();
         transaction.execute(() -> {
+            final Optional<CalculationRequest> started = calculations.findStarted(response.sagaId())
+                    .filter(request -> request.candidate().memberId().equals(response.memberId())
+                            && request.candidate().profitId().equals(response.profitId()));
+            if (started.isEmpty()) {
+                return;
+            }
+            final CalculationRequest calculation = started.get();
+            final NotificationCreationRequest candidate = calculation.candidate();
+            final Optional<Member> member = members.findById(candidate.memberId());
+            final boolean hasTarget = member.isPresent() && response.status() == ProfitCalculationStatus.COMPLETED && targets.exists(candidate.memberId());
+            final Notification.Draft draft = mapper.toNotification(candidate);
+            final NotificationEvent evaluated = domain.createNotification(draft, member, Optional.ofNullable(response.profit()), response.failures(), hasTarget);
+            final Notification notification = evaluated.notification();
+            final Receipt receipt = mapper.toReceipt(calculation, notification);
+            final Optional<Delivery> delivery = evaluated instanceof NotificationCalculatedEvent calculated
+                    && notification.status() == Notification.Status.SATISFIED
+                    ? Optional.of(mapper.toDelivery(calculated))
+                    : Optional.empty();
             notifications.save(notification);
             delivery.ifPresent(deliveries::saveDelivery);
             receipts.saveReceipt(receipt);

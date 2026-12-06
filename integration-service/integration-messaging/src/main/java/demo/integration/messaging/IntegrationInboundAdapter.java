@@ -1,7 +1,5 @@
 package demo.integration.messaging;
 
-import lombok.RequiredArgsConstructor;
-
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
 import demo.common.domain.Money;
@@ -12,14 +10,16 @@ import demo.common.domain.TradeType;
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.OpportunityMessages;
 import demo.common.messaging.ProductMessages;
+import demo.common.messaging.ProductMessages.IntegrationCreation;
 import demo.integration.application.ports.input.IntegrationMessageListener;
+import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class IntegrationInboundAdapter {
     private final IntegrationMessageListener listener;
 
     public void receiveCreation(final MessageEnvelope<ProductMessages.IntegrationCreation> message) {
-        final var payload = message.payload();
+        final IntegrationCreation payload = message.payload();
         listener.createIntegration(new IntegrationMessageListener.CreationRequest(message.flowId(),
                 new ProductId(payload.productId()), new ObservationId(payload.observationId()), payload.revision(),
                 new ProductMarketId(payload.marketCode(), payload.marketProductCode()), TradeType.valueOf(payload.tradeType()),
@@ -28,8 +28,8 @@ public final class IntegrationInboundAdapter {
     }
 
     public void receiveContribution(final MessageEnvelope<OpportunityMessages.ContributionResponse> message) {
-        final var payload = message.payload();
-        final var response = new IntegrationMessageListener.ContributionResponse(message.sagaId(),
+        final demo.common.messaging.OpportunityMessages.ContributionResponse payload = message.payload();
+        final demo.integration.application.ports.input.IntegrationMessageListener.ContributionResponse response = new IntegrationMessageListener.ContributionResponse(message.sagaId(),
                 new IntegrationId(payload.integrationId()), payload.contributionId(), payload.failures());
         switch (payload.status()) {
             case "COMPLETED" -> listener.onContributionCompleted(response);
@@ -40,8 +40,8 @@ public final class IntegrationInboundAdapter {
     }
 
     public void receiveApproval(final MessageEnvelope<ProductMessages.ApprovalResponse> message) {
-        final var payload = message.payload();
-        final var response = new IntegrationMessageListener.ApprovalResponse(message.sagaId(),
+        final demo.common.messaging.ProductMessages.ApprovalResponse payload = message.payload();
+        final demo.integration.application.ports.input.IntegrationMessageListener.ApprovalResponse response = new IntegrationMessageListener.ApprovalResponse(message.sagaId(),
                 new IntegrationId(payload.integrationId()), payload.failures());
         switch (payload.status()) {
             case "APPROVED" -> listener.onIntegrationApproved(response);

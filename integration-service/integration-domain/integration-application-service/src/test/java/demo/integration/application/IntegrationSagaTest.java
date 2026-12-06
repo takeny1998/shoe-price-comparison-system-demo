@@ -10,11 +10,12 @@ import demo.common.domain.TradeType;
 import demo.integration.application.ports.input.IntegrationMessageListener.ApprovalResponse;
 import demo.integration.application.ports.input.IntegrationMessageListener.ContributionResponse;
 import demo.integration.application.ports.input.IntegrationMessageListener.CreationRequest;
+import demo.integration.application.ports.output.IntegrationRepository;
+import demo.integration.application.ports.output.IntegrationWorkflowStore;
 import demo.integration.application.ports.output.IntegrationWorkflowStore.Approval;
 import demo.integration.application.ports.output.IntegrationWorkflowStore.Cancellation;
 import demo.integration.application.ports.output.IntegrationWorkflowStore.Release;
-import demo.integration.application.ports.output.IntegrationRepository;
-import demo.integration.application.ports.output.IntegrationWorkflowStore;
+import demo.integration.application.ports.output.IntegrationWorkflowStore.Transmission;
 import demo.integration.domain.IntegrationDomainServiceImpl;
 import demo.integration.domain.entity.Integration;
 import demo.integration.domain.valueobject.IntegrationStatus;
@@ -45,21 +46,21 @@ final class IntegrationSagaTest {
         final CreationRequest request = request();
         listener.createIntegration(request);
         listener.createIntegration(request);
-        final var started = store.pending().getFirst();
+        final Transmission started = store.pending().getFirst();
         assertEquals(1, store.pending().size());
         final IntegrationId id = store.findByFlowId(request.flowId()).orElseThrow();
         assertEquals(IntegrationStatus.PENDING, store.findById(id).orElseThrow().status());
         store.markPublished(started.messageId());
 
-        final var contribution = new ContributionResponse(started.sagaId(), id, UUID.randomUUID(), List.of());
+        final ContributionResponse contribution = new ContributionResponse(started.sagaId(), id, UUID.randomUUID(), List.of());
         listener.onContributionCompleted(contribution);
         listener.onContributionCompleted(contribution);
-        final var approval = store.pending().getFirst();
+        final Transmission approval = store.pending().getFirst();
         assertEquals(1, store.pending().size());
         assertInstanceOf(Approval.class, approval.payload());
         store.markPublished(approval.messageId());
 
-        final var response = new ApprovalResponse(approval.sagaId(), id, List.of());
+        final ApprovalResponse response = new ApprovalResponse(approval.sagaId(), id, List.of());
         listener.onIntegrationApproved(response);
         listener.onIntegrationApproved(response);
         listener.onIntegrationFailed(response);
@@ -72,14 +73,14 @@ final class IntegrationSagaTest {
     void failedApprovalWaitsForTheCorrelatedCompensationResponse() {
         final CreationRequest request = request();
         listener.createIntegration(request);
-        final var started = store.pending().getFirst();
+        final Transmission started = store.pending().getFirst();
         store.markPublished(started.messageId());
         final IntegrationId id = store.findByFlowId(request.flowId()).orElseThrow();
-        final var contribution = new ContributionResponse(started.sagaId(), id, UUID.randomUUID(), List.of());
+        final ContributionResponse contribution = new ContributionResponse(started.sagaId(), id, UUID.randomUUID(), List.of());
         listener.onContributionCompleted(contribution);
         store.markPublished(store.pending().getFirst().messageId());
 
-        final var approval = new ApprovalResponse(started.sagaId(), id, List.of("해석 불일치"));
+        final ApprovalResponse approval = new ApprovalResponse(started.sagaId(), id, List.of("해석 불일치"));
         listener.onIntegrationFailed(approval);
         listener.onIntegrationFailed(approval);
         listener.onIntegrationApproved(approval);

@@ -1,14 +1,14 @@
 package demo.product.messaging;
 
-import lombok.RequiredArgsConstructor;
-
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.ProductMessages;
 import demo.product.application.ports.output.ProductOutbox;
 import demo.product.application.ports.output.ProductOutbox.ApprovalResponse;
 import demo.product.application.ports.output.ProductOutbox.IntegrationRequest;
 import demo.product.application.ports.output.ProductOutbox.ProfitResponse;
+import demo.product.application.ports.output.ProductOutbox.Transmission;
 import java.util.function.Consumer;
+import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class ProductOutboundAdapter {
@@ -16,7 +16,7 @@ public final class ProductOutboundAdapter {
     private final Consumer<MessageEnvelope<?>> publish;
 
     public void publishPending() {
-        for (final var message : outbox.pending()) {
+        for (final Transmission message : outbox.pending()) {
             final Object payload = switch (message.payload()) {
                 case IntegrationRequest request -> new ProductMessages.IntegrationCreation(
                         request.productId().value(), request.observationId().value(), request.revision(),

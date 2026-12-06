@@ -52,8 +52,8 @@ public final class MemoryNotificationRepository implements MemberNotificationSto
     public void complete(final CalculationRequest calculation, final Notification notification,
                          final Receipt receipt, final Optional<Delivery> delivery) {
         final NotificationCreationRequest candidate = calculation.candidate();
-        final var key = new CandidateKey(candidate.memberId(), candidate.profitId(), candidate.flowId());
-        final var snapshot = new NotificationSnapshot(notification.id(), notification.memberId(), notification.profitId(),
+        final CandidateKey key = new CandidateKey(candidate.memberId(), candidate.profitId(), candidate.flowId());
+        final NotificationSnapshot snapshot = new NotificationSnapshot(notification.id(), notification.memberId(), notification.profitId(),
                 notification.status(), notification.minimumAtEvaluation(), notification.profit(),
                 notification.createdAt(), notification.failures());
         notifications.put(new NotificationKey(candidate.memberId(), candidate.profitId()), snapshot);

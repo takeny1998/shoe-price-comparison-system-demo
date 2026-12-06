@@ -7,7 +7,7 @@ import java.util.List;
 
 final class ContributionDataMapper {
     Contribution toContribution(final ContributionRequest request) {
-        final var line = new ContributionLine(request.productId(), request.entryId(), request.sellingPrice(), request.buyingPrice(),
+        final ContributionLine line = new ContributionLine(request.productId(), request.entryId(), request.sellingPrice(), request.buyingPrice(),
                 request.authorityAt(), request.validUntil());
         return new Contribution(null, request.integrationId(), request.productId(), request.observationId(),
                 request.revision(), request.marketId(), request.authorityAt(), request.integratedAt(),

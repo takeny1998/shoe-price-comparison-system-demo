@@ -13,8 +13,8 @@ public final class MemberProfitResponseMessageAdapter {
     private final NotificationMessageListener listener;
 
     public void receive(final MessageEnvelope<ProfitCalculationResponse> message) {
-        final var payload = message.payload();
-        final var response = new NotificationMessageListener.ProfitCalculationResponse(message.sagaId(),
+        final demo.common.messaging.ProductMessages.ProfitCalculationResponse payload = message.payload();
+        final demo.member.application.ports.input.NotificationMessageListener.ProfitCalculationResponse response = new NotificationMessageListener.ProfitCalculationResponse(message.sagaId(),
                 payload.profitId(), new MemberId(payload.memberId()),
                 payload.profit() == null ? null : new Money(payload.profit()), payload.failures());
         if (payload.failures().isEmpty()) {

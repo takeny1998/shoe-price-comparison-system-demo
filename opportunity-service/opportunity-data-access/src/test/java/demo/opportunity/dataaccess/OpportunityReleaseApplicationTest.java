@@ -45,10 +45,10 @@ final class OpportunityReleaseApplicationTest {
                 }
             };
             final Runnable pass = () -> {};
-            final var store = new MemoryOpportunityStore(beforeMapping ? check : pass, beforeMapping ? pass : check);
-            final var listener = listener(store);
+            final MemoryOpportunityStore store = new MemoryOpportunityStore(beforeMapping ? check : pass, beforeMapping ? pass : check);
+            final ContributionMessageListenerImpl listener = listener(store);
             final ReleaseRequest request = seed(listener);
-            final var query = new ProfitApplicationService(store);
+            final ProfitApplicationService query = new ProfitApplicationService(store);
 
             assertTrue(query.find(new ProfitQuery(entry)).isEmpty());
             assertThrows(IllegalStateException.class, () -> listener.releaseProfits(request));
@@ -67,13 +67,13 @@ final class OpportunityReleaseApplicationTest {
 
     @Test
     void transportFailureKeepsReleasedStateAndRetriesTheSameNotice() {
-        final var store = new MemoryOpportunityStore();
-        final var listener = listener(store);
+        final MemoryOpportunityStore store = new MemoryOpportunityStore();
+        final ContributionMessageListenerImpl listener = listener(store);
         final ReleaseRequest request = seed(listener);
         listener.releaseProfits(request);
         store.pendingResponses().forEach(store::markResponsePublished);
         final UUID noticeId = store.pendingNotices().getFirst().messageId();
-        final var failed = new OpportunityOutboundAdapter(store, store, message -> {
+        final OpportunityOutboundAdapter failed = new OpportunityOutboundAdapter(store, store, message -> {
             throw new IllegalStateException("전달 실패");
         });
         assertThrows(IllegalStateException.class, failed::publishPending);
@@ -88,7 +88,7 @@ final class OpportunityReleaseApplicationTest {
     }
 
     private ContributionMessageListenerImpl listener(final MemoryOpportunityStore store) {
-        final var domain = new ContributionDomainServiceImpl(Clock.fixed(NOW, ZoneOffset.UTC), new OpportunityDomainServiceImpl());
+        final ContributionDomainServiceImpl domain = new ContributionDomainServiceImpl(Clock.fixed(NOW, ZoneOffset.UTC), new OpportunityDomainServiceImpl());
         return new ContributionMessageListenerImpl(store, store, store, domain, store);
     }
 

@@ -1,12 +1,11 @@
 package demo.product.application;
 
-import lombok.RequiredArgsConstructor;
-
 import demo.product.application.ports.input.ProductMessageListener.ApprovalRequest;
 import demo.product.application.ports.output.IntegrationApprovalRepository;
 import demo.product.application.ports.output.ObservationRepository;
 import demo.product.application.ports.output.ProductOutbox;
 import demo.product.application.ports.output.ProductOutbox.ApprovalResponse;
+import demo.product.application.ports.output.ProductOutbox.Transmission;
 import demo.product.application.ports.output.ProductRepository;
 import demo.product.domain.ProductDomainService;
 import demo.product.domain.ProductDomainService.ApprovalResult;
@@ -16,6 +15,7 @@ import demo.product.domain.entity.Product;
 import demo.product.domain.valueobject.IntegrationApprovalStatus;
 import java.util.List;
 import java.util.Optional;
+import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class ProductApprovalRequestHelper {
@@ -26,7 +26,7 @@ public final class ProductApprovalRequestHelper {
     private final ProductOutbox outbox;
 
     public void acceptIntegration(final ApprovalRequest request) {
-        final var previous = outbox.findApprovalResponse(request.sagaId(), false);
+        final Optional<Transmission> previous = outbox.findApprovalResponse(request.sagaId(), false);
         if (previous.isPresent()) {
             outbox.queue(previous.get());
             return;
@@ -48,7 +48,7 @@ public final class ProductApprovalRequestHelper {
     }
 
     public void cancelIntegration(final ApprovalRequest request) {
-        final var previous = outbox.findApprovalResponse(request.sagaId(), true);
+        final Optional<Transmission> previous = outbox.findApprovalResponse(request.sagaId(), true);
         if (previous.isPresent()) {
             outbox.queue(previous.get());
             return;

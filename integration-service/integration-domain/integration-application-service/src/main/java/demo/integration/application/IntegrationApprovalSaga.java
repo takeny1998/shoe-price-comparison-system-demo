@@ -1,7 +1,5 @@
 package demo.integration.application;
 
-import lombok.RequiredArgsConstructor;
-
 import demo.integration.application.ports.input.IntegrationMessageListener.ApprovalResponse;
 import demo.integration.application.ports.output.IntegrationRepository;
 import demo.integration.application.ports.output.IntegrationWorkflowStore;
@@ -10,8 +8,10 @@ import demo.integration.application.ports.output.IntegrationWorkflowStore.Releas
 import demo.integration.application.ports.output.IntegrationWorkflowStore.Saga;
 import demo.integration.application.ports.output.IntegrationWorkflowStore.SagaStatus;
 import demo.integration.domain.IntegrationDomainService;
+import demo.integration.domain.entity.Integration;
 import java.util.List;
 import java.util.Optional;
+import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class IntegrationApprovalSaga {
@@ -21,25 +21,25 @@ public final class IntegrationApprovalSaga {
     private final IntegrationDataMapper mapper;
 
     public void process(final ApprovalResponse response) {
-        final var current = pending(response, SagaStatus.PROCESSING);
+        final Optional<Saga> current = pending(response, SagaStatus.PROCESSING);
         if (current.isEmpty()) {
             return;
         }
         final Saga saga = current.get();
-        final var integration = repository.findById(saga.integrationId()).orElseThrow();
+        final Integration integration = repository.findById(saga.integrationId()).orElseThrow();
         domain.approveIntegration(integration);
-        final var next = new Saga(saga.sagaId(), saga.flowId(), saga.integrationId(), saga.contributionId(),
+        final Saga next = new Saga(saga.sagaId(), saga.flowId(), saga.integrationId(), saga.contributionId(),
                 SagaStatus.COMPLETED, SagaStatus.COMPLETED);
         store.commit(integration, next, List.of(mapper.toTransmission(next, new Release(saga.integrationId()))));
     }
 
     public void rollback(final ApprovalResponse response, final boolean cancelled) {
-        final var current = pending(response, cancelled ? SagaStatus.COMPENSATING : SagaStatus.PROCESSING);
+        final Optional<Saga> current = pending(response, cancelled ? SagaStatus.COMPENSATING : SagaStatus.PROCESSING);
         if (current.isEmpty()) {
             return;
         }
         final Saga saga = current.get();
-        final var integration = repository.findById(saga.integrationId()).orElseThrow();
+        final Integration integration = repository.findById(saga.integrationId()).orElseThrow();
         if (cancelled) {
             integration.cancel(response.failures());
             store.commit(integration, new Saga(saga.sagaId(), saga.flowId(), saga.integrationId(), saga.contributionId(),
@@ -47,7 +47,7 @@ public final class IntegrationApprovalSaga {
             return;
         }
         domain.startIntegrationCancellation(integration, response.failures());
-        final var next = new Saga(saga.sagaId(), saga.flowId(), saga.integrationId(), saga.contributionId(),
+        final Saga next = new Saga(saga.sagaId(), saga.flowId(), saga.integrationId(), saga.contributionId(),
                 SagaStatus.COMPENSATING, SagaStatus.COMPENSATING);
         store.commit(integration, next, List.of(mapper.toTransmission(next, new Cancellation(saga.integrationId()))));
     }

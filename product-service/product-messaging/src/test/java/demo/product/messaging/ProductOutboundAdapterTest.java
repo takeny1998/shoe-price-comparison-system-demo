@@ -11,6 +11,7 @@ import demo.product.application.ProductApprovalRequestHelper;
 import demo.product.application.ProductProfitCalculationRequestHelper;
 import demo.product.application.ports.input.ProductMessageListener.ApprovalRequest;
 import demo.product.application.ports.input.ProductMessageListener.ProfitCalculationRequest;
+import demo.product.application.ports.output.ProductOutbox.Transmission;
 import demo.product.dataaccess.MemoryIntegrationApprovalRepository;
 import demo.product.dataaccess.MemoryObservationRepository;
 import demo.product.dataaccess.MemoryProductOutbox;
@@ -30,33 +31,33 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 final class ProductOutboundAdapterTest {
     @Test
     void failedPublishAndRepeatedRequestsKeepTheOriginalEnvelope() {
-        final var observations = new MemoryObservationRepository();
-        final var outbox = new MemoryProductOutbox();
-        final var domain = new ProductDomainServiceImpl(Clock.systemUTC());
-        final var approval = new ProductApprovalRequestHelper(new MemoryProductRepository(), observations,
+        final MemoryObservationRepository observations = new MemoryObservationRepository();
+        final MemoryProductOutbox outbox = new MemoryProductOutbox();
+        final ProductDomainServiceImpl domain = new ProductDomainServiceImpl(Clock.systemUTC());
+        final ProductApprovalRequestHelper approval = new ProductApprovalRequestHelper(new MemoryProductRepository(), observations,
                 new MemoryIntegrationApprovalRepository(), domain, outbox);
-        final var profit = new ProductProfitCalculationRequestHelper(observations, domain, outbox);
-        final var approvalRequest = new ApprovalRequest(UUID.randomUUID(), UUID.randomUUID(),
+        final ProductProfitCalculationRequestHelper profit = new ProductProfitCalculationRequestHelper(observations, domain, outbox);
+        final ApprovalRequest approvalRequest = new ApprovalRequest(UUID.randomUUID(), UUID.randomUUID(),
                 new IntegrationId(UUID.randomUUID()), new ObservationId(UUID.randomUUID()), 1);
-        final var amount = new Money(BigDecimal.TEN);
-        final var quote = new ProfitCalculationRequest(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+        final Money amount = new Money(BigDecimal.TEN);
+        final ProfitCalculationRequest quote = new ProfitCalculationRequest(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
                 new MemberId(UUID.randomUUID()), new ProductId(UUID.randomUUID()), new ObservationId(UUID.randomUUID()),
                 new ProductId(UUID.randomUUID()), new ObservationId(UUID.randomUUID()), amount, amount,
                 MembershipGrade.LEVEL_0);
         approval.acceptIntegration(approvalRequest);
         profit.calculateProfit(quote);
-        final var original = outbox.pending();
+        final List<Transmission> original = outbox.pending();
 
-        final var failing = new ProductOutboundAdapter(outbox, envelope -> {
+        final ProductOutboundAdapter failing = new ProductOutboundAdapter(outbox, envelope -> {
             throw new IllegalStateException("모의 전송 실패");
         });
         assertThrows(IllegalStateException.class, failing::publishPending);
         assertEquals(original, outbox.pending());
 
         final List<MessageEnvelope<?>> sent = new ArrayList<>();
-        final var publisher = new ProductOutboundAdapter(outbox, sent::add);
+        final ProductOutboundAdapter publisher = new ProductOutboundAdapter(outbox, sent::add);
         publisher.publishPending();
-        final var first = List.copyOf(sent);
+        final List<MessageEnvelope<?>> first = List.copyOf(sent);
         assertEquals(2, first.size());
         assertEquals(approvalRequest.sagaId(), first.getFirst().sagaId());
         assertEquals(quote.flowId(), first.getLast().flowId());

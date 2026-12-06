@@ -28,17 +28,17 @@ import static org.mockito.Mockito.when;
 final class ProductCollectionApplicationTest {
     @Test
     void redeliveryReturnsTheStoredReceiptWithoutWritingOrReevaluating() {
-        final var products = mock(ProductRepository.class);
-        final var observations = mock(ObservationRepository.class);
-        final var domain = mock(ProductDomainService.class);
-        final var application = new ProductApplicationServiceImpl(products, observations, domain, new ProductDataMapper());
-        final var observationId = new ObservationId(UUID.randomUUID());
-        final var productId = new ProductId(UUID.randomUUID());
-        final var market = new ProductMarketId("BUY-A", "001");
-        final var price = new Money(BigDecimal.TEN);
-        final var time = Instant.parse("2026-12-05T01:00:00Z");
-        final var validUntil = time.plusSeconds(60);
-        final var received = new CollectionCommand(UUID.randomUUID(), observationId, market, TradeType.BUYING,
+        final ProductRepository products = mock(ProductRepository.class);
+        final ObservationRepository observations = mock(ObservationRepository.class);
+        final ProductDomainService domain = mock(ProductDomainService.class);
+        final ProductApplicationServiceImpl application = new ProductApplicationServiceImpl(products, observations, domain, new ProductDataMapper());
+        final ObservationId observationId = new ObservationId(UUID.randomUUID());
+        final ProductId productId = new ProductId(UUID.randomUUID());
+        final ProductMarketId market = new ProductMarketId("BUY-A", "001");
+        final Money price = new Money(BigDecimal.TEN);
+        final Instant time = Instant.parse("2026-12-05T01:00:00Z");
+        final Instant validUntil = time.plusSeconds(60);
+        final CollectionCommand received = new CollectionCommand(UUID.randomUUID(), observationId, market, TradeType.BUYING,
                 price, time, validUntil);
         when(observations.findById(observationId)).thenReturn(Optional.of(
                 new Observation(observationId, productId, price, time, validUntil, time, 0, null)));

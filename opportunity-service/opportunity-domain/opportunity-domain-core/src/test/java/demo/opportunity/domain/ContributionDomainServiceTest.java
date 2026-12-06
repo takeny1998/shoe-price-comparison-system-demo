@@ -7,6 +7,7 @@ import demo.common.domain.ObservationId;
 import demo.common.domain.ProductId;
 import demo.common.domain.ProductMarketId;
 import demo.opportunity.domain.entity.Contribution;
+import demo.opportunity.domain.entity.Contribution.ContributionReleasedEvent;
 import demo.opportunity.domain.entity.Opportunity;
 import demo.opportunity.domain.valueobject.ContributionLine;
 import demo.opportunity.domain.valueobject.ContributionStatus;
@@ -91,7 +92,7 @@ final class ContributionDomainServiceTest {
                 domain.createContribution(buying, List.of()).changed().getFirst(),
                 domain.createContribution(expired, List.of()).changed().getFirst(),
                 domain.createContribution(unrelated, List.of()).changed().getFirst());
-        final var released = domain.releaseProfits(selling, List.of(entry), market);
+        final ContributionReleasedEvent released = domain.releaseProfits(selling, List.of(entry), market);
         assertEquals(1, released.profits().size());
         assertEquals(new Money(BigDecimal.valueOf(8)), released.profits().getFirst().amount());
         assertEquals(buying.productId(), released.profits().getFirst().buyingProductId());
@@ -102,8 +103,8 @@ final class ContributionDomainServiceTest {
     private Contribution contribution(final ProductMarketId market, final CatalogEntryId catalogEntry,
                                       final boolean selling, final long price, final Instant time, final Instant expiry) {
         final Money money = new Money(BigDecimal.valueOf(price));
-        final var productId = new ProductId(UUID.randomUUID());
-        final var line = new ContributionLine(productId, catalogEntry, selling ? money : null, selling ? null : money, time, expiry);
+        final ProductId productId = new ProductId(UUID.randomUUID());
+        final ContributionLine line = new ContributionLine(productId, catalogEntry, selling ? money : null, selling ? null : money, time, expiry);
         return new Contribution(null, new IntegrationId(UUID.randomUUID()), productId,
                 new ObservationId(UUID.randomUUID()), 1, market, time, time, expiry, line, List.of(), null, null, null);
     }

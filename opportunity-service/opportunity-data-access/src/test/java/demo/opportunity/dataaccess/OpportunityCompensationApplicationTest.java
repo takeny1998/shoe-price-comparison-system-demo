@@ -9,8 +9,10 @@ import demo.common.domain.ProductMarketId;
 import demo.opportunity.application.ContributionMessageListenerImpl;
 import demo.opportunity.application.ports.input.OpportunityMessageListener.CancellationRequest;
 import demo.opportunity.application.ports.input.OpportunityMessageListener.ContributionRequest;
+import demo.opportunity.application.ports.output.ContributionCommitPort.ContributionResponse;
 import demo.opportunity.domain.ContributionDomainServiceImpl;
 import demo.opportunity.domain.OpportunityDomainServiceImpl;
+import demo.opportunity.domain.entity.Opportunity;
 import demo.opportunity.domain.valueobject.ContributionStatus;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -27,35 +29,35 @@ final class OpportunityCompensationApplicationTest {
     @Test
     void storedRoundIdentityDistinguishesRevisionsWithTheSameObservationAndTimestamp() {
         final Instant integratedAt = Instant.parse("2026-12-05T04:00:00Z");
-        final var store = new MemoryOpportunityStore();
-        final var domain = new ContributionDomainServiceImpl(
+        final MemoryOpportunityStore store = new MemoryOpportunityStore();
+        final ContributionDomainServiceImpl domain = new ContributionDomainServiceImpl(
                 Clock.fixed(integratedAt, ZoneOffset.UTC), new OpportunityDomainServiceImpl());
-        final var listener = new ContributionMessageListenerImpl(store, store, store, domain, store);
-        final var market = new ProductMarketId("BUY-A", "001");
-        final var entry = new CatalogEntryId(UUID.randomUUID());
-        final var productId = new ProductId(UUID.randomUUID());
-        final var observationId = new ObservationId(UUID.randomUUID());
-        final var first = new ContributionRequest(UUID.randomUUID(), UUID.randomUUID(), new IntegrationId(UUID.randomUUID()),
+        final ContributionMessageListenerImpl listener = new ContributionMessageListenerImpl(store, store, store, domain, store);
+        final ProductMarketId market = new ProductMarketId("BUY-A", "001");
+        final CatalogEntryId entry = new CatalogEntryId(UUID.randomUUID());
+        final ProductId productId = new ProductId(UUID.randomUUID());
+        final ObservationId observationId = new ObservationId(UUID.randomUUID());
+        final ContributionRequest first = new ContributionRequest(UUID.randomUUID(), UUID.randomUUID(), new IntegrationId(UUID.randomUUID()),
                 productId, observationId, 1, market, entry, null, new Money(BigDecimal.TEN),
                 integratedAt, integratedAt, integratedAt.plusSeconds(90));
-        final var second = new ContributionRequest(UUID.randomUUID(), UUID.randomUUID(), new IntegrationId(UUID.randomUUID()),
+        final ContributionRequest second = new ContributionRequest(UUID.randomUUID(), UUID.randomUUID(), new IntegrationId(UUID.randomUUID()),
                 productId, observationId, 2, market, entry, null, new Money(BigDecimal.TEN),
                 integratedAt, integratedAt, integratedAt.plusSeconds(90));
         listener.createContribution(first);
         listener.createContribution(second);
 
         listener.cancelContribution(new CancellationRequest(first.flowId(), first.sagaId(), first.integrationId()));
-        final var active = store.findAllByMarket(market).getFirst();
+        final Opportunity active = store.findAllByMarket(market).getFirst();
         assertTrue(active.isActive());
         assertEquals(second.integrationId(), active.state().integrationId());
 
-        final var cancel = new CancellationRequest(second.flowId(), second.sagaId(), second.integrationId());
+        final CancellationRequest cancel = new CancellationRequest(second.flowId(), second.sagaId(), second.integrationId());
         listener.cancelContribution(cancel);
         assertFalse(store.findAllByMarket(market).getFirst().isActive());
         assertEquals(ContributionStatus.CANCELLED, store.findByIntegrationId(first.integrationId()).orElseThrow().status());
         assertEquals(ContributionStatus.CANCELLED, store.findByIntegrationId(second.integrationId()).orElseThrow().status());
 
-        final var response = store.pendingResponses().stream()
+        final ContributionResponse response = store.pendingResponses().stream()
                 .filter(message -> message.integrationId().equals(second.integrationId()))
                 .filter(message -> message.status() == ContributionStatus.CANCELLED)
                 .findFirst().orElseThrow();

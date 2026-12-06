@@ -1,16 +1,16 @@
 package demo.product.application;
 
-import lombok.RequiredArgsConstructor;
-
 import demo.common.domain.Money;
 import demo.product.application.ports.input.ProductMessageListener.ProfitCalculationRequest;
 import demo.product.application.ports.output.ObservationRepository;
 import demo.product.application.ports.output.ProductOutbox;
 import demo.product.application.ports.output.ProductOutbox.ProfitResponse;
+import demo.product.application.ports.output.ProductOutbox.Transmission;
 import demo.product.domain.ProductDomainService;
 import demo.product.domain.entity.Observation;
 import java.util.List;
 import java.util.Optional;
+import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class ProductProfitCalculationRequestHelper {
@@ -19,7 +19,7 @@ public final class ProductProfitCalculationRequestHelper {
     private final ProductOutbox outbox;
 
     public void calculateProfit(final ProfitCalculationRequest request) {
-        final var previous = outbox.findProfitResponse(request.sagaId());
+        final Optional<Transmission> previous = outbox.findProfitResponse(request.sagaId());
         if (previous.isPresent()) {
             outbox.queue(previous.get());
             return;

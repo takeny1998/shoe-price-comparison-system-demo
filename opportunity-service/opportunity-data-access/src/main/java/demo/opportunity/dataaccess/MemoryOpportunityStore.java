@@ -1,15 +1,15 @@
 package demo.opportunity.dataaccess;
 
-import lombok.RequiredArgsConstructor;
-
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
 import demo.common.domain.ProductMarketId;
 import demo.opportunity.application.ports.output.ContributionCommitPort;
+import demo.opportunity.application.ports.output.ContributionCommitPort.ContributionResponse;
 import demo.opportunity.application.ports.output.ContributionRepository;
 import demo.opportunity.application.ports.output.OpportunityRepository;
 import demo.opportunity.application.ports.output.ProfitRepository;
 import demo.opportunity.application.ports.output.ReleaseRepository;
+import demo.opportunity.application.ports.output.ReleaseRepository.NotificationOutboxMessage;
 import demo.opportunity.domain.ContributionDomainService.ContributionEvent;
 import demo.opportunity.domain.entity.Contribution;
 import demo.opportunity.domain.entity.Opportunity;
@@ -18,12 +18,13 @@ import demo.opportunity.domain.valueobject.ContributionStatus;
 import demo.opportunity.domain.valueobject.OpportunityId;
 import demo.opportunity.domain.valueobject.ProfitId;
 import java.util.HashMap;
-import java.util.List;
 import java.util.LinkedHashMap;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
+import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class MemoryOpportunityStore implements
@@ -77,7 +78,7 @@ public final class MemoryOpportunityStore implements
         if (response == null) {
             return false;
         }
-        final var pending = new LinkedHashMap<>(before.pendingResponses());
+        final LinkedHashMap<UUID,ContributionResponse> pending = new LinkedHashMap<>(before.pendingResponses());
         pending.putIfAbsent(response.messageId(), response);
         state.set(new State(before.contributions(), before.opportunities(), before.profits(),
                 before.responses(), java.util.Collections.unmodifiableMap(pending), before.notices()));
@@ -87,11 +88,11 @@ public final class MemoryOpportunityStore implements
     @Override
     public synchronized void commit(final ContributionEvent event, final ContributionResponse response) {
         final State before = state.get();
-        final var nextContributions = new HashMap<>(before.contributions());
-        final var nextOpportunities = new HashMap<>(before.opportunities());
-        final var nextResponses = new HashMap<>(before.responses());
-        final var pending = new LinkedHashMap<>(before.pendingResponses());
-        final var key = new ResponseKey(response.sagaId(), response.status() == ContributionStatus.CANCELLED);
+        final HashMap<IntegrationId,ContributionSnapshot> nextContributions = new HashMap<>(before.contributions());
+        final HashMap<OpportunityId,OpportunitySnapshot> nextOpportunities = new HashMap<>(before.opportunities());
+        final HashMap<ResponseKey,ContributionResponse> nextResponses = new HashMap<>(before.responses());
+        final LinkedHashMap<UUID,ContributionResponse> pending = new LinkedHashMap<>(before.pendingResponses());
+        final ResponseKey key = new ResponseKey(response.sagaId(), response.status() == ContributionStatus.CANCELLED);
         nextContributions.put(event.contribution().integrationId(), contributionMapper.toSnapshot(event.contribution()));
         for (final Opportunity opportunity : event.changed()) {
             nextOpportunities.put(opportunity.id(), opportunityMapper.toSnapshot(opportunity));
@@ -110,7 +111,7 @@ public final class MemoryOpportunityStore implements
     @Override
     public synchronized void markResponsePublished(final ContributionResponse response) {
         final State before = state.get();
-        final var pending = new LinkedHashMap<>(before.pendingResponses());
+        final LinkedHashMap<UUID,ContributionResponse> pending = new LinkedHashMap<>(before.pendingResponses());
         pending.remove(response.messageId());
         state.set(new State(before.contributions(), before.opportunities(), before.profits(), before.responses(),
                 java.util.Collections.unmodifiableMap(pending), before.notices()));
@@ -120,14 +121,14 @@ public final class MemoryOpportunityStore implements
     public synchronized void commitRelease(final Contribution contribution, final List<Profit> profits,
                                            final List<NotificationOutboxMessage> messages) {
         final State before = state.get();
-        final var nextContributions = new HashMap<>(before.contributions());
+        final HashMap<IntegrationId,ContributionSnapshot> nextContributions = new HashMap<>(before.contributions());
         nextContributions.put(contribution.integrationId(), contributionMapper.toSnapshot(contribution));
         beforeProfitSnapshots.run();
-        final var nextProfits = new HashMap<>(before.profits());
+        final HashMap<ProfitId,ProfitSnapshot> nextProfits = new HashMap<>(before.profits());
         for (final Profit profit : profits) {
             nextProfits.put(profit.id(), profitMapper.toSnapshot(profit));
         }
-        final var nextNotices = new LinkedHashMap<>(before.notices());
+        final LinkedHashMap<UUID,NotificationOutboxMessage> nextNotices = new LinkedHashMap<>(before.notices());
         for (final NotificationOutboxMessage message : messages) {
             nextNotices.put(message.messageId(), message);
         }
@@ -145,7 +146,7 @@ public final class MemoryOpportunityStore implements
     @Override
     public synchronized void markNoticePublished(final UUID messageId) {
         final State before = state.get();
-        final var pending = new LinkedHashMap<>(before.notices());
+        final LinkedHashMap<UUID,NotificationOutboxMessage> pending = new LinkedHashMap<>(before.notices());
         pending.remove(messageId);
         state.set(new State(before.contributions(), before.opportunities(), before.profits(), before.responses(),
                 before.pendingResponses(), java.util.Collections.unmodifiableMap(pending)));

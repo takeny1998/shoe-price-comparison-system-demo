@@ -28,7 +28,7 @@ final class NotificationDomainServiceTest {
 
     @Test
     void requiresMemberSubscriptionAndDeliveryTarget() {
-        final var unsubscribed = new Member(id, new NotificationSettings(false, MembershipGrade.LEVEL_0, money(5000)));
+        final Member unsubscribed = new Member(id, new NotificationSettings(false, MembershipGrade.LEVEL_0, money(5000)));
         assertEquals(Notification.Status.FAILED,
                 domain.createNotification(notification(), null, money(5000), List.of(), true).status());
         assertEquals(Notification.Status.FAILED,

@@ -1,12 +1,13 @@
 package demo.member.messaging;
 
-import lombok.RequiredArgsConstructor;
-
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.ProductMessages.ProfitCalculationRequest;
+import demo.member.application.ports.input.NotificationMessageListener.NotificationCreationRequest;
 import demo.member.application.ports.output.MemberNotificationStore;
+import demo.member.application.ports.output.MemberNotificationStore.CalculationRequest;
 import demo.member.application.ports.output.MemberNotificationStore.Receipt;
 import java.util.function.Consumer;
+import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class MemberOutboundAdapter {
@@ -15,9 +16,9 @@ public final class MemberOutboundAdapter {
     private final Consumer<Receipt> receipts;
 
     public void publishPending() {
-        for (final var request : store.pendingCalculations()) {
-            final var candidate = request.candidate();
-            final var payload = new ProfitCalculationRequest(candidate.profitId(), candidate.memberId().value(),
+        for (final CalculationRequest request : store.pendingCalculations()) {
+            final NotificationCreationRequest candidate = request.candidate();
+            final ProfitCalculationRequest payload = new ProfitCalculationRequest(candidate.profitId(), candidate.memberId().value(),
                     candidate.buyingProductId().value(), candidate.buyingObservationId().value(),
                     candidate.sellingProductId().value(), candidate.sellingObservationId().value(),
                     candidate.buyingPrice().amount(), candidate.sellingPrice().amount(), request.grade().level());

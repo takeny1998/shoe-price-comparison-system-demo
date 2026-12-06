@@ -1,12 +1,12 @@
 package demo.member.application;
 
-import lombok.RequiredArgsConstructor;
-
 import demo.member.application.ports.input.NotificationMessageListener.NotificationCreationRequest;
 import demo.member.application.ports.output.MemberNotificationStore;
 import demo.member.application.ports.output.MemberNotificationStore.CalculationRequest;
 import demo.member.application.ports.output.MemberRepository;
+import demo.member.domain.Member;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class NotificationProfitCalculationRequestHelper {
@@ -17,7 +17,7 @@ public final class NotificationProfitCalculationRequestHelper {
         if (store.replayOrStarted(request)) {
             return;
         }
-        final var member = members.findById(request.memberId()).orElseThrow(
+        final Member member = members.findById(request.memberId()).orElseThrow(
                 () -> new IllegalStateException("견적을 요청한 회원이 없습니다."));
         store.start(new CalculationRequest(UUID.randomUUID(), UUID.randomUUID(), request, member.settings().grade()));
     }

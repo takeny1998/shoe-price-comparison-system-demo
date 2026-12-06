@@ -1,6 +1,7 @@
 package demo.product.dataaccess;
 
 import demo.product.application.ports.output.ProductOutbox;
+import demo.product.application.ports.output.ProductOutbox.Transmission;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -25,7 +26,7 @@ public final class MemoryProductOutbox implements ProductOutbox {
 
     @Override
     public void saveApprovalResponse(final ApprovalResponse response) {
-        final var transmission = new Transmission(UUID.randomUUID(), response.flowId(), response.sagaId(), response);
+        final Transmission transmission = new Transmission(UUID.randomUUID(), response.flowId(), response.sagaId(), response);
         approvals.put(new ApprovalKey(response.sagaId(), response.cancellation()), transmission);
         queue(transmission);
     }
@@ -37,7 +38,7 @@ public final class MemoryProductOutbox implements ProductOutbox {
 
     @Override
     public void saveProfitResponse(final ProfitResponse response) {
-        final var transmission = new Transmission(UUID.randomUUID(), response.flowId(), response.sagaId(), response);
+        final Transmission transmission = new Transmission(UUID.randomUUID(), response.flowId(), response.sagaId(), response);
         calculations.put(response.sagaId(), transmission);
         queue(transmission);
     }

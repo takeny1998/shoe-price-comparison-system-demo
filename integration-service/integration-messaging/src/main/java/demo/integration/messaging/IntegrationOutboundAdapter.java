@@ -1,7 +1,5 @@
 package demo.integration.messaging;
 
-import lombok.RequiredArgsConstructor;
-
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.OpportunityMessages;
 import demo.common.messaging.ProductMessages;
@@ -10,7 +8,9 @@ import demo.integration.application.ports.output.IntegrationWorkflowStore.Approv
 import demo.integration.application.ports.output.IntegrationWorkflowStore.Cancellation;
 import demo.integration.application.ports.output.IntegrationWorkflowStore.Contribution;
 import demo.integration.application.ports.output.IntegrationWorkflowStore.Release;
+import demo.integration.application.ports.output.IntegrationWorkflowStore.Transmission;
 import java.util.function.Consumer;
+import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class IntegrationOutboundAdapter {
@@ -18,7 +18,7 @@ public final class IntegrationOutboundAdapter {
     private final Consumer<MessageEnvelope<?>> publish;
 
     public void publishPending() {
-        for (final var message : store.pending()) {
+        for (final Transmission message : store.pending()) {
             final Object payload = switch (message.payload()) {
                 case Contribution request -> new OpportunityMessages.ContributionRequest(request.integrationId().value(),
                         request.productId().value(), request.observationId().value(), request.revision(),

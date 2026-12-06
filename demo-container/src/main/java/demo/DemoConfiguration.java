@@ -69,55 +69,55 @@ public final class DemoConfiguration {
 
     public static DemoRuntime assemble(final Clock clock, final Predicate<Delivery> send,
                                        final Consumer<Receipt> receipts) {
-        final var bus = new MemoryMessageBus();
-        final var catalogOutbox = new MemoryOutbox();
-        final var catalog = new CatalogApplicationServiceImpl(new MemoryCatalogEntryRepository(),
+        final MemoryMessageBus bus = new MemoryMessageBus();
+        final MemoryOutbox catalogOutbox = new MemoryOutbox();
+        final CatalogApplicationServiceImpl catalog = new CatalogApplicationServiceImpl(new MemoryCatalogEntryRepository(),
                 new CatalogDomainServiceImpl(clock), new CatalogEntryDataMapper());
-        final var interpretation = new CatalogInterpretationPublisher(catalogOutbox, bus::enqueue);
+        final CatalogInterpretationPublisher interpretation = new CatalogInterpretationPublisher(catalogOutbox, bus::enqueue);
 
-        final var productOutbox = new MemoryProductOutbox();
-        final var productOutbound = new ProductOutboundAdapter(productOutbox, bus::enqueue);
-        final var productRepository = new MemoryProductRepository();
-        final var observations = new MemoryObservationRepository();
-        final var approvals = new MemoryIntegrationApprovalRepository();
-        final var productDomain = new ProductDomainServiceImpl(clock);
-        final var productMapper = new ProductDataMapper();
-        final var product = new ProductApplicationServiceImpl(productRepository, observations, productDomain, productMapper);
-        final var productListener = new ProductMessageListenerImpl(
+        final MemoryProductOutbox productOutbox = new MemoryProductOutbox();
+        final ProductOutboundAdapter productOutbound = new ProductOutboundAdapter(productOutbox, bus::enqueue);
+        final MemoryProductRepository productRepository = new MemoryProductRepository();
+        final MemoryObservationRepository observations = new MemoryObservationRepository();
+        final MemoryIntegrationApprovalRepository approvals = new MemoryIntegrationApprovalRepository();
+        final ProductDomainServiceImpl productDomain = new ProductDomainServiceImpl(clock);
+        final ProductDataMapper productMapper = new ProductDataMapper();
+        final ProductApplicationServiceImpl product = new ProductApplicationServiceImpl(productRepository, observations, productDomain, productMapper);
+        final ProductMessageListenerImpl productListener = new ProductMessageListenerImpl(
                 new ProductApprovalRequestHelper(productRepository, observations, approvals, productDomain, productOutbox),
                 new ProductProfitCalculationRequestHelper(observations, productDomain, productOutbox),
                 new ResolutionMessageListenerImpl(observations, productRepository, productMapper, productOutbox));
-        final var productInbound = new ProductInboundAdapter(productListener);
+        final ProductInboundAdapter productInbound = new ProductInboundAdapter(productListener);
 
-        final var integrations = new MemoryIntegrationRepository();
-        final var integrationDomain = new IntegrationDomainServiceImpl(clock);
-        final var integrationMapper = new IntegrationDataMapper();
-        final var integrationListener = new IntegrationMessageListenerImpl(integrations,
+        final MemoryIntegrationRepository integrations = new MemoryIntegrationRepository();
+        final IntegrationDomainServiceImpl integrationDomain = new IntegrationDomainServiceImpl(clock);
+        final IntegrationDataMapper integrationMapper = new IntegrationDataMapper();
+        final IntegrationMessageListenerImpl integrationListener = new IntegrationMessageListenerImpl(integrations,
                 new IntegrationCreateHelper(integrations, integrationDomain, integrationMapper),
                 new IntegrationContributionSaga(integrations, integrations, integrationMapper),
                 new IntegrationApprovalSaga(integrations, integrations, integrationDomain, integrationMapper));
-        final var integrationInbound = new IntegrationInboundAdapter(integrationListener);
-        final var integrationOutbound = new IntegrationOutboundAdapter(integrations, bus::enqueue);
+        final IntegrationInboundAdapter integrationInbound = new IntegrationInboundAdapter(integrationListener);
+        final IntegrationOutboundAdapter integrationOutbound = new IntegrationOutboundAdapter(integrations, bus::enqueue);
 
-        final var opportunities = new MemoryOpportunityStore();
-        final var contributionDomain = new ContributionDomainServiceImpl(clock, new OpportunityDomainServiceImpl());
-        final var contribution = new ContributionMessageListenerImpl(
+        final MemoryOpportunityStore opportunities = new MemoryOpportunityStore();
+        final ContributionDomainServiceImpl contributionDomain = new ContributionDomainServiceImpl(clock, new OpportunityDomainServiceImpl());
+        final ContributionMessageListenerImpl contribution = new ContributionMessageListenerImpl(
                 opportunities, opportunities, opportunities, contributionDomain, opportunities);
-        final var opportunityInbound = new OpportunityInboundAdapter(contribution);
-        final var opportunityOutbound = new OpportunityOutboundAdapter(opportunities, opportunities, bus::enqueue);
-        final var profits = new ProfitApplicationService(opportunities);
+        final OpportunityInboundAdapter opportunityInbound = new OpportunityInboundAdapter(contribution);
+        final OpportunityOutboundAdapter opportunityOutbound = new OpportunityOutboundAdapter(opportunities, opportunities, bus::enqueue);
+        final ProfitApplicationService profits = new ProfitApplicationService(opportunities);
 
-        final var memberRepository = new MemoryMemberRepository();
-        final var notificationRepository = new MemoryNotificationRepository();
-        final var members = new MemberApplicationServiceImpl(memberRepository, new MemberDomainServiceImpl(clock));
+        final MemoryMemberRepository memberRepository = new MemoryMemberRepository();
+        final MemoryNotificationRepository notificationRepository = new MemoryNotificationRepository();
+        final MemberApplicationServiceImpl members = new MemberApplicationServiceImpl(memberRepository, new MemberDomainServiceImpl(clock));
         final Set<MemberId> deliveryTargets = new HashSet<>();
-        final var memberSaga = new MemberProfitCalculationSaga(memberRepository, notificationRepository,
+        final MemberProfitCalculationSaga memberSaga = new MemberProfitCalculationSaga(memberRepository, notificationRepository,
                 new NotificationDomainServiceImpl(clock), deliveryTargets::contains);
-        final var notifications = new NotificationMessageListenerImpl(
+        final NotificationMessageListenerImpl notifications = new NotificationMessageListenerImpl(
                 new NotificationProfitCalculationRequestHelper(memberRepository, notificationRepository), memberSaga);
-        final var memberInbound = new MemberNotificationMessageAdapter(notifications, bus::enqueue);
-        final var memberResponses = new MemberProfitResponseMessageAdapter(notifications);
-        final var memberOutbound = new MemberOutboundAdapter(notificationRepository, bus::enqueue, receipts);
+        final MemberNotificationMessageAdapter memberInbound = new MemberNotificationMessageAdapter(notifications, bus::enqueue);
+        final MemberProfitResponseMessageAdapter memberResponses = new MemberProfitResponseMessageAdapter(notifications);
+        final MemberOutboundAdapter memberOutbound = new MemberOutboundAdapter(notificationRepository, bus::enqueue, receipts);
 
         bus.subscribe(ProductMessages.CatalogInterpretation.class, productInbound::receiveInterpretation);
         bus.subscribe(ProductMessages.IntegrationCreation.class, integrationInbound::receiveCreation);

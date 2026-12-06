@@ -70,7 +70,7 @@ public final class ContributionMessageListenerImpl implements OpportunityMessage
         if (!domain.canReleaseProfits(contribution)) {
             return;
         }
-        final var affected = new LinkedHashSet<CatalogEntryId>();
+        final LinkedHashSet<CatalogEntryId> affected = new LinkedHashSet<CatalogEntryId>();
         affected.add(contribution.line().catalogEntryId());
         for (final OpportunityHistory history : contribution.histories()) {
             affected.add(history.entryId());

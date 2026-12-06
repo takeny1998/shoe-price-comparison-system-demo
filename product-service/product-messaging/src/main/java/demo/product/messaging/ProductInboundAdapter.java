@@ -1,7 +1,5 @@
 package demo.product.messaging;
 
-import lombok.RequiredArgsConstructor;
-
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
 import demo.common.domain.MemberId;
@@ -10,14 +8,17 @@ import demo.common.domain.ObservationId;
 import demo.common.domain.ProductId;
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.ProductMessages;
+import demo.common.messaging.ProductMessages.CatalogInterpretation;
+import demo.common.messaging.ProductMessages.ProfitCalculationRequest;
 import demo.product.application.ports.input.ProductMessageListener;
+import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class ProductInboundAdapter {
     private final ProductMessageListener listener;
 
     public void receiveInterpretation(final MessageEnvelope<ProductMessages.CatalogInterpretation> message) {
-        final var payload = message.payload();
+        final CatalogInterpretation payload = message.payload();
         listener.onReintegrationRequest(new ProductMessageListener.ReintegrationRequest(
                 message.messageId(), message.flowId(), new ProductId(payload.productId()),
                 new ObservationId(payload.observationId()), new CatalogEntryId(payload.catalogEntryId()),
@@ -25,8 +26,8 @@ public final class ProductInboundAdapter {
     }
 
     public void receiveApproval(final MessageEnvelope<ProductMessages.ApprovalRequest> message) {
-        final var payload = message.payload();
-        final var request = new ProductMessageListener.ApprovalRequest(message.flowId(), message.sagaId(),
+        final demo.common.messaging.ProductMessages.ApprovalRequest payload = message.payload();
+        final demo.product.application.ports.input.ProductMessageListener.ApprovalRequest request = new ProductMessageListener.ApprovalRequest(message.flowId(), message.sagaId(),
                 new IntegrationId(payload.integrationId()), new ObservationId(payload.observationId()),
                 payload.revision());
         if (payload.cancellation()) {
@@ -37,7 +38,7 @@ public final class ProductInboundAdapter {
     }
 
     public void receiveCalculation(final MessageEnvelope<ProductMessages.ProfitCalculationRequest> message) {
-        final var payload = message.payload();
+        final ProfitCalculationRequest payload = message.payload();
         listener.calculateProfit(new ProductMessageListener.ProfitCalculationRequest(message.flowId(), message.sagaId(),
                 payload.profitId(), new MemberId(payload.memberId()), new ProductId(payload.buyingProductId()),
                 new ObservationId(payload.buyingObservationId()), new ProductId(payload.sellingProductId()),

@@ -53,8 +53,8 @@ final class ProductDomainServiceTest {
         assertEquals(TIME, observation.observedAt());
 
         final IntegrationId integrationId = new IntegrationId(UUID.randomUUID());
-        final var correct = new IncomingIntegration(integrationId, observation.id(), 1);
-        final var wrongRevision = new IncomingIntegration(integrationId, observation.id(), 0);
+        final IncomingIntegration correct = new IncomingIntegration(integrationId, observation.id(), 1);
+        final IncomingIntegration wrongRevision = new IncomingIntegration(integrationId, observation.id(), 0);
         assertEquals(IntegrationApprovalStatus.APPROVED, domain.acceptIntegration(product, observation, correct).approval().status());
         assertEquals(1, domain.acceptIntegration(product, observation, wrongRevision).failures().size());
 

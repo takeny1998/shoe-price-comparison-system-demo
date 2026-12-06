@@ -7,6 +7,7 @@ import demo.common.domain.TradeType;
 import demo.product.application.ProductApplicationServiceImpl;
 import demo.product.application.mapper.ProductDataMapper;
 import demo.product.application.ports.input.ProductApplicationService.CollectionCommand;
+import demo.product.application.ports.input.ProductApplicationService.CollectionReceipt;
 import demo.product.domain.ProductDomainServiceImpl;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -25,14 +26,14 @@ final class ProductObservationTest {
 
     @Test
     void snapshotKeepsTheFirstObservationWhenTheCurrentReferenceChanges() {
-        final var products = new MemoryProductRepository();
-        final var observations = new MemoryObservationRepository();
-        final var application = new ProductApplicationServiceImpl(products, observations, domain, new ProductDataMapper());
-        final var first = new CollectionCommand(UUID.randomUUID(), new ObservationId(UUID.randomUUID()), MARKET,
+        final MemoryProductRepository products = new MemoryProductRepository();
+        final MemoryObservationRepository observations = new MemoryObservationRepository();
+        final ProductApplicationServiceImpl application = new ProductApplicationServiceImpl(products, observations, domain, new ProductDataMapper());
+        final CollectionCommand first = new CollectionCommand(UUID.randomUUID(), new ObservationId(UUID.randomUUID()), MARKET,
                 TradeType.BUYING, PRICE, TIME, TIME.plusSeconds(100));
-        final var next = new CollectionCommand(UUID.randomUUID(), new ObservationId(UUID.randomUUID()), MARKET,
+        final CollectionCommand next = new CollectionCommand(UUID.randomUUID(), new ObservationId(UUID.randomUUID()), MARKET,
                 TradeType.BUYING, PRICE, TIME.plusSeconds(10), TIME.plusSeconds(100));
-        final var firstReceipt = application.collect(first);
+        final CollectionReceipt firstReceipt = application.collect(first);
         application.collect(next);
         assertEquals(next.observationId(), products.findById(firstReceipt.productId()).orElseThrow().currentObservationId());
         assertEquals(PRICE, application.findObservation(first.observationId()).orElseThrow().price());

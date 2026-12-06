@@ -1,7 +1,5 @@
 package demo.opportunity.messaging;
 
-import lombok.RequiredArgsConstructor;
-
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
 import demo.common.domain.Money;
@@ -10,14 +8,16 @@ import demo.common.domain.ProductId;
 import demo.common.domain.ProductMarketId;
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.OpportunityMessages;
+import demo.common.messaging.OpportunityMessages.ContributionRequest;
 import demo.opportunity.application.ports.input.OpportunityMessageListener;
+import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class OpportunityInboundAdapter {
     private final OpportunityMessageListener listener;
 
     public void receiveContribution(final MessageEnvelope<OpportunityMessages.ContributionRequest> message) {
-        final var payload = message.payload();
+        final ContributionRequest payload = message.payload();
         listener.createContribution(new OpportunityMessageListener.ContributionRequest(message.flowId(), message.sagaId(),
                 new IntegrationId(payload.integrationId()), new ProductId(payload.productId()),
                 new ObservationId(payload.observationId()), payload.revision(),

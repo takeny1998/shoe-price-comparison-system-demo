@@ -4,6 +4,7 @@ import demo.catalog.application.ports.input.CatalogApplicationService.RegisterCo
 import demo.catalog.application.ports.input.CatalogApplicationService.TransferCommand;
 import demo.common.domain.BindingText;
 import demo.common.domain.CatalogEntryId;
+import demo.common.domain.IntegrationId;
 import demo.common.domain.MemberId;
 import demo.common.domain.Money;
 import demo.common.domain.ObservationId;
@@ -14,10 +15,14 @@ import demo.common.messaging.OpportunityMessages;
 import demo.common.messaging.ProductMessages;
 import demo.integration.domain.valueobject.IntegrationStatus;
 import demo.member.application.ports.input.MemberApplicationService.RegisterMemberCommand;
+import demo.member.application.ports.output.MemberNotificationStore.Delivery;
 import demo.member.domain.Notification.Status;
 import demo.opportunity.application.ports.input.ProfitQueryHandler.ProfitQuery;
+import demo.opportunity.application.ports.input.ProfitQueryHandler.ProfitResult;
 import demo.opportunity.domain.valueobject.ContributionStatus;
 import demo.product.application.ports.input.ProductApplicationService.CollectionCommand;
+import demo.product.application.ports.input.ProductApplicationService.CollectionReceipt;
+import demo.product.application.ports.input.ProductApplicationService.ObservationResult;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -39,21 +44,21 @@ final class DemoFlowAcceptanceTest {
 
     @Test
     void connectsFiveContextsThroughSeparateMarketRoundsAndTwoMemberCalculations() {
-        final var demo = DemoConfiguration.assemble(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> true, receipt -> {});
+        final DemoRuntime demo = DemoConfiguration.assemble(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> true, receipt -> {});
         final CatalogEntryId entry = registerCatalog(demo);
         final MemberId a = registerMember(demo, 2, 50_000);
         final MemberId b = registerMember(demo, 0, 60_000);
-        final var buying = collectAndInterpret(demo, BUY, TradeType.BUYING, 100_000);
+        final CollectionCommand buying = collectAndInterpret(demo, BUY, TradeType.BUYING, 100_000);
         demo.drainMessages();
-        final var buyId = demo.integrations().findByFlowId(buying.flowId()).orElseThrow();
+        final IntegrationId buyId = demo.integrations().findByFlowId(buying.flowId()).orElseThrow();
         assertEquals(IntegrationStatus.APPROVED, demo.integrations().findById(buyId).orElseThrow().status());
         assertTrue(demo.profits().find(new ProfitQuery(entry)).isEmpty());
 
-        final var selling = collectAndInterpret(demo, SELL, TradeType.SELLING, 150_000);
+        final CollectionCommand selling = collectAndInterpret(demo, SELL, TradeType.SELLING, 150_000);
         MessageEnvelope<?> heldRelease;
         while (true) {
             demo.publishOutboxes();
-            final var message = demo.bus().poll().orElseThrow();
+            final MessageEnvelope<?> message = demo.bus().poll().orElseThrow();
             if (message.payload() instanceof OpportunityMessages.ReleaseRequest) {
                 heldRelease = message;
                 break;
@@ -66,7 +71,7 @@ final class DemoFlowAcceptanceTest {
         demo.bus().enqueue(heldRelease);
         demo.drainMessages();
 
-        final var sellId = demo.integrations().findByFlowId(selling.flowId()).orElseThrow();
+        final IntegrationId sellId = demo.integrations().findByFlowId(selling.flowId()).orElseThrow();
         assertNotEquals(buyId, sellId);
         assertEquals(sellId.value(), ((OpportunityMessages.ReleaseRequest) heldRelease.payload()).integrationId());
         assertEquals(IntegrationStatus.APPROVED, demo.integrations().findById(sellId).orElseThrow().status());
@@ -74,15 +79,15 @@ final class DemoFlowAcceptanceTest {
         assertEquals(money(100_000), demo.product().findObservation(buying.observationId()).orElseThrow().price());
         assertEquals(money(150_000), demo.product().findObservation(selling.observationId()).orElseThrow().price());
 
-        final var publicResults = demo.profits().find(new ProfitQuery(entry));
+        final List<ProfitResult> publicResults = demo.profits().find(new ProfitQuery(entry));
         assertEquals(1, publicResults.size());
-        final var profit = publicResults.getFirst();
+        final ProfitResult profit = publicResults.getFirst();
         assertEquals(money(50_000), profit.amount());
         assertEquals(money(55_000), demo.notifications().findNotification(a, profit.id().value()).orElseThrow().profit());
         assertEquals(Status.SATISFIED, demo.notifications().findNotification(a, profit.id().value()).orElseThrow().status());
         assertEquals(money(50_000), demo.notifications().findNotification(b, profit.id().value()).orElseThrow().profit());
         assertEquals(Status.CALCULATED, demo.notifications().findNotification(b, profit.id().value()).orElseThrow().status());
-        final var delivery = demo.notifications().pendingDeliveries().getFirst();
+        final Delivery delivery = demo.notifications().pendingDeliveries().getFirst();
         assertEquals(a, delivery.memberId());
         assertEquals(1, demo.delivery().deliverPending());
         assertTrue(demo.notifications().deliveryCompleted(delivery.messageId()));
@@ -91,15 +96,15 @@ final class DemoFlowAcceptanceTest {
 
     @Test
     void staleApprovalThroughTheBusCancelsBeforeProfitCanBePublished() {
-        final var demo = DemoConfiguration.assemble(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> true, receipt -> {});
+        final DemoRuntime demo = DemoConfiguration.assemble(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> true, receipt -> {});
         final CatalogEntryId entry = registerCatalog(demo);
-        final var buying = collectAndInterpret(demo, BUY, TradeType.BUYING, 100_000);
+        final CollectionCommand buying = collectAndInterpret(demo, BUY, TradeType.BUYING, 100_000);
         demo.drainMessages();
-        final var selling = collectAndInterpret(demo, SELL, TradeType.SELLING, 150_000);
+        final CollectionCommand selling = collectAndInterpret(demo, SELL, TradeType.SELLING, 150_000);
         MessageEnvelope<?> heldApproval;
         while (true) {
             demo.publishOutboxes();
-            final var message = demo.bus().poll().orElseThrow();
+            final MessageEnvelope<?> message = demo.bus().poll().orElseThrow();
             if (message.payload() instanceof ProductMessages.ApprovalRequest) {
                 heldApproval = message;
                 break;
@@ -112,7 +117,7 @@ final class DemoFlowAcceptanceTest {
         demo.bus().enqueue(heldApproval);
         demo.drainMessages();
 
-        final var sellId = demo.integrations().findByFlowId(selling.flowId()).orElseThrow();
+        final IntegrationId sellId = demo.integrations().findByFlowId(selling.flowId()).orElseThrow();
         assertEquals(IntegrationStatus.CANCELLED, demo.integrations().findById(sellId).orElseThrow().status());
         assertEquals(ContributionStatus.CANCELLED, demo.contributions().findByIntegrationId(sellId).orElseThrow().status());
         assertEquals(IntegrationStatus.APPROVED, demo.integrations().findById(
@@ -123,9 +128,9 @@ final class DemoFlowAcceptanceTest {
 
     @Test
     void oneDeliveryFailureKeepsItsOriginalObligationAndDoesNotDelayAnotherMember() {
-        final var blocked = new HashSet<MemberId>();
-        final var attempted = new HashSet<UUID>();
-        final var demo = DemoConfiguration.assemble(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> {
+        final HashSet<MemberId> blocked = new HashSet<MemberId>();
+        final HashSet<UUID> attempted = new HashSet<UUID>();
+        final DemoRuntime demo = DemoConfiguration.assemble(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> {
             attempted.add(delivery.messageId());
             return !blocked.contains(delivery.memberId());
         }, receipt -> {});
@@ -154,7 +159,7 @@ final class DemoFlowAcceptanceTest {
 
     @Test
     void oneFailedCalculationResponsePreservesTheOtherMembersSuccess() {
-        final var demo = DemoConfiguration.assemble(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> true, receipt -> {});
+        final DemoRuntime demo = DemoConfiguration.assemble(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> true, receipt -> {});
         final CatalogEntryId entry = registerCatalog(demo);
         final MemberId a = registerMember(demo, 2, 40_000);
         final MemberId b = registerMember(demo, 0, 40_000);
@@ -165,7 +170,7 @@ final class DemoFlowAcceptanceTest {
         ProductMessages.ProfitCalculationRequest calculation;
         while (true) {
             demo.publishOutboxes();
-            final var message = demo.bus().poll().orElseThrow();
+            final MessageEnvelope<?> message = demo.bus().poll().orElseThrow();
             if (message.payload() instanceof ProductMessages.ProfitCalculationRequest request
                     && request.memberId().equals(a.value())) {
                 held = message;
@@ -188,13 +193,13 @@ final class DemoFlowAcceptanceTest {
 
     @Test
     void transferringBindingReinterpretsTheSameObservationInANewFlow() {
-        final var demo = DemoConfiguration.assemble(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> true, receipt -> {});
+        final DemoRuntime demo = DemoConfiguration.assemble(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> true, receipt -> {});
         final CatalogEntryId previous = registerCatalog(demo);
         final CatalogEntryId target = demo.catalog().registerEntry(new RegisterCommand(
                 List.of(new BindingText("BUY-A:002")))).entry().id();
-        final var captured = new CollectionCommand(UUID.randomUUID(), new ObservationId(UUID.randomUUID()),
+        final CollectionCommand captured = new CollectionCommand(UUID.randomUUID(), new ObservationId(UUID.randomUUID()),
                 new ProductMarketId("BUY-A", "001"), TradeType.BUYING, money(100_000), OBSERVED, NOW.plusSeconds(300));
-        final var receipt = demo.collect(captured);
+        final CollectionReceipt receipt = demo.collect(captured);
         demo.interpret(receipt, BUY, captured.flowId(), NOW);
         demo.drainMessages();
 
@@ -202,7 +207,7 @@ final class DemoFlowAcceptanceTest {
         final UUID newFlow = UUID.randomUUID();
         demo.interpret(receipt, BUY, newFlow, NOW.plusSeconds(1));
         demo.drainMessages();
-        final var current = demo.product().findObservation(captured.observationId()).orElseThrow();
+        final ObservationResult current = demo.product().findObservation(captured.observationId()).orElseThrow();
         assertEquals(target, current.catalogEntryId());
         assertEquals(2L, current.revision());
         assertEquals(receipt.productId(), current.productId());
@@ -222,15 +227,15 @@ final class DemoFlowAcceptanceTest {
     }
 
     private static MemberId registerMember(final DemoRuntime demo, final int grade, final int minimum) {
-        final var member = demo.members().register(new RegisterMemberCommand(true, grade, money(minimum))).memberId();
+        final MemberId member = demo.members().register(new RegisterMemberCommand(true, grade, money(minimum))).memberId();
         demo.routeMember(member, true);
         return member;
     }
 
     private static CollectionCommand collectAndInterpret(final DemoRuntime demo, final BindingText binding,
                                                          final TradeType type, final int price) {
-        final var market = new ProductMarketId(type == TradeType.BUYING ? "BUY-A" : "SELL-B", "001");
-        final var command = new CollectionCommand(UUID.randomUUID(), new ObservationId(UUID.randomUUID()), market,
+        final ProductMarketId market = new ProductMarketId(type == TradeType.BUYING ? "BUY-A" : "SELL-B", "001");
+        final CollectionCommand command = new CollectionCommand(UUID.randomUUID(), new ObservationId(UUID.randomUUID()), market,
                 type, money(price), OBSERVED, NOW.plusSeconds(300));
         demo.interpret(demo.collect(command), binding, command.flowId(), NOW);
         return command;

@@ -23,17 +23,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 final class MemberNotificationStorageTest {
     @Test
     void preservesTheDeliveryAndReceiptIdentitiesAcrossCompletionAndReplay() {
-        final var store = new MemoryNotificationRepository();
-        final var member = new MemberId(UUID.randomUUID());
+        final MemoryNotificationRepository store = new MemoryNotificationRepository();
+        final MemberId member = new MemberId(UUID.randomUUID());
         final UUID profit = UUID.randomUUID();
-        final var candidate = candidate(member, profit, UUID.randomUUID());
-        final var calculation = new CalculationRequest(UUID.randomUUID(), UUID.randomUUID(),
+        final NotificationCreationRequest candidate = candidate(member, profit, UUID.randomUUID());
+        final CalculationRequest calculation = new CalculationRequest(UUID.randomUUID(), UUID.randomUUID(),
                 candidate, MembershipGrade.LEVEL_1);
-        final var notification = new Notification(UUID.randomUUID(), member, profit, Notification.Status.SATISFIED,
+        final Notification notification = new Notification(UUID.randomUUID(), member, profit, Notification.Status.SATISFIED,
                 candidate.buyingPrice(), candidate.sellingPrice(), Instant.parse("2026-12-05T04:00:00Z"), List.of());
-        final var receipt = new Receipt(UUID.randomUUID(), candidate.flowId(), calculation.sagaId(), profit, member,
+        final Receipt receipt = new Receipt(UUID.randomUUID(), candidate.flowId(), calculation.sagaId(), profit, member,
                 notification.id(), notification.status());
-        final var delivery = new Delivery(UUID.randomUUID(), notification.id(), member, notification.profit());
+        final Delivery delivery = new Delivery(UUID.randomUUID(), notification.id(), member, notification.profit());
         store.start(calculation);
         store.complete(calculation, notification, receipt, Optional.of(delivery));
         assertEquals(notification.id(), store.findNotification(member, profit).orElseThrow().id());

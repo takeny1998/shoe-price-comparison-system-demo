@@ -1,13 +1,14 @@
 package demo.opportunity.messaging;
 
-import lombok.RequiredArgsConstructor;
-
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.OpportunityMessages.ContributionResponse;
 import demo.common.messaging.OpportunityMessages.ProfitNotice;
 import demo.opportunity.application.ports.output.ContributionCommitPort;
 import demo.opportunity.application.ports.output.ReleaseRepository;
+import demo.opportunity.application.ports.output.ReleaseRepository.NotificationOutboxMessage;
+import demo.opportunity.domain.entity.Profit;
 import java.util.function.Consumer;
+import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class OpportunityOutboundAdapter {
@@ -16,15 +17,15 @@ public final class OpportunityOutboundAdapter {
     private final Consumer<MessageEnvelope<?>> publish;
 
     public void publishPending() {
-        for (final var response : contributions.pendingResponses()) {
-            final var payload = new ContributionResponse(response.integrationId().value(),
+        for (final demo.opportunity.application.ports.output.ContributionCommitPort.ContributionResponse response : contributions.pendingResponses()) {
+            final demo.common.messaging.OpportunityMessages.ContributionResponse payload = new ContributionResponse(response.integrationId().value(),
                     response.contributionId().value(), response.status().name(), response.failures());
             publish.accept(new MessageEnvelope<>(response.messageId(), response.flowId(), response.sagaId(), payload));
             contributions.markResponsePublished(response);
         }
-        for (final var message : releases.pendingNotices()) {
-            final var profit = message.profit();
-            final var payload = new ProfitNotice(profit.id().value(), profit.entryId().value(),
+        for (final NotificationOutboxMessage message : releases.pendingNotices()) {
+            final Profit profit = message.profit();
+            final ProfitNotice payload = new ProfitNotice(profit.id().value(), profit.entryId().value(),
                     profit.buyingProductId().value(), profit.buyingObservationId().value(),
                     profit.sellingProductId().value(), profit.sellingObservationId().value(),
                     profit.buyingPrice().amount(), profit.sellingPrice().amount());

@@ -3,6 +3,8 @@ package demo.integration.dataaccess;
 import demo.common.domain.IntegrationId;
 import demo.integration.application.ports.output.IntegrationRepository;
 import demo.integration.application.ports.output.IntegrationWorkflowStore;
+import demo.integration.application.ports.output.IntegrationWorkflowStore.Saga;
+import demo.integration.application.ports.output.IntegrationWorkflowStore.Transmission;
 import demo.integration.domain.entity.Integration;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -32,10 +34,10 @@ public final class MemoryIntegrationRepository implements IntegrationRepository,
 
     @Override
     public void commit(final Integration integration, final Saga saga, final List<Transmission> messages) {
-        final var integrations = new HashMap<>(state.integrations());
-        final var flowIds = new HashMap<>(state.flowIds());
-        final var sagas = new HashMap<>(state.sagas());
-        final var outbox = new LinkedHashMap<>(state.outbox());
+        final HashMap<IntegrationId,IntegrationSnapshot> integrations = new HashMap<>(state.integrations());
+        final HashMap<UUID,IntegrationId> flowIds = new HashMap<>(state.flowIds());
+        final HashMap<UUID,Saga> sagas = new HashMap<>(state.sagas());
+        final LinkedHashMap<UUID,Transmission> outbox = new LinkedHashMap<>(state.outbox());
         integrations.put(integration.id(), mapper.toSnapshot(integration));
         flowIds.putIfAbsent(saga.flowId(), integration.id());
         sagas.put(saga.sagaId(), saga);
@@ -53,7 +55,7 @@ public final class MemoryIntegrationRepository implements IntegrationRepository,
 
     @Override
     public void markPublished(final UUID messageId) {
-        final var outbox = new LinkedHashMap<>(state.outbox());
+        final LinkedHashMap<UUID,Transmission> outbox = new LinkedHashMap<>(state.outbox());
         outbox.remove(messageId);
         state = new State(state.integrations(), state.flowIds(), state.sagas(),
                 java.util.Collections.unmodifiableMap(outbox));

@@ -36,7 +36,7 @@ public final class MemberNotificationMessageAdapter {
     }
 
     public void receiveCandidate(final MessageEnvelope<NotificationCandidate> message) {
-        final var payload = message.payload();
+        final NotificationCandidate payload = message.payload();
         final ProfitNotice profit = payload.profit();
         listener.createNotification(new NotificationMessageListener.NotificationCreationRequest(
                 message.flowId(), profit.profitId(), new MemberId(payload.memberId()),

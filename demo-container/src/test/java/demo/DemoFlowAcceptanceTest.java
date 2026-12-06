@@ -114,12 +114,20 @@ final class DemoFlowAcceptanceTest {
         }
         demo.collect(new CollectionCommand(UUID.randomUUID(), new ObservationId(UUID.randomUUID()),
                 selling.market(), TradeType.SELLING, money(152_000), OBSERVED.plusSeconds(2), NOW.plusSeconds(300)));
-        demo.bus().dispatch(heldApproval);
-        demo.bus().enqueue(heldApproval);
+        final ProductMessages.ApprovalRequest pending = (ProductMessages.ApprovalRequest) heldApproval.payload();
+        final MessageEnvelope<ProductMessages.ApprovalRequest> mismatchedApproval = new MessageEnvelope<>(
+                heldApproval.messageId(), heldApproval.flowId(), heldApproval.sagaId(),
+                new ProductMessages.ApprovalRequest(pending.integrationId(), pending.observationId(),
+                        pending.revision() + 1, pending.cancellation()));
+        demo.bus().dispatch(mismatchedApproval);
+        demo.bus().enqueue(mismatchedApproval);
         demo.drainMessages();
 
         final IntegrationId sellId = demo.integrations().findByFlowId(selling.flowId()).orElseThrow();
         assertEquals(IntegrationStatus.CANCELLED, demo.integrations().findById(sellId).orElseThrow().status());
+        assertEquals(new DemoRuntime.Outcome("CANCELLED", List.of(
+                        "요청한 관측이 현재 관측이 아닙니다.", "관측 해석 Revision이 일치하지 않습니다.")),
+                demo.integrationOutcome(sellId).orElseThrow());
         assertEquals(ContributionStatus.CANCELLED, demo.contributions().findByIntegrationId(sellId).orElseThrow().status());
         assertEquals(IntegrationStatus.APPROVED, demo.integrations().findById(
                 demo.integrations().findByFlowId(buying.flowId()).orElseThrow()).orElseThrow().status());
@@ -187,6 +195,8 @@ final class DemoFlowAcceptanceTest {
         final UUID profit = demo.profits().find(new ProfitQuery(entry)).getFirst().id().value();
         assertEquals(profit, calculation.profitId());
         assertEquals(Status.FAILED, demo.notifications().findNotification(a, profit).orElseThrow().status());
+        assertEquals(new DemoRuntime.Outcome("FAILED", List.of("합성 실패")),
+                demo.notificationOutcome(a, profit).orElseThrow());
         assertEquals(Status.SATISFIED, demo.notifications().findNotification(b, profit).orElseThrow().status());
         assertEquals(b, demo.notifications().pendingDeliveries().getFirst().memberId());
         assertTrue(demo.bus().failed().isEmpty());

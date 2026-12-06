@@ -27,6 +27,10 @@ import lombok.NoArgsConstructor;
 public final class DemoApplication {
 
     public static void main(final String[] args) {
+        if (List.of(args).contains("--failure-demo")) {
+            DemoFailureScenario.run();
+            return;
+        }
         final Instant observedAt = Instant.parse("2026-12-05T00:00:00Z");
         final Instant validUntil = observedAt.plus(Duration.ofDays(1));
         final Instant processedAt = observedAt.plusSeconds(60);

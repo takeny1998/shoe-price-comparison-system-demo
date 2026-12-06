@@ -1,5 +1,7 @@
 package demo;
 
+import java.util.Optional;
+import demo.common.domain.IntegrationId;
 import demo.catalog.application.ports.input.CatalogApplicationService;
 import demo.catalog.messaging.CatalogInterpretationPublisher;
 import demo.common.domain.BindingText;
@@ -28,6 +30,22 @@ public record DemoRuntime(CatalogApplicationService catalog, ProductApplicationS
                           Set<MemberId> targets, MemberDeliveryPublisherAdapter delivery, List<Runnable> publishers) {
     public DemoRuntime {
         publishers = List.copyOf(publishers);
+    }
+
+    public Optional<Outcome> integrationOutcome(final IntegrationId integrationId) {
+        return integrations.findById(integrationId)
+                .map(integration -> new Outcome(integration.status().name(), integration.failures()));
+    }
+
+    public Optional<Outcome> notificationOutcome(final MemberId memberId, final UUID profitId) {
+        return notifications.findNotification(memberId, profitId)
+                .map(notification -> new Outcome(notification.status().name(), notification.failures()));
+    }
+
+    public record Outcome(String status, List<String> failureMessages) {
+        public Outcome {
+            failureMessages = List.copyOf(failureMessages);
+        }
     }
 
     public void routeMember(final MemberId memberId, final boolean deliveryTargetAvailable) {

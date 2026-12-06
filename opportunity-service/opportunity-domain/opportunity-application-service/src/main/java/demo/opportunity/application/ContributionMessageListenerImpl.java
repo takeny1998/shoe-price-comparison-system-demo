@@ -1,5 +1,6 @@
 package demo.opportunity.application;
 
+import demo.opportunity.domain.exception.OpportunityNotFoundException;
 import lombok.RequiredArgsConstructor;
 
 import demo.opportunity.application.ports.input.OpportunityMessageListener;
@@ -51,13 +52,15 @@ public final class ContributionMessageListenerImpl implements OpportunityMessage
         if (commits.replayResponse(request.sagaId(), true)) {
             return;
         }
-        final Contribution contribution = contributions.findByIntegrationId(request.integrationId()).orElseThrow();
+        final Contribution contribution = contributions.findByIntegrationId(request.integrationId()).orElseThrow(
+                () -> new OpportunityNotFoundException("기여를 찾을 수 없습니다. 통합 ID=" + request.integrationId()));
         final Map<IntegrationId, ContributionStatus> predecessorStatuses = contribution.histories().stream()
                 .flatMap(history -> history.activePrevious().stream())
                 .map(Opportunity.State::integrationId)
                 .distinct()
                 .collect(Collectors.toMap(Function.identity(),
-                        id -> contributions.findByIntegrationId(id).orElseThrow().status()));
+                        id -> contributions.findByIntegrationId(id).orElseThrow(() ->
+                                new OpportunityNotFoundException("이력의 선행 기여를 찾을 수 없습니다. 통합 ID=" + id)).status()));
         final ContributionEvent event = domain.cancelContribution(contribution,
                 opportunities.findAllByIds(contribution.histories().stream().map(OpportunityHistory::opportunityId).toList()),
                 predecessorStatuses);
@@ -67,7 +70,8 @@ public final class ContributionMessageListenerImpl implements OpportunityMessage
 
     @Override
     public void releaseProfits(final ReleaseRequest request) {
-        final Contribution contribution = contributions.findByIntegrationId(request.integrationId()).orElseThrow();
+        final Contribution contribution = contributions.findByIntegrationId(request.integrationId()).orElseThrow(
+                () -> new OpportunityNotFoundException("기여를 찾을 수 없습니다. 통합 ID=" + request.integrationId()));
         if (!domain.canReleaseProfits(contribution)) {
             return;
         }

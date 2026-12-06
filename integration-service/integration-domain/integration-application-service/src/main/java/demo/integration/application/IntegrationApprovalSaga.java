@@ -1,5 +1,6 @@
 package demo.integration.application;
 
+import demo.integration.domain.exception.IntegrationNotFoundException;
 import demo.integration.application.ports.input.IntegrationMessageListener.ApprovalResponse;
 import demo.integration.application.ports.output.IntegrationRepository;
 import demo.integration.application.ports.output.IntegrationWorkflowStore;
@@ -26,7 +27,8 @@ public final class IntegrationApprovalSaga {
             return;
         }
         final Saga saga = current.get();
-        final Integration integration = repository.findById(saga.integrationId()).orElseThrow();
+        final Integration integration = repository.findById(saga.integrationId()).orElseThrow(
+                () -> new IntegrationNotFoundException("통합 회차를 찾을 수 없습니다. ID=" + saga.integrationId()));
         domain.approveIntegration(integration);
         final Saga next = new Saga(saga.sagaId(), saga.flowId(), saga.integrationId(), saga.contributionId(),
                 SagaStatus.COMPLETED, Optional.of(SagaStatus.COMPLETED));
@@ -39,7 +41,8 @@ public final class IntegrationApprovalSaga {
             return;
         }
         final Saga saga = current.get();
-        final Integration integration = repository.findById(saga.integrationId()).orElseThrow();
+        final Integration integration = repository.findById(saga.integrationId()).orElseThrow(
+                () -> new IntegrationNotFoundException("통합 회차를 찾을 수 없습니다. ID=" + saga.integrationId()));
         if (cancelled) {
             integration.cancel(response.failures());
             store.commit(integration, new Saga(saga.sagaId(), saga.flowId(), saga.integrationId(), saga.contributionId(),

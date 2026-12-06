@@ -1,5 +1,6 @@
 package demo.catalog.application;
 
+import demo.catalog.domain.exception.CatalogNotFoundException;
 import lombok.RequiredArgsConstructor;
 
 import demo.catalog.application.mapper.CatalogEntryDataMapper;
@@ -12,7 +13,6 @@ import demo.catalog.domain.event.CatalogEntryRegisteredEvent;
 import demo.common.domain.BindingText;
 import demo.common.domain.CatalogEntryId;
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.Optional;
 
 @RequiredArgsConstructor
@@ -32,9 +32,9 @@ public final class CatalogApplicationServiceImpl implements CatalogApplicationSe
     @Override
     public TransferResult transferBindings(final TransferCommand command) {
         final CatalogEntry source = repository.findById(command.sourceId()).orElseThrow(
-                () -> new NoSuchElementException("이전 출발지 정규 상품이 없습니다."));
+                () -> new CatalogNotFoundException("이전 출발지 정규 상품이 없습니다. ID=" + command.sourceId()));
         final CatalogEntry target = repository.findById(command.targetId()).orElseThrow(
-                () -> new NoSuchElementException("이전 대상 정규 상품이 없습니다."));
+                () -> new CatalogNotFoundException("이전 대상 정규 상품이 없습니다. ID=" + command.targetId()));
         final CatalogBindingsTransferredEvent event = domain.transferBindings(source, target);
         repository.saveAll(List.of(source, target));
         return mapper.toTransferResult(event);

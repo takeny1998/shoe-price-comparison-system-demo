@@ -1,5 +1,7 @@
 package demo.opportunity.dataaccess;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import demo.opportunity.domain.exception.OpportunityNotFoundException;
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
 import demo.common.domain.Money;
@@ -26,6 +28,20 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class OpportunityCompensationApplicationTest {
+    @Test
+    void missingCancellationTargetDoesNotCreateAResponse() {
+        final MemoryOpportunityStore store = new MemoryOpportunityStore();
+        final ContributionDomainServiceImpl domain = new ContributionDomainServiceImpl(
+                Clock.systemUTC(), new OpportunityDomainServiceImpl());
+        final ContributionMessageListenerImpl listener = new ContributionMessageListenerImpl(store, store, store, domain, store);
+        final IntegrationId missing = new IntegrationId(UUID.randomUUID());
+        final CancellationRequest request = new CancellationRequest(UUID.randomUUID(), UUID.randomUUID(), missing);
+        final OpportunityNotFoundException failure = assertThrows(OpportunityNotFoundException.class,
+                () -> listener.cancelContribution(request));
+        assertTrue(failure.getMessage().contains(missing.toString()));
+        assertTrue(store.pendingResponses().isEmpty());
+    }
+
     @Test
     void storedRoundIdentityDistinguishesRevisionsWithTheSameObservationAndTimestamp() {
         final Instant integratedAt = Instant.parse("2026-12-05T04:00:00Z");

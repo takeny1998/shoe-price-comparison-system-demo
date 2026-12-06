@@ -1,5 +1,6 @@
 package demo.member.application;
 
+import demo.member.domain.exception.MemberNotFoundException;
 import demo.member.application.ports.input.NotificationMessageListener.NotificationCreationRequest;
 import demo.member.application.ports.output.MemberNotificationStore;
 import demo.member.application.ports.output.MemberNotificationStore.CalculationRequest;
@@ -18,7 +19,7 @@ public final class NotificationProfitCalculationRequestHelper {
             return;
         }
         final Member member = members.findById(request.memberId()).orElseThrow(
-                () -> new IllegalStateException("견적을 요청한 회원이 없습니다."));
+                () -> new MemberNotFoundException("견적을 요청한 회원이 없습니다. ID=" + request.memberId()));
         store.start(new CalculationRequest(UUID.randomUUID(), UUID.randomUUID(), request, member.settings().grade()));
     }
 }

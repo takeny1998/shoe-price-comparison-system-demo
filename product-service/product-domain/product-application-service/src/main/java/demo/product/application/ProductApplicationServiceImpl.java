@@ -1,5 +1,6 @@
 package demo.product.application;
 
+import demo.product.application.exception.ProductApplicationException;
 import lombok.RequiredArgsConstructor;
 
 import demo.common.domain.ObservationId;
@@ -28,7 +29,7 @@ public final class ProductApplicationServiceImpl implements ProductApplicationSe
         final Product product = products.findByMarket(command.market(), command.tradeType())
                 .orElseGet(() -> Product.initialize(command.market(), command.tradeType()));
         final Optional<Observation> current = product.currentObservationId().map(id ->
-                observations.findById(id).orElseThrow(() -> new IllegalStateException("현재 관측을 저장소에서 찾을 수 없습니다.")));
+                observations.findById(id).orElseThrow(() -> new ProductApplicationException("현재 관측을 저장소에서 찾을 수 없습니다. ID=" + id)));
         final Observation created = domain.acceptCollection(product, current, command.observationId(),
                 command.price(), command.observedAt(), command.validUntil());
         observations.save(created);

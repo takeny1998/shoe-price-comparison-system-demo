@@ -1,5 +1,6 @@
 package demo.integration.messaging;
 
+import demo.integration.messaging.exception.IntegrationMessagingException;
 import java.util.UUID;
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
@@ -23,7 +24,11 @@ public final class IntegrationInboundAdapter {
         final IntegrationCreation payload = message.payload();
         listener.createIntegration(new IntegrationMessageListener.CreationRequest(message.flowId(),
                 new ProductId(payload.productId()), new ObservationId(payload.observationId()), payload.revision(),
-                new ProductMarketId(payload.marketCode(), payload.marketProductCode()), TradeType.valueOf(payload.tradeType()),
+                new ProductMarketId(payload.marketCode(), payload.marketProductCode()), switch (payload.tradeType()) {
+                    case "BUYING" -> TradeType.BUYING;
+                    case "SELLING" -> TradeType.SELLING;
+                    case null, default -> throw new IntegrationMessagingException("알 수 없는 거래 방향입니다.");
+                },
                 new CatalogEntryId(payload.catalogEntryId()), new Money(payload.price()),
                 payload.observedAt(), payload.validUntil()));
     }
@@ -31,7 +36,7 @@ public final class IntegrationInboundAdapter {
     public void receiveContribution(final MessageEnvelope<OpportunityMessages.ContributionResponse> message) {
         final UUID sagaId = message.sagaId();
         if (sagaId == null) {
-            throw new IllegalArgumentException("사가 메시지에는 sagaId가 필요합니다.");
+            throw new IntegrationMessagingException("사가 메시지에는 sagaId가 필요합니다.");
         }
         final demo.common.messaging.OpportunityMessages.ContributionResponse payload = message.payload();
         final demo.integration.application.ports.input.IntegrationMessageListener.ContributionResponse response = new IntegrationMessageListener.ContributionResponse(
@@ -41,14 +46,14 @@ public final class IntegrationInboundAdapter {
             case "COMPLETED" -> listener.onContributionCompleted(response);
             case "FAILED" -> listener.onContributionFailed(response);
             case "CANCELLED" -> listener.onContributionCancelled(response);
-            default -> throw new IllegalArgumentException("알 수 없는 기여 응답 상태입니다.");
+            case null, default -> throw new IntegrationMessagingException("알 수 없는 기여 응답 상태입니다.");
         }
     }
 
     public void receiveApproval(final MessageEnvelope<ProductMessages.ApprovalResponse> message) {
         final UUID sagaId = message.sagaId();
         if (sagaId == null) {
-            throw new IllegalArgumentException("사가 메시지에는 sagaId가 필요합니다.");
+            throw new IntegrationMessagingException("사가 메시지에는 sagaId가 필요합니다.");
         }
         final demo.common.messaging.ProductMessages.ApprovalResponse payload = message.payload();
         final demo.integration.application.ports.input.IntegrationMessageListener.ApprovalResponse response = new IntegrationMessageListener.ApprovalResponse(
@@ -58,7 +63,7 @@ public final class IntegrationInboundAdapter {
             case "APPROVED" -> listener.onIntegrationApproved(response);
             case "FAILED" -> listener.onIntegrationFailed(response);
             case "CANCELLED" -> listener.onIntegrationCancelled(response);
-            default -> throw new IllegalArgumentException("알 수 없는 승인 응답 상태입니다.");
+            case null, default -> throw new IntegrationMessagingException("알 수 없는 승인 응답 상태입니다.");
         }
     }
 }

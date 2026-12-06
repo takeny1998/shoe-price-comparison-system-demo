@@ -31,7 +31,7 @@ public final class ProductInboundAdapter {
     public void receiveApproval(final MessageEnvelope<ProductMessages.ApprovalRequest> message) {
         final UUID sagaId = message.sagaId();
         if (sagaId == null) {
-            throw new IllegalArgumentException("사가 메시지에는 sagaId가 필요합니다.");
+            throw new ProductMessagingException("사가 메시지에는 sagaId가 필요합니다.");
         }
         final demo.common.messaging.ProductMessages.ApprovalRequest payload = message.payload();
         final demo.product.application.ports.input.ProductMessageListener.ApprovalRequest request = new ProductMessageListener.ApprovalRequest(message.flowId(),
@@ -48,7 +48,7 @@ public final class ProductInboundAdapter {
     public void receiveCalculation(final MessageEnvelope<ProductMessages.ProfitCalculationRequest> message) {
         final UUID sagaId = message.sagaId();
         if (sagaId == null) {
-            throw new IllegalArgumentException("사가 메시지에는 sagaId가 필요합니다.");
+            throw new ProductMessagingException("사가 메시지에는 sagaId가 필요합니다.");
         }
         final ProfitCalculationRequest payload = message.payload();
         final ProductMessageListener.ProfitCalculationRequest request = new ProductMessageListener.ProfitCalculationRequest(

@@ -1,5 +1,6 @@
 package demo.opportunity.messaging;
 
+import demo.opportunity.messaging.exception.OpportunityMessagingException;
 import java.util.UUID;
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
@@ -20,7 +21,7 @@ public final class OpportunityInboundAdapter {
     public void receiveContribution(final MessageEnvelope<OpportunityMessages.ContributionRequest> message) {
         final UUID sagaId = message.sagaId();
         if (sagaId == null) {
-            throw new IllegalArgumentException("사가 메시지에는 sagaId가 필요합니다.");
+            throw new OpportunityMessagingException("사가 메시지에는 sagaId가 필요합니다.");
         }
         final ContributionRequest payload = message.payload();
         listener.createContribution(new OpportunityMessageListener.ContributionRequest(message.flowId(),
@@ -36,7 +37,7 @@ public final class OpportunityInboundAdapter {
     public void receiveCancellation(final MessageEnvelope<OpportunityMessages.CancellationRequest> message) {
         final UUID sagaId = message.sagaId();
         if (sagaId == null) {
-            throw new IllegalArgumentException("사가 메시지에는 sagaId가 필요합니다.");
+            throw new OpportunityMessagingException("사가 메시지에는 sagaId가 필요합니다.");
         }
         listener.cancelContribution(new OpportunityMessageListener.CancellationRequest(
                 message.flowId(), sagaId,
@@ -46,7 +47,7 @@ public final class OpportunityInboundAdapter {
     public void receiveRelease(final MessageEnvelope<OpportunityMessages.ReleaseRequest> message) {
         final UUID sagaId = message.sagaId();
         if (sagaId == null) {
-            throw new IllegalArgumentException("사가 메시지에는 sagaId가 필요합니다.");
+            throw new OpportunityMessagingException("사가 메시지에는 sagaId가 필요합니다.");
         }
         listener.releaseProfits(new OpportunityMessageListener.ReleaseRequest(
                 message.flowId(), sagaId,

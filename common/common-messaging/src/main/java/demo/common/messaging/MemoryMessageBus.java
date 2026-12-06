@@ -1,5 +1,9 @@
 package demo.common.messaging;
 
+import jakarta.validation.ConstraintViolationException;
+import demo.common.messaging.exception.RetryableMessageHandlingException;
+import demo.common.messaging.exception.MessageContractException;
+import demo.common.domain.exception.DomainException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -41,12 +45,21 @@ public final class MemoryMessageBus implements MessageBus {
     public void dispatch(final MessageEnvelope<?> message) {
         final Consumer<MessageEnvelope<?>> handler = subscriptions.get(message.payload().getClass());
         if (handler == null) {
-            throw new IllegalStateException("수신기가 등록되지 않은 메시지입니다.");
+            failed.add(new FailedMessage(message, FailureKind.INPUT_REJECTED,
+                    new MessageContractException("수신기가 등록되지 않은 메시지입니다.")));
+            return;
         }
         try {
             handler.accept(message);
         } catch (final RuntimeException failure) {
-            failed.add(new FailedMessage(message, failure));
+            final FailureKind kind = switch (failure) {
+                case MessageContractException rejected -> FailureKind.INPUT_REJECTED;
+                case ConstraintViolationException rejected -> FailureKind.INPUT_REJECTED;
+                case DomainException rejected -> FailureKind.DOMAIN_REJECTED;
+                case RetryableMessageHandlingException transientFailure -> FailureKind.RETRYABLE;
+                default -> FailureKind.PROCESSING_ERROR;
+            };
+            failed.add(new FailedMessage(message, kind, failure));
         }
     }
 
@@ -55,9 +68,18 @@ public final class MemoryMessageBus implements MessageBus {
     }
 
     public void retryFailed() {
-        failed.forEach(failure -> enqueue(failure.message()));
-        failed.clear();
+        failed.removeIf(failure -> {
+            if (failure.kind() != FailureKind.RETRYABLE) {
+                return false;
+            }
+            enqueue(failure.message());
+            return true;
+        });
     }
 
-    public record FailedMessage(MessageEnvelope<?> message, RuntimeException cause) {}
+    public enum FailureKind {
+        INPUT_REJECTED, DOMAIN_REJECTED, RETRYABLE, PROCESSING_ERROR
+    }
+
+    public record FailedMessage(MessageEnvelope<?> message, FailureKind kind, RuntimeException cause) {}
 }

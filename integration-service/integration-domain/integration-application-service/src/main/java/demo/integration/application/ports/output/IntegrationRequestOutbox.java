@@ -6,33 +6,15 @@ import demo.common.domain.Money;
 import demo.common.domain.ObservationId;
 import demo.common.domain.ProductId;
 import demo.common.domain.ProductMarketId;
-import demo.integration.domain.entity.Integration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-public interface IntegrationWorkflowStore {
-    Optional<ContributionSaga> findContributionSaga(UUID sagaId);
-
-    Optional<ApprovalSaga> findApprovalSaga(UUID sagaId);
-
-    void commit(Integration integration, Optional<ContributionSaga> contribution,
-                Optional<ApprovalSaga> approval, List<Transmission> messages);
-
+public interface IntegrationRequestOutbox {
     List<Transmission> pending();
 
     void markPublished(UUID messageId);
-
-    enum SagaStatus {
-        STARTED, PROCESSING, COMPENSATING, COMPLETED, CANCELLED
-    }
-
-    record ContributionSaga(UUID sagaId, UUID flowId, IntegrationId integrationId,
-                            Optional<UUID> contributionId, SagaStatus status) {}
-
-    record ApprovalSaga(UUID sagaId, UUID flowId, IntegrationId integrationId, UUID contributionId,
-                        SagaStatus status) {}
 
     record Transmission(UUID messageId, UUID sagaId, UUID flowId, Payload payload) {}
 

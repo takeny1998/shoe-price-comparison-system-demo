@@ -4,18 +4,18 @@ import demo.common.domain.Money;
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.OpportunityMessages;
 import demo.common.messaging.ProductMessages;
-import demo.integration.application.ports.output.IntegrationWorkflowStore;
-import demo.integration.application.ports.output.IntegrationWorkflowStore.Approval;
-import demo.integration.application.ports.output.IntegrationWorkflowStore.Cancellation;
-import demo.integration.application.ports.output.IntegrationWorkflowStore.Contribution;
-import demo.integration.application.ports.output.IntegrationWorkflowStore.Release;
-import demo.integration.application.ports.output.IntegrationWorkflowStore.Transmission;
+import demo.integration.application.ports.output.IntegrationRequestOutbox;
+import demo.integration.application.ports.output.IntegrationRequestOutbox.Approval;
+import demo.integration.application.ports.output.IntegrationRequestOutbox.Cancellation;
+import demo.integration.application.ports.output.IntegrationRequestOutbox.Contribution;
+import demo.integration.application.ports.output.IntegrationRequestOutbox.Release;
+import demo.integration.application.ports.output.IntegrationRequestOutbox.Transmission;
 import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class IntegrationOutboundAdapter {
-    private final IntegrationWorkflowStore store;
+    private final IntegrationRequestOutbox store;
     private final Consumer<MessageEnvelope<?>> publish;
 
     public void publishPending() {

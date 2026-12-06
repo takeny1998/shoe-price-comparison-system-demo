@@ -10,6 +10,8 @@ import demo.integration.application.ports.input.IntegrationMessageListener;
 import demo.integration.application.ports.output.IntegrationCreationOutbox;
 import demo.integration.application.ports.output.IntegrationCreationOutbox.CreationResponse;
 import demo.integration.application.ports.output.IntegrationRepository;
+import demo.integration.application.ports.output.IntegrationTransaction;
+import demo.integration.domain.event.IntegrationCreatedEvent;
 import java.util.Optional;
 
 @RequiredArgsConstructor
@@ -20,6 +22,8 @@ public final class IntegrationMessageListenerImpl implements IntegrationMessageL
     private final IntegrationApprovalSaga approval;
     private final Validator validator;
     private final IntegrationCreationOutbox creationOutbox;
+    private final IntegrationTransaction transaction;
+    private final IntegrationDataMapper mapper;
 
     @Override
     public void createIntegration(final CreationRequest request) {
@@ -27,14 +31,17 @@ public final class IntegrationMessageListenerImpl implements IntegrationMessageL
         if (!violations.isEmpty()) {
             throw new ConstraintViolationException(violations);
         }
-        final Optional<CreationResponse> response = creationOutbox.findCreationResponse(request.flowId());
-        if (response.isPresent()) {
-            creationOutbox.queueCreationResponse(response.get());
-            return;
-        }
-        if (repository.findByFlowId(request.flowId()).isEmpty()) {
-            creation.createIntegration(request);
-        }
+        transaction.execute(() -> {
+            final Optional<CreationResponse> response = creationOutbox.findCreationResponse(request.flowId());
+            if (response.isPresent()) {
+                creationOutbox.queueCreationResponse(response.get());
+                return;
+            }
+            if (repository.findByFlowId(request.flowId()).isEmpty()) {
+                final IntegrationCreatedEvent created = creation.createIntegration(request);
+                creationOutbox.saveCreationResponse(mapper.toCreationResponse(request.flowId(), created));
+            }
+        });
     }
 
     @Override

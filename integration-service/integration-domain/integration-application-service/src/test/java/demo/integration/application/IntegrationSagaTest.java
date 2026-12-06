@@ -10,14 +10,16 @@ import demo.common.domain.TradeType;
 import demo.integration.application.ports.input.IntegrationMessageListener.ApprovalResponse;
 import demo.integration.application.ports.input.IntegrationMessageListener.ContributionResponse;
 import demo.integration.application.ports.input.IntegrationMessageListener.CreationRequest;
+import demo.integration.application.ports.output.IntegrationContributionOutbox;
 import demo.integration.application.ports.output.IntegrationCreationOutbox;
+import demo.integration.application.ports.output.IntegrationObservationOutbox;
 import demo.integration.application.ports.output.IntegrationRepository;
-import demo.integration.application.ports.output.IntegrationWorkflowStore;
-import demo.integration.application.ports.output.IntegrationWorkflowStore.Approval;
-import demo.integration.application.ports.output.IntegrationWorkflowStore.Cancellation;
-import demo.integration.application.ports.output.IntegrationWorkflowStore.Contribution;
-import demo.integration.application.ports.output.IntegrationWorkflowStore.Release;
-import demo.integration.application.ports.output.IntegrationWorkflowStore.Transmission;
+import demo.integration.application.ports.output.IntegrationRequestOutbox;
+import demo.integration.application.ports.output.IntegrationRequestOutbox.Approval;
+import demo.integration.application.ports.output.IntegrationRequestOutbox.Cancellation;
+import demo.integration.application.ports.output.IntegrationRequestOutbox.Contribution;
+import demo.integration.application.ports.output.IntegrationRequestOutbox.Release;
+import demo.integration.application.ports.output.IntegrationRequestOutbox.Transmission;
 import demo.integration.domain.IntegrationDomainServiceImpl;
 import demo.integration.domain.entity.Integration;
 import demo.integration.domain.valueobject.IntegrationStatus;
@@ -55,8 +57,10 @@ final class IntegrationSagaTest {
     private final IntegrationDomainServiceImpl domain = new IntegrationDomainServiceImpl(Clock.fixed(NOW, ZoneOffset.UTC));
     private final IntegrationDataMapper mapper = new IntegrationDataMapper();
     private final IntegrationMessageListenerImpl listener = new IntegrationMessageListenerImpl(store,
-            new IntegrationCreateHelper(store, domain, mapper), new IntegrationContributionSaga(store, store, mapper),
-            new IntegrationApprovalSaga(store, store, domain, mapper), VALIDATION.getValidator(), store);
+            new IntegrationCreateHelper(store, store, domain, mapper),
+            new IntegrationContributionSaga(store, store, store, Runnable::run, mapper),
+            new IntegrationApprovalSaga(store, store, store, Runnable::run, domain, mapper),
+            VALIDATION.getValidator(), store, Runnable::run, mapper);
 
     @Test
     void rejectsNonPositivePriceBeforeCreatingRoundOrTransmission() {
@@ -131,8 +135,10 @@ final class IntegrationSagaTest {
                 1, new ProductMarketId("BUY-A", "001"), TradeType.BUYING, new CatalogEntryId(UUID.randomUUID()),
                 new Money(BigDecimal.TEN), NOW, NOW.plusSeconds(60));
     }
-    private static final class WorkflowRecorder implements IntegrationRepository, IntegrationWorkflowStore, IntegrationCreationOutbox {
+    private static final class WorkflowRecorder implements IntegrationRepository, IntegrationRequestOutbox, IntegrationCreationOutbox,
+                       IntegrationContributionOutbox, IntegrationObservationOutbox {
         private Integration round;
+        private Optional<UUID> flowId = Optional.empty();
         private Optional<ContributionSaga> contributionSaga = Optional.empty();
         private Optional<ApprovalSaga> approvalSaga = Optional.empty();
         private final List<Transmission> recorded = new ArrayList<>();
@@ -140,9 +146,7 @@ final class IntegrationSagaTest {
         private Optional<CreationResponse> pendingResponse = Optional.empty();
 
         @Override
-        public void commitCreation(final Integration integration, final ContributionSaga saga,
-                                   final Transmission contribution, final CreationResponse created) {
-            commit(integration, Optional.of(saga), Optional.empty(), List.of(contribution));
+        public void saveCreationResponse(final CreationResponse created) {
             response = Optional.of(created);
             queueCreationResponse(created);
         }
@@ -174,7 +178,7 @@ final class IntegrationSagaTest {
 
         @Override
         public Optional<IntegrationId> findByFlowId(final UUID flowId) {
-            return response.filter(value -> value.flowId().equals(flowId)).map(CreationResponse::integrationId);
+            return this.flowId.filter(flowId::equals).flatMap(id -> Optional.ofNullable(round).map(Integration::id));
         }
 
         @Override
@@ -188,12 +192,34 @@ final class IntegrationSagaTest {
         }
 
         @Override
-        public void commit(final Integration integration, final Optional<ContributionSaga> contribution,
-                           final Optional<ApprovalSaga> approval, final List<Transmission> messages) {
+        public void saveCreated(final Integration integration, final UUID id) {
+            save(integration);
+            flowId = Optional.of(id);
+        }
+
+        @Override
+        public void save(final Integration integration) {
             round = integration;
-            contributionSaga = contribution.or(() -> contributionSaga);
-            approvalSaga = approval.or(() -> approvalSaga);
-            recorded.addAll(messages);
+        }
+
+        @Override
+        public void saveContributionSaga(final ContributionSaga saga) {
+            contributionSaga = Optional.of(saga);
+        }
+
+        @Override
+        public void saveApprovalSaga(final ApprovalSaga saga) {
+            approvalSaga = Optional.of(saga);
+        }
+
+        @Override
+        public void saveContributionRequest(final Transmission message) {
+            recorded.add(message);
+        }
+
+        @Override
+        public void saveObservationRequest(final Transmission message) {
+            recorded.add(message);
         }
 
         @Override

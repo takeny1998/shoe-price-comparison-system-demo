@@ -107,10 +107,10 @@ public final class DemoConfiguration {
         final IntegrationDomainServiceImpl integrationDomain = new IntegrationDomainServiceImpl(clock);
         final IntegrationDataMapper integrationMapper = new IntegrationDataMapper();
         final IntegrationMessageListenerImpl integrationListener = new IntegrationMessageListenerImpl(integrations,
-                new IntegrationCreateHelper(integrations, integrationDomain, integrationMapper),
-                new IntegrationContributionSaga(integrations, integrations, integrationMapper),
-                new IntegrationApprovalSaga(integrations, integrations, integrationDomain, integrationMapper),
-                VALIDATION.getValidator(), integrations);
+                new IntegrationCreateHelper(integrations, integrations, integrationDomain, integrationMapper),
+                new IntegrationContributionSaga(integrations, integrations, integrations, integrations, integrationMapper),
+                new IntegrationApprovalSaga(integrations, integrations, integrations, integrations, integrationDomain, integrationMapper),
+                VALIDATION.getValidator(), integrations, integrations, integrationMapper);
         final IntegrationInboundAdapter integrationInbound = new IntegrationInboundAdapter(integrationListener);
         final IntegrationOutboundAdapter integrationOutbound = new IntegrationOutboundAdapter(integrations, bus::enqueue);
         final IntegrationCreateResponsePublisher integrationResponsesPublisher =

@@ -1,5 +1,6 @@
 package demo.product.domain;
 
+import demo.common.domain.MembershipGrade;
 import demo.common.domain.Money;
 import demo.common.domain.ObservationId;
 import demo.product.domain.entity.IntegrationApproval;
@@ -59,17 +60,16 @@ public final class ProductDomainServiceImpl implements ProductDomainService {
     }
 
     @Override
-    public Money calculateProfit(final Money buyingPrice, final Money sellingPrice, final int gradeLevel) {
-        return sellingPrice.subtract(calculateBuyingPrice(buyingPrice, gradeLevel));
+    public Money calculateProfit(final Money buyingPrice, final Money sellingPrice, final MembershipGrade grade) {
+        return sellingPrice.subtract(calculateBuyingPrice(buyingPrice, grade));
     }
 
     @Override
-    public Money calculateBuyingPrice(final Money basePrice, final int gradeLevel) {
-        final BigDecimal discount = switch (gradeLevel) {
-            case 0 -> BigDecimal.ZERO;
-            case 1 -> new BigDecimal("2000");
-            case 2 -> new BigDecimal("5000");
-            default -> throw new IllegalArgumentException("지원하지 않는 회원 등급입니다.");
+    public Money calculateBuyingPrice(final Money basePrice, final MembershipGrade grade) {
+        final BigDecimal discount = switch (grade) {
+            case LEVEL_0 -> BigDecimal.ZERO;
+            case LEVEL_1 -> new BigDecimal("2000");
+            case LEVEL_2 -> new BigDecimal("5000");
         };
         return new Money(basePrice.amount().subtract(discount).max(BigDecimal.ZERO));
     }

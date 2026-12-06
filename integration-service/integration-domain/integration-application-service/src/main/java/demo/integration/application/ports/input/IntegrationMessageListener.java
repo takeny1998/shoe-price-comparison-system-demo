@@ -37,7 +37,9 @@ public interface IntegrationMessageListener {
             Objects.requireNonNull(market);
             Objects.requireNonNull(tradeType);
             Objects.requireNonNull(entryId);
-            Objects.requireNonNull(price);
+            if (!Objects.requireNonNull(price).isPositive()) {
+                throw new IllegalArgumentException("통합 회차의 관측 가격은 양수여야 합니다.");
+            }
             Objects.requireNonNull(observedAt);
             Objects.requireNonNull(validUntil);
         }

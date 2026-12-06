@@ -15,7 +15,6 @@ import demo.common.messaging.ProductMessages;
 import demo.integration.domain.valueobject.IntegrationStatus;
 import demo.member.application.ports.input.MemberApplicationService.RegisterMemberCommand;
 import demo.member.domain.Notification.Status;
-import demo.member.domain.NotificationSettings;
 import demo.opportunity.application.ports.input.ProfitQueryHandler.ProfitQuery;
 import demo.opportunity.domain.valueobject.ContributionStatus;
 import demo.product.application.ports.input.ProductApplicationService.CollectionCommand;
@@ -223,8 +222,7 @@ final class DemoFlowAcceptanceTest {
     }
 
     private static MemberId registerMember(final DemoRuntime demo, final int grade, final int minimum) {
-        final var member = demo.members().register(new RegisterMemberCommand(
-                new NotificationSettings(true, grade, money(minimum)))).memberId();
+        final var member = demo.members().register(new RegisterMemberCommand(true, grade, money(minimum))).memberId();
         demo.routeMember(member, true);
         return member;
     }

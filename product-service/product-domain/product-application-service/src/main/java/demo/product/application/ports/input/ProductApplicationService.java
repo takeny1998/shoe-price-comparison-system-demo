@@ -25,8 +25,8 @@ public interface ProductApplicationService {
             Objects.requireNonNull(tradeType);
             Objects.requireNonNull(price);
             Objects.requireNonNull(observedAt);
-            if (!Objects.requireNonNull(validUntil).isAfter(observedAt) || price.amount().signum() < 0) {
-                throw new IllegalArgumentException("관측 가격과 유효 시각을 확인하세요.");
+            if (!Objects.requireNonNull(validUntil).isAfter(observedAt) || !price.isPositive()) {
+                throw new IllegalArgumentException("관측 가격은 양수여야 하고 유효 시각은 관측 시각보다 늦어야 합니다.");
             }
         }
     }

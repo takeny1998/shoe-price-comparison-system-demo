@@ -1,6 +1,7 @@
 package demo.member.application.ports.output;
 
 import demo.common.domain.MemberId;
+import demo.common.domain.MembershipGrade;
 import demo.common.domain.Money;
 import demo.member.application.ports.input.NotificationMessageListener.NotificationCreationRequest;
 import demo.member.domain.Notification;
@@ -33,7 +34,7 @@ public interface MemberNotificationStore {
 
     Optional<Notification> findNotification(MemberId memberId, UUID profitId);
 
-    record CalculationRequest(UUID messageId, UUID sagaId, NotificationCreationRequest candidate, int grade) {}
+    record CalculationRequest(UUID messageId, UUID sagaId, NotificationCreationRequest candidate, MembershipGrade grade) {}
 
     record Receipt(UUID messageId, UUID flowId, UUID sagaId, UUID profitId,
                    MemberId memberId, UUID notificationId, Notification.Status status) {}

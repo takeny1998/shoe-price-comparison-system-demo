@@ -7,7 +7,6 @@ import demo.common.domain.ObservationId;
 import demo.common.domain.ProductMarketId;
 import demo.common.domain.TradeType;
 import demo.member.application.ports.input.MemberApplicationService.RegisterMemberCommand;
-import demo.member.domain.NotificationSettings;
 import demo.opportunity.application.ports.input.ProfitQueryHandler.ProfitQuery;
 import demo.product.application.ports.input.ProductApplicationService.CollectionCommand;
 import java.math.BigDecimal;
@@ -30,10 +29,8 @@ public final class DemoApplication {
         final BindingText buyKey = new BindingText("BUY-A:001");
         final BindingText sellKey = new BindingText("SELL-B:001");
         final var registered = demo.catalog().registerEntry(new RegisterCommand(List.of(buyKey, sellKey)));
-        final var memberA = demo.members().register(new RegisterMemberCommand(
-                new NotificationSettings(true, 2, new Money(new BigDecimal("50000"))))).memberId();
-        final var memberB = demo.members().register(new RegisterMemberCommand(
-                new NotificationSettings(true, 0, new Money(new BigDecimal("60000"))))).memberId();
+        final var memberA = demo.members().register(new RegisterMemberCommand(true, 2, new Money(new BigDecimal("50000")))).memberId();
+        final var memberB = demo.members().register(new RegisterMemberCommand(true, 0, new Money(new BigDecimal("60000")))).memberId();
         demo.routeMember(memberA, true);
         demo.routeMember(memberB, true);
 

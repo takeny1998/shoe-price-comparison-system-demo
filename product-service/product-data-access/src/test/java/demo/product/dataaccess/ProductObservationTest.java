@@ -2,6 +2,7 @@ package demo.product.dataaccess;
 
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
+import demo.common.domain.MembershipGrade;
 import demo.common.domain.Money;
 import demo.common.domain.ObservationId;
 import demo.common.domain.ProductMarketId;
@@ -80,8 +81,8 @@ final class ProductObservationTest {
 
     @Test
     void computesTheThreeSyntheticDiscountsInProduct() {
-        assertEquals(PRICE, domain.calculateBuyingPrice(PRICE, 0));
-        assertEquals(new Money(new BigDecimal("8000")), domain.calculateBuyingPrice(PRICE, 1));
-        assertEquals(new Money(new BigDecimal("5000")), domain.calculateBuyingPrice(PRICE, 2));
+        assertEquals(PRICE, domain.calculateBuyingPrice(PRICE, MembershipGrade.LEVEL_0));
+        assertEquals(new Money(new BigDecimal("8000")), domain.calculateBuyingPrice(PRICE, MembershipGrade.LEVEL_1));
+        assertEquals(new Money(new BigDecimal("5000")), domain.calculateBuyingPrice(PRICE, MembershipGrade.LEVEL_2));
     }
 }

@@ -21,6 +21,6 @@ public final class NotificationProfitCalculationRequestHelper {
         }
         final var member = members.findById(request.memberId()).orElseThrow(
                 () -> new IllegalStateException("견적을 요청한 회원이 없습니다."));
-        store.start(new CalculationRequest(UUID.randomUUID(), UUID.randomUUID(), request, member.settings().gradeLevel()));
+        store.start(new CalculationRequest(UUID.randomUUID(), UUID.randomUUID(), request, member.settings().grade()));
     }
 }

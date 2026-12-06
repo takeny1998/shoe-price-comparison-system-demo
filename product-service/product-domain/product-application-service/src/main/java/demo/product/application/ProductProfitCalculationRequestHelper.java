@@ -38,7 +38,7 @@ public final class ProductProfitCalculationRequestHelper {
             return;
         }
         final Money profit = domain.calculateProfit(
-                buying.get().observedPrice(), selling.get().observedPrice(), request.gradeLevel());
+                buying.get().observedPrice(), selling.get().observedPrice(), request.grade());
         outbox.saveProfitResponse(new ProfitResponse(request.flowId(), request.sagaId(), request.profitId(),
                 request.memberId(), profit, List.of()));
     }

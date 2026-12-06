@@ -1,6 +1,7 @@
 package demo.member.dataaccess;
 
 import demo.common.domain.MemberId;
+import demo.common.domain.MembershipGrade;
 import demo.common.domain.Money;
 import demo.common.domain.ObservationId;
 import demo.common.domain.ProductId;
@@ -35,7 +36,7 @@ final class MemberProfitCalculationSagaTest {
         final MemberId b = new MemberId(UUID.randomUUID());
         final UUID profit = UUID.randomUUID();
         final UUID flow = UUID.randomUUID();
-        final var settings = new NotificationSettings(true, 1, new Money(new BigDecimal("5000")));
+        final var settings = new NotificationSettings(true, MembershipGrade.LEVEL_1, new Money(new BigDecimal("5000")));
         members.save(new Member(a, settings));
         members.save(new Member(b, settings));
 

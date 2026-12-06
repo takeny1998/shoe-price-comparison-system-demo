@@ -1,6 +1,7 @@
 package demo.product.domain;
 
 import demo.common.domain.IntegrationId;
+import demo.common.domain.MembershipGrade;
 import demo.common.domain.Money;
 import demo.common.domain.ObservationId;
 import demo.product.domain.entity.IntegrationApproval;
@@ -17,9 +18,9 @@ public interface ProductDomainService {
 
     ApprovalResult cancelIntegration(IntegrationApproval approval);
 
-    Money calculateProfit(Money buyingPrice, Money sellingPrice, int gradeLevel);
+    Money calculateProfit(Money buyingPrice, Money sellingPrice, MembershipGrade grade);
 
-    Money calculateBuyingPrice(Money basePrice, int gradeLevel);
+    Money calculateBuyingPrice(Money basePrice, MembershipGrade grade);
 
     record IncomingIntegration(IntegrationId integrationId, ObservationId observationId, long revision) {}
 

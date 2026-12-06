@@ -9,10 +9,30 @@ import demo.opportunity.domain.valueobject.ProfitId;
 import java.time.Instant;
 import java.util.UUID;
 
-public record Profit(ProfitId id, CatalogEntryId entryId, ProductMarketId sellingMarketId,
-                     ProductMarketId buyingMarketId, ProductId sellingProductId, ProductId buyingProductId,
-                     ObservationId sellingObservationId, ObservationId buyingObservationId,
-                     Money sellingPrice, Money buyingPrice, Money amount, Instant createdAt) {
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.Accessors;
+
+@Getter
+@Accessors(fluent = true)
+@RequiredArgsConstructor
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
+public final class Profit {
+    @EqualsAndHashCode.Include
+    private final ProfitId id;
+    private final CatalogEntryId entryId;
+    private final ProductMarketId sellingMarketId;
+    private final ProductMarketId buyingMarketId;
+    private final ProductId sellingProductId;
+    private final ProductId buyingProductId;
+    private final ObservationId sellingObservationId;
+    private final ObservationId buyingObservationId;
+    private final Money sellingPrice;
+    private final Money buyingPrice;
+    private final Money amount;
+    private final Instant createdAt;
+
     public static Profit create(final Opportunity selling, final Opportunity buying,
                                 final Opportunity.State sellingState, final Opportunity.State buyingState,
                                 final Money sellingPrice, final Money buyingPrice,

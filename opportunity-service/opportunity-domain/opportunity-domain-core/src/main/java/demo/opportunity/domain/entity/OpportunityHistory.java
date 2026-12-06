@@ -9,8 +9,25 @@ import demo.opportunity.domain.valueobject.OpportunityId;
 import java.time.Instant;
 import java.util.UUID;
 
-public record OpportunityHistory(OpportunityHistoryId id, ContributionId contributionId, OpportunityId opportunityId,
-                                 ProductMarketId marketId, CatalogEntryId entryId, Optional<Opportunity.State> previous, Instant capturedAt) {
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.Accessors;
+
+@Getter
+@Accessors(fluent = true)
+@RequiredArgsConstructor
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
+public final class OpportunityHistory {
+    @EqualsAndHashCode.Include
+    private final OpportunityHistoryId id;
+    private final ContributionId contributionId;
+    private final OpportunityId opportunityId;
+    private final ProductMarketId marketId;
+    private final CatalogEntryId entryId;
+    private final Optional<Opportunity.State> previous;
+    private final Instant capturedAt;
+
     public Optional<Opportunity.State> activePrevious() {
         return previous.filter(Opportunity.State::isActive);
     }

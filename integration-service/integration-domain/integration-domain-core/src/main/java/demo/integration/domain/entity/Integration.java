@@ -1,7 +1,5 @@
 package demo.integration.domain.entity;
 
-import java.util.Objects;
-import org.jspecify.annotations.Nullable;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 
@@ -18,7 +16,8 @@ import java.util.UUID;
 
 @Accessors(fluent = true)
 public final class Integration {
-    private @Nullable IntegrationId id;
+    @Getter
+    private final IntegrationId id;
     @Getter
     private final ProductId productId;
     @Getter
@@ -30,20 +29,21 @@ public final class Integration {
     @Getter
     private final TradeType tradeType;
     @Getter
-    private IntegrationLine line;
+    private final IntegrationLine line;
     @Getter
     private final Instant observedAt;
     @Getter
     private final Instant validUntil;
-    private @Nullable Instant createdAt;
     @Getter
-    private @Nullable IntegrationStatus status;
+    private final Instant createdAt;
+    @Getter
+    private IntegrationStatus status;
     private final List<String> failures;
 
-    public Integration(final @Nullable IntegrationId id, final ProductId productId, final ObservationId observationId,
+    public Integration(final IntegrationId id, final ProductId productId, final ObservationId observationId,
                        final long revision, final ProductMarketId market, final TradeType tradeType,
                        final IntegrationLine line, final Instant observedAt, final Instant validUntil,
-                       final @Nullable Instant createdAt, final @Nullable IntegrationStatus status, final List<String> failures) {
+                       final Instant createdAt, final IntegrationStatus status, final List<String> failures) {
         this.id = id;
         this.productId = productId;
         this.observationId = observationId;
@@ -60,19 +60,11 @@ public final class Integration {
 
     public List<String> failures() { return List.copyOf(failures); }
 
-    public IntegrationId id() {
-        return Objects.requireNonNull(id, "Integration.id 초기화가 필요합니다.");
-    }
-
-    public Instant createdAt() {
-        return Objects.requireNonNull(createdAt, "Integration.createdAt 초기화가 필요합니다.");
-    }
-
-    public void initialize(final Instant now) {
-        id = new IntegrationId(UUID.randomUUID());
-        line = line.initialize();
-        createdAt = now;
-        status = IntegrationStatus.PENDING;
+    public static Integration create(final ProductId productId, final ObservationId observationId, final long revision,
+                                     final ProductMarketId market, final TradeType tradeType, final IntegrationLine line,
+                                     final Instant observedAt, final Instant validUntil, final Instant now) {
+        return new Integration(new IntegrationId(UUID.randomUUID()), productId, observationId, revision,
+                market, tradeType, line, observedAt, validUntil, now, IntegrationStatus.PENDING, List.of());
     }
 
     public void contribute() {

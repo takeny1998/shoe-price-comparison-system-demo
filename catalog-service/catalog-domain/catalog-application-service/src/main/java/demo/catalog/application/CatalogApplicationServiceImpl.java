@@ -6,7 +6,6 @@ import demo.catalog.application.mapper.CatalogEntryDataMapper;
 import demo.catalog.application.ports.input.CatalogApplicationService;
 import demo.catalog.application.ports.output.CatalogEntryRepository;
 import demo.catalog.domain.CatalogDomainService;
-import demo.catalog.domain.entity.CatalogBinding;
 import demo.catalog.domain.entity.CatalogEntry;
 import demo.catalog.domain.event.CatalogBindingsTransferredEvent;
 import demo.catalog.domain.event.CatalogEntryRegisteredEvent;
@@ -24,10 +23,8 @@ public final class CatalogApplicationServiceImpl implements CatalogApplicationSe
 
     @Override
     public RegisterResult registerEntry(final RegisterCommand command) {
-        final List<CatalogBinding> candidates = mapper.toCatalogBindings(command);
-        final CatalogEntry target = CatalogEntry.registrationTarget(repository.findByBindings(candidates))
-                .orElseGet(mapper::toCatalogEntry);
-        final CatalogEntryRegisteredEvent event = domain.registerEntry(target, candidates);
+        final Optional<CatalogEntry> target = CatalogEntry.registrationTarget(repository.findByBindings(command.bindings()));
+        final CatalogEntryRegisteredEvent event = domain.registerEntry(target, command.bindings());
         repository.save(event.entry());
         return mapper.toRegisterResult(event);
     }
@@ -50,7 +47,7 @@ public final class CatalogApplicationServiceImpl implements CatalogApplicationSe
 
     @Override
     public Optional<CatalogEntryResult> findBindingOwner(final BindingText text) {
-        return repository.findByBindings(List.of(new CatalogBinding(null, text))).stream()
+        return repository.findByBindings(List.of(text)).stream()
                 .findFirst()
                 .map(mapper::toEntryResult);
     }

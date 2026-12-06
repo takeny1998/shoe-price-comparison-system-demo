@@ -1,5 +1,6 @@
 package demo.opportunity.dataaccess;
 
+import java.util.Optional;
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.ProductMarketId;
 import demo.opportunity.domain.entity.Opportunity;
@@ -15,4 +16,4 @@ final class OpportunityDataAccessMapper {
     }
 }
 
-record OpportunitySnapshot(OpportunityId id, ProductMarketId marketId, CatalogEntryId entryId, Opportunity.State state) {}
+record OpportunitySnapshot(OpportunityId id, ProductMarketId marketId, CatalogEntryId entryId, Optional<Opportunity.State> state) {}

@@ -1,6 +1,6 @@
 package demo.product.domain;
 
-import org.jspecify.annotations.Nullable;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 
 import demo.common.domain.MembershipGrade;
@@ -21,14 +21,14 @@ public final class ProductDomainServiceImpl implements ProductDomainService {
     private final Clock clock;
 
     @Override
-    public Observation acceptCollection(final Product product, final @Nullable Observation current,
+    public Observation acceptCollection(final Product product, final Optional<Observation> current,
                                         final ObservationId observationId, final Money price,
                                         final Instant observedAt, final Instant validUntil) {
-        if (current != null && !observedAt.isAfter(current.observedAt())) {
+        if (current.filter(observation -> !observedAt.isAfter(observation.observedAt())).isPresent()) {
             throw new IllegalStateException("현재 관측보다 최신 관측만 수용할 수 있습니다.");
         }
         final Observation observation = new Observation(
-                observationId, product.id(), price, observedAt, validUntil, clock.instant(), 0, null);
+                observationId, product.id(), price, observedAt, validUntil, clock.instant(), 0, Optional.empty());
         product.changeCurrentObservation(observation.id());
         return observation;
     }

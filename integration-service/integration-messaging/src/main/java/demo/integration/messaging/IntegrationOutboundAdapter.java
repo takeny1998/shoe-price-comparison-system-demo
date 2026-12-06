@@ -1,5 +1,6 @@
 package demo.integration.messaging;
 
+import demo.common.domain.Money;
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.OpportunityMessages;
 import demo.common.messaging.ProductMessages;
@@ -23,8 +24,8 @@ public final class IntegrationOutboundAdapter {
                 case Contribution request -> new OpportunityMessages.ContributionRequest(request.integrationId().value(),
                         request.productId().value(), request.observationId().value(), request.revision(),
                         request.market().marketCode(), request.market().marketProductCode(), request.entry().value(),
-                        request.sellingPrice() == null ? null : request.sellingPrice().amount(),
-                        request.buyingPrice() == null ? null : request.buyingPrice().amount(), request.observedAt(),
+                        request.sellingPrice().map(Money::amount).orElse(null),
+                        request.buyingPrice().map(Money::amount).orElse(null), request.observedAt(),
                         request.integratedAt(), request.validUntil());
                 case Approval request -> new ProductMessages.ApprovalRequest(request.integrationId().value(),
                         request.observationId().value(), request.revision(), false);

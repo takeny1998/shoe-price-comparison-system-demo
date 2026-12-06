@@ -1,5 +1,6 @@
 package demo.product.domain;
 
+import java.util.Optional;
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
 import demo.common.domain.MembershipGrade;
@@ -32,17 +33,17 @@ final class ProductDomainServiceTest {
     @Test
     void rejectsAnOlderObservationWithoutChangingTheCurrentReference() {
         final Product product = Product.initialize(MARKET, TradeType.BUYING);
-        final Observation current = domain.acceptCollection(product, null, new ObservationId(UUID.randomUUID()),
+        final Observation current = domain.acceptCollection(product, Optional.empty(), new ObservationId(UUID.randomUUID()),
                 PRICE, TIME, TIME.plusSeconds(100));
-        assertThrows(IllegalStateException.class, () -> domain.acceptCollection(product, current,
+        assertThrows(IllegalStateException.class, () -> domain.acceptCollection(product, Optional.of(current),
                 new ObservationId(UUID.randomUUID()), PRICE, TIME.minusSeconds(1), TIME.plusSeconds(100)));
-        assertEquals(current.id(), product.currentObservationId());
+        assertEquals(Optional.of(current.id()), product.currentObservationId());
     }
 
     @Test
     void interpretationChangesRevisionWithoutChangingTheFactAndApprovalReportsBothMismatches() {
         final Product product = Product.initialize(MARKET, TradeType.BUYING);
-        final Observation observation = domain.acceptCollection(product, null, new ObservationId(UUID.randomUUID()),
+        final Observation observation = domain.acceptCollection(product, Optional.empty(), new ObservationId(UUID.randomUUID()),
                 PRICE, TIME, TIME.plusSeconds(100));
         final CatalogEntryId catalogEntry = new CatalogEntryId(UUID.randomUUID());
 
@@ -58,7 +59,7 @@ final class ProductDomainServiceTest {
         assertEquals(IntegrationApprovalStatus.APPROVED, domain.acceptIntegration(product, observation, correct).approval().status());
         assertEquals(1, domain.acceptIntegration(product, observation, wrongRevision).failures().size());
 
-        domain.acceptCollection(product, observation, new ObservationId(UUID.randomUUID()), PRICE,
+        domain.acceptCollection(product, Optional.of(observation), new ObservationId(UUID.randomUUID()), PRICE,
                 TIME.plusSeconds(10), TIME.plusSeconds(100));
         assertEquals(1, domain.acceptIntegration(product, observation, correct).failures().size());
         assertEquals(2, domain.acceptIntegration(product, observation, wrongRevision).failures().size());

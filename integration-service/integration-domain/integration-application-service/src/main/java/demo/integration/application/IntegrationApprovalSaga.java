@@ -29,7 +29,7 @@ public final class IntegrationApprovalSaga {
         final Integration integration = repository.findById(saga.integrationId()).orElseThrow();
         domain.approveIntegration(integration);
         final Saga next = new Saga(saga.sagaId(), saga.flowId(), saga.integrationId(), saga.contributionId(),
-                SagaStatus.COMPLETED, SagaStatus.COMPLETED);
+                SagaStatus.COMPLETED, Optional.of(SagaStatus.COMPLETED));
         store.commit(integration, next, List.of(mapper.toTransmission(next, new Release(saga.integrationId()))));
     }
 
@@ -43,17 +43,17 @@ public final class IntegrationApprovalSaga {
         if (cancelled) {
             integration.cancel(response.failures());
             store.commit(integration, new Saga(saga.sagaId(), saga.flowId(), saga.integrationId(), saga.contributionId(),
-                    SagaStatus.CANCELLED, SagaStatus.CANCELLED), List.of());
+                    SagaStatus.CANCELLED, Optional.of(SagaStatus.CANCELLED)), List.of());
             return;
         }
         domain.startIntegrationCancellation(integration, response.failures());
         final Saga next = new Saga(saga.sagaId(), saga.flowId(), saga.integrationId(), saga.contributionId(),
-                SagaStatus.COMPENSATING, SagaStatus.COMPENSATING);
+                SagaStatus.COMPENSATING, Optional.of(SagaStatus.COMPENSATING));
         store.commit(integration, next, List.of(mapper.toTransmission(next, new Cancellation(saga.integrationId()))));
     }
 
     private Optional<Saga> pending(final ApprovalResponse response, final SagaStatus status) {
         return store.findSaga(response.sagaId())
-                .filter(saga -> saga.approval() == status && saga.integrationId().equals(response.integrationId()));
+                .filter(saga -> saga.approval().filter(status::equals).isPresent() && saga.integrationId().equals(response.integrationId()));
     }
 }

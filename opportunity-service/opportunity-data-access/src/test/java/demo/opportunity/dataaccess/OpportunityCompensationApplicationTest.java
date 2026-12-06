@@ -49,7 +49,7 @@ final class OpportunityCompensationApplicationTest {
         listener.cancelContribution(new CancellationRequest(first.flowId(), first.sagaId(), first.integrationId()));
         final Opportunity active = store.findAllByMarket(market).getFirst();
         assertTrue(active.isActive());
-        assertEquals(second.integrationId(), active.state().integrationId());
+        assertEquals(second.integrationId(), active.state().orElseThrow().integrationId());
 
         final CancellationRequest cancel = new CancellationRequest(second.flowId(), second.sagaId(), second.integrationId());
         listener.cancelContribution(cancel);
@@ -64,6 +64,6 @@ final class OpportunityCompensationApplicationTest {
         store.markResponsePublished(response);
         listener.cancelContribution(cancel);
         assertTrue(store.pendingResponses().contains(response));
-        assertEquals(second.integrationId(), store.findAllByMarket(market).getFirst().state().integrationId());
+        assertEquals(second.integrationId(), store.findAllByMarket(market).getFirst().state().orElseThrow().integrationId());
     }
 }

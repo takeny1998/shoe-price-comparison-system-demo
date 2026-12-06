@@ -1,5 +1,6 @@
 package demo.product.dataaccess;
 
+import java.util.Optional;
 import demo.common.domain.Money;
 import demo.common.domain.ObservationId;
 import demo.common.domain.ProductMarketId;
@@ -35,7 +36,7 @@ final class ProductObservationTest {
                 TradeType.BUYING, PRICE, TIME.plusSeconds(10), TIME.plusSeconds(100));
         final CollectionReceipt firstReceipt = application.collect(first);
         application.collect(next);
-        assertEquals(next.observationId(), products.findById(firstReceipt.productId()).orElseThrow().currentObservationId());
+        assertEquals(Optional.of(next.observationId()), products.findById(firstReceipt.productId()).orElseThrow().currentObservationId());
         assertEquals(PRICE, application.findObservation(first.observationId()).orElseThrow().price());
     }
 

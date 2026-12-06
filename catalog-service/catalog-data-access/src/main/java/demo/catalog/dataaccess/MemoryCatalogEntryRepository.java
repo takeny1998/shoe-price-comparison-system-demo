@@ -1,7 +1,6 @@
 package demo.catalog.dataaccess;
 
 import demo.catalog.application.ports.output.CatalogEntryRepository;
-import demo.catalog.domain.entity.CatalogBinding;
 import demo.catalog.domain.entity.CatalogEntry;
 import demo.common.domain.BindingText;
 import demo.common.domain.CatalogEntryId;
@@ -10,7 +9,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 public final class MemoryCatalogEntryRepository implements CatalogEntryRepository {
     private final CatalogEntryDataAccessMapper mapper = new CatalogEntryDataAccessMapper();
@@ -22,8 +20,8 @@ public final class MemoryCatalogEntryRepository implements CatalogEntryRepositor
     }
 
     @Override
-    public List<CatalogEntry> findByBindings(final List<CatalogBinding> candidates) {
-        final Set<BindingText> texts = candidates.stream().map(CatalogBinding::text).collect(Collectors.toSet());
+    public List<CatalogEntry> findByBindings(final List<BindingText> candidates) {
+        final Set<BindingText> texts = Set.copyOf(candidates);
         return entries.values().stream()
                 .filter(entry -> entry.bindings().stream().anyMatch(binding -> texts.contains(binding.text())))
                 .map(mapper::toDomain)

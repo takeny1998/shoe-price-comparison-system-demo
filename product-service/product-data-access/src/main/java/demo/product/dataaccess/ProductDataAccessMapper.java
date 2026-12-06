@@ -1,6 +1,6 @@
 package demo.product.dataaccess;
 
-import org.jspecify.annotations.Nullable;
+import java.util.Optional;
 import demo.common.domain.ObservationId;
 import demo.common.domain.ProductId;
 import demo.common.domain.ProductMarketId;
@@ -19,4 +19,4 @@ final class ProductDataAccessMapper {
 }
 
 record ProductSnapshot(ProductId id, ProductMarketId market, TradeType tradeType,
-                       @Nullable ObservationId currentObservationId) {}
+                       Optional<ObservationId> currentObservationId) {}

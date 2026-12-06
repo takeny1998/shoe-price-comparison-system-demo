@@ -1,7 +1,6 @@
 package demo.member.domain;
 
-import java.util.Objects;
-import org.jspecify.annotations.Nullable;
+import java.util.Optional;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 
@@ -13,22 +12,25 @@ import java.util.UUID;
 
 @Accessors(fluent = true)
 public final class Notification {
-    private @Nullable UUID id;
+    @Getter
+    private final UUID id;
     @Getter
     private final MemberId memberId;
     @Getter
     private final UUID profitId;
-    private @Nullable Status status;
     @Getter
-    private @Nullable Money minimumAtEvaluation;
+    private Status status;
     @Getter
-    private @Nullable Money profit;
-    private @Nullable Instant createdAt;
+    private Optional<Money> minimumAtEvaluation;
+    @Getter
+    private Optional<Money> profit;
+    @Getter
+    private final Instant createdAt;
     @Getter
     private List<String> failures;
 
-    public Notification(final @Nullable UUID id, final MemberId memberId, final UUID profitId, final @Nullable Status status,
-                        final @Nullable Money minimumAtEvaluation, final @Nullable Money profit, final @Nullable Instant createdAt,
+    public Notification(final UUID id, final MemberId memberId, final UUID profitId, final Status status,
+                        final Optional<Money> minimumAtEvaluation, final Optional<Money> profit, final Instant createdAt,
                         final List<String> failures) {
         this.id = id;
         this.memberId = memberId;
@@ -40,35 +42,17 @@ public final class Notification {
         this.failures = List.copyOf(failures);
     }
 
-    public UUID id() {
-        return Objects.requireNonNull(id, "Notification.id 초기화가 필요합니다.");
-    }
-
-    public Status status() {
-        return Objects.requireNonNull(status, "Notification.status 초기화가 필요합니다.");
-    }
-
-    public Instant createdAt() {
-        return Objects.requireNonNull(createdAt, "Notification.createdAt 초기화가 필요합니다.");
-    }
-
-    public void initialize(final Instant now) {
-        id = UUID.randomUUID();
-        createdAt = now;
-        status = Status.PENDING;
-    }
-
-    public void initializeFailed(final Instant now, final List<String> reasons) {
-        initialize(now);
-        fail(reasons);
+    public static Notification create(final MemberId memberId, final UUID profitId, final Instant now) {
+        return new Notification(UUID.randomUUID(), memberId, profitId, Status.PENDING,
+                Optional.empty(), Optional.empty(), now, List.of());
     }
 
     public void recordMinimumProfitAtEvaluation(final Money minimum) {
-        minimumAtEvaluation = minimum;
+        minimumAtEvaluation = Optional.of(minimum);
     }
 
     public void calculate(final Money amount) {
-        profit = amount;
+        profit = Optional.of(amount);
         status = Status.CALCULATED;
     }
 

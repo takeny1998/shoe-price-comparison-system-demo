@@ -41,7 +41,7 @@ final class ProductCollectionApplicationTest {
         final CollectionCommand received = new CollectionCommand(UUID.randomUUID(), observationId, market, TradeType.BUYING,
                 price, time, validUntil);
         when(observations.findById(observationId)).thenReturn(Optional.of(
-                new Observation(observationId, productId, price, time, validUntil, time, 0, null)));
+                new Observation(observationId, productId, price, time, validUntil, time, 0, Optional.empty())));
 
         assertEquals(new CollectionReceipt(productId, observationId), application.collect(received));
         verify(observations).findById(observationId);

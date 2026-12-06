@@ -30,10 +30,10 @@ final class MemberNotificationStorageTest {
         final CalculationRequest calculation = new CalculationRequest(UUID.randomUUID(), UUID.randomUUID(),
                 candidate, MembershipGrade.LEVEL_1);
         final Notification notification = new Notification(UUID.randomUUID(), member, profit, Notification.Status.SATISFIED,
-                candidate.buyingPrice(), candidate.sellingPrice(), Instant.parse("2026-12-05T04:00:00Z"), List.of());
+                Optional.of(candidate.buyingPrice()), Optional.of(candidate.sellingPrice()), Instant.parse("2026-12-05T04:00:00Z"), List.of());
         final Receipt receipt = new Receipt(UUID.randomUUID(), candidate.flowId(), calculation.sagaId(), profit, member,
                 notification.id(), notification.status());
-        final Delivery delivery = new Delivery(UUID.randomUUID(), notification.id(), member, notification.profit());
+        final Delivery delivery = new Delivery(UUID.randomUUID(), notification.id(), member, notification.profit().orElseThrow());
         store.start(calculation);
         store.complete(calculation, notification, receipt, Optional.of(delivery));
         assertEquals(notification.id(), store.findNotification(member, profit).orElseThrow().id());

@@ -1,6 +1,6 @@
 package demo.member.application;
 
-import java.util.Objects;
+import demo.member.domain.NotificationDomainService.NotificationEvaluatedEvent;
 import demo.member.application.ports.input.NotificationMessageListener.NotificationCreationRequest;
 import demo.member.application.ports.input.NotificationMessageListener.ProfitCalculationResponse;
 import demo.member.application.ports.output.DeliveryTargets;
@@ -12,7 +12,6 @@ import demo.member.application.ports.output.MemberRepository;
 import demo.member.domain.Member;
 import demo.member.domain.Notification;
 import demo.member.domain.NotificationDomainService;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -33,17 +32,15 @@ public final class MemberProfitCalculationSaga {
         }
         final CalculationRequest calculation = started.get();
         final NotificationCreationRequest candidate = calculation.candidate();
-        final Member member = members.findById(candidate.memberId()).orElse(null);
-        final Notification notification = new Notification(null, candidate.memberId(), candidate.profitId(),
-                null, null, null, null, List.of());
-        final boolean hasTarget = member != null && response.failures().isEmpty() && targets.exists(candidate.memberId());
-        domain.createNotification(notification, member, response.profit(), response.failures(), hasTarget);
+        final Optional<Member> member = members.findById(candidate.memberId());
+        final boolean hasTarget = member.isPresent() && response.failures().isEmpty() && targets.exists(candidate.memberId());
+        final NotificationEvaluatedEvent evaluated = domain.createNotification(candidate.memberId(), candidate.profitId(),
+                member, Optional.ofNullable(response.profit()), response.failures(), hasTarget);
+        final Notification notification = evaluated.notification();
         final Receipt receipt = new Receipt(UUID.randomUUID(), candidate.flowId(), response.sagaId(), candidate.profitId(),
                 candidate.memberId(), notification.id(), notification.status());
-        final Optional<Delivery> delivery = notification.status() == Notification.Status.SATISFIED
-                ? Optional.of(new Delivery(UUID.randomUUID(), notification.id(), candidate.memberId(),
-                        Objects.requireNonNull(notification.profit())))
-                : Optional.empty();
+        final Optional<Delivery> delivery = evaluated.deliveryProfit()
+                .map(profit -> new Delivery(UUID.randomUUID(), notification.id(), candidate.memberId(), profit));
         store.complete(calculation, notification, receipt, delivery);
     }
 }

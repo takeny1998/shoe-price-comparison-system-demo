@@ -1,5 +1,6 @@
 package demo.member.domain;
 
+import java.util.Optional;
 import demo.common.domain.MemberId;
 import demo.common.domain.MembershipGrade;
 import demo.common.domain.Money;
@@ -19,26 +20,22 @@ final class NotificationDomainServiceTest {
     @Test
     void distinguishesCalculationFailureQualifiedAndBelowMinimum() {
         assertEquals(Notification.Status.FAILED,
-                domain.createNotification(notification(), subscribed, null, List.of("계산 실패"), true).status());
+                domain.createNotification(id, UUID.randomUUID(), Optional.of(subscribed), Optional.empty(), List.of("계산 실패"), true).notification().status());
         assertEquals(Notification.Status.CALCULATED,
-                domain.createNotification(notification(), subscribed, money(4000), List.of(), false).status());
+                domain.createNotification(id, UUID.randomUUID(), Optional.of(subscribed), Optional.of(money(4000)), List.of(), false).notification().status());
         assertEquals(Notification.Status.SATISFIED,
-                domain.createNotification(notification(), subscribed, money(5000), List.of(), true).status());
+                domain.createNotification(id, UUID.randomUUID(), Optional.of(subscribed), Optional.of(money(5000)), List.of(), true).notification().status());
     }
 
     @Test
     void requiresMemberSubscriptionAndDeliveryTarget() {
         final Member unsubscribed = new Member(id, new NotificationSettings(false, MembershipGrade.LEVEL_0, money(5000)));
         assertEquals(Notification.Status.FAILED,
-                domain.createNotification(notification(), null, money(5000), List.of(), true).status());
+                domain.createNotification(id, UUID.randomUUID(), Optional.empty(), Optional.of(money(5000)), List.of(), true).notification().status());
         assertEquals(Notification.Status.FAILED,
-                domain.createNotification(notification(), unsubscribed, money(5000), List.of(), true).status());
+                domain.createNotification(id, UUID.randomUUID(), Optional.of(unsubscribed), Optional.of(money(5000)), List.of(), true).notification().status());
         assertEquals(Notification.Status.FAILED,
-                domain.createNotification(notification(), subscribed, money(5000), List.of(), false).status());
-    }
-
-    private Notification notification() {
-        return new Notification(null, id, UUID.randomUUID(), null, null, null, null, List.of());
+                domain.createNotification(id, UUID.randomUUID(), Optional.of(subscribed), Optional.of(money(5000)), List.of(), false).notification().status());
     }
 
     private Money money(final int amount) { return new Money(BigDecimal.valueOf(amount)); }

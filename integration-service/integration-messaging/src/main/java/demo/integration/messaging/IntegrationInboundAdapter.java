@@ -1,6 +1,6 @@
 package demo.integration.messaging;
 
-import java.util.Objects;
+import java.util.UUID;
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
 import demo.common.domain.Money;
@@ -29,9 +29,13 @@ public final class IntegrationInboundAdapter {
     }
 
     public void receiveContribution(final MessageEnvelope<OpportunityMessages.ContributionResponse> message) {
+        final UUID sagaId = message.sagaId();
+        if (sagaId == null) {
+            throw new IllegalArgumentException("사가 메시지에는 sagaId가 필요합니다.");
+        }
         final demo.common.messaging.OpportunityMessages.ContributionResponse payload = message.payload();
         final demo.integration.application.ports.input.IntegrationMessageListener.ContributionResponse response = new IntegrationMessageListener.ContributionResponse(
-                Objects.requireNonNull(message.sagaId(), "사가 메시지에는 sagaId가 필요합니다."),
+                sagaId,
                 new IntegrationId(payload.integrationId()), payload.contributionId(), payload.failures());
         switch (payload.status()) {
             case "COMPLETED" -> listener.onContributionCompleted(response);
@@ -42,9 +46,13 @@ public final class IntegrationInboundAdapter {
     }
 
     public void receiveApproval(final MessageEnvelope<ProductMessages.ApprovalResponse> message) {
+        final UUID sagaId = message.sagaId();
+        if (sagaId == null) {
+            throw new IllegalArgumentException("사가 메시지에는 sagaId가 필요합니다.");
+        }
         final demo.common.messaging.ProductMessages.ApprovalResponse payload = message.payload();
         final demo.integration.application.ports.input.IntegrationMessageListener.ApprovalResponse response = new IntegrationMessageListener.ApprovalResponse(
-                Objects.requireNonNull(message.sagaId(), "사가 메시지에는 sagaId가 필요합니다."),
+                sagaId,
                 new IntegrationId(payload.integrationId()), payload.failures());
         switch (payload.status()) {
             case "APPROVED" -> listener.onIntegrationApproved(response);

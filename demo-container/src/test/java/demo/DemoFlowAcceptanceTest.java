@@ -83,9 +83,9 @@ final class DemoFlowAcceptanceTest {
         assertEquals(1, publicResults.size());
         final ProfitResult profit = publicResults.getFirst();
         assertEquals(money(50_000), profit.amount());
-        assertEquals(money(55_000), demo.notifications().findNotification(a, profit.id().value()).orElseThrow().profit());
+        assertEquals(money(55_000), demo.notifications().findNotification(a, profit.id().value()).orElseThrow().profit().orElseThrow());
         assertEquals(Status.SATISFIED, demo.notifications().findNotification(a, profit.id().value()).orElseThrow().status());
-        assertEquals(money(50_000), demo.notifications().findNotification(b, profit.id().value()).orElseThrow().profit());
+        assertEquals(money(50_000), demo.notifications().findNotification(b, profit.id().value()).orElseThrow().profit().orElseThrow());
         assertEquals(Status.CALCULATED, demo.notifications().findNotification(b, profit.id().value()).orElseThrow().status());
         final Delivery delivery = demo.notifications().pendingDeliveries().getFirst();
         assertEquals(a, delivery.memberId());
@@ -208,7 +208,7 @@ final class DemoFlowAcceptanceTest {
         demo.interpret(receipt, BUY, newFlow, NOW.plusSeconds(1));
         demo.drainMessages();
         final ObservationResult current = demo.product().findObservation(captured.observationId()).orElseThrow();
-        assertEquals(target, current.catalogEntryId());
+        assertEquals(target, current.catalogEntryId().orElseThrow());
         assertEquals(2L, current.revision());
         assertEquals(receipt.productId(), current.productId());
         assertEquals(money(100_000), current.price());

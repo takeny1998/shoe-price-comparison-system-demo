@@ -14,7 +14,7 @@ public final class MemberApplicationServiceImpl implements MemberApplicationServ
 
     @Override
     public MemberRegisteredResult register(final RegisterMemberCommand command) {
-        final MemberRegisteredEvent registered = domain.register(new Member(null, command.settings()));
+        final MemberRegisteredEvent registered = domain.register(command.settings());
         repository.save(registered.member());
         return new MemberRegisteredResult(registered.member().id(), registered.createdAt());
     }

@@ -1,6 +1,5 @@
 package demo.integration.application.ports.output;
 
-import org.jspecify.annotations.Nullable;
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
 import demo.common.domain.Money;
@@ -26,16 +25,16 @@ public interface IntegrationWorkflowStore {
         STARTED, PROCESSING, COMPENSATING, COMPLETED, CANCELLED
     }
 
-    record Saga(UUID sagaId, UUID flowId, IntegrationId integrationId, @Nullable UUID contributionId,
-                SagaStatus contribution, @Nullable SagaStatus approval) {}
+    record Saga(UUID sagaId, UUID flowId, IntegrationId integrationId, Optional<UUID> contributionId,
+                SagaStatus contribution, Optional<SagaStatus> approval) {}
 
     record Transmission(UUID messageId, UUID sagaId, UUID flowId, Payload payload) {}
 
     sealed interface Payload permits Contribution, Approval, Cancellation, Release {}
 
     record Contribution(IntegrationId integrationId, ProductId productId, ObservationId observationId,
-                        long revision, ProductMarketId market, CatalogEntryId entry, @Nullable Money sellingPrice,
-                        @Nullable Money buyingPrice, Instant observedAt, Instant integratedAt, Instant validUntil) implements Payload {}
+                        long revision, ProductMarketId market, CatalogEntryId entry, Optional<Money> sellingPrice,
+                        Optional<Money> buyingPrice, Instant observedAt, Instant integratedAt, Instant validUntil) implements Payload {}
 
     record Approval(IntegrationId integrationId, ObservationId observationId, long revision) implements Payload {}
 

@@ -1,11 +1,12 @@
 package demo.member.domain;
 
-import org.jspecify.annotations.Nullable;
+import demo.common.domain.MemberId;
+import java.util.UUID;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 
 import demo.common.domain.Money;
 import java.time.Clock;
-import java.time.Instant;
 import java.util.List;
 
 @RequiredArgsConstructor
@@ -13,38 +14,39 @@ public final class NotificationDomainServiceImpl implements NotificationDomainSe
     private final Clock clock;
 
     @Override
-    public Notification createNotification(final Notification notification, final @Nullable Member member, final @Nullable Money profit,
-                                           final List<String> calculationFailures, final boolean deliveryTargetAvailable) {
-        final Instant now = clock.instant();
+    public NotificationEvaluatedEvent createNotification(final MemberId memberId, final UUID profitId,
+                                                         final Optional<Member> member, final Optional<Money> calculatedProfit,
+                                                         final List<String> calculationFailures, final boolean deliveryTargetAvailable) {
+        final Notification notification = Notification.create(memberId, profitId, clock.instant());
         if (!calculationFailures.isEmpty()) {
-            notification.initializeFailed(now, calculationFailures);
-            return notification;
+            notification.fail(calculationFailures);
+            return new NotificationEvaluatedEvent(notification, Optional.empty());
         }
-        notification.initialize(now);
-        if (member == null) {
+        if (member.isEmpty()) {
             notification.fail(List.of("알림 대상 회원이 없습니다."));
-            return notification;
+            return new NotificationEvaluatedEvent(notification, Optional.empty());
         }
-        if (!member.settings().subscribed()) {
+        if (!member.get().settings().subscribed()) {
             notification.fail(List.of("알림 구독이 비활성 상태입니다."));
-            return notification;
+            return new NotificationEvaluatedEvent(notification, Optional.empty());
         }
-        if (profit == null || !profit.isPositive()) {
+        if (calculatedProfit.isEmpty() || !calculatedProfit.get().isPositive()) {
             notification.fail(List.of("양수 수익 후보가 없습니다."));
-            return notification;
+            return new NotificationEvaluatedEvent(notification, Optional.empty());
         }
-        final Money minimum = member.settings().minimumProfit();
+        final Money profit = calculatedProfit.get();
+        final Money minimum = member.get().settings().minimumProfit();
         notification.recordMinimumProfitAtEvaluation(minimum);
         if (profit.amount().compareTo(minimum.amount()) < 0) {
             notification.calculate(profit);
-            return notification;
+            return new NotificationEvaluatedEvent(notification, Optional.empty());
         }
         if (!deliveryTargetAvailable) {
             notification.fail(List.of("모의 전달 대상이 없습니다."));
-            return notification;
+            return new NotificationEvaluatedEvent(notification, Optional.empty());
         }
         notification.calculate(profit);
         notification.satisfy();
-        return notification;
+        return new NotificationEvaluatedEvent(notification, Optional.of(profit));
     }
 }

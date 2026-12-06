@@ -1,6 +1,5 @@
 package demo.integration.dataaccess;
 
-import org.jspecify.annotations.Nullable;
 import demo.common.domain.IntegrationId;
 import demo.common.domain.ObservationId;
 import demo.common.domain.ProductId;
@@ -29,7 +28,7 @@ final class IntegrationDataAccessMapper {
 
 record IntegrationSnapshot(IntegrationId id, ProductId productId, ObservationId observationId, long revision,
                            ProductMarketId market, TradeType tradeType, IntegrationLine line, Instant observedAt,
-                           Instant validUntil, Instant createdAt, @Nullable IntegrationStatus status, List<String> failures) {
+                           Instant validUntil, Instant createdAt, IntegrationStatus status, List<String> failures) {
     IntegrationSnapshot {
         failures = List.copyOf(failures);
     }

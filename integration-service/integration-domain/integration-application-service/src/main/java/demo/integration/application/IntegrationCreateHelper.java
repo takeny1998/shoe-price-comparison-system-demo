@@ -1,5 +1,6 @@
 package demo.integration.application;
 
+import java.util.Optional;
 import demo.integration.application.ports.input.IntegrationMessageListener.CreationRequest;
 import demo.integration.application.ports.output.IntegrationWorkflowStore;
 import demo.integration.application.ports.output.IntegrationWorkflowStore.Saga;
@@ -17,9 +18,9 @@ public final class IntegrationCreateHelper {
     private final IntegrationDataMapper mapper;
 
     public void createIntegration(final CreationRequest request) {
-        final Integration integration = mapper.toIntegration(request);
-        domain.createIntegration(integration);
-        final Saga saga = new Saga(UUID.randomUUID(), request.flowId(), integration.id(), null, SagaStatus.STARTED, null);
+        final Integration integration = domain.createIntegration(request.productId(), request.observationId(), request.revision(),
+                request.market(), request.tradeType(), request.entryId(), request.price(), request.observedAt(), request.validUntil());
+        final Saga saga = new Saga(UUID.randomUUID(), request.flowId(), integration.id(), Optional.empty(), SagaStatus.STARTED, Optional.empty());
         store.commit(integration, saga, List.of(mapper.toTransmission(saga, mapper.toContribution(integration))));
     }
 }

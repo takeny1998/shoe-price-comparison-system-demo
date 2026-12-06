@@ -18,7 +18,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import java.util.Objects;
 import java.util.List;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -60,8 +59,8 @@ public final class DemoApplication {
         final Notification a = demo.notifications().findNotification(memberA, profit.id().value()).orElseThrow();
         final Notification b = demo.notifications().findNotification(memberB, profit.id().value()).orElseThrow();
         System.out.printf("공개 차액 %s원%n", profit.amount().amount());
-        System.out.printf("회원 A %s원, %s%n", Objects.requireNonNull(a.profit()).amount(), describe(a.status()));
-        System.out.printf("회원 B %s원, %s%n", Objects.requireNonNull(b.profit()).amount(), describe(b.status()));
+        System.out.printf("회원 A %s원, %s%n", a.profit().map(Money::amount).map(BigDecimal::toPlainString).orElse("미산정"), describe(a.status()));
+        System.out.printf("회원 B %s원, %s%n", b.profit().map(Money::amount).map(BigDecimal::toPlainString).orElse("미산정"), describe(b.status()));
         System.out.printf("모의 전달 완료 %d건%n", demo.delivery().deliverPending());
     }
 

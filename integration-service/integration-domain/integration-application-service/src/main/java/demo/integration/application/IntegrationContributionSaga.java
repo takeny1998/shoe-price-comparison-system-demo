@@ -7,7 +7,6 @@ import demo.integration.application.ports.output.IntegrationWorkflowStore.Saga;
 import demo.integration.application.ports.output.IntegrationWorkflowStore.SagaStatus;
 import demo.integration.domain.entity.Integration;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 
@@ -27,8 +26,8 @@ public final class IntegrationContributionSaga {
         final Saga saga = current.get();
         final Integration integration = repository.findById(saga.integrationId()).orElseThrow();
         integration.contribute();
-        final Saga next = new Saga(saga.sagaId(), saga.flowId(), saga.integrationId(), response.contributionId(),
-                SagaStatus.COMPLETED, SagaStatus.PROCESSING);
+        final Saga next = new Saga(saga.sagaId(), saga.flowId(), saga.integrationId(), Optional.of(response.contributionId()),
+                SagaStatus.COMPLETED, Optional.of(SagaStatus.PROCESSING));
         store.commit(integration, next, List.of(mapper.toTransmission(next, mapper.toApproval(integration))));
     }
 
@@ -37,15 +36,15 @@ public final class IntegrationContributionSaga {
         final Optional<Saga> current = store.findSaga(response.sagaId())
                 .filter(saga -> saga.contribution() == expected)
                 .filter(saga -> saga.integrationId().equals(response.integrationId()))
-                .filter(saga -> !compensation || Objects.equals(saga.contributionId(), response.contributionId()));
+                .filter(saga -> !compensation || saga.contributionId().filter(response.contributionId()::equals).isPresent());
         if (current.isEmpty()) {
             return;
         }
         final Saga saga = current.get();
         final Integration integration = repository.findById(saga.integrationId()).orElseThrow();
         integration.cancel(response.failures());
-        final Saga next = new Saga(saga.sagaId(), saga.flowId(), saga.integrationId(), response.contributionId(),
-                SagaStatus.CANCELLED, compensation ? SagaStatus.CANCELLED : null);
+        final Saga next = new Saga(saga.sagaId(), saga.flowId(), saga.integrationId(), Optional.of(response.contributionId()),
+                SagaStatus.CANCELLED, compensation ? Optional.of(SagaStatus.CANCELLED) : Optional.empty());
         store.commit(integration, next, List.of());
     }
 }

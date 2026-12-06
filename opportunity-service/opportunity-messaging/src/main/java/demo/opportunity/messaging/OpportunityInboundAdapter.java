@@ -1,6 +1,6 @@
 package demo.opportunity.messaging;
 
-import java.util.Objects;
+import java.util.UUID;
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
 import demo.common.domain.Money;
@@ -18,9 +18,13 @@ public final class OpportunityInboundAdapter {
     private final OpportunityMessageListener listener;
 
     public void receiveContribution(final MessageEnvelope<OpportunityMessages.ContributionRequest> message) {
+        final UUID sagaId = message.sagaId();
+        if (sagaId == null) {
+            throw new IllegalArgumentException("사가 메시지에는 sagaId가 필요합니다.");
+        }
         final ContributionRequest payload = message.payload();
         listener.createContribution(new OpportunityMessageListener.ContributionRequest(message.flowId(),
-                Objects.requireNonNull(message.sagaId(), "사가 메시지에는 sagaId가 필요합니다."),
+                sagaId,
                 new IntegrationId(payload.integrationId()), new ProductId(payload.productId()),
                 new ObservationId(payload.observationId()), payload.revision(),
                 new ProductMarketId(payload.marketCode(), payload.marketProductCode()), new CatalogEntryId(payload.entryId()),
@@ -30,14 +34,22 @@ public final class OpportunityInboundAdapter {
     }
 
     public void receiveCancellation(final MessageEnvelope<OpportunityMessages.CancellationRequest> message) {
+        final UUID sagaId = message.sagaId();
+        if (sagaId == null) {
+            throw new IllegalArgumentException("사가 메시지에는 sagaId가 필요합니다.");
+        }
         listener.cancelContribution(new OpportunityMessageListener.CancellationRequest(
-                message.flowId(), Objects.requireNonNull(message.sagaId(), "사가 메시지에는 sagaId가 필요합니다."),
+                message.flowId(), sagaId,
                 new IntegrationId(message.payload().integrationId())));
     }
 
     public void receiveRelease(final MessageEnvelope<OpportunityMessages.ReleaseRequest> message) {
+        final UUID sagaId = message.sagaId();
+        if (sagaId == null) {
+            throw new IllegalArgumentException("사가 메시지에는 sagaId가 필요합니다.");
+        }
         listener.releaseProfits(new OpportunityMessageListener.ReleaseRequest(
-                message.flowId(), Objects.requireNonNull(message.sagaId(), "사가 메시지에는 sagaId가 필요합니다."),
+                message.flowId(), sagaId,
                 new IntegrationId(message.payload().integrationId())));
     }
 }

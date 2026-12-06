@@ -1,6 +1,7 @@
 package demo.opportunity.domain;
 
-import java.util.Objects;
+import java.util.Optional;
+import demo.opportunity.domain.entity.Contribution.Draft;
 import lombok.RequiredArgsConstructor;
 
 import demo.common.domain.CatalogEntryId;
@@ -22,22 +23,18 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
     private final OpportunityDomainService opportunities;
 
     @Override
-    public ContributionEvent createContribution(final Contribution contribution, final List<Opportunity> current) {
+    public ContributionEvent createContribution(final Draft draft, final List<Opportunity> current) {
         final Instant now = clock.instant();
-        contribution.initialize(now);
-        final boolean stale = current.stream().map(Opportunity::state)
-                .anyMatch(state -> {
-                    final Instant authorityAt = state.authorityAt();
-                    return authorityAt != null && (authorityAt.isAfter(contribution.authorityAt())
-                            || (authorityAt.equals(contribution.authorityAt())
-                            && Objects.requireNonNull(state.integratedAt()).isAfter(contribution.integratedAt())));
-                });
+        final Instant authorityAt = draft.line().authorityAt();
+        final boolean stale = current.stream().flatMap(opportunity -> opportunity.state().stream())
+                .anyMatch(state -> state.authorityAt().isAfter(authorityAt)
+                        || (state.authorityAt().equals(authorityAt) && state.integratedAt().isAfter(draft.integratedAt())));
         if (stale) {
-            contribution.updateStatus(ContributionStatus.FAILED);
-            return new ContributionEvent(contribution, List.of(), List.of("현재 시장 상태보다 오래된 기여입니다."));
+            final Contribution rejected = Contribution.create(draft, ContributionStatus.FAILED, now);
+            return new ContributionEvent(rejected, List.of(), List.of("현재 시장 상태보다 오래된 기여입니다."));
         }
+        final Contribution contribution = Contribution.create(draft, ContributionStatus.COMPLETED, now);
         final List<Opportunity> changed = opportunities.applyContribution(contribution, current, now);
-        contribution.updateStatus(ContributionStatus.COMPLETED);
         return new ContributionEvent(contribution, changed, List.of());
     }
 
@@ -49,22 +46,23 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
         }
         final List<Opportunity> changed = new ArrayList<>();
         if (contribution.status() == ContributionStatus.COMPLETED) {
-            if (contribution.releasedAt() != null) {
+            if (contribution.releasedAt().isPresent()) {
                 throw new IllegalStateException("공개가 확정된 기여는 보상할 수 없습니다.");
             }
             final Instant compensatedAt = clock.instant();
             for (final OpportunityHistory history : contribution.histories()) {
-                final Opportunity opportunity = current.stream()
+                final Optional<Opportunity> match = current.stream()
                         .filter(candidate -> candidate.id().equals(history.opportunityId()))
-                        .filter(candidate -> contribution.integrationId().equals(candidate.state().integrationId()))
-                        .findFirst()
-                        .orElse(null);
-                if (opportunity == null) {
+                        .filter(candidate -> candidate.state()
+                                .filter(applied -> contribution.integrationId().equals(applied.integrationId())).isPresent())
+                        .findFirst();
+                if (match.isEmpty()) {
                     continue;
                 }
 
-                if (history.active()
-                        && predecessorStatuses.get(history.previous().integrationId()) != ContributionStatus.COMPLETED) {
+                final Opportunity opportunity = match.get();
+                if (history.activePrevious().filter(previous ->
+                        predecessorStatuses.get(previous.integrationId()) != ContributionStatus.COMPLETED).isPresent()) {
                     opportunity.deactivate(compensatedAt);
                 } else {
                     opportunity.restore(history, compensatedAt);
@@ -80,7 +78,7 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
 
     @Override
     public boolean canReleaseProfits(final Contribution contribution) {
-        return contribution.status() == ContributionStatus.COMPLETED && contribution.releasedAt() == null;
+        return contribution.status() == ContributionStatus.COMPLETED && contribution.releasedAt().isEmpty();
     }
 
     @Override

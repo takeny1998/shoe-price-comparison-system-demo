@@ -1,5 +1,8 @@
 package demo.opportunity.domain;
 
+import java.util.Optional;
+import demo.opportunity.domain.ContributionDomainService.ContributionEvent;
+import demo.opportunity.domain.entity.Contribution.Draft;
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
 import demo.common.domain.Money;
@@ -34,78 +37,85 @@ final class ContributionDomainServiceTest {
 
     @Test
     void staleContributionAndLateCompensationDoNotOverwriteNewerMarketState() {
-        final Contribution first = contribution(buyingMarket, entry, false, 10, NOW.minusSeconds(10), NOW.plusSeconds(60));
-        final Opportunity current = domain.createContribution(first, List.of()).changed().getFirst();
-        final Contribution second = contribution(buyingMarket, entry, false, 11, NOW, NOW.plusSeconds(60));
-        domain.createContribution(second, List.of(current));
-        assertEquals(first.observationId(), second.histories().getFirst().previous().observationId());
+        final ContributionEvent created = domain.createContribution(
+                contribution(buyingMarket, entry, false, 10, NOW.minusSeconds(10), NOW.plusSeconds(60)), List.of());
+        final Contribution first = created.contribution();
+        final Opportunity current = created.changed().getFirst();
+        final Contribution second = domain.createContribution(
+                contribution(buyingMarket, entry, false, 11, NOW, NOW.plusSeconds(60)), List.of(current)).contribution();
+        assertEquals(first.observationId(), second.histories().getFirst().previous().orElseThrow().observationId());
 
-        final Contribution stale = contribution(buyingMarket, entry, false, 12, NOW.minusSeconds(1), NOW.plusSeconds(60));
+        final Draft stale = contribution(buyingMarket, entry, false, 12, NOW.minusSeconds(1), NOW.plusSeconds(60));
         assertEquals(ContributionStatus.FAILED, domain.createContribution(stale, List.of(current)).contribution().status());
         assertTrue(domain.cancelContribution(first, List.of(current), Map.of()).changed().isEmpty());
-        assertEquals(second.observationId(), current.state().observationId());
+        assertEquals(second.observationId(), current.state().orElseThrow().observationId());
         assertTrue(domain.cancelContribution(first, List.of(current), Map.of()).changed().isEmpty());
     }
 
     @Test
     void undoingCurrentContributionRestoresItsEarlierActiveState() {
-        final Contribution first = contribution(buyingMarket, entry, false, 10, NOW.minusSeconds(1), NOW.plusSeconds(60));
-        final Opportunity current = domain.createContribution(first, List.of()).changed().getFirst();
-        final Contribution second = contribution(buyingMarket, entry, false, 11, NOW, NOW.plusSeconds(60));
-        domain.createContribution(second, List.of(current));
+        final ContributionEvent created = domain.createContribution(
+                contribution(buyingMarket, entry, false, 10, NOW.minusSeconds(1), NOW.plusSeconds(60)), List.of());
+        final Contribution first = created.contribution();
+        final Opportunity current = created.changed().getFirst();
+        final Contribution second = domain.createContribution(
+                contribution(buyingMarket, entry, false, 11, NOW, NOW.plusSeconds(60)), List.of(current)).contribution();
         domain.cancelContribution(second, List.of(current), Map.of(first.integrationId(), first.status()));
         assertTrue(current.isActive());
-        assertEquals(first.observationId(), current.state().observationId());
-        assertEquals(first.line().buyingPrice(), current.state().buyingPrice());
+        assertEquals(first.observationId(), current.state().orElseThrow().observationId());
+        assertEquals(first.line().buyingPrice(), current.state().orElseThrow().buyingPrice());
     }
 
     @Test
     void cancellingSuccessiveContributionsDoesNotResurrectCancelledPredecessor() {
-        final Contribution first = contribution(buyingMarket, entry, false, 10, NOW.minusSeconds(1), NOW.plusSeconds(60));
-        final Opportunity current = domain.createContribution(first, List.of()).changed().getFirst();
-        final Contribution second = contribution(buyingMarket, entry, false, 11, NOW, NOW.plusSeconds(60));
-        domain.createContribution(second, List.of(current));
+        final ContributionEvent created = domain.createContribution(
+                contribution(buyingMarket, entry, false, 10, NOW.minusSeconds(1), NOW.plusSeconds(60)), List.of());
+        final Contribution first = created.contribution();
+        final Opportunity current = created.changed().getFirst();
+        final Contribution second = domain.createContribution(
+                contribution(buyingMarket, entry, false, 11, NOW, NOW.plusSeconds(60)), List.of(current)).contribution();
 
         domain.cancelContribution(first, List.of(current), Map.of());
-        assertEquals(second.observationId(), current.state().observationId());
+        assertEquals(second.observationId(), current.state().orElseThrow().observationId());
         assertTrue(current.isActive());
 
         domain.cancelContribution(second, List.of(current), Map.of(first.integrationId(), first.status()));
         assertEquals(ContributionStatus.CANCELLED, first.status());
         assertEquals(ContributionStatus.CANCELLED, second.status());
         assertFalse(current.isActive());
-        assertEquals(second.observationId(), current.state().observationId());
-        assertEquals(NOW, current.state().invalidatedAt());
+        assertEquals(second.observationId(), current.state().orElseThrow().observationId());
+        assertEquals(NOW, current.state().orElseThrow().invalidatedAt().orElseThrow());
         assertTrue(domain.cancelContribution(second, List.of(current), Map.of(first.integrationId(), first.status())).changed().isEmpty());
     }
 
     @Test
     void releaseComparesCurrentMarketsAndIgnoresExpiredAndUnrelatedObservations() {
-        final Contribution selling = contribution(new ProductMarketId("SELL-B", "001"), entry, true, 18,
+        final Draft selling = contribution(new ProductMarketId("SELL-B", "001"), entry, true, 18,
                 NOW, NOW.plusSeconds(60));
-        final Contribution buying = contribution(buyingMarket, entry, false, 10, NOW, NOW.plusSeconds(60));
-        final Contribution expired = contribution(new ProductMarketId("BUY-C", "001"), entry, false, 3, NOW, NOW);
-        final Contribution unrelated = contribution(new ProductMarketId("BUY-D", "002"),
+        final Draft buying = contribution(buyingMarket, entry, false, 10, NOW, NOW.plusSeconds(60));
+        final Draft expired = contribution(new ProductMarketId("BUY-C", "001"), entry, false, 3, NOW, NOW);
+        final Draft unrelated = contribution(new ProductMarketId("BUY-D", "002"),
                 new CatalogEntryId(UUID.randomUUID()), false, 5, NOW, NOW.plusSeconds(60));
+        final ContributionEvent sold = domain.createContribution(selling, List.of());
         final List<Opportunity> market = List.of(
-                domain.createContribution(selling, List.of()).changed().getFirst(),
+                sold.changed().getFirst(),
                 domain.createContribution(buying, List.of()).changed().getFirst(),
                 domain.createContribution(expired, List.of()).changed().getFirst(),
                 domain.createContribution(unrelated, List.of()).changed().getFirst());
-        final ContributionReleasedEvent released = domain.releaseProfits(selling, List.of(entry), market);
+        final ContributionReleasedEvent released = domain.releaseProfits(sold.contribution(), List.of(entry), market);
         assertEquals(1, released.profits().size());
         assertEquals(new Money(BigDecimal.valueOf(8)), released.profits().getFirst().amount());
-        assertEquals(buying.productId(), released.profits().getFirst().buyingProductId());
-        assertFalse(domain.canReleaseProfits(selling));
-        assertThrows(IllegalStateException.class, () -> domain.cancelContribution(selling, market, Map.of()));
+        assertEquals(buying.line().productId(), released.profits().getFirst().buyingProductId());
+        assertFalse(domain.canReleaseProfits(sold.contribution()));
+        assertThrows(IllegalStateException.class, () -> domain.cancelContribution(sold.contribution(), market, Map.of()));
     }
 
-    private Contribution contribution(final ProductMarketId market, final CatalogEntryId catalogEntry,
+    private Draft contribution(final ProductMarketId market, final CatalogEntryId catalogEntry,
                                       final boolean selling, final long price, final Instant time, final Instant expiry) {
         final Money money = new Money(BigDecimal.valueOf(price));
         final ProductId productId = new ProductId(UUID.randomUUID());
-        final ContributionLine line = new ContributionLine(productId, catalogEntry, selling ? money : null, selling ? null : money, time, expiry);
-        return new Contribution(null, new IntegrationId(UUID.randomUUID()), productId,
-                new ObservationId(UUID.randomUUID()), 1, market, time, time, expiry, line, List.of(), null, null, null);
+        final ContributionLine line = new ContributionLine(productId, catalogEntry, selling ? Optional.of(money) : Optional.empty(),
+                selling ? Optional.empty() : Optional.of(money), time, expiry);
+        return new Draft(new IntegrationId(UUID.randomUUID()), new ObservationId(UUID.randomUUID()), 1, market, time, line);
     }
 }

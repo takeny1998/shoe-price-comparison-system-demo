@@ -1,7 +1,6 @@
 package demo.catalog.domain.entity;
 
-import java.util.Objects;
-import org.jspecify.annotations.Nullable;
+import demo.common.domain.BindingText;
 import demo.common.domain.CatalogEntryId;
 import java.util.ArrayList;
 import java.util.List;
@@ -9,10 +8,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 public final class CatalogEntry {
-    private @Nullable CatalogEntryId id;
+    private final CatalogEntryId id;
     private final List<CatalogBinding> bindings;
 
-    public CatalogEntry(final @Nullable CatalogEntryId id, final List<CatalogBinding> bindings) {
+    public CatalogEntry(final CatalogEntryId id, final List<CatalogBinding> bindings) {
         this.id = id;
         this.bindings = new ArrayList<>(bindings);
     }
@@ -24,28 +23,25 @@ public final class CatalogEntry {
         return matches.stream().findFirst();
     }
 
-    public void initializeIfNot() {
-        if (id == null) {
-            id = new CatalogEntryId(UUID.randomUUID());
-            bindings.forEach(CatalogBinding::initializeIfNot);
-        }
+    public static CatalogEntry create() {
+        return new CatalogEntry(new CatalogEntryId(UUID.randomUUID()), List.of());
     }
 
     public CatalogEntryId id() {
-        return Objects.requireNonNull(id, "CatalogEntry.id 초기화가 필요합니다.");
+        return id;
     }
 
     public List<CatalogBinding> bindings() {
         return List.copyOf(bindings);
     }
 
-    public List<CatalogBinding> upsertBindings(final List<CatalogBinding> candidates) {
+    public List<CatalogBinding> upsertBindings(final List<BindingText> candidates) {
         final List<CatalogBinding> added = new ArrayList<>();
-        for (final CatalogBinding candidate : candidates) {
-            if (bindings.stream().anyMatch(binding -> binding.text().equals(candidate.text()))) {
+        for (final BindingText text : candidates) {
+            if (bindings.stream().anyMatch(binding -> binding.text().equals(text))) {
                 continue;
             }
-            candidate.initializeIfNot();
+            final CatalogBinding candidate = CatalogBinding.create(text);
             bindings.add(candidate);
             added.add(candidate);
         }

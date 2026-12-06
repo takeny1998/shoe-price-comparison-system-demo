@@ -16,7 +16,7 @@ public final class MemoryProductOutbox implements ProductOutbox {
 
     @Override
     public void saveIntegrationRequest(final IntegrationRequest request) {
-        queue(new Transmission(UUID.randomUUID(), request.flowId(), null, request));
+        queue(new Transmission(UUID.randomUUID(), request.flowId(), Optional.empty(), request));
     }
 
     @Override
@@ -26,7 +26,7 @@ public final class MemoryProductOutbox implements ProductOutbox {
 
     @Override
     public void saveApprovalResponse(final ApprovalResponse response) {
-        final Transmission transmission = new Transmission(UUID.randomUUID(), response.flowId(), response.sagaId(), response);
+        final Transmission transmission = new Transmission(UUID.randomUUID(), response.flowId(), Optional.of(response.sagaId()), response);
         approvals.put(new ApprovalKey(response.sagaId(), response.cancellation()), transmission);
         queue(transmission);
     }
@@ -38,7 +38,7 @@ public final class MemoryProductOutbox implements ProductOutbox {
 
     @Override
     public void saveProfitResponse(final ProfitResponse response) {
-        final Transmission transmission = new Transmission(UUID.randomUUID(), response.flowId(), response.sagaId(), response);
+        final Transmission transmission = new Transmission(UUID.randomUUID(), response.flowId(), Optional.of(response.sagaId()), response);
         calculations.put(response.sagaId(), transmission);
         queue(transmission);
     }

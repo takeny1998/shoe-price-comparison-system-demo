@@ -4,7 +4,6 @@ import demo.catalog.domain.valueobject.CatalogBindingId;
 import demo.common.domain.BindingText;
 import demo.common.domain.CatalogEntryId;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 
 public interface CatalogApplicationService {
@@ -24,8 +23,6 @@ public interface CatalogApplicationService {
 
     record TransferCommand(CatalogEntryId sourceId, CatalogEntryId targetId) {
         public TransferCommand {
-            Objects.requireNonNull(sourceId);
-            Objects.requireNonNull(targetId);
             if (sourceId.equals(targetId)) {
                 throw new IllegalArgumentException("이전 출발지와 대상은 서로 달라야 합니다.");
             }

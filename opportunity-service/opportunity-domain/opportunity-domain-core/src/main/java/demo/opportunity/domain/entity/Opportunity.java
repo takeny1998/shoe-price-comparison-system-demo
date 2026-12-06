@@ -1,6 +1,6 @@
 package demo.opportunity.domain.entity;
 
-import org.jspecify.annotations.Nullable;
+import java.util.Optional;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.experimental.Accessors;
@@ -26,45 +26,51 @@ public final class Opportunity {
     @Getter
     private final CatalogEntryId entryId;
     @Getter
-    private State state;
+    private Optional<State> state;
 
     public static Opportunity create(final ProductMarketId marketId, final CatalogEntryId entryId) {
-        return new Opportunity(new OpportunityId(UUID.randomUUID()), marketId, entryId,
-                new State(null, null, null, null, null, null, null, null, null));
+        return new Opportunity(new OpportunityId(UUID.randomUUID()), marketId, entryId, Optional.empty());
     }
 
     public boolean isActive() {
-        return state.observationId() != null && state.invalidatedAt() == null;
+        return activeState().isPresent();
+    }
+
+    public Optional<State> activeState() {
+        return state.filter(State::isActive);
     }
 
     public void apply(final IntegrationId integrationId, final ProductId productId, final ObservationId observationId,
                       final Instant integratedAt, final ContributionLine line) {
-        state = new State(integrationId, productId, observationId, line.sellingPrice(), line.buyingPrice(),
-                line.authorityAt(), integratedAt, line.validUntil(), null);
+        state = Optional.of(new State(integrationId, productId, observationId, line.sellingPrice(), line.buyingPrice(),
+                line.authorityAt(), integratedAt, line.validUntil(), Optional.empty()));
     }
 
     public void deactivate(final IntegrationId integrationId, final ProductId productId,
                            final ObservationId observationId, final Instant authorityAt, final Instant integratedAt,
                            final Instant validUntil, final Instant now) {
-        state = new State(integrationId, productId, observationId, state.sellingPrice(), state.buyingPrice(),
-                authorityAt, integratedAt, validUntil, now);
+        state = state.map(previous -> new State(integrationId, productId, observationId, previous.sellingPrice(),
+                previous.buyingPrice(), authorityAt, integratedAt, validUntil, Optional.of(now)));
     }
 
     public void deactivate(final Instant invalidatedAt) {
-        state = new State(state.integrationId(), state.productId(), state.observationId(), state.sellingPrice(),
-                state.buyingPrice(), state.authorityAt(), state.integratedAt(), state.validUntil(), invalidatedAt);
+        state = state.map(applied -> applied.withInvalidatedAt(invalidatedAt));
     }
 
     public void restore(final OpportunityHistory history, final Instant compensatedAt) {
-        final State previous = history.previous();
-        final State restored = previous.observationId() == null ? state : previous;
-        final @Nullable Instant invalidatedAt = history.active() ? null
-                : previous.invalidatedAt() == null ? compensatedAt : previous.invalidatedAt();
-        state = new State(restored.integrationId(), restored.productId(), restored.observationId(), restored.sellingPrice(),
-                restored.buyingPrice(), restored.authorityAt(), restored.integratedAt(), restored.validUntil(), invalidatedAt);
+        state = history.previous().or(() -> state.map(applied -> applied.withInvalidatedAt(compensatedAt)));
     }
 
-    public record State(@Nullable IntegrationId integrationId, @Nullable ProductId productId, @Nullable ObservationId observationId,
-                        @Nullable Money sellingPrice, @Nullable Money buyingPrice, @Nullable Instant authorityAt, @Nullable Instant integratedAt,
-                        @Nullable Instant validUntil, @Nullable Instant invalidatedAt) {}
+    public record State(IntegrationId integrationId, ProductId productId, ObservationId observationId,
+                        Optional<Money> sellingPrice, Optional<Money> buyingPrice, Instant authorityAt,
+                        Instant integratedAt, Instant validUntil, Optional<Instant> invalidatedAt) {
+        public boolean isActive() {
+            return invalidatedAt.isEmpty();
+        }
+
+        private State withInvalidatedAt(final Instant invalidation) {
+            return new State(integrationId, productId, observationId, sellingPrice, buyingPrice,
+                    authorityAt, integratedAt, validUntil, Optional.of(invalidation));
+        }
+    }
 }

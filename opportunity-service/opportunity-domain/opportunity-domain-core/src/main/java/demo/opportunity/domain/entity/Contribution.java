@@ -1,7 +1,6 @@
 package demo.opportunity.domain.entity;
 
-import java.util.Objects;
-import org.jspecify.annotations.Nullable;
+import java.util.Optional;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 
@@ -18,7 +17,8 @@ import java.util.UUID;
 
 @Accessors(fluent = true)
 public final class Contribution {
-    private @Nullable ContributionId id;
+    @Getter
+    private final ContributionId id;
     @Getter
     private final IntegrationId integrationId;
     @Getter
@@ -40,17 +40,17 @@ public final class Contribution {
     @Getter
     private List<OpportunityHistory> histories;
     @Getter
-    private @Nullable ContributionStatus status;
+    private ContributionStatus status;
     @Getter
-    private @Nullable Instant releasedAt;
+    private Optional<Instant> releasedAt;
     @Getter
-    private @Nullable Instant createdAt;
+    private final Instant createdAt;
 
-    public Contribution(final @Nullable ContributionId id, final IntegrationId integrationId, final ProductId productId,
+    public Contribution(final ContributionId id, final IntegrationId integrationId, final ProductId productId,
                         final ObservationId observationId, final long revision, final ProductMarketId marketId,
                         final Instant authorityAt, final Instant integratedAt, final Instant validUntil,
                         final ContributionLine line, final List<OpportunityHistory> histories,
-                        final @Nullable ContributionStatus status, final @Nullable Instant releasedAt, final @Nullable Instant createdAt) {
+                        final ContributionStatus status, final Optional<Instant> releasedAt, final Instant createdAt) {
         this.id = id;
         this.integrationId = integrationId;
         this.productId = productId;
@@ -67,14 +67,14 @@ public final class Contribution {
         this.createdAt = createdAt;
     }
 
-    public ContributionId id() {
-        return Objects.requireNonNull(id, "Contribution.id 초기화가 필요합니다.");
+    public static Contribution create(final Draft draft, final ContributionStatus status, final Instant now) {
+        return new Contribution(new ContributionId(UUID.randomUUID()), draft.integrationId(), draft.line().productId(),
+                draft.observationId(), draft.revision(), draft.marketId(), draft.line().authorityAt(), draft.integratedAt(),
+                draft.line().validUntil(), draft.line(), List.of(), status, Optional.empty(), now);
     }
 
-    public void initialize(final Instant now) {
-        id = new ContributionId(UUID.randomUUID());
-        createdAt = now;
-    }
+    public record Draft(IntegrationId integrationId, ObservationId observationId, long revision,
+                        ProductMarketId marketId, Instant integratedAt, ContributionLine line) {}
 
     public void bindHistories(final List<OpportunityHistory> captured) {
         histories = List.copyOf(captured);
@@ -85,7 +85,7 @@ public final class Contribution {
     }
 
     public ContributionReleasedEvent releaseProfits(final List<Profit> profits, final Instant evaluatedAt) {
-        releasedAt = evaluatedAt;
+        releasedAt = Optional.of(evaluatedAt);
         return new ContributionReleasedEvent(this, profits, evaluatedAt);
     }
 

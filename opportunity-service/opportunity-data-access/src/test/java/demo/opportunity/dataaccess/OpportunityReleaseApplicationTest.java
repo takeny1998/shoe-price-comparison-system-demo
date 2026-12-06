@@ -26,8 +26,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -52,14 +50,14 @@ final class OpportunityReleaseApplicationTest {
 
             assertTrue(query.find(new ProfitQuery(entry)).isEmpty());
             assertThrows(IllegalStateException.class, () -> listener.releaseProfits(request));
-            assertNull(store.findByIntegrationId(request.integrationId()).orElseThrow().releasedAt());
+            assertTrue(store.findByIntegrationId(request.integrationId()).orElseThrow().releasedAt().isEmpty());
             assertTrue(query.find(new ProfitQuery(entry)).isEmpty());
             assertTrue(store.pendingNotices().isEmpty());
 
             fail.set(false);
             listener.releaseProfits(request);
             listener.releaseProfits(request);
-            assertNotNull(store.findByIntegrationId(request.integrationId()).orElseThrow().releasedAt());
+            assertTrue(store.findByIntegrationId(request.integrationId()).orElseThrow().releasedAt().isPresent());
             assertEquals(1, query.find(new ProfitQuery(entry)).size());
             assertEquals(1, store.pendingNotices().size());
         }
@@ -78,7 +76,7 @@ final class OpportunityReleaseApplicationTest {
         });
         assertThrows(IllegalStateException.class, failed::publishPending);
         assertEquals(noticeId, store.pendingNotices().getFirst().messageId());
-        assertNotNull(store.findByIntegrationId(request.integrationId()).orElseThrow().releasedAt());
+        assertTrue(store.findByIntegrationId(request.integrationId()).orElseThrow().releasedAt().isPresent());
         assertEquals(1, new ProfitApplicationService(store).find(new ProfitQuery(entry)).size());
 
         final List<MessageEnvelope<?>> published = new ArrayList<>();

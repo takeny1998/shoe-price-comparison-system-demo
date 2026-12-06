@@ -9,7 +9,6 @@ import demo.common.domain.ProductMarketId;
 import demo.common.domain.TradeType;
 import java.time.Instant;
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 
 public interface IntegrationMessageListener {
@@ -34,8 +33,6 @@ public interface IntegrationMessageListener {
             if (!price.isPositive()) {
                 throw new IllegalArgumentException("통합 회차의 관측 가격은 양수여야 합니다.");
             }
-            Objects.requireNonNull(observedAt);
-            Objects.requireNonNull(validUntil);
         }
     }
 

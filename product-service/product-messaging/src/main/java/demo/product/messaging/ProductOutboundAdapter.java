@@ -1,5 +1,6 @@
 package demo.product.messaging;
 
+import demo.common.domain.Money;
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.ProductMessages;
 import demo.product.application.ports.output.ProductOutbox;
@@ -26,10 +27,10 @@ public final class ProductOutboundAdapter {
                 case ApprovalResponse response -> new ProductMessages.ApprovalResponse(response.integrationId().value(),
                         response.status().name(), response.cancellation(), response.failures());
                 case ProfitResponse response -> new ProductMessages.ProfitCalculationResponse(response.profitId(),
-                        response.memberId().value(), response.profit() == null ? null : response.profit().amount(),
+                        response.memberId().value(), response.profit().map(Money::amount).orElse(null),
                         response.failures());
             };
-            publish.accept(new MessageEnvelope<>(message.messageId(), message.flowId(), message.sagaId(), payload));
+            publish.accept(new MessageEnvelope<>(message.messageId(), message.flowId(), message.sagaId().orElse(null), payload));
             outbox.markPublished(message.messageId());
         }
     }

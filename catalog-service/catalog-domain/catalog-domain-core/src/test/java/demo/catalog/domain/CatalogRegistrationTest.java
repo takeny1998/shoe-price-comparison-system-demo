@@ -1,6 +1,6 @@
 package demo.catalog.domain;
 
-import demo.catalog.domain.entity.CatalogBinding;
+import java.util.Optional;
 import demo.catalog.domain.entity.CatalogEntry;
 import demo.common.domain.BindingText;
 import java.time.Clock;
@@ -15,15 +15,13 @@ final class CatalogRegistrationTest {
     @Test
     void keepsTheOriginalBindingOnRegistrationAndRejectsConflictingOwners() {
         final CatalogDomainServiceImpl domain = new CatalogDomainServiceImpl(Clock.systemUTC());
-        final CatalogEntry first = new CatalogEntry(null, List.of());
-        final CatalogEntry second = new CatalogEntry(null, List.of());
         final BindingText key = new BindingText("BUY-A:001");
-        final CatalogBinding binding = new CatalogBinding(null, key);
-        domain.registerEntry(first, List.of(binding, new CatalogBinding(null, key)));
-        domain.registerEntry(second, List.of(new CatalogBinding(null, new BindingText("SELL-B:001"))));
+        final demo.catalog.domain.event.CatalogEntryRegisteredEvent registered = domain.registerEntry(Optional.empty(), List.of(key, key));
+        final CatalogEntry first = registered.entry();
+        final CatalogEntry second = domain.registerEntry(Optional.empty(), List.of(new BindingText("SELL-B:001"))).entry();
         final CatalogEntry target = CatalogEntry.registrationTarget(List.of(first)).orElseThrow();
-        assertTrue(domain.registerEntry(target, List.of(new CatalogBinding(null, key))).added().isEmpty());
-        assertEquals(List.of(binding.id()), target.bindings().stream().map(CatalogBinding::id).toList());
+        assertTrue(domain.registerEntry(Optional.of(target), List.of(key)).added().isEmpty());
+        assertEquals(List.of(registered.added().getFirst().id()), target.bindings().stream().map(binding -> binding.id()).toList());
         assertThrows(IllegalStateException.class, () -> CatalogEntry.registrationTarget(List.of(first, second)));
     }
 }

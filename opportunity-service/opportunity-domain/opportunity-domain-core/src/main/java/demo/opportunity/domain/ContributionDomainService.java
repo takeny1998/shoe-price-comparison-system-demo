@@ -1,5 +1,6 @@
 package demo.opportunity.domain;
 
+import demo.opportunity.domain.entity.Contribution.Draft;
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
 import demo.opportunity.domain.entity.Contribution;
@@ -10,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 public interface ContributionDomainService {
-    ContributionEvent createContribution(Contribution contribution, List<Opportunity> current);
+    ContributionEvent createContribution(Draft draft, List<Opportunity> current);
 
     ContributionEvent cancelContribution(Contribution contribution, List<Opportunity> current,
                                          Map<IntegrationId, ContributionStatus> predecessorStatuses);

@@ -1,6 +1,6 @@
 package demo.product.messaging;
 
-import java.util.Objects;
+import java.util.UUID;
 import demo.common.domain.CatalogEntryId;
 import demo.common.domain.IntegrationId;
 import demo.common.domain.MemberId;
@@ -27,9 +27,13 @@ public final class ProductInboundAdapter {
     }
 
     public void receiveApproval(final MessageEnvelope<ProductMessages.ApprovalRequest> message) {
+        final UUID sagaId = message.sagaId();
+        if (sagaId == null) {
+            throw new IllegalArgumentException("사가 메시지에는 sagaId가 필요합니다.");
+        }
         final demo.common.messaging.ProductMessages.ApprovalRequest payload = message.payload();
         final demo.product.application.ports.input.ProductMessageListener.ApprovalRequest request = new ProductMessageListener.ApprovalRequest(message.flowId(),
-                Objects.requireNonNull(message.sagaId(), "사가 메시지에는 sagaId가 필요합니다."),
+                sagaId,
                 new IntegrationId(payload.integrationId()), new ObservationId(payload.observationId()),
                 payload.revision());
         if (payload.cancellation()) {
@@ -40,9 +44,13 @@ public final class ProductInboundAdapter {
     }
 
     public void receiveCalculation(final MessageEnvelope<ProductMessages.ProfitCalculationRequest> message) {
+        final UUID sagaId = message.sagaId();
+        if (sagaId == null) {
+            throw new IllegalArgumentException("사가 메시지에는 sagaId가 필요합니다.");
+        }
         final ProfitCalculationRequest payload = message.payload();
         listener.calculateProfit(new ProductMessageListener.ProfitCalculationRequest(message.flowId(),
-                Objects.requireNonNull(message.sagaId(), "사가 메시지에는 sagaId가 필요합니다."),
+                sagaId,
                 payload.profitId(), new MemberId(payload.memberId()), new ProductId(payload.buyingProductId()),
                 new ObservationId(payload.buyingObservationId()), new ProductId(payload.sellingProductId()),
                 new ObservationId(payload.sellingObservationId()), new Money(payload.buyingPrice()),

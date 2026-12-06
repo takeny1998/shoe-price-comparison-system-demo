@@ -27,8 +27,8 @@ public final class ProductApplicationServiceImpl implements ProductApplicationSe
         }
         final Product product = products.findByMarket(command.market(), command.tradeType())
                 .orElseGet(() -> Product.initialize(command.market(), command.tradeType()));
-        final ObservationId currentId = product.currentObservationId();
-        final Observation current = currentId == null ? null : observations.findById(currentId).orElseThrow();
+        final Optional<Observation> current = product.currentObservationId().map(id ->
+                observations.findById(id).orElseThrow(() -> new IllegalStateException("현재 관측을 저장소에서 찾을 수 없습니다.")));
         final Observation created = domain.acceptCollection(product, current, command.observationId(),
                 command.price(), command.observedAt(), command.validUntil());
         observations.save(created);

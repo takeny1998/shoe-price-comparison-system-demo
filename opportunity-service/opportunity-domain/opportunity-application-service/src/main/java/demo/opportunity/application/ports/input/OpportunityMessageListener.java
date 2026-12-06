@@ -8,7 +8,6 @@ import demo.common.domain.ObservationId;
 import demo.common.domain.ProductId;
 import demo.common.domain.ProductMarketId;
 import java.time.Instant;
-import java.util.Objects;
 import java.util.UUID;
 
 public interface OpportunityMessageListener {
@@ -22,11 +21,6 @@ public interface OpportunityMessageListener {
                                ObservationId observationId, long revision, ProductMarketId marketId,
                                CatalogEntryId entryId, @Nullable Money sellingPrice, @Nullable Money buyingPrice, Instant authorityAt,
                                Instant integratedAt, Instant validUntil) {
-        public ContributionRequest {
-            Objects.requireNonNull(authorityAt);
-            Objects.requireNonNull(integratedAt);
-            Objects.requireNonNull(validUntil);
-        }
     }
 
     record CancellationRequest(UUID flowId, UUID sagaId, IntegrationId integrationId) {}

@@ -1,10 +1,15 @@
 package demo.member.domain;
 
-import org.jspecify.annotations.Nullable;
+import demo.common.domain.MemberId;
 import demo.common.domain.Money;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 public interface NotificationDomainService {
-    Notification createNotification(Notification notification, @Nullable Member member, @Nullable Money profit,
-                                    List<String> calculationFailures, boolean deliveryTargetAvailable);
+    NotificationEvaluatedEvent createNotification(MemberId memberId, UUID profitId, Optional<Member> member,
+                                                  Optional<Money> profit, List<String> calculationFailures,
+                                                  boolean deliveryTargetAvailable);
+
+    record NotificationEvaluatedEvent(Notification notification, Optional<Money> deliveryProfit) {}
 }

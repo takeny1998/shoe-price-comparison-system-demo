@@ -1,7 +1,6 @@
 package demo.catalog.domain;
 
 import java.util.Optional;
-import demo.common.domain.BindingText;
 import lombok.RequiredArgsConstructor;
 
 import demo.catalog.domain.entity.CatalogBinding;
@@ -17,9 +16,9 @@ public final class CatalogDomainServiceImpl implements CatalogDomainService {
 
     @Override
     public CatalogEntryRegisteredEvent registerEntry(
-            final Optional<CatalogEntry> existing, final List<BindingText> bindings) {
-        final CatalogEntry target = existing.orElseGet(CatalogEntry::create);
-        return new CatalogEntryRegisteredEvent(target, target.upsertBindings(bindings), clock.instant());
+            final Optional<CatalogEntry> existing, final CatalogEntry.Draft draft) {
+        final CatalogEntry target = existing.orElseGet(draft::initialize);
+        return new CatalogEntryRegisteredEvent(target, target.upsertBindings(draft.bindings()), clock.instant());
     }
 
     @Override

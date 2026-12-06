@@ -33,7 +33,7 @@ public final class CatalogApplicationServiceImpl implements CatalogApplicationSe
             throw new ConstraintViolationException(violations);
         }
         final Optional<CatalogEntry> target = CatalogEntry.registrationTarget(repository.findByBindings(command.bindings()));
-        final CatalogEntryRegisteredEvent event = domain.registerEntry(target, command.bindings());
+        final CatalogEntryRegisteredEvent event = domain.registerEntry(target, mapper.toCatalogEntry(command));
         repository.save(event.entry());
         return mapper.toRegisterResult(event);
     }

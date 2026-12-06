@@ -2,6 +2,7 @@ package demo.catalog.domain;
 
 import demo.catalog.domain.exception.CatalogEntryDomainException;
 import java.util.Optional;
+import demo.catalog.domain.entity.CatalogBinding;
 import demo.catalog.domain.entity.CatalogEntry;
 import demo.common.domain.BindingText;
 import java.time.Clock;
@@ -17,12 +18,14 @@ final class CatalogRegistrationTest {
     void keepsTheOriginalBindingOnRegistrationAndRejectsConflictingOwners() {
         final CatalogDomainServiceImpl domain = new CatalogDomainServiceImpl(Clock.systemUTC());
         final BindingText key = new BindingText("BUY-A:001");
-        final demo.catalog.domain.event.CatalogEntryRegisteredEvent registered = domain.registerEntry(Optional.empty(), List.of(key, key));
+        final CatalogBinding.Draft binding = new CatalogBinding.Draft(key);
+        final demo.catalog.domain.event.CatalogEntryRegisteredEvent registered = domain.registerEntry(Optional.empty(), new CatalogEntry.Draft(List.of(binding, binding)));
         final CatalogEntry first = registered.entry();
-        final CatalogEntry second = domain.registerEntry(Optional.empty(), List.of(new BindingText("SELL-B:001"))).entry();
+        final CatalogEntry second = domain.registerEntry(Optional.empty(),
+                new CatalogEntry.Draft(List.of(new CatalogBinding.Draft(new BindingText("SELL-B:001"))))).entry();
         final CatalogEntry target = CatalogEntry.registrationTarget(List.of(first)).orElseThrow();
-        assertTrue(domain.registerEntry(Optional.of(target), List.of(key)).added().isEmpty());
-        assertEquals(List.of(registered.added().getFirst().id()), target.bindings().stream().map(binding -> binding.id()).toList());
+        assertTrue(domain.registerEntry(Optional.of(target), new CatalogEntry.Draft(List.of(binding))).added().isEmpty());
+        assertEquals(List.of(registered.added().getFirst().id()), target.bindings().stream().map(item -> item.id()).toList());
         assertThrows(CatalogEntryDomainException.class, () -> CatalogEntry.registrationTarget(List.of(first, second)));
     }
 }

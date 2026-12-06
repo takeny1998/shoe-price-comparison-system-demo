@@ -1,7 +1,6 @@
 package demo.catalog.domain.entity;
 
 import demo.catalog.domain.exception.CatalogEntryDomainException;
-import demo.common.domain.BindingText;
 import demo.common.domain.CatalogEntryId;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,8 +23,10 @@ public final class CatalogEntry {
         return matches.stream().findFirst();
     }
 
-    public static CatalogEntry create() {
-        return new CatalogEntry(new CatalogEntryId(UUID.randomUUID()), List.of());
+    public record Draft(List<CatalogBinding.Draft> bindings) {
+        public CatalogEntry initialize() {
+            return new CatalogEntry(new CatalogEntryId(UUID.randomUUID()), List.of());
+        }
     }
 
     public CatalogEntryId id() {
@@ -36,13 +37,13 @@ public final class CatalogEntry {
         return List.copyOf(bindings);
     }
 
-    public List<CatalogBinding> upsertBindings(final List<BindingText> candidates) {
+    public List<CatalogBinding> upsertBindings(final List<CatalogBinding.Draft> candidates) {
         final List<CatalogBinding> added = new ArrayList<>();
-        for (final BindingText text : candidates) {
-            if (bindings.stream().anyMatch(binding -> binding.text().equals(text))) {
+        for (final CatalogBinding.Draft draft : candidates) {
+            if (bindings.stream().anyMatch(binding -> binding.text().equals(draft.text()))) {
                 continue;
             }
-            final CatalogBinding candidate = CatalogBinding.create(text);
+            final CatalogBinding candidate = draft.initialize();
             bindings.add(candidate);
             added.add(candidate);
         }

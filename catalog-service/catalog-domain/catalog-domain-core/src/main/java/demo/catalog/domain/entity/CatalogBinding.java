@@ -16,7 +16,9 @@ public final class CatalogBinding {
     @Getter
     private final BindingText text;
 
-    public static CatalogBinding create(final BindingText text) {
-        return new CatalogBinding(new CatalogBindingId(UUID.randomUUID()), text);
+    public record Draft(BindingText text) {
+        public CatalogBinding initialize() {
+            return new CatalogBinding(new CatalogBindingId(UUID.randomUUID()), text);
+        }
     }
 }

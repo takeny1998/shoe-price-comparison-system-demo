@@ -17,3 +17,7 @@
 - Member의 알림 후보는 큐에서 회원별로 분배됩니다. `MemberProfitCalculationSaga`가 견적 응답과 최초 요청을 연결하고, 도메인이 적격으로 판단한 경우 전달 의무를 저장합니다. [회원별 라우팅](../member-service/member-messaging/src/main/java/demo/member/messaging/MemberNotificationMessageAdapter.java), [알림 도메인](../member-service/member-domain/member-domain-core/src/main/java/demo/member/domain/NotificationDomainServiceImpl.java)
 
 `MemoryMessageBus.enqueue`는 메시지를 보관합니다. `dispatchNext`가 별도 단계에서 어댑터를 호출하며, 수신 처리에 실패한 메시지는 같은 ID로 다시 큐에 넣을 수 있습니다. [메모리 메시지 큐](../common/common-messaging/src/main/java/demo/common/messaging/MemoryMessageBus.java)
+
+`DemoConfiguration`은 각 발행 어댑터에 큐를 연결합니다. Catalog와 Product 발행 어댑터가 대기 기록을 전송하고, 전송 성공 뒤 완료를 표시합니다. Product 응용 처리는 중복 요청에서 기존 응답을 조회해 같은 식별자로 다시 대기열에 넣습니다. 메모리 어댑터는 응용 자료를 보관하고, 메시징 어댑터가 전송 자료로 변환합니다. [Product 발행 어댑터](../product-service/product-messaging/src/main/java/demo/product/messaging/ProductOutboundAdapter.java), [Product 발행 기록](../product-service/product-data-access/src/main/java/demo/product/dataaccess/MemoryProductOutbox.java)
+
+`ProductMessageListenerImpl`은 해석 요청을 내부 응용 처리자 `ResolutionMessageListenerImpl`에 위임합니다. Catalog 이전에서 Product 해석까지의 출발점은 합성 실행의 명시적 요청입니다. [합성 실행](../demo-container/src/main/java/demo/DemoRuntime.java)

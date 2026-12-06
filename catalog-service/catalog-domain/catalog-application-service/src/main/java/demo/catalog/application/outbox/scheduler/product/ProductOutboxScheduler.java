@@ -1,4 +1,4 @@
-package demo.catalog.application.outbox.scheduler;
+package demo.catalog.application.outbox.scheduler.product;
 
 import demo.catalog.application.outbox.model.product.InterpretationRequest;
 import demo.catalog.application.outbox.scheduler.product.ProductOutboxHelper;

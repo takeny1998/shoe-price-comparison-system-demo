@@ -8,7 +8,7 @@ import demo.common.domain.valueobject.MemberId;
 import demo.common.messaging.MemoryMessageBus;
 import demo.integration.application.ports.input.service.IntegrationApplicationService;
 import demo.member.application.outbox.model.delivery.Delivery;
-import demo.member.application.outbox.scheduler.DiscordDeliveryOutboxScheduler;
+import demo.member.application.outbox.scheduler.delivery.DiscordDeliveryOutboxScheduler;
 import demo.member.application.ports.input.handler.query.NotificationQueryHandler;
 import demo.member.application.ports.input.service.MemberApplicationService;
 import demo.member.application.ports.output.repository.DeliveryOutboxRepository;

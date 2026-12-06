@@ -20,9 +20,9 @@ import demo.integration.application.IntegrationCreateHelper;
 import demo.integration.application.IntegrationMessageListenerImpl;
 import demo.integration.application.IntegrationSagaHelper;
 import demo.integration.application.mapper.IntegrationDataMapper;
-import demo.integration.application.outbox.scheduler.IntegrationCreateResponseOutboxScheduler;
 import demo.integration.application.outbox.scheduler.IntegrationOutboxScheduler;
 import demo.integration.application.outbox.scheduler.contribution.IntegrationContributionOutboxHelper;
+import demo.integration.application.outbox.scheduler.observation.IntegrationCreateResponseOutboxScheduler;
 import demo.integration.application.outbox.scheduler.observation.ObservationOutboxHelper;
 import demo.integration.dataaccess.adapter.IntegrationContributionOutboxRepositoryImpl;
 import demo.integration.dataaccess.adapter.IntegrationMemoryTransaction;
@@ -45,10 +45,10 @@ import demo.member.application.NotificationProfitCalculationRequestHelper;
 import demo.member.application.NotificationQueryService;
 import demo.member.application.outbox.model.delivery.Delivery;
 import demo.member.application.outbox.model.opportunity.Receipt;
-import demo.member.application.outbox.scheduler.DiscordDeliveryOutboxScheduler;
-import demo.member.application.outbox.scheduler.MemberOutboxScheduler;
 import demo.member.application.outbox.scheduler.delivery.DeliveryOutboxHelper;
+import demo.member.application.outbox.scheduler.delivery.DiscordDeliveryOutboxScheduler;
 import demo.member.application.outbox.scheduler.opportunity.OpportunityOutboxHelper;
+import demo.member.application.outbox.scheduler.opportunity.OpportunityOutboxScheduler;
 import demo.member.application.outbox.scheduler.product.ProductOutboxHelper;
 import demo.member.application.saga.MemberProfitCalculationSaga;
 import demo.member.dataaccess.adapter.DeliveryOutboxRepositoryImpl;
@@ -68,8 +68,8 @@ import demo.member.messaging.publisher.memory.ProfitCalculationRequestMemoryPubl
 import demo.opportunity.application.ContributionMessageListenerImpl;
 import demo.opportunity.application.ContributionQueryService;
 import demo.opportunity.application.ProfitApplicationService;
-import demo.opportunity.application.outbox.scheduler.OpportunityOutboxScheduler;
 import demo.opportunity.application.outbox.scheduler.notification.NotificationOutboxHelper;
+import demo.opportunity.application.outbox.scheduler.notification.NotificationOutboxScheduler;
 import demo.opportunity.dataaccess.adapter.ContributionRepositoryImpl;
 import demo.opportunity.dataaccess.adapter.NotificationOutboxRepositoryImpl;
 import demo.opportunity.dataaccess.adapter.OpportunityMemoryTransaction;
@@ -139,7 +139,7 @@ public final class DemoConfiguration {
                 new demo.catalog.application.outbox.scheduler.product.ProductOutboxHelper(interpretations);
         final CatalogApplicationServiceImpl catalog = new CatalogApplicationServiceImpl(catalogRepository, bindingReferences, catalogOutbox, catalogTransaction,
                 new CatalogDomainServiceImpl(clock), new CatalogEntryDataMapper(), VALIDATION.getValidator());
-        final demo.catalog.application.outbox.scheduler.ProductOutboxScheduler interpretation = new demo.catalog.application.outbox.scheduler.ProductOutboxScheduler(catalogOutbox, new ProductReintegrationRequestMemoryPublisher(bus::enqueue));
+        final demo.catalog.application.outbox.scheduler.product.ProductOutboxScheduler interpretation = new demo.catalog.application.outbox.scheduler.product.ProductOutboxScheduler(catalogOutbox, new ProductReintegrationRequestMemoryPublisher(bus::enqueue));
 
         final ProductMemoryTransaction productTransaction = new ProductMemoryTransaction();
         final ProductRepositoryImpl products = new ProductRepositoryImpl(productTransaction);
@@ -206,8 +206,11 @@ public final class DemoConfiguration {
         final ContributionRequestMemoryListener contributionRequestListener = new ContributionRequestMemoryListener(contribution);
         final ContributionCancellationRequestMemoryListener contributionCancellationListener = new ContributionCancellationRequestMemoryListener(contribution);
         final ProfitReleaseRequestMemoryListener profitReleaseListener = new ProfitReleaseRequestMemoryListener(contribution);
-        final OpportunityOutboxScheduler opportunityOutbound = new OpportunityOutboxScheduler(contributionOutbox,
-                new ContributionResponseMemoryPublisher(bus::enqueue), profitOutbox, new ProfitNotificationMemoryPublisher(bus::enqueue));
+        final demo.opportunity.application.outbox.scheduler.integration.IntegrationOutboxScheduler contributionOutbound =
+                new demo.opportunity.application.outbox.scheduler.integration.IntegrationOutboxScheduler(
+                        contributionOutbox, new ContributionResponseMemoryPublisher(bus::enqueue));
+        final NotificationOutboxScheduler notificationOutbound = new NotificationOutboxScheduler(
+                profitOutbox, new ProfitNotificationMemoryPublisher(bus::enqueue));
         final ProfitApplicationService profits = new ProfitApplicationService(profitRepository);
 
         final MemberRepositoryImpl memberRepository = new MemberRepositoryImpl();
@@ -228,7 +231,10 @@ public final class DemoConfiguration {
         final ProfitNoticeRouter memberInbound = new ProfitNoticeRouter(bus::enqueue);
         final NotificationCreationRequestMemoryListener notificationCreationListener = new NotificationCreationRequestMemoryListener(notifications);
         final ProfitCalculationResponseMemoryListener memberResponses = new ProfitCalculationResponseMemoryListener(notifications);
-        final MemberOutboxScheduler memberOutbound = new MemberOutboxScheduler(memberCalculationHelper, new ProfitCalculationRequestMemoryPublisher(bus::enqueue),
+        final demo.member.application.outbox.scheduler.product.ProductOutboxScheduler memberCalculationOutbound =
+                new demo.member.application.outbox.scheduler.product.ProductOutboxScheduler(
+                        memberCalculationHelper, new ProfitCalculationRequestMemoryPublisher(bus::enqueue));
+        final OpportunityOutboxScheduler memberReceiptOutbound = new OpportunityOutboxScheduler(
                 memberReceiptHelper, new OpportunityResponseMemoryPublisher(receipts));
 
         bus.subscribe(ProductMessages.CatalogInterpretation.class, interpretationListener::receive);
@@ -249,8 +255,8 @@ public final class DemoConfiguration {
                 memberDeliveries, bus, memberInbound, deliveryTargets,
                 new DiscordDeliveryOutboxScheduler(memberDeliveryHelper, new DiscordDeliveryMemoryPublisher(send)),
                 List.of(interpretation, productOutbound,
-                        integrationOutbound, integrationResponsesPublisher, opportunityOutbound,
-                        memberOutbound));
+                        integrationOutbound, integrationResponsesPublisher, contributionOutbound, notificationOutbound,
+                        memberCalculationOutbound, memberReceiptOutbound));
     }
 
 }

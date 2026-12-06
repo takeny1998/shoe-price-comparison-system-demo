@@ -1,4 +1,4 @@
-package demo.member.application.outbox.scheduler;
+package demo.member.application.outbox.scheduler.delivery;
 
 import demo.member.application.outbox.model.delivery.Delivery;
 import demo.member.application.outbox.scheduler.delivery.DeliveryOutboxHelper;

@@ -13,6 +13,11 @@
     <dependencies>
         <dependency>
             <groupId>demo.srs</groupId>
+            <artifactId>outbox</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>demo.srs</groupId>
             <artifactId>opportunity-application-service</artifactId>
             <version>${project.version}</version>
         </dependency>

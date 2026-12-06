@@ -1,4 +1,4 @@
-package demo.integration.application.outbox.scheduler;
+package demo.integration.application.outbox.scheduler.observation;
 
 import demo.integration.application.outbox.model.observation.CreationResponse;
 import demo.integration.application.outbox.scheduler.observation.ObservationOutboxHelper;

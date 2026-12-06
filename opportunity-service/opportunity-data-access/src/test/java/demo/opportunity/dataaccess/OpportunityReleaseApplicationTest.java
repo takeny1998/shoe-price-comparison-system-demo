@@ -10,9 +10,9 @@ import demo.common.messaging.MessageEnvelope;
 import demo.opportunity.application.ContributionMessageListenerImpl;
 import demo.opportunity.application.ProfitApplicationService;
 import demo.opportunity.application.outbox.model.notification.NotificationOutboxMessage;
-import demo.opportunity.application.outbox.scheduler.OpportunityOutboxScheduler;
 import demo.opportunity.application.outbox.scheduler.integration.IntegrationOutboxHelper;
 import demo.opportunity.application.outbox.scheduler.notification.NotificationOutboxHelper;
+import demo.opportunity.application.outbox.scheduler.notification.NotificationOutboxScheduler;
 import demo.opportunity.application.ports.input.handler.query.ProfitQueryHandler.ProfitQuery;
 import demo.opportunity.application.ports.input.message.listener.OpportunityMessageListener.ContributionRequest;
 import demo.opportunity.application.ports.input.message.listener.OpportunityMessageListener.ReleaseRequest;
@@ -24,7 +24,6 @@ import demo.opportunity.dataaccess.adapter.OpportunityRepositoryImpl;
 import demo.opportunity.dataaccess.adapter.ProfitRepositoryImpl;
 import demo.opportunity.domain.ContributionDomainServiceImpl;
 import demo.opportunity.domain.OpportunityDomainServiceImpl;
-import demo.opportunity.messaging.publisher.memory.ContributionResponseMemoryPublisher;
 import demo.opportunity.messaging.publisher.memory.ProfitNotificationMemoryPublisher;
 import demo.outbox.OutboxStatus;
 import jakarta.validation.Validation;
@@ -107,7 +106,7 @@ final class OpportunityReleaseApplicationTest {
         listener.releaseProfits(request);
         contributionResponses.findResponsesByOutboxStatus(OutboxStatus.STARTED).forEach(response -> contributionResponses.updateResponseStatus(response, OutboxStatus.COMPLETED));
         final UUID noticeId = profitNotices.findNoticesByOutboxStatus(OutboxStatus.STARTED).getFirst().messageId();
-        final OpportunityOutboxScheduler failed = publisher(contributionResponses, profitNotices, message -> {
+        final NotificationOutboxScheduler failed = publisher(profitNotices, message -> {
             throw new IllegalStateException("전달 실패");
         });
         failed.processOutboxMessage();
@@ -118,7 +117,7 @@ final class OpportunityReleaseApplicationTest {
         assertEquals(1, new ProfitApplicationService(profitRepository).find(new ProfitQuery(entry)).size());
 
         final List<MessageEnvelope<?>> published = new ArrayList<>();
-        final OpportunityOutboxScheduler recovery = publisher(contributionResponses, profitNotices, published::add);
+        final NotificationOutboxScheduler recovery = publisher(profitNotices, published::add);
         recovery.processOutboxMessage();
         assertTrue(published.isEmpty());
         profitNotices.saveNotice(failedNotice);
@@ -150,9 +149,8 @@ final class OpportunityReleaseApplicationTest {
                 NOW.minusSeconds(30), NOW.minusSeconds(10), NOW.plusSeconds(90));
     }
 
-    private OpportunityOutboxScheduler publisher(final IntegrationOutboxRepositoryImpl responses, final NotificationOutboxRepositoryImpl notices,
+    private NotificationOutboxScheduler publisher(final NotificationOutboxRepositoryImpl notices,
                                                  final Consumer<MessageEnvelope<?>> transport) {
-        return new OpportunityOutboxScheduler(new IntegrationOutboxHelper(responses), new ContributionResponseMemoryPublisher(transport),
-                new NotificationOutboxHelper(notices), new ProfitNotificationMemoryPublisher(transport));
+        return new NotificationOutboxScheduler(new NotificationOutboxHelper(notices), new ProfitNotificationMemoryPublisher(transport));
     }
 }

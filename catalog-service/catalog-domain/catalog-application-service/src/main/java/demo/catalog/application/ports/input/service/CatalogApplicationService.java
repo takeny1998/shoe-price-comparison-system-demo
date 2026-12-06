@@ -43,7 +43,13 @@ public interface CatalogApplicationService {
     record InterpretationCommand(UUID flowId, ProductId productId, ObservationId observationId,
                                  BindingText binding, Instant changedAt) {}
 
-    record CatalogBindingResult(CatalogBindingId id, BindingText text) {}
+    sealed interface CatalogBindingResult permits ArticleCatalogBindingResult {
+        CatalogBindingId id();
+
+        BindingText text();
+    }
+
+    record ArticleCatalogBindingResult(CatalogBindingId id, BindingText text) implements CatalogBindingResult {}
 
     record CatalogEntryResult(CatalogEntryId id, List<CatalogBindingResult> bindings) {
         public CatalogEntryResult {

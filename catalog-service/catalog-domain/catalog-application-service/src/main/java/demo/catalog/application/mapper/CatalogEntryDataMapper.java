@@ -1,5 +1,6 @@
 package demo.catalog.application.mapper;
 
+import demo.catalog.application.ports.input.service.CatalogApplicationService.ArticleCatalogBindingResult;
 import demo.catalog.application.ports.input.service.CatalogApplicationService.CatalogBindingResult;
 import demo.catalog.application.ports.input.service.CatalogApplicationService.CatalogEntryResult;
 import demo.catalog.application.ports.input.service.CatalogApplicationService.RegisterCommand;
@@ -17,7 +18,7 @@ public final class CatalogEntryDataMapper {
 
     public CatalogEntryResult toEntryResult(final CatalogEntry entry) {
         return new CatalogEntryResult(entry.id(), entry.bindings().stream()
-                .map(binding -> new CatalogBindingResult(binding.id(), binding.text()))
+                .<CatalogBindingResult>map(binding -> new ArticleCatalogBindingResult(binding.id(), binding.text()))
                 .toList());
     }
 

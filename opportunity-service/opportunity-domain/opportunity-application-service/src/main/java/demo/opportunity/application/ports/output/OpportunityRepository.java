@@ -7,6 +7,8 @@ import demo.opportunity.domain.valueobject.OpportunityId;
 import java.util.List;
 
 public interface OpportunityRepository {
+    void saveOpportunities(List<Opportunity> opportunities);
+
     List<Opportunity> findAllByMarket(ProductMarketId marketId);
 
     List<Opportunity> findAllByCatalogEntries(List<CatalogEntryId> entryIds);

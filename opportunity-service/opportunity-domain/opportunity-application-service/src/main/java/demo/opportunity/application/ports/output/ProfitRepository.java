@@ -5,5 +5,7 @@ import demo.opportunity.domain.entity.Profit;
 import java.util.List;
 
 public interface ProfitRepository {
+    void saveProfits(List<Profit> profits);
+
     List<Profit> findAll(CatalogEntryId entryId);
 }

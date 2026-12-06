@@ -48,7 +48,7 @@ final class OpportunityReleaseApplicationTest {
     @Test
     void eachFailureBeforeTheStateSwapLeavesReleaseProfitAndNoticeAbsent() {
         for (final boolean beforeMapping : List.of(true, false)) {
-            final AtomicBoolean fail = new AtomicBoolean(true);
+            final AtomicBoolean fail = new AtomicBoolean(false);
             final Runnable check = () -> {
                 if (fail.get()) {
                     throw new IllegalStateException("확정 전 실패");
@@ -59,6 +59,7 @@ final class OpportunityReleaseApplicationTest {
             final ContributionMessageListenerImpl listener = listener(store);
             final ReleaseRequest request = seed(listener);
             final ProfitApplicationService query = new ProfitApplicationService(store);
+            fail.set(true);
 
             assertTrue(query.find(new ProfitQuery(entry)).isEmpty());
             assertThrows(IllegalStateException.class, () -> listener.releaseProfits(request));
@@ -99,7 +100,7 @@ final class OpportunityReleaseApplicationTest {
 
     private ContributionMessageListenerImpl listener(final MemoryOpportunityStore store) {
         final ContributionDomainServiceImpl domain = new ContributionDomainServiceImpl(Clock.fixed(NOW, ZoneOffset.UTC), new OpportunityDomainServiceImpl());
-        return new ContributionMessageListenerImpl(store, store, store, domain, store, VALIDATION.getValidator());
+        return new ContributionMessageListenerImpl(store, store, store, domain, store, store, store, VALIDATION.getValidator());
     }
 
     private ReleaseRequest seed(final ContributionMessageListenerImpl listener) {

@@ -119,7 +119,7 @@ public final class DemoConfiguration {
         final MemoryOpportunityStore opportunities = new MemoryOpportunityStore();
         final ContributionDomainServiceImpl contributionDomain = new ContributionDomainServiceImpl(clock, new OpportunityDomainServiceImpl());
         final ContributionMessageListenerImpl contribution = new ContributionMessageListenerImpl(
-                opportunities, opportunities, opportunities, contributionDomain, opportunities, VALIDATION.getValidator());
+                opportunities, opportunities, opportunities, contributionDomain, opportunities, opportunities, opportunities, VALIDATION.getValidator());
         final OpportunityInboundAdapter opportunityInbound = new OpportunityInboundAdapter(contribution);
         final OpportunityOutboundAdapter opportunityOutbound = new OpportunityOutboundAdapter(opportunities, opportunities, bus::enqueue);
         final ProfitApplicationService profits = new ProfitApplicationService(opportunities);

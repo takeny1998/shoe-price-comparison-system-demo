@@ -16,7 +16,7 @@ import demo.common.domain.ProductMarketId;
 import demo.opportunity.application.ContributionMessageListenerImpl;
 import demo.opportunity.application.ports.input.OpportunityMessageListener.CancellationRequest;
 import demo.opportunity.application.ports.input.OpportunityMessageListener.ContributionRequest;
-import demo.opportunity.application.ports.output.ContributionCommitPort.ContributionResponse;
+import demo.opportunity.application.ports.output.ContributionResponseOutbox.ContributionResponse;
 import demo.opportunity.domain.ContributionDomainServiceImpl;
 import demo.opportunity.domain.OpportunityDomainServiceImpl;
 import demo.opportunity.domain.entity.Opportunity;
@@ -48,7 +48,7 @@ final class OpportunityCompensationApplicationTest {
         final ContributionDomainServiceImpl domain = new ContributionDomainServiceImpl(
                 Clock.fixed(now, ZoneOffset.UTC), new OpportunityDomainServiceImpl());
         final ContributionMessageListenerImpl listener = new ContributionMessageListenerImpl(
-                store, store, store, domain, store, VALIDATION.getValidator());
+                store, store, store, domain, store, store, store, VALIDATION.getValidator());
         final ProductMarketId market = new ProductMarketId("BUY-A", "001");
         final CatalogEntryId entry = new CatalogEntryId(UUID.randomUUID());
         final ProductId productId = new ProductId(UUID.randomUUID());
@@ -80,7 +80,7 @@ final class OpportunityCompensationApplicationTest {
         final MemoryOpportunityStore store = new MemoryOpportunityStore();
         final ContributionDomainServiceImpl domain = new ContributionDomainServiceImpl(
                 Clock.systemUTC(), new OpportunityDomainServiceImpl());
-        final ContributionMessageListenerImpl listener = new ContributionMessageListenerImpl(store, store, store, domain, store, VALIDATION.getValidator());
+        final ContributionMessageListenerImpl listener = new ContributionMessageListenerImpl(store, store, store, domain, store, store, store, VALIDATION.getValidator());
         final IntegrationId missing = new IntegrationId(UUID.randomUUID());
         final CancellationRequest request = new CancellationRequest(UUID.randomUUID(), UUID.randomUUID(), missing);
         final OpportunityNotFoundException failure = assertThrows(OpportunityNotFoundException.class,
@@ -95,7 +95,7 @@ final class OpportunityCompensationApplicationTest {
         final MemoryOpportunityStore store = new MemoryOpportunityStore();
         final ContributionDomainServiceImpl domain = new ContributionDomainServiceImpl(
                 Clock.fixed(integratedAt, ZoneOffset.UTC), new OpportunityDomainServiceImpl());
-        final ContributionMessageListenerImpl listener = new ContributionMessageListenerImpl(store, store, store, domain, store, VALIDATION.getValidator());
+        final ContributionMessageListenerImpl listener = new ContributionMessageListenerImpl(store, store, store, domain, store, store, store, VALIDATION.getValidator());
         final ProductMarketId market = new ProductMarketId("BUY-A", "001");
         final CatalogEntryId entry = new CatalogEntryId(UUID.randomUUID());
         final ProductId productId = new ProductId(UUID.randomUUID());

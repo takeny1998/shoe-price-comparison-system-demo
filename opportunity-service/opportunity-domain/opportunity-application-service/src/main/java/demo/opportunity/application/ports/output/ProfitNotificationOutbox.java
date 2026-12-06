@@ -1,12 +1,11 @@
 package demo.opportunity.application.ports.output;
 
-import demo.opportunity.domain.entity.Contribution;
 import demo.opportunity.domain.entity.Profit;
 import java.util.List;
 import java.util.UUID;
 
-public interface ReleaseRepository {
-    void commitRelease(Contribution contribution, List<Profit> profits, List<NotificationOutboxMessage> messages);
+public interface ProfitNotificationOutbox {
+    void saveNotice(NotificationOutboxMessage message);
 
     List<NotificationOutboxMessage> pendingNotices();
 

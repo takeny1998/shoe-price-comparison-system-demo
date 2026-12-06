@@ -1,16 +1,18 @@
 package demo.opportunity.application.ports.output;
 
 import demo.common.domain.IntegrationId;
-import demo.opportunity.domain.event.ContributionEvent;
 import demo.opportunity.domain.valueobject.ContributionId;
 import demo.opportunity.domain.valueobject.ContributionStatus;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
-public interface ContributionCommitPort {
-    boolean replayResponse(UUID sagaId, boolean cancellation);
+public interface ContributionResponseOutbox {
+    Optional<ContributionResponse> findResponse(UUID sagaId, boolean cancellation);
 
-    void commit(ContributionEvent event, ContributionResponse response);
+    void queueResponse(ContributionResponse response);
+
+    void saveResponse(ContributionResponse response);
 
     List<ContributionResponse> pendingResponses();
 

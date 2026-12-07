@@ -32,7 +32,9 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import demo.transaction.memory.MemoryTransactionManager;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -74,14 +76,15 @@ final class IntegrationTransactionTest {
                         integration.market(), line.entryId(), Optional.empty(), line.buyingPrice(),
                         Instant.EPOCH, Instant.EPOCH, Instant.EPOCH.plusSeconds(60)));
         integration.contribute();
-        transaction.execute(() -> {
+        final TransactionTemplate boundary = new TransactionTemplate(new MemoryTransactionManager(transaction));
+        boundary.executeWithoutResult(status -> {
             integrations.saveCreated(integration, flowId);
             integrationContributions.saveContributionRequest(contribution);
             integrationObservations.saveObservationMessage(approval);
             integrationObservations.saveObservationMessage(response);
         });
 
-        assertThrows(IllegalStateException.class, () -> transaction.execute(() -> {
+        assertThrows(IllegalStateException.class, () -> boundary.executeWithoutResult(status -> {
             final Integration loaded = integrations.findById(integration.id()).orElseThrow();
             loaded.approve();
             integrations.save(loaded);

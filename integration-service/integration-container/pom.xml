@@ -12,6 +12,11 @@
     <artifactId>integration-container</artifactId>
     <dependencies>
         <dependency>
+            <groupId>demo.srs</groupId>
+            <artifactId>transaction</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
             <groupId>org.springframework</groupId>
             <artifactId>spring-context</artifactId>
         </dependency>
@@ -49,6 +54,18 @@
             <groupId>demo.srs</groupId>
             <artifactId>common-domain</artifactId>
             <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>5.12.2</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.hibernate.validator</groupId>
+            <artifactId>hibernate-validator</artifactId>
+            <version>9.1.0.Final</version>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 </project>

@@ -1,5 +1,8 @@
 package demo.integration.container;
 
+import demo.transaction.memory.MemoryTransactionConfiguration;
+import demo.transaction.memory.MemoryTransactionManager;
+import demo.transaction.memory.TransactionAdvisors;
 import demo.common.messaging.MessageBus;
 import demo.common.messaging.OpportunityMessages;
 import demo.common.messaging.ProductMessages;
@@ -39,9 +42,32 @@ import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
+import org.springframework.transaction.TransactionManager;
+import org.springframework.transaction.interceptor.BeanFactoryTransactionAttributeSourceAdvisor;
 
 @Configuration(proxyBeanMethods = false)
+@Import(MemoryTransactionConfiguration.class)
 public class IntegrationConfiguration {
+
+    @Bean
+    TransactionManager integrationTransactionManager(final IntegrationMemoryTransaction integrationTransaction) {
+        return new MemoryTransactionManager(integrationTransaction);
+    }
+
+    @Bean
+    BeanFactoryTransactionAttributeSourceAdvisor integrationTransactionAdvisor(
+            @Qualifier("integrationTransactionManager") final TransactionManager manager) {
+        return TransactionAdvisors.forTypes(manager,
+                IntegrationApplicationServiceImpl.class,
+                IntegrationApprovalSaga.class,
+                IntegrationContributionOutboxHelper.class,
+                IntegrationContributionSaga.class,
+                IntegrationCreateHelper.class,
+                IntegrationMessageListenerImpl.class,
+                IntegrationSagaHelper.class,
+                ObservationOutboxHelper.class);
+    }
 
     @Bean
     IntegrationMemoryTransaction integrationTransaction() {
@@ -109,12 +135,11 @@ public class IntegrationConfiguration {
             final IntegrationRepositoryImpl integrations,
             final IntegrationContributionOutboxHelper integrationContributionHelper,
             final ObservationOutboxHelper integrationObservationHelper,
-            final IntegrationMemoryTransaction integrationTransaction,
             final IntegrationDataMapper integrationMapper,
             final IntegrationSagaHelper integrationSagaHelper) {
         return new IntegrationContributionSaga(
                 integrations, integrationContributionHelper, integrationObservationHelper,
-                integrationTransaction, integrationMapper, integrationSagaHelper);
+                integrationMapper, integrationSagaHelper);
     }
 
     @Bean
@@ -122,13 +147,12 @@ public class IntegrationConfiguration {
             final IntegrationRepositoryImpl integrations,
             final IntegrationContributionOutboxHelper integrationContributionHelper,
             final ObservationOutboxHelper integrationObservationHelper,
-            final IntegrationMemoryTransaction integrationTransaction,
             final IntegrationDomainServiceImpl integrationDomain,
             final IntegrationSagaHelper integrationSagaHelper,
             final IntegrationDataMapper integrationDataMapper) {
         return new IntegrationApprovalSaga(
                 integrations, integrationContributionHelper, integrationObservationHelper,
-                integrationTransaction, integrationDomain, integrationSagaHelper, integrationDataMapper);
+                integrationDomain, integrationSagaHelper, integrationDataMapper);
     }
 
     @Bean
@@ -139,11 +163,10 @@ public class IntegrationConfiguration {
             final IntegrationApprovalSaga integrationApprovalSaga,
             final Validator validator,
             final ObservationOutboxHelper integrationObservationHelper,
-            final IntegrationMemoryTransaction integrationTransaction,
             final IntegrationDataMapper integrationMapper) {
         return new IntegrationMessageListenerImpl(
                 integrations, integrationCreateHelper, integrationContributionSaga, integrationApprovalSaga,
-                validator, integrationObservationHelper, integrationTransaction, integrationMapper);
+                validator, integrationObservationHelper, integrationMapper);
     }
 
     @Bean

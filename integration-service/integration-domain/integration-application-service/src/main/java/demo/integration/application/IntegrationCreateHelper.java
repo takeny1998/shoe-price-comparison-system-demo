@@ -12,14 +12,16 @@ import demo.saga.SagaStatus;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 
 @RequiredArgsConstructor
-public final class IntegrationCreateHelper {
+public class IntegrationCreateHelper {
     private final IntegrationRepository repository;
     private final IntegrationContributionOutboxHelper contributions;
     private final IntegrationDomainService domain;
     private final IntegrationDataMapper mapper;
 
+    @Transactional
     public IntegrationCreatedEvent createIntegration(final CreationRequest request) {
         final IntegrationCreatedEvent event = domain.createIntegration(mapper.toIntegration(request));
         final Integration integration = event.integration();

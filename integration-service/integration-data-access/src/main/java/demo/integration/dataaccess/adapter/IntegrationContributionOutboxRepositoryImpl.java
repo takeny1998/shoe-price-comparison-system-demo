@@ -18,46 +18,42 @@ public final class IntegrationContributionOutboxRepositoryImpl implements Integr
 
     @Override
     public Optional<ContributionSaga> findContributionSaga(final UUID sagaId) {
-        synchronized (transaction) {
-            return transaction.state().contributions().findAll().stream()
-                    .filter(message -> message.type().equals(IntegrationContributionOutboxMessage.INTEGRATION_SAGA_NAME))
-                    .map(IntegrationContributionOutboxDataAccessMapper.Snapshot::saga)
-                    .filter(saga -> saga.sagaId().equals(sagaId)).findFirst();
-        }
+        return transaction.state().contributions().findAll().stream()
+                .filter(message -> message.type().equals(IntegrationContributionOutboxMessage.INTEGRATION_SAGA_NAME))
+                .map(IntegrationContributionOutboxDataAccessMapper.Snapshot::saga)
+                .filter(saga -> saga.sagaId().equals(sagaId)).findFirst();
     }
 
     @Override
     public void saveContributionSaga(final ContributionSaga saga) {
-        synchronized (transaction) {
+        transaction.write(() -> {
             final MemoryOutbox<IntegrationContributionOutboxDataAccessMapper.Snapshot> outbox = transaction.state().contributions();
             outbox.findAll().stream()
                     .filter(snapshot -> snapshot.type().equals(IntegrationContributionOutboxMessage.INTEGRATION_SAGA_NAME))
                     .filter(snapshot -> snapshot.saga().sagaId().equals(saga.sagaId()))
                     .forEach(snapshot -> outbox.replaceMessage(snapshot.messageId(),
                             mapper.toSnapshot(mapper.toDomain(snapshot).withSaga(saga))));
-        }
+        });
     }
 
     @Override
     public void saveContributionRequest(final IntegrationContributionOutboxMessage message) {
-        synchronized (transaction) {
+        transaction.write(() -> {
             transaction.state().contributions().queue(message.messageId(), mapper.toSnapshot(message));
-        }
+        });
     }
 
     @Override
     public List<IntegrationContributionOutboxMessage> findContributionRequestsByStatus(final OutboxStatus status) {
-        synchronized (transaction) {
-            return transaction.state().contributions().findByStatus(status).stream()
-                    .filter(message -> message.type().equals(IntegrationContributionOutboxMessage.INTEGRATION_SAGA_NAME))
-                    .map(mapper::toDomain).toList();
-        }
+        return transaction.state().contributions().findByStatus(status).stream()
+                .filter(message -> message.type().equals(IntegrationContributionOutboxMessage.INTEGRATION_SAGA_NAME))
+                .map(mapper::toDomain).toList();
     }
 
     @Override
     public void updateContributionRequestStatus(final UUID messageId, final OutboxStatus status) {
-        synchronized (transaction) {
+        transaction.write(() -> {
             transaction.state().contributions().updateStatus(messageId, status);
-        }
+        });
     }
 }

@@ -8,13 +8,15 @@ import demo.integration.application.ports.output.repository.IntegrationRepositor
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 
 @RequiredArgsConstructor
-public final class IntegrationApplicationServiceImpl implements IntegrationApplicationService {
+public class IntegrationApplicationServiceImpl implements IntegrationApplicationService {
     private final IntegrationRepository integrations;
     private final IntegrationDataMapper mapper;
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<IntegrationResult> findById(final IntegrationId id) {
         return integrations.findById(id).map(mapper::toFindResult);
     }

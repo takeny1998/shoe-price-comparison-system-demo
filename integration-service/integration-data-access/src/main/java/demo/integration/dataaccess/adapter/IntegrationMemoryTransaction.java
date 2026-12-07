@@ -1,7 +1,6 @@
 package demo.integration.dataaccess.adapter;
 
 import demo.common.domain.valueobject.IntegrationId;
-import demo.integration.application.ports.output.transaction.IntegrationTransaction;
 import demo.integration.dataaccess.mapper.IntegrationDataAccessMapper.IntegrationSnapshot;
 import demo.outbox.memory.MemoryOutbox;
 import demo.integration.dataaccess.mapper.IntegrationContributionOutboxDataAccessMapper;
@@ -11,15 +10,13 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-public final class IntegrationMemoryTransaction extends MemoryTransaction<IntegrationMemoryTransaction.State>
-        implements IntegrationTransaction {
+public final class IntegrationMemoryTransaction extends MemoryTransaction<IntegrationMemoryTransaction.State> {
     public IntegrationMemoryTransaction() {
-        super(new State(), State::copy);
+        this(() -> {});
     }
 
-    @Override
-    public void execute(final Runnable operation) {
-        executeTransaction(operation);
+    public IntegrationMemoryTransaction(final Runnable beforeCommit) {
+        super(new State(), State::copy, beforeCommit);
     }
 
     State state() {

@@ -71,9 +71,9 @@ final class IntegrationSagaTest {
     private final IntegrationSagaHelper sagaHelper = new IntegrationSagaHelper(store);
     private final IntegrationMessageListenerImpl listener = new IntegrationMessageListenerImpl(store,
             new IntegrationCreateHelper(store, contributionOutbox, domain, mapper),
-            new IntegrationContributionSaga(store, contributionOutbox, observationOutbox, Runnable::run, mapper, sagaHelper),
-            new IntegrationApprovalSaga(store, contributionOutbox, observationOutbox, Runnable::run, domain, sagaHelper, new IntegrationDataMapper()),
-            VALIDATION.getValidator(), observationOutbox, Runnable::run, mapper);
+            new IntegrationContributionSaga(store, contributionOutbox, observationOutbox, mapper, sagaHelper),
+            new IntegrationApprovalSaga(store, contributionOutbox, observationOutbox, domain, sagaHelper, new IntegrationDataMapper()),
+            VALIDATION.getValidator(), observationOutbox, mapper);
 
     @Test
     void rejectsNonPositivePriceBeforeCreatingRoundOrTransmission() {

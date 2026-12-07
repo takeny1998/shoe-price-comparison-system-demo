@@ -10,16 +10,24 @@ import demo.member.domain.exception.NotificationDomainException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class NotificationTest {
-    private final Notification notification = new Notification.Draft(new MemberId(UUID.randomUUID()),
-            UUID.randomUUID()).initialize(Instant.EPOCH);
+    private final Notification notification = Notification.builder().memberId(new MemberId(UUID.randomUUID()))
+            .profitId(UUID.randomUUID()).minimumAtEvaluation(Optional.empty()).profit(Optional.empty())
+            .failures(List.of()).build();
+
+    @BeforeEach
+    void initialize() {
+        notification.initialize(Instant.EPOCH);
+    }
     private final Money amount = new Money(BigDecimal.TEN);
 
     @Test

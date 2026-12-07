@@ -14,10 +14,10 @@ import lombok.Builder;
 public final class NotificationDataAccessMapper {
     public NotificationSnapshot toSnapshot(final Notification notification) {
         return NotificationSnapshot.builder()
-                .id(notification.id())
+                .id(notification.notificationId())
                 .memberId(notification.memberId())
                 .profitId(notification.profitId())
-                .status(notification.status())
+                .status(notification.evaluatedStatus())
                 .minimum(notification.minimumAtEvaluation())
                 .profit(notification.profit())
                 .createdAt(notification.createdAt())

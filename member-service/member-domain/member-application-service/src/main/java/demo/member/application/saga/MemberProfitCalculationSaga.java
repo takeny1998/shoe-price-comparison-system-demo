@@ -70,8 +70,9 @@ public final class MemberProfitCalculationSaga implements SagaStep<ProfitCalcula
             final ProductEventPayload candidate = calculation.payload();
             final Optional<Member> member = members.findById(candidate.memberId());
             final boolean hasTarget = member.isPresent() && response.status() == ProfitCalculationStatus.COMPLETED && targets.exists(candidate.memberId());
-            final Notification.Draft draft = mapper.toNotification(candidate);
-            final NotificationEvent evaluated = domain.createNotification(draft, member, Optional.ofNullable(response.profit()), response.failures(), hasTarget);
+            final Notification pending = mapper.toNotification(candidate);
+            final NotificationEvent evaluated = domain.createNotification(
+                    pending, member, response.status(), Optional.ofNullable(response.profit()), response.failures(), hasTarget);
             final Notification notification = evaluated.notification();
             final OpportunityPayload receipt = mapper.toOpportunityPayload(candidate, notification);
             final Optional<DiscordDeliveryPayload> delivery = evaluated instanceof NotificationCalculatedEvent calculated
@@ -81,7 +82,7 @@ public final class MemberProfitCalculationSaga implements SagaStep<ProfitCalcula
             notifications.save(notification);
             delivery.ifPresent(deliveries::saveDiscordDelivery);
             receipts.saveOpportunityOutboxMessage(candidate.flowId(), calculation.sagaId(), receipt);
-            calculations.updateSagaStatus(calculation, sagaHelper.notificationStatusToSagaStatus(notification.status()));
+            calculations.updateSagaStatus(calculation, sagaHelper.notificationStatusToSagaStatus(notification.evaluatedStatus()));
         });
     }
 }

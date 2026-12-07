@@ -6,16 +6,19 @@ import demo.member.application.outbox.model.opportunity.OpportunityPayload;
 import demo.member.application.outbox.model.product.ProductEventPayload;
 import demo.member.application.ports.input.message.listener.NotificationMessageListener.CreationRequest;
 import demo.member.domain.entity.Notification;
+import java.util.Optional;
+import java.util.List;
 import demo.member.application.ports.input.handler.query.NotificationQueryHandler.NotificationResult;
 import demo.member.domain.event.NotificationCalculatedEvent;
 
 public final class NotificationDataMapper {
     public NotificationResult toNotificationResult(final Notification notification) {
-        return new NotificationResult(notification.status(), notification.profit(), notification.failures());
+        return new NotificationResult(notification.evaluatedStatus(), notification.profit(), notification.failures());
     }
 
-    public Notification.Draft toNotification(final ProductEventPayload candidate) {
-        return Notification.Draft.builder()
+    public Notification toNotification(final ProductEventPayload candidate) {
+        return Notification.builder()
+                .minimumAtEvaluation(Optional.empty()).profit(Optional.empty()).failures(List.of())
                 .memberId(candidate.memberId())
                 .profitId(candidate.profitId())
                 .build();
@@ -40,15 +43,15 @@ public final class NotificationDataMapper {
         return OpportunityPayload.builder()
                 .profitId(candidate.profitId())
                 .memberId(candidate.memberId())
-                .notificationId(notification.id().value())
-                .status(notification.status())
+                .notificationId(notification.notificationId().value())
+                .status(notification.evaluatedStatus())
                 .build();
     }
 
     public DiscordDeliveryPayload toDiscordDeliveryPayload(final NotificationCalculatedEvent event) {
         final Notification notification = event.notification();
         return DiscordDeliveryPayload.builder()
-                .notificationId(notification.id().value())
+                .notificationId(notification.notificationId().value())
                 .memberId(notification.memberId())
                 .profit(event.profit())
                 .build();

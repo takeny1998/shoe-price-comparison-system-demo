@@ -36,7 +36,7 @@ final class ProductDomainServiceTest {
 
     @Test
     void rejectsAnOlderObservationWithoutChangingTheCurrentReference() {
-        final Product product = new Product.Draft(MARKET, TradeType.BUYING).initialize();
+        final Product product = product();
         final Observation current = domain.acceptCollection(product, observationFor(product, TIME), Optional.empty()).observation();
         assertThrows(ProductDomainException.class, () -> domain.acceptCollection(
                 product, observationFor(product, TIME.minusSeconds(1)), Optional.of(current)));
@@ -45,7 +45,7 @@ final class ProductDomainServiceTest {
 
     @Test
     void interpretationChangesRevisionWithoutChangingTheFactAndApprovalReportsBothMismatches() {
-        final Product product = new Product.Draft(MARKET, TradeType.BUYING).initialize();
+        final Product product = product();
         final Observation observation = domain.acceptCollection(product, observationFor(product, TIME), Optional.empty()).observation();
         final CatalogEntryId catalogEntry = new CatalogEntryId(UUID.randomUUID());
 
@@ -70,7 +70,7 @@ final class ProductDomainServiceTest {
 
     @Test
     void approvalChecksTheObservationActuallyPassedToTheDomain() {
-        final Product product = new Product.Draft(MARKET, TradeType.BUYING).initialize();
+        final Product product = product();
         final Observation previous = domain.acceptCollection(product, observationFor(product, TIME), Optional.empty()).observation();
         final Observation current = domain.acceptCollection(
                 product, observationFor(product, TIME.plusSeconds(10)), Optional.of(previous)).observation();
@@ -83,16 +83,24 @@ final class ProductDomainServiceTest {
 
     @Test
     void rejectsAnObservationBelongingToAnotherProduct() {
-        final Product owner = new Product.Draft(MARKET, TradeType.BUYING).initialize();
-        final Product other = new Product.Draft(MARKET, TradeType.BUYING).initialize();
+        final Product owner = product();
+        final Product other = product();
         assertThrows(ProductDomainException.class,
                 () -> domain.acceptCollection(owner, observationFor(other, TIME), Optional.empty()));
         assertTrue(owner.currentObservationId().isEmpty());
     }
 
-    private Observation.Draft observationFor(final Product product, final Instant observedAt) {
-        return new Observation.Draft(new ObservationId(UUID.randomUUID()), product.id(), PRICE,
-                observedAt, TIME.plusSeconds(100));
+    private Product product() {
+        final Product product = Product.builder().market(MARKET).tradeType(TradeType.BUYING)
+                .currentObservationId(Optional.empty()).build();
+        product.initialize();
+        return product;
+    }
+
+    private Observation observationFor(final Product product, final Instant observedAt) {
+        return Observation.builder().id(new ObservationId(UUID.randomUUID())).productId(product.productId())
+                .observedPrice(PRICE).observedAt(observedAt).validUntil(TIME.plusSeconds(100))
+                .catalogEntryId(Optional.empty()).build();
     }
 
     @Test

@@ -13,7 +13,7 @@ import demo.product.domain.event.ObservationCreatedEvent;
 import demo.product.domain.event.IntegrationApprovalEvent;
 
 public interface ProductDomainService {
-    ObservationCreatedEvent acceptCollection(Product product, Observation.Draft draft, Optional<Observation> current);
+    ObservationCreatedEvent acceptCollection(Product product, Observation observation, Optional<Observation> current);
 
     IntegrationApprovalEvent acceptIntegration(Product product, Observation observation, IncomingIntegration incoming);
 

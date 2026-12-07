@@ -13,6 +13,7 @@ import demo.common.domain.valueobject.ProductId;
 
 import java.time.Instant;
 import lombok.Builder;
+import org.jspecify.annotations.Nullable;
 
 @Accessors(fluent = true)
 public final class Observation extends AggregateRoot<ObservationId> {
@@ -25,7 +26,7 @@ public final class Observation extends AggregateRoot<ObservationId> {
     @Getter
     private final Instant validUntil;
     @Getter
-    private final Instant createdAt;
+    private @Nullable Instant createdAt;
     @Getter
     private long revision;
     @Getter
@@ -33,7 +34,7 @@ public final class Observation extends AggregateRoot<ObservationId> {
 
     @Builder
     public Observation(final ObservationId id, final ProductId productId, final Money observedPrice,
-                       final Instant observedAt, final Instant validUntil, final Instant createdAt,
+                       final Instant observedAt, final Instant validUntil, final @Nullable Instant createdAt,
                        final long revision, final Optional<CatalogEntryId> catalogEntryId) {
         super(id);
         this.productId = productId;
@@ -45,12 +46,9 @@ public final class Observation extends AggregateRoot<ObservationId> {
         this.catalogEntryId = catalogEntryId;
     }
 
-    @Builder
-    public record Draft(ObservationId id, ProductId productId, Money observedPrice,
-                        Instant observedAt, Instant validUntil) {
-        public Observation initialize(final Instant createdAt) {
-            return new Observation(id, productId, observedPrice, observedAt, validUntil, createdAt, 0, Optional.empty());
-        }
+    public void initialize(final Instant createdAt) {
+        this.createdAt = createdAt;
+        revision = 0;
     }
 
     public boolean updateCatalogEntry(final CatalogEntryId interpretedEntryId) {

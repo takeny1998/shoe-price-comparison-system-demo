@@ -39,10 +39,14 @@ public final class ProductApplicationServiceImpl implements ProductApplicationSe
                 return mapper.toCollectionReceipt(repeated.get());
             }
             final Product product = products.findByMarket(command.market(), command.tradeType())
-                    .orElseGet(() -> mapper.toProduct(command).initialize());
+                    .orElseGet(() -> {
+                        final Product created = mapper.toProduct(command);
+                        created.initialize();
+                        return created;
+                    });
             final Optional<Observation> current = product.currentObservationId().map(id ->
                     observations.findById(id).orElseThrow(() -> new ProductApplicationException("현재 관측을 저장소에서 찾을 수 없습니다. ID=" + id)));
-            final Observation created = domain.acceptCollection(product, mapper.toObservation(command, product.id()), current)
+            final Observation created = domain.acceptCollection(product, mapper.toObservation(command, product.productId()), current)
                     .observation();
             observations.save(created);
             products.save(product);

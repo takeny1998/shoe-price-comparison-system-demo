@@ -26,19 +26,20 @@ public final class ProductDomainServiceImpl implements ProductDomainService {
     private final Clock clock;
 
     @Override
-    public ObservationCreatedEvent acceptCollection(final Product product, final Observation.Draft draft,
+    public ObservationCreatedEvent acceptCollection(final Product product, final Observation observation,
                                                      final Optional<Observation> current) {
-        if (!product.id().equals(draft.productId())) {
+        if (!product.productId().equals(observation.productId())) {
             throw new ProductDomainException("관측이 해당 상품에 속하지 않습니다.");
         }
-        if (current.filter(observation -> !draft.observedAt().isAfter(observation.observedAt())).isPresent()) {
+        if (current.filter(previous -> !observation.observedAt().isAfter(previous.observedAt())).isPresent()) {
             throw new ProductDomainException("현재 관측보다 최신 관측만 수용할 수 있습니다.");
         }
-        final Observation observation = draft.initialize(clock.instant());
+        final Instant createdAt = clock.instant();
+        observation.initialize(createdAt);
         product.changeCurrentObservation(observation.id());
         return ObservationCreatedEvent.builder()
                 .observation(observation)
-                .createdAt(observation.createdAt())
+                .createdAt(createdAt)
                 .build();
     }
 
@@ -55,7 +56,7 @@ public final class ProductDomainServiceImpl implements ProductDomainService {
         final IntegrationApprovalStatus status = failures.isEmpty()
                 ? IntegrationApprovalStatus.APPROVED : IntegrationApprovalStatus.FAILED;
         final Instant createdAt = clock.instant();
-        final IntegrationApproval approval = IntegrationApproval.create(incoming.integrationId(), product.id(),
+        final IntegrationApproval approval = IntegrationApproval.create(incoming.integrationId(), product.productId(),
                 observation.id(), incoming.revision(), status, createdAt);
         if (!failures.isEmpty()) {
             return IntegrationFailedEvent.builder()
@@ -72,18 +73,23 @@ public final class ProductDomainServiceImpl implements ProductDomainService {
 
     @Override
     public IntegrationApprovalEvent cancelIntegration(final IntegrationApproval approval) {
+        final Instant createdAt = clock.instant();
+        final List<String> failureMessages = new ArrayList<>();
         if (approval.status() != IntegrationApprovalStatus.APPROVED) {
+            failureMessages.add("승인된 통합 회차만 취소할 수 있습니다.");
+        }
+        if (!failureMessages.isEmpty()) {
             approval.updateStatus(IntegrationApprovalStatus.FAILED);
             return IntegrationFailedEvent.builder()
                     .approval(approval)
-                    .createdAt(clock.instant())
-                    .failureMessages(List.of("승인된 통합 회차만 취소할 수 있습니다."))
+                    .createdAt(createdAt)
+                    .failureMessages(failureMessages)
                     .build();
         }
         approval.updateStatus(IntegrationApprovalStatus.CANCELLED);
         return IntegrationCancelledEvent.builder()
                 .approval(approval)
-                .createdAt(clock.instant())
+                .createdAt(createdAt)
                 .build();
     }
 

@@ -5,6 +5,7 @@ import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ObservationId;
 import demo.common.domain.valueobject.ProductId;
 import demo.product.domain.entity.Observation;
+import demo.product.domain.exception.ProductDomainException;
 import java.time.Instant;
 import java.util.Optional;
 import lombok.Builder;
@@ -17,7 +18,8 @@ public final class ObservationDataAccessMapper {
                 .price(observation.observedPrice())
                 .observedAt(observation.observedAt())
                 .validUntil(observation.validUntil())
-                .createdAt(observation.createdAt())
+                .createdAt(Optional.ofNullable(observation.createdAt()).orElseThrow(
+                        () -> new ProductDomainException("초기화된 관측만 저장할 수 있습니다.")))
                 .revision(observation.revision())
                 .catalogEntryId(observation.catalogEntryId())
                 .build();

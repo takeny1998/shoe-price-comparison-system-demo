@@ -36,15 +36,15 @@ public final class ProductDataMapper {
                 .build();
     }
 
-    public Product.Draft toProduct(final CollectionCommand command) {
-        return Product.Draft.builder()
+    public Product toProduct(final CollectionCommand command) {
+        return Product.builder().currentObservationId(Optional.empty())
                 .market(command.market())
                 .tradeType(command.tradeType())
                 .build();
     }
 
-    public Observation.Draft toObservation(final CollectionCommand command, final ProductId productId) {
-        return Observation.Draft.builder()
+    public Observation toObservation(final CollectionCommand command, final ProductId productId) {
+        return Observation.builder().catalogEntryId(Optional.empty())
                 .id(command.observationId())
                 .productId(productId)
                 .observedPrice(command.price())
@@ -69,7 +69,7 @@ public final class ProductDataMapper {
                                                    final Observation observation) {
         return IntegrationRequest.builder()
                 .flowId(request.flowId())
-                .productId(product.id())
+                .productId(product.productId())
                 .observationId(observation.id())
                 .revision(observation.revision())
                 .catalogEntryId(request.catalogEntryId())

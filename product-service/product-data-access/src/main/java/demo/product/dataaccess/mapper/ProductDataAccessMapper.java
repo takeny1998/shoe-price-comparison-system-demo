@@ -11,7 +11,7 @@ import lombok.Builder;
 public final class ProductDataAccessMapper {
     public ProductSnapshot toSnapshot(final Product product) {
         return ProductSnapshot.builder()
-                .id(product.id())
+                .id(product.productId())
                 .market(product.market())
                 .tradeType(product.tradeType())
                 .currentObservationId(product.currentObservationId())

@@ -5,6 +5,7 @@ import demo.common.domain.valueobject.ProductMarketId;
 import demo.common.domain.valueobject.TradeType;
 import demo.product.application.ports.output.repository.ProductRepository;
 import demo.product.dataaccess.mapper.ProductDataAccessMapper;
+import demo.product.dataaccess.mapper.ProductDataAccessMapper.ProductSnapshot;
 import demo.product.domain.entity.Product;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -34,7 +35,8 @@ public final class ProductRepositoryImpl implements ProductRepository {
     @Override
     public void save(final Product product) {
         synchronized (transaction) {
-            transaction.state().products().put(product.id(), productMapper.toSnapshot(product));
+            final ProductSnapshot snapshot = productMapper.toSnapshot(product);
+            transaction.state().products().put(snapshot.id(), snapshot);
         }
     }
 }

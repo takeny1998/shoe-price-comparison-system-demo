@@ -12,9 +12,11 @@ import demo.common.domain.valueobject.ProductMarketId;
 import demo.common.domain.valueobject.TradeType;
 import java.util.UUID;
 import lombok.Builder;
+import org.jspecify.annotations.Nullable;
+import demo.product.domain.exception.ProductDomainException;
 
 @Accessors(fluent = true)
-public final class Product extends AggregateRoot<ProductId> {
+public final class Product extends AggregateRoot<@Nullable ProductId> {
     @Getter
     private final ProductMarketId market;
     @Getter
@@ -23,7 +25,7 @@ public final class Product extends AggregateRoot<ProductId> {
     private Optional<ObservationId> currentObservationId;
 
     @Builder
-    public Product(final ProductId id, final ProductMarketId market, final TradeType tradeType,
+    public Product(final @Nullable ProductId id, final ProductMarketId market, final TradeType tradeType,
                    final Optional<ObservationId> currentObservationId) {
         super(id);
         this.market = market;
@@ -31,11 +33,13 @@ public final class Product extends AggregateRoot<ProductId> {
         this.currentObservationId = currentObservationId;
     }
 
-    @Builder
-    public record Draft(ProductMarketId market, TradeType tradeType) {
-        public Product initialize() {
-            return new Product(new ProductId(UUID.randomUUID()), market, tradeType, Optional.empty());
-        }
+    public void initialize() {
+        setId(new ProductId(UUID.randomUUID()));
+    }
+
+    public ProductId productId() {
+        return Optional.ofNullable(id()).orElseThrow(
+                () -> new ProductDomainException("초기화된 상품의 ID가 필요합니다."));
     }
 
     public void changeCurrentObservation(final ObservationId id) {

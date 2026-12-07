@@ -5,15 +5,27 @@ import demo.common.domain.valueobject.ProductMarketId;
 import demo.opportunity.domain.entity.Opportunity;
 import demo.opportunity.domain.valueobject.OpportunityId;
 import java.util.Optional;
+import lombok.Builder;
 
 public final class OpportunityDataAccessMapper {
     public OpportunitySnapshot toSnapshot(final Opportunity opportunity) {
-        return new OpportunitySnapshot(opportunity.id(), opportunity.marketId(), opportunity.entryId(), opportunity.state());
+        return OpportunitySnapshot.builder()
+                .id(opportunity.id())
+                .marketId(opportunity.marketId())
+                .entryId(opportunity.entryId())
+                .state(opportunity.state())
+                .build();
     }
 
     public Opportunity toDomain(final OpportunitySnapshot snapshot) {
-        return new Opportunity(snapshot.id(), snapshot.marketId(), snapshot.entryId(), snapshot.state());
+        return Opportunity.builder()
+                .id(snapshot.id())
+                .marketId(snapshot.marketId())
+                .entryId(snapshot.entryId())
+                .state(snapshot.state())
+                .build();
     }
 
+    @Builder
     public record OpportunitySnapshot(OpportunityId id, ProductMarketId marketId, CatalogEntryId entryId, Optional<Opportunity.State> state) {}
 }

@@ -12,6 +12,7 @@ import demo.common.domain.valueobject.ObservationId;
 import demo.common.domain.valueobject.ProductId;
 
 import java.time.Instant;
+import lombok.Builder;
 
 @Accessors(fluent = true)
 public final class Observation extends AggregateRoot<ObservationId> {
@@ -30,6 +31,7 @@ public final class Observation extends AggregateRoot<ObservationId> {
     @Getter
     private Optional<CatalogEntryId> catalogEntryId;
 
+    @Builder
     public Observation(final ObservationId id, final ProductId productId, final Money observedPrice,
                        final Instant observedAt, final Instant validUntil, final Instant createdAt,
                        final long revision, final Optional<CatalogEntryId> catalogEntryId) {

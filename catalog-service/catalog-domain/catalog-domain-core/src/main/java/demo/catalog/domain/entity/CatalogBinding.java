@@ -8,12 +8,14 @@ import lombok.experimental.Accessors;
 import demo.catalog.domain.valueobject.CatalogBindingId;
 import demo.common.domain.valueobject.BindingText;
 import java.util.UUID;
+import lombok.Builder;
 
 @Accessors(fluent = true)
 public final class CatalogBinding extends BaseEntity<CatalogBindingId> {
     @Getter
     private final BindingText text;
 
+    @Builder
     public CatalogBinding(final CatalogBindingId id, final BindingText text) {
         super(id);
         this.text = text;

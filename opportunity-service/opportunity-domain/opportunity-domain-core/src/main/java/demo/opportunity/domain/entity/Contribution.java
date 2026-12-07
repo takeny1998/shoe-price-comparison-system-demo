@@ -18,6 +18,7 @@ import demo.common.domain.valueobject.ContributionStatus;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import lombok.Builder;
 
 @Accessors(fluent = true)
 public final class Contribution extends AggregateRoot<ContributionId> {
@@ -48,6 +49,7 @@ public final class Contribution extends AggregateRoot<ContributionId> {
     @Getter
     private final Instant createdAt;
 
+    @Builder
     public Contribution(final ContributionId id, final IntegrationId integrationId, final ProductId productId,
                         final ObservationId observationId, final long revision, final ProductMarketId marketId,
                         final Instant authorityAt, final Instant integratedAt, final Instant validUntil,

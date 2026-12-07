@@ -6,17 +6,28 @@ import demo.common.domain.valueobject.ProductMarketId;
 import demo.common.domain.valueobject.TradeType;
 import demo.product.domain.entity.Product;
 import java.util.Optional;
+import lombok.Builder;
 
 public final class ProductDataAccessMapper {
     public ProductSnapshot toSnapshot(final Product product) {
-        return new ProductSnapshot(product.id(), product.market(), product.tradeType(),
-                product.currentObservationId());
+        return ProductSnapshot.builder()
+                .id(product.id())
+                .market(product.market())
+                .tradeType(product.tradeType())
+                .currentObservationId(product.currentObservationId())
+                .build();
     }
 
     public Product toDomain(final ProductSnapshot snapshot) {
-        return new Product(snapshot.id(), snapshot.market(), snapshot.tradeType(), snapshot.currentObservationId());
+        return Product.builder()
+                .id(snapshot.id())
+                .market(snapshot.market())
+                .tradeType(snapshot.tradeType())
+                .currentObservationId(snapshot.currentObservationId())
+                .build();
     }
 
+    @Builder
     public record ProductSnapshot(ProductId id, ProductMarketId market, TradeType tradeType,
                            Optional<ObservationId> currentObservationId) {}
 }

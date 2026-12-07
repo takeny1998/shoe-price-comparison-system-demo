@@ -7,19 +7,36 @@ import demo.common.domain.valueobject.ProductId;
 import demo.product.domain.entity.Observation;
 import java.time.Instant;
 import java.util.Optional;
+import lombok.Builder;
 
 public final class ObservationDataAccessMapper {
     public ObservationSnapshot toSnapshot(final Observation observation) {
-        return new ObservationSnapshot(observation.id(), observation.productId(), observation.observedPrice(),
-                observation.observedAt(), observation.validUntil(), observation.createdAt(),
-                observation.revision(), observation.catalogEntryId());
+        return ObservationSnapshot.builder()
+                .id(observation.id())
+                .productId(observation.productId())
+                .price(observation.observedPrice())
+                .observedAt(observation.observedAt())
+                .validUntil(observation.validUntil())
+                .createdAt(observation.createdAt())
+                .revision(observation.revision())
+                .catalogEntryId(observation.catalogEntryId())
+                .build();
     }
 
     public Observation toDomain(final ObservationSnapshot snapshot) {
-        return new Observation(snapshot.id(), snapshot.productId(), snapshot.price(), snapshot.observedAt(),
-                snapshot.validUntil(), snapshot.createdAt(), snapshot.revision(), snapshot.catalogEntryId());
+        return Observation.builder()
+                .id(snapshot.id())
+                .productId(snapshot.productId())
+                .observedPrice(snapshot.price())
+                .observedAt(snapshot.observedAt())
+                .validUntil(snapshot.validUntil())
+                .createdAt(snapshot.createdAt())
+                .revision(snapshot.revision())
+                .catalogEntryId(snapshot.catalogEntryId())
+                .build();
     }
 
+    @Builder
     public record ObservationSnapshot(ObservationId id, ProductId productId, Money price, Instant observedAt,
                                Instant validUntil, Instant createdAt, long revision, Optional<CatalogEntryId> catalogEntryId) {}
 }

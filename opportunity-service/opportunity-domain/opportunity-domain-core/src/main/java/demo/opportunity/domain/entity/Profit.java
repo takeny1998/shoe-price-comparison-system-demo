@@ -13,6 +13,7 @@ import java.util.UUID;
 
 import lombok.Getter;
 import lombok.experimental.Accessors;
+import lombok.Builder;
 
 @Getter
 @Accessors(fluent = true)
@@ -29,6 +30,7 @@ public final class Profit extends BaseEntity<ProfitId> {
     private final Money amount;
     private final Instant createdAt;
 
+    @Builder
     public Profit(final ProfitId id, final CatalogEntryId entryId, final ProductMarketId sellingMarketId,
                   final ProductMarketId buyingMarketId, final ProductId sellingProductId,
                   final ProductId buyingProductId, final ObservationId sellingObservationId,

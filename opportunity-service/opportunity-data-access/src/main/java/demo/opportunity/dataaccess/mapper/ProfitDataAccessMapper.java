@@ -8,21 +8,44 @@ import demo.common.domain.valueobject.ProductMarketId;
 import demo.opportunity.domain.entity.Profit;
 import demo.opportunity.domain.valueobject.ProfitId;
 import java.time.Instant;
+import lombok.Builder;
 
 public final class ProfitDataAccessMapper {
     public ProfitSnapshot toSnapshot(final Profit profit) {
-        return new ProfitSnapshot(profit.id(), profit.entryId(), profit.sellingMarketId(), profit.buyingMarketId(),
-                profit.sellingProductId(), profit.buyingProductId(), profit.sellingObservationId(),
-                profit.buyingObservationId(), profit.sellingPrice(), profit.buyingPrice(), profit.amount(), profit.createdAt());
+        return ProfitSnapshot.builder()
+                .id(profit.id())
+                .entryId(profit.entryId())
+                .sellingMarketId(profit.sellingMarketId())
+                .buyingMarketId(profit.buyingMarketId())
+                .sellingProductId(profit.sellingProductId())
+                .buyingProductId(profit.buyingProductId())
+                .sellingObservationId(profit.sellingObservationId())
+                .buyingObservationId(profit.buyingObservationId())
+                .sellingPrice(profit.sellingPrice())
+                .buyingPrice(profit.buyingPrice())
+                .amount(profit.amount())
+                .createdAt(profit.createdAt())
+                .build();
     }
 
     public Profit toDomain(final ProfitSnapshot snapshot) {
-        return new Profit(snapshot.id(), snapshot.entryId(), snapshot.sellingMarketId(), snapshot.buyingMarketId(),
-                snapshot.sellingProductId(), snapshot.buyingProductId(), snapshot.sellingObservationId(),
-                snapshot.buyingObservationId(), snapshot.sellingPrice(), snapshot.buyingPrice(), snapshot.amount(),
-                snapshot.createdAt());
+        return Profit.builder()
+                .id(snapshot.id())
+                .entryId(snapshot.entryId())
+                .sellingMarketId(snapshot.sellingMarketId())
+                .buyingMarketId(snapshot.buyingMarketId())
+                .sellingProductId(snapshot.sellingProductId())
+                .buyingProductId(snapshot.buyingProductId())
+                .sellingObservationId(snapshot.sellingObservationId())
+                .buyingObservationId(snapshot.buyingObservationId())
+                .sellingPrice(snapshot.sellingPrice())
+                .buyingPrice(snapshot.buyingPrice())
+                .amount(snapshot.amount())
+                .createdAt(snapshot.createdAt())
+                .build();
     }
 
+    @Builder
     public record ProfitSnapshot(ProfitId id, CatalogEntryId entryId, ProductMarketId sellingMarketId,
                           ProductMarketId buyingMarketId, ProductId sellingProductId, ProductId buyingProductId,
                           ObservationId sellingObservationId, ObservationId buyingObservationId,

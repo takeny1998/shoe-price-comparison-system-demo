@@ -9,12 +9,14 @@ import lombok.experimental.Accessors;
 
 import demo.common.domain.valueobject.MemberId;
 import java.util.UUID;
+import lombok.Builder;
 
 @Accessors(fluent = true)
 public final class Member extends AggregateRoot<MemberId> {
     @Getter
     private NotificationSettings settings;
 
+    @Builder
     public Member(final MemberId id, final NotificationSettings settings) {
         super(id);
         this.settings = settings;

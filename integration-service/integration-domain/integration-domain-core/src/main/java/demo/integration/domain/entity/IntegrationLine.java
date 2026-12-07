@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 import lombok.Getter;
 import lombok.experimental.Accessors;
+import lombok.Builder;
 
 @Getter
 @Accessors(fluent = true)
@@ -20,6 +21,7 @@ public final class IntegrationLine extends BaseEntity<IntegrationLineId> {
     private final Optional<Money> sellingPrice;
     private final Optional<Money> buyingPrice;
 
+    @Builder
     public IntegrationLine(final IntegrationLineId id, final ProductId productId, final CatalogEntryId entryId,
                            final Optional<Money> sellingPrice, final Optional<Money> buyingPrice) {
         super(id);

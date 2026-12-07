@@ -16,6 +16,7 @@ import demo.opportunity.domain.valueobject.ContributionLine;
 import demo.opportunity.domain.valueobject.OpportunityId;
 import java.time.Instant;
 import java.util.UUID;
+import lombok.Builder;
 
 @Accessors(fluent = true)
 public final class Opportunity extends BaseEntity<OpportunityId> {
@@ -26,6 +27,7 @@ public final class Opportunity extends BaseEntity<OpportunityId> {
     @Getter
     private Optional<State> state;
 
+    @Builder
     public Opportunity(final OpportunityId id, final ProductMarketId marketId, final CatalogEntryId entryId,
                        final Optional<State> state) {
         super(id);

@@ -8,10 +8,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import lombok.Builder;
 
 public final class CatalogEntry extends AggregateRoot<CatalogEntryId> {
     private final List<CatalogBinding> bindings;
 
+    @Builder
     public CatalogEntry(final CatalogEntryId id, final List<CatalogBinding> bindings) {
         super(id);
         this.bindings = new ArrayList<>(bindings);

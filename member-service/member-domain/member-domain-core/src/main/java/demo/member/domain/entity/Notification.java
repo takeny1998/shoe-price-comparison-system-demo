@@ -16,6 +16,7 @@ import demo.common.domain.valueobject.Money;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import lombok.Builder;
 
 @Accessors(fluent = true)
 public final class Notification extends AggregateRoot<NotificationId> {
@@ -34,6 +35,7 @@ public final class Notification extends AggregateRoot<NotificationId> {
     @Getter
     private List<String> failures;
 
+    @Builder
     public Notification(final NotificationId id, final MemberId memberId, final UUID profitId, final NotificationStatus status,
                         final Optional<Money> minimumAtEvaluation, final Optional<Money> profit, final Instant createdAt,
                         final List<String> failures) {

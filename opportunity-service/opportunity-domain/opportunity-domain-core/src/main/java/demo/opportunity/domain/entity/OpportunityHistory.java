@@ -13,6 +13,7 @@ import java.util.UUID;
 
 import lombok.Getter;
 import lombok.experimental.Accessors;
+import lombok.Builder;
 
 @Getter
 @Accessors(fluent = true)
@@ -24,6 +25,7 @@ public final class OpportunityHistory extends BaseEntity<OpportunityHistoryId> {
     private final Optional<Opportunity.State> previous;
     private final Instant capturedAt;
 
+    @Builder
     public OpportunityHistory(final OpportunityHistoryId id, final ContributionId contributionId,
                               final OpportunityId opportunityId, final ProductMarketId marketId,
                               final CatalogEntryId entryId, final Optional<Opportunity.State> previous,

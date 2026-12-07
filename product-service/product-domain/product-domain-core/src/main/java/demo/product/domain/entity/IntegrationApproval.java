@@ -13,6 +13,7 @@ import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.IntegrationApprovalStatus;
 import java.time.Instant;
 import java.util.UUID;
+import lombok.Builder;
 
 @Accessors(fluent = true)
 public final class IntegrationApproval extends AggregateRoot<IntegrationAcceptanceId> {
@@ -29,6 +30,7 @@ public final class IntegrationApproval extends AggregateRoot<IntegrationAcceptan
     @Getter
     private final Instant createdAt;
 
+    @Builder
     public IntegrationApproval(final IntegrationAcceptanceId id, final IntegrationId integrationId,
                                final ProductId productId, final ObservationId observationId, final long revision,
                                final IntegrationApprovalStatus status, final Instant createdAt) {

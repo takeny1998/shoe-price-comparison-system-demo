@@ -15,6 +15,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import lombok.Builder;
 
 @Accessors(fluent = true)
 public final class Integration extends AggregateRoot<IntegrationId> {
@@ -40,6 +41,7 @@ public final class Integration extends AggregateRoot<IntegrationId> {
     private IntegrationStatus status;
     private final List<String> failures;
 
+    @Builder
     public Integration(final IntegrationId id, final ProductId productId, final ObservationId observationId,
                        final long revision, final ProductMarketId market, final TradeType tradeType,
                        final IntegrationLine line, final Instant observedAt, final Instant validUntil,

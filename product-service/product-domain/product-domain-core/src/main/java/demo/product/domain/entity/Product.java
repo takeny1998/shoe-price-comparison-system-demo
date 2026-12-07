@@ -11,6 +11,7 @@ import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.ProductMarketId;
 import demo.common.domain.valueobject.TradeType;
 import java.util.UUID;
+import lombok.Builder;
 
 @Accessors(fluent = true)
 public final class Product extends AggregateRoot<ProductId> {
@@ -21,6 +22,7 @@ public final class Product extends AggregateRoot<ProductId> {
     @Getter
     private Optional<ObservationId> currentObservationId;
 
+    @Builder
     public Product(final ProductId id, final ProductMarketId market, final TradeType tradeType,
                    final Optional<ObservationId> currentObservationId) {
         super(id);

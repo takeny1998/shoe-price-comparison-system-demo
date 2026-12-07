@@ -35,8 +35,8 @@ public final class IntegrationApprovalSaga implements SagaStep<ApprovalResponse>
                 return;
             }
             final ApprovalSaga saga = current.get();
-            final Integration integration = sagaHelper.findIntegration(saga.integrationId());
-            domain.approveIntegration(integration);
+            final Integration integration = domain.approveIntegration(
+                    sagaHelper.findIntegration(saga.integrationId())).integration();
             final ApprovalSaga approved = new ApprovalSaga(saga.sagaId(), saga.flowId(), saga.integrationId(),
                     saga.contributionId(), sagaHelper.integrationStatusToSagaStatus(integration.status()), integration.status());
             repository.save(integration);
@@ -54,8 +54,8 @@ public final class IntegrationApprovalSaga implements SagaStep<ApprovalResponse>
                 return;
             }
             final ApprovalSaga saga = current.get();
-            final Integration integration = sagaHelper.findIntegration(saga.integrationId());
             if (cancelled) {
+                final Integration integration = sagaHelper.findIntegration(saga.integrationId());
                 integration.cancel(response.failures());
                 final ApprovalSaga approval = new ApprovalSaga(saga.sagaId(), saga.flowId(), saga.integrationId(),
                         saga.contributionId(), sagaHelper.integrationStatusToSagaStatus(integration.status()), integration.status());
@@ -66,7 +66,8 @@ public final class IntegrationApprovalSaga implements SagaStep<ApprovalResponse>
                 observations.saveApprovalSaga(approval);
                 return;
             }
-            domain.startIntegrationCancellation(integration, response.failures());
+            final Integration integration = domain.startIntegrationCancellation(
+                    sagaHelper.findIntegration(saga.integrationId()), response.failures()).integration();
             final ApprovalSaga approval = new ApprovalSaga(saga.sagaId(), saga.flowId(), saga.integrationId(),
                     saga.contributionId(), sagaHelper.integrationStatusToSagaStatus(integration.status()), integration.status());
             final ContributionSaga contribution = new ContributionSaga(saga.sagaId(), saga.flowId(), saga.integrationId(),

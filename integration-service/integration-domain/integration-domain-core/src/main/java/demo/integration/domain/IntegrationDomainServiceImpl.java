@@ -1,5 +1,7 @@
 package demo.integration.domain;
 
+import demo.integration.domain.event.IntegrationApprovedEvent;
+import demo.integration.domain.event.IntegrationCancelledEvent;
 import demo.integration.domain.event.IntegrationCreatedEvent;
 import lombok.RequiredArgsConstructor;
 
@@ -23,12 +25,16 @@ public final class IntegrationDomainServiceImpl implements IntegrationDomainServ
     }
 
     @Override
-    public void approveIntegration(final Integration integration) {
+    public IntegrationApprovedEvent approveIntegration(final Integration integration) {
+        final Instant occurredAt = clock.instant();
         integration.approve();
+        return IntegrationApprovedEvent.builder().integration(integration).createdAt(occurredAt).build();
     }
 
     @Override
-    public void startIntegrationCancellation(final Integration integration, final List<String> failures) {
+    public IntegrationCancelledEvent startIntegrationCancellation(final Integration integration, final List<String> failures) {
+        final Instant occurredAt = clock.instant();
         integration.initCancellation(failures);
+        return IntegrationCancelledEvent.builder().integration(integration).createdAt(occurredAt).build();
     }
 }

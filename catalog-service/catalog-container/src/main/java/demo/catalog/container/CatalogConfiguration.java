@@ -1,5 +1,8 @@
 package demo.catalog.container;
 
+import demo.transaction.memory.MemoryTransactionConfiguration;
+import demo.transaction.memory.MemoryTransactionManager;
+import demo.transaction.memory.TransactionAdvisors;
 import demo.catalog.application.CatalogApplicationServiceImpl;
 import demo.catalog.application.mapper.CatalogEntryDataMapper;
 import demo.catalog.application.outbox.scheduler.product.ProductOutboxHelper;
@@ -18,9 +21,27 @@ import jakarta.validation.Validator;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.annotation.Import;
+import org.springframework.transaction.TransactionManager;
+import org.springframework.transaction.interceptor.BeanFactoryTransactionAttributeSourceAdvisor;
 
 @Configuration(proxyBeanMethods = false)
+@Import(MemoryTransactionConfiguration.class)
 public class CatalogConfiguration {
+
+    @Bean
+    TransactionManager catalogTransactionManager(final CatalogMemoryTransaction catalogTransaction) {
+        return new MemoryTransactionManager(catalogTransaction);
+    }
+
+    @Bean
+    BeanFactoryTransactionAttributeSourceAdvisor catalogTransactionAdvisor(
+            @Qualifier("catalogTransactionManager") final TransactionManager manager) {
+        return TransactionAdvisors.forTypes(manager,
+                CatalogApplicationServiceImpl.class,
+                ProductOutboxHelper.class);
+    }
 
     @Bean
     CatalogMemoryTransaction catalogTransaction() {
@@ -66,12 +87,11 @@ public class CatalogConfiguration {
             final CatalogEntryRepositoryImpl catalogRepository,
             final CatalogBindingReferenceRepositoryImpl bindingReferences,
             final ProductOutboxHelper catalogOutbox,
-            final CatalogMemoryTransaction catalogTransaction,
             final CatalogDomainServiceImpl catalogDomainServiceImpl,
             final CatalogEntryDataMapper catalogEntryDataMapper,
             final Validator validator) {
         return new CatalogApplicationServiceImpl(
-                catalogRepository, bindingReferences, catalogOutbox, catalogTransaction,
+                catalogRepository, bindingReferences, catalogOutbox,
                 catalogDomainServiceImpl, catalogEntryDataMapper, validator);
     }
 

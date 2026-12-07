@@ -1,5 +1,6 @@
 package demo.catalog.dataaccess;
 
+import demo.transaction.memory.MemoryTransactionManager;
 import demo.catalog.application.CatalogApplicationServiceImpl;
 import demo.catalog.application.mapper.CatalogEntryDataMapper;
 import demo.catalog.application.outbox.scheduler.product.ProductOutboxHelper;
@@ -32,6 +33,7 @@ import java.util.UUID;
 import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -48,7 +50,7 @@ final class CatalogOwnershipTest {
     private final CatalogMemoryTransaction transaction = new CatalogMemoryTransaction();
     private final ProductOutboxRepositoryImpl outbox = new ProductOutboxRepositoryImpl(transaction, new ProductOutboxDataAccessMapper());
     private final CatalogApplicationService catalog = new CatalogApplicationServiceImpl(
-            new CatalogEntryRepositoryImpl(transaction, new CatalogEntryDataAccessMapper()), new CatalogBindingReferenceRepositoryImpl(transaction), new ProductOutboxHelper(outbox), transaction, new CatalogDomainServiceImpl(Clock.systemUTC()),
+            new CatalogEntryRepositoryImpl(transaction, new CatalogEntryDataAccessMapper()), new CatalogBindingReferenceRepositoryImpl(transaction), new ProductOutboxHelper(outbox), new CatalogDomainServiceImpl(Clock.systemUTC()),
             new CatalogEntryDataMapper(), VALIDATION.getValidator());
 
     @Test
@@ -73,7 +75,8 @@ final class CatalogOwnershipTest {
                 new ObservationId(UUID.randomUUID()), binding, Instant.EPOCH));
         outbox.findByTypeAndStatus(ProductOutboxMessage.PRODUCT_REINTEGRATION_FLOW_NAME, OutboxStatus.STARTED).forEach(message -> outbox.updateInterpretationStatus(message.messageId(), OutboxStatus.COMPLETED));
 
-        assertThrows(IllegalStateException.class, () -> transaction.execute((Runnable) () -> {
+        final TransactionTemplate boundary = new TransactionTemplate(new MemoryTransactionManager(transaction));
+        assertThrows(IllegalStateException.class, () -> boundary.executeWithoutResult(status -> {
             catalog.transferBindings(new TransferBindingsCommand(source.id(), target.id()));
             assertEquals(1, outbox.findByTypeAndStatus(ProductOutboxMessage.PRODUCT_REINTEGRATION_FLOW_NAME, OutboxStatus.STARTED).size());
             throw new IllegalStateException("확정 전 실패");

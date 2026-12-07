@@ -8,11 +8,9 @@ import demo.common.domain.valueobject.MemberId;
 import demo.common.messaging.MemoryMessageBus;
 import demo.integration.application.ports.input.service.IntegrationApplicationService;
 import demo.member.application.outbox.model.delivery.Delivery;
-import demo.member.application.outbox.scheduler.delivery.DiscordDeliveryOutboxScheduler;
 import demo.member.application.ports.input.handler.query.NotificationQueryHandler;
 import demo.member.application.ports.input.service.MemberApplicationService;
 import demo.member.application.ports.output.repository.DeliveryOutboxRepository;
-import demo.member.messaging.ProfitNoticeRouter;
 import demo.opportunity.application.ports.input.handler.query.ContributionQueryHandler;
 import demo.opportunity.application.ports.input.handler.query.ProfitQueryHandler;
 import demo.outbox.OutboxScheduler;
@@ -23,15 +21,15 @@ import demo.product.application.ports.input.service.ProductApplicationService.Co
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 
 public record DemoRuntime(CatalogApplicationService catalog, ProductApplicationService product,
                           IntegrationApplicationService integrations, ContributionQueryHandler contributions,
                           ProfitQueryHandler profits, MemberApplicationService members,
                           NotificationQueryHandler notifications, DeliveryOutboxRepository deliveryOutbox, MemoryMessageBus bus,
-                          ProfitNoticeRouter routes,
-                          Set<MemberId> targets, DiscordDeliveryOutboxScheduler delivery, List<OutboxScheduler> publishers) {
+                          BiConsumer<MemberId, Boolean> registerRoute,
+                          OutboxScheduler delivery, List<OutboxScheduler> publishers) {
     public DemoRuntime {
         publishers = List.copyOf(publishers);
     }
@@ -53,10 +51,7 @@ public record DemoRuntime(CatalogApplicationService catalog, ProductApplicationS
     }
 
     public void routeMember(final MemberId memberId, final boolean deliveryTargetAvailable) {
-        routes.bind(memberId);
-        if (deliveryTargetAvailable) {
-            targets.add(memberId);
-        }
+        registerRoute.accept(memberId, deliveryTargetAvailable);
     }
 
     public CollectionReceipt collect(final CollectionCommand command) {

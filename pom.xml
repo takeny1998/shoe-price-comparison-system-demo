@@ -116,6 +116,11 @@
         <module>member-service/member-domain/member-application-service</module>
         <module>member-service/member-data-access</module>
         <module>member-service/member-messaging</module>
+        <module>catalog-service/catalog-container</module>
+        <module>product-service/product-container</module>
+        <module>integration-service/integration-container</module>
+        <module>opportunity-service/opportunity-container</module>
+        <module>member-service/member-container</module>
         <module>demo-container</module>
     </modules>
 </project>

@@ -23,52 +23,27 @@
         </dependency>
         <dependency>
             <groupId>demo.srs</groupId>
-            <artifactId>catalog-data-access</artifactId>
+            <artifactId>catalog-container</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>demo.srs</groupId>
-            <artifactId>catalog-messaging</artifactId>
+            <artifactId>product-container</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>demo.srs</groupId>
-            <artifactId>product-data-access</artifactId>
+            <artifactId>integration-container</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>demo.srs</groupId>
-            <artifactId>product-messaging</artifactId>
+            <artifactId>opportunity-container</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>demo.srs</groupId>
-            <artifactId>integration-data-access</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>demo.srs</groupId>
-            <artifactId>integration-messaging</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>demo.srs</groupId>
-            <artifactId>opportunity-data-access</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>demo.srs</groupId>
-            <artifactId>opportunity-messaging</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>demo.srs</groupId>
-            <artifactId>member-data-access</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>demo.srs</groupId>
-            <artifactId>member-messaging</artifactId>
+            <artifactId>member-container</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>

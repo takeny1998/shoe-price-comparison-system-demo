@@ -8,24 +8,30 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import lombok.Builder;
 
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class OpportunityMessages {
 
+    @Builder
     public record ContributionRequest(UUID integrationId, UUID productId, UUID observationId, long revision,
             String marketCode, String marketProductCode, UUID entryId, @Nullable BigDecimal sellingPrice, @Nullable BigDecimal buyingPrice,
             Instant authorityAt, Instant integratedAt, Instant validUntil) {}
 
+    @Builder
     public record CancellationRequest(UUID integrationId) {}
 
+    @Builder
     public record ContributionResponse(UUID integrationId, UUID contributionId, String status, List<String> failures) {
         public ContributionResponse {
             failures = List.copyOf(failures);
         }
     }
 
+    @Builder
     public record ReleaseRequest(UUID integrationId) {}
 
+    @Builder
     public record ProfitNotice(UUID profitId, UUID entryId, UUID buyingProductId, UUID buyingObservationId,
                                UUID sellingProductId, UUID sellingObservationId,
                                BigDecimal buyingPrice, BigDecimal sellingPrice) {}

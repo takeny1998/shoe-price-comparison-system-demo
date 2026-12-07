@@ -13,6 +13,7 @@ import jakarta.validation.constraints.AssertTrue;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import lombok.Builder;
 
 public interface IntegrationMessageListener {
     void createIntegration(CreationRequest request);
@@ -29,6 +30,7 @@ public interface IntegrationMessageListener {
 
     void onIntegrationFailed(ApprovalResponse response);
 
+    @Builder
     record CreationRequest(UUID flowId, ProductId productId, ObservationId observationId, long revision,
                            ProductMarketId market, TradeType tradeType, CatalogEntryId entryId,
                            Money price, Instant observedAt, Instant validUntil) {
@@ -38,6 +40,7 @@ public interface IntegrationMessageListener {
         }
     }
 
+    @Builder
     record ContributionResponse(UUID sagaId, IntegrationId integrationId, UUID contributionId,
                                 ContributionStatus contributionStatus, List<String> failures) {
         public ContributionResponse {
@@ -45,6 +48,7 @@ public interface IntegrationMessageListener {
         }
     }
 
+    @Builder
     record ApprovalResponse(UUID sagaId, IntegrationId integrationId,
                             IntegrationApprovalStatus acceptanceStatus, List<String> failures) {
         public ApprovalResponse {

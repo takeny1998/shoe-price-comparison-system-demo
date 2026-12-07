@@ -11,9 +11,13 @@ import demo.product.application.ports.input.message.listener.ProductMessageListe
 public final class ReintegrationRequestMessagingDataMapper {
     public ProductMessageListener.ReintegrationRequest toReintegrationRequest(final MessageEnvelope<ProductMessages.CatalogInterpretation> message) {
         final CatalogInterpretation payload = message.payload();
-        return new ProductMessageListener.ReintegrationRequest(
-                message.messageId(), message.flowId(), new ProductId(payload.productId()),
-                new ObservationId(payload.observationId()), new CatalogEntryId(payload.catalogEntryId()),
-                payload.changedAt());
+        return ProductMessageListener.ReintegrationRequest.builder()
+                .eventId(message.messageId())
+                .flowId(message.flowId())
+                .productId(new ProductId(payload.productId()))
+                .observationId(new ObservationId(payload.observationId()))
+                .catalogEntryId(new CatalogEntryId(payload.catalogEntryId()))
+                .changedAt(payload.changedAt())
+                .build();
     }
 }

@@ -12,21 +12,33 @@ import java.util.UUID;
 
 public final class OpportunityMessagingDataMapper {
     public demo.common.messaging.OpportunityMessages.ContributionResponse toContributionResponse(final demo.opportunity.application.outbox.model.integration.ContributionResponse response) {
-        return new ContributionResponse(response.payload().integrationId().value(),
-                response.payload().contributionId().value(), response.payload().status().name(), response.payload().failures());
+        return ContributionResponse.builder()
+                .integrationId(response.payload().integrationId().value())
+                .contributionId(response.payload().contributionId().value())
+                .status(response.payload().status().name())
+                .failures(response.payload().failures())
+                .build();
     }
 
     public ProfitNotice toProfitNotice(final NotificationOutboxMessage message) {
         final NotificationEventPayload profit = message.payload();
-        return new ProfitNotice(profit.profitId().value(), profit.entryId().value(),
-                profit.buyingProductId().value(), profit.buyingObservationId().value(),
-                profit.sellingProductId().value(), profit.sellingObservationId().value(),
-                profit.buyingPrice().amount(), profit.sellingPrice().amount());
+        return ProfitNotice.builder()
+                .profitId(profit.profitId().value())
+                .entryId(profit.entryId().value())
+                .buyingProductId(profit.buyingProductId().value())
+                .buyingObservationId(profit.buyingObservationId().value())
+                .sellingProductId(profit.sellingProductId().value())
+                .sellingObservationId(profit.sellingObservationId().value())
+                .buyingPrice(profit.buyingPrice().amount())
+                .sellingPrice(profit.sellingPrice().amount())
+                .build();
     }
 
     public OpportunityMessageListener.ReleaseRequest toReleaseRequest(final MessageEnvelope<OpportunityMessages.ReleaseRequest> message, final UUID sagaId) {
-        return new OpportunityMessageListener.ReleaseRequest(
-                message.flowId(), sagaId,
-                new IntegrationId(message.payload().integrationId()));
+        return OpportunityMessageListener.ReleaseRequest.builder()
+                .flowId(message.flowId())
+                .sagaId(sagaId)
+                .integrationId(new IntegrationId(message.payload().integrationId()))
+                .build();
     }
 }

@@ -10,6 +10,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.time.Instant;
 import java.util.UUID;
+import lombok.Builder;
 
 public interface ProductMessageListener {
     void approveIntegration(ApprovalRequest request);
@@ -20,9 +21,11 @@ public interface ProductMessageListener {
 
     void onReintegrationRequest(ReintegrationRequest request);
 
+    @Builder
     record ApprovalRequest(UUID flowId, UUID sagaId, IntegrationId integrationId,
                            ObservationId observationId, long revision) {}
 
+    @Builder
     record ReintegrationRequest(UUID eventId, UUID flowId, ProductId productId, ObservationId observationId,
                                  CatalogEntryId catalogEntryId, Instant changedAt) {}
 }

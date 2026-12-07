@@ -11,6 +11,7 @@ import demo.common.domain.valueobject.ObservationId;
 import demo.common.domain.valueobject.ProductId;
 import java.util.List;
 import java.util.UUID;
+import lombok.Builder;
 
 public interface NotificationMessageListener {
     void createNotification(CreationRequest request);
@@ -19,11 +20,13 @@ public interface NotificationMessageListener {
 
     void onProfitCalculationFailed(ProfitCalculationResponse response);
 
+    @Builder
     record CreationRequest(UUID flowId, UUID profitId, MemberId memberId,
                                        ProductId buyingProductId, ObservationId buyingObservationId,
                                        ProductId sellingProductId, ObservationId sellingObservationId,
                                        Money buyingPrice, Money sellingPrice) {}
 
+    @Builder
     record ProfitCalculationResponse(UUID sagaId, UUID profitId, MemberId memberId, @NotNull ProfitCalculationStatus status, @Nullable Money profit,
                                      List<@NotBlank String> failures) {
         public ProfitCalculationResponse {

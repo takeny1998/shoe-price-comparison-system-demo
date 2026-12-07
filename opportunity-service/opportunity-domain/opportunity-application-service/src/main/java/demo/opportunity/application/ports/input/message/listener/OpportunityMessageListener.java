@@ -10,6 +10,7 @@ import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.ProductMarketId;
 import java.time.Instant;
 import java.util.UUID;
+import lombok.Builder;
 
 public interface OpportunityMessageListener {
     void createContribution(ContributionRequest request);
@@ -18,6 +19,7 @@ public interface OpportunityMessageListener {
 
     void releaseProfits(ReleaseRequest request);
 
+    @Builder
     record ContributionRequest(UUID flowId, UUID sagaId, IntegrationId integrationId, ProductId productId,
                                ObservationId observationId, long revision, ProductMarketId marketId,
                                CatalogEntryId entryId, @Nullable Money sellingPrice, @Nullable Money buyingPrice, Instant authorityAt,
@@ -34,7 +36,9 @@ public interface OpportunityMessageListener {
         }
     }
 
+    @Builder
     record CancellationRequest(UUID flowId, UUID sagaId, IntegrationId integrationId) {}
 
+    @Builder
     record ReleaseRequest(UUID flowId, UUID sagaId, IntegrationId integrationId) {}
 }

@@ -13,10 +13,16 @@ public final class NotificationMessagingDataMapper {
     public NotificationMessageListener.CreationRequest toCreationRequest(final MessageEnvelope<NotificationCandidate> message) {
         final NotificationCandidate payload = message.payload();
         final ProfitNotice profit = payload.profit();
-        return new NotificationMessageListener.CreationRequest(
-                message.flowId(), profit.profitId(), new MemberId(payload.memberId()),
-                new ProductId(profit.buyingProductId()), new ObservationId(profit.buyingObservationId()),
-                new ProductId(profit.sellingProductId()), new ObservationId(profit.sellingObservationId()),
-                new Money(profit.buyingPrice()), new Money(profit.sellingPrice()));
+        return NotificationMessageListener.CreationRequest.builder()
+                .flowId(message.flowId())
+                .profitId(profit.profitId())
+                .memberId(new MemberId(payload.memberId()))
+                .buyingProductId(new ProductId(profit.buyingProductId()))
+                .buyingObservationId(new ObservationId(profit.buyingObservationId()))
+                .sellingProductId(new ProductId(profit.sellingProductId()))
+                .sellingObservationId(new ObservationId(profit.sellingObservationId()))
+                .buyingPrice(new Money(profit.buyingPrice()))
+                .sellingPrice(new Money(profit.sellingPrice()))
+                .build();
     }
 }

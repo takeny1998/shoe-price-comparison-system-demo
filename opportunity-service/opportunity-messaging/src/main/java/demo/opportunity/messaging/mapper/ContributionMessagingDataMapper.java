@@ -15,19 +15,28 @@ import java.util.UUID;
 public final class ContributionMessagingDataMapper {
     public OpportunityMessageListener.ContributionRequest toContributionRequest(final MessageEnvelope<OpportunityMessages.ContributionRequest> message, final UUID sagaId) {
         final ContributionRequest payload = message.payload();
-        return new OpportunityMessageListener.ContributionRequest(message.flowId(),
-                sagaId,
-                new IntegrationId(payload.integrationId()), new ProductId(payload.productId()),
-                new ObservationId(payload.observationId()), payload.revision(),
-                new ProductMarketId(payload.marketCode(), payload.marketProductCode()), new CatalogEntryId(payload.entryId()),
-                payload.sellingPrice() == null ? null : new Money(payload.sellingPrice()),
-                payload.buyingPrice() == null ? null : new Money(payload.buyingPrice()),
-                payload.authorityAt(), payload.integratedAt(), payload.validUntil());
+        return OpportunityMessageListener.ContributionRequest.builder()
+                .flowId(message.flowId())
+                .sagaId(sagaId)
+                .integrationId(new IntegrationId(payload.integrationId()))
+                .productId(new ProductId(payload.productId()))
+                .observationId(new ObservationId(payload.observationId()))
+                .revision(payload.revision())
+                .marketId(new ProductMarketId(payload.marketCode(), payload.marketProductCode()))
+                .entryId(new CatalogEntryId(payload.entryId()))
+                .sellingPrice(payload.sellingPrice() == null ? null : new Money(payload.sellingPrice()))
+                .buyingPrice(payload.buyingPrice() == null ? null : new Money(payload.buyingPrice()))
+                .authorityAt(payload.authorityAt())
+                .integratedAt(payload.integratedAt())
+                .validUntil(payload.validUntil())
+                .build();
     }
 
     public OpportunityMessageListener.CancellationRequest toCancellationRequest(final MessageEnvelope<OpportunityMessages.CancellationRequest> message, final UUID sagaId) {
-        return new OpportunityMessageListener.CancellationRequest(
-                message.flowId(), sagaId,
-                new IntegrationId(message.payload().integrationId()));
+        return OpportunityMessageListener.CancellationRequest.builder()
+                .flowId(message.flowId())
+                .sagaId(sagaId)
+                .integrationId(new IntegrationId(message.payload().integrationId()))
+                .build();
     }
 }

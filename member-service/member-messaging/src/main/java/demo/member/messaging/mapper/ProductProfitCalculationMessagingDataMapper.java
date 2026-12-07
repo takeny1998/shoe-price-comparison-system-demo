@@ -12,17 +12,28 @@ import java.util.UUID;
 
 public final class ProductProfitCalculationMessagingDataMapper {
     public ProfitCalculationRequest toProfitCalculationRequest(final CreationRequest candidate, final CalculationRequest request) {
-        return new ProfitCalculationRequest(candidate.profitId(), candidate.memberId().value(),
-                candidate.buyingProductId().value(), candidate.buyingObservationId().value(),
-                candidate.sellingProductId().value(), candidate.sellingObservationId().value(),
-                candidate.buyingPrice().amount(), candidate.sellingPrice().amount(), request.payload().grade().level());
+        return ProfitCalculationRequest.builder()
+                .profitId(candidate.profitId())
+                .memberId(candidate.memberId().value())
+                .buyingProductId(candidate.buyingProductId().value())
+                .buyingObservationId(candidate.buyingObservationId().value())
+                .sellingProductId(candidate.sellingProductId().value())
+                .sellingObservationId(candidate.sellingObservationId().value())
+                .buyingPrice(candidate.buyingPrice().amount())
+                .sellingPrice(candidate.sellingPrice().amount())
+                .gradeLevel(request.payload().grade().level())
+                .build();
     }
 
     public NotificationMessageListener.ProfitCalculationResponse toProfitCalculationResponse(final MessageEnvelope<ProfitCalculationResponse> message, final UUID sagaId) {
         final demo.common.messaging.ProductMessages.ProfitCalculationResponse payload = message.payload();
-        return new NotificationMessageListener.ProfitCalculationResponse(
-                sagaId,
-                payload.profitId(), new MemberId(payload.memberId()), payload.status(),
-                payload.profit() == null ? null : new Money(payload.profit()), payload.failures());
+        return NotificationMessageListener.ProfitCalculationResponse.builder()
+                .sagaId(sagaId)
+                .profitId(payload.profitId())
+                .memberId(new MemberId(payload.memberId()))
+                .status(payload.status())
+                .profit(payload.profit() == null ? null : new Money(payload.profit()))
+                .failures(payload.failures())
+                .build();
     }
 }

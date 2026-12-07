@@ -14,28 +14,28 @@ public final class DeliveryOutboxRepositoryImpl implements DeliveryOutboxReposit
     @Override
     public void saveDelivery(final Delivery delivery) {
         synchronized (transaction) {
-            transaction.state.pendingDeliveries().save(delivery.messageId(), delivery);
+            transaction.state().pendingDeliveries().save(delivery.messageId(), delivery);
         }
     }
 
     @Override
     public List<Delivery> findDeliveriesByOutboxStatus(final OutboxStatus status) {
         synchronized (transaction) {
-            return transaction.state.pendingDeliveries().findByStatus(status);
+            return transaction.state().pendingDeliveries().findByStatus(status);
         }
     }
 
     @Override
     public void updateDeliveryStatus(final UUID messageId, final OutboxStatus status) {
         synchronized (transaction) {
-            transaction.state.pendingDeliveries().updateStatus(messageId, status);
+            transaction.state().pendingDeliveries().updateStatus(messageId, status);
         }
     }
 
     @Override
     public boolean deliveryCompleted(final UUID messageId) {
         synchronized (transaction) {
-            return transaction.state.pendingDeliveries().hasStatus(messageId, OutboxStatus.COMPLETED);
+            return transaction.state().pendingDeliveries().hasStatus(messageId, OutboxStatus.COMPLETED);
         }
     }
 }

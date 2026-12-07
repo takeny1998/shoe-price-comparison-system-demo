@@ -24,14 +24,14 @@ public final class IntegrationOutboxRepositoryImpl implements IntegrationOutboxR
     @Override
     public Optional<ProductOutboxMessage<?>> findApprovalResponse(final UUID sagaId, final boolean cancellation) {
         synchronized (transaction) {
-            return Optional.ofNullable(transaction.state.approvalResponses().get(new ApprovalKey(sagaId, cancellation)));
+            return Optional.ofNullable(transaction.state().approvalResponses().get(new ApprovalKey(sagaId, cancellation)));
         }
     }
 
     @Override
     public void saveApprovalResponse(final ProductOutboxMessage<ApprovalResponse> transmission) {
         synchronized (transaction) {
-            transaction.state.approvalResponses().put(new ApprovalKey(transmission.payload().sagaId(), transmission.payload().cancellation()), transmission);
+            transaction.state().approvalResponses().put(new ApprovalKey(transmission.payload().sagaId(), transmission.payload().cancellation()), transmission);
             queue(transmission);
         }
     }
@@ -39,14 +39,14 @@ public final class IntegrationOutboxRepositoryImpl implements IntegrationOutboxR
     @Override
     public void queue(final ProductOutboxMessage<?> transmission) {
         synchronized (transaction) {
-            transaction.state.pending().queue(transmission.messageId(), transmission);
+            transaction.state().pending().queue(transmission.messageId(), transmission);
         }
     }
 
     @Override
     public void updateOutboxStatus(final UUID messageId, final OutboxStatus status) {
         synchronized (transaction) {
-            transaction.state.pending().updateStatus(messageId, status);
+            transaction.state().pending().updateStatus(messageId, status);
         }
     }
 }

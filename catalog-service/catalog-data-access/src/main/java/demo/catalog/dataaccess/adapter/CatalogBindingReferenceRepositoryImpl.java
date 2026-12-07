@@ -19,16 +19,16 @@ public final class CatalogBindingReferenceRepositoryImpl implements CatalogBindi
     public List<BindingReference> findByBindingIds(final List<CatalogBindingId> bindingIds) {
         synchronized (transaction) {
             final Set<CatalogBindingId> moved = Set.copyOf(bindingIds);
-            return transaction.state.references().values().stream().filter(reference -> moved.contains(reference.bindingId())).toList();
+            return transaction.state().references().values().stream().filter(reference -> moved.contains(reference.bindingId())).toList();
         }
     }
 
     @Override
     public void saveReference(final BindingReference reference) {
         synchronized (transaction) {
-            final Map<ObservationId, BindingReference> references = new HashMap<>(transaction.state.references());
+            final Map<ObservationId, BindingReference> references = new HashMap<>(transaction.state().references());
             references.put(reference.observationId(), reference);
-            transaction.state = new State(transaction.state.entries(), Map.copyOf(references), transaction.state.pending());
+            transaction.updateState(new State(transaction.state().entries(), Map.copyOf(references), transaction.state().pending()));
         }
     }
 }

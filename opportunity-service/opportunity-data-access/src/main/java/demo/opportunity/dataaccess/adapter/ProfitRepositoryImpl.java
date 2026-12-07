@@ -20,7 +20,7 @@ public final class ProfitRepositoryImpl implements ProfitRepository {
     @Override
     public List<Profit> findAll(final CatalogEntryId entryId) {
         synchronized (transaction) {
-            return transaction.state.profits().values().stream().filter(profit -> profit.entryId().equals(entryId))
+            return transaction.state().profits().values().stream().filter(profit -> profit.entryId().equals(entryId))
                     .map(profitMapper::toDomain).toList();
         }
     }
@@ -30,7 +30,7 @@ public final class ProfitRepositoryImpl implements ProfitRepository {
         synchronized (transaction) {
             beforeProfitSnapshots.run();
             for (final Profit profit : profits) {
-                transaction.state.profits().put(profit.id(), profitMapper.toSnapshot(profit));
+                transaction.state().profits().put(profit.id(), profitMapper.toSnapshot(profit));
             }
         }
     }

@@ -4,6 +4,7 @@ import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.ObservationId;
 import demo.common.domain.valueobject.ProductId;
 import demo.outbox.memory.MemoryOutbox;
+import demo.transaction.memory.MemoryTransaction;
 import demo.product.application.outbox.model.ProductOutboxMessage;
 import demo.product.application.ports.output.transaction.ProductTransaction;
 import demo.product.dataaccess.mapper.IntegrationApprovalDataAccessMapper.IntegrationApprovalSnapshot;
@@ -14,23 +15,19 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
 
-public final class ProductMemoryTransaction implements ProductTransaction {
-    State state = new State();
+public final class ProductMemoryTransaction extends MemoryTransaction<ProductMemoryTransaction.State>
+        implements ProductTransaction {
+    public ProductMemoryTransaction() {
+        super(new State(), State::copy);
+    }
 
     @Override
-    public synchronized <T> T execute(final Supplier<T> operation) {
-        final State previous = state;
-        state = previous.copy();
-        boolean committed = false;
-        try {
-            final T result = operation.get();
-            committed = true;
-            return result;
-        } finally {
-            if (!committed) {
-                state = previous;
-            }
-        }
+    public <T> T execute(final Supplier<T> operation) {
+        return executeTransaction(operation);
+    }
+
+    State state() {
+        return currentState();
     }
 
     record ApprovalKey(UUID sagaId, boolean cancellation) {}

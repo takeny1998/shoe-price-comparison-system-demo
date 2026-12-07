@@ -13,7 +13,7 @@ public final class IntegrationOutboxDispatchRepositoryImpl implements Integratio
     @Override
     public List<IntegrationRequestOutboxMessage<?>> findByOutboxStatus(final OutboxStatus status) {
         synchronized (transaction) {
-            return transaction.state.requests().findByStatus(status);
+            return transaction.state().requests().findByStatus(status);
         }
     }
 

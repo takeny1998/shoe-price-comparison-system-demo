@@ -16,25 +16,25 @@ public final class ProductOutboxRepositoryImpl implements ProductOutboxRepositor
     @Override
     public void saveInterpretation(final InterpretationRequest request) {
         synchronized (transaction) {
-            final MemoryOutbox<InterpretationRequest> pending = transaction.state.pending().copy();
+            final MemoryOutbox<InterpretationRequest> pending = transaction.state().pending().copy();
             pending.save(request.messageId(), request);
-            transaction.state = new State(transaction.state.entries(), transaction.state.references(), pending);
+            transaction.updateState(new State(transaction.state().entries(), transaction.state().references(), pending));
         }
     }
 
     @Override
     public List<InterpretationRequest> findInterpretationsByOutboxStatus(final OutboxStatus status) {
         synchronized (transaction) {
-            return transaction.state.pending().findByStatus(status);
+            return transaction.state().pending().findByStatus(status);
         }
     }
 
     @Override
     public void updateInterpretationStatus(final UUID messageId, final OutboxStatus status) {
         synchronized (transaction) {
-            final MemoryOutbox<InterpretationRequest> pending = transaction.state.pending().copy();
+            final MemoryOutbox<InterpretationRequest> pending = transaction.state().pending().copy();
             pending.updateStatus(messageId, status);
-            transaction.state = new State(transaction.state.entries(), transaction.state.references(), pending);
+            transaction.updateState(new State(transaction.state().entries(), transaction.state().references(), pending));
         }
     }
 }

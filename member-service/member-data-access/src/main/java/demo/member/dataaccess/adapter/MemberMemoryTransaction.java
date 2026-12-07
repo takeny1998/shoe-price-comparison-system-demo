@@ -7,26 +7,24 @@ import demo.member.application.outbox.model.product.CalculationRequest;
 import demo.member.application.ports.output.transaction.MemberNotificationTransaction;
 import demo.member.dataaccess.mapper.NotificationDataAccessMapper.NotificationSnapshot;
 import demo.outbox.memory.MemoryOutbox;
+import demo.transaction.memory.MemoryTransaction;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-public final class MemberMemoryTransaction implements MemberNotificationTransaction {
-    State state = new State();
+public final class MemberMemoryTransaction extends MemoryTransaction<MemberMemoryTransaction.State>
+        implements MemberNotificationTransaction {
+    public MemberMemoryTransaction() {
+        super(new State(), State::copy);
+    }
 
     @Override
-    public synchronized void execute(final Runnable operation) {
-        final State previous = state;
-        state = previous.copy();
-        boolean committed = false;
-        try {
-            operation.run();
-            committed = true;
-        } finally {
-            if (!committed) {
-                state = previous;
-            }
-        }
+    public void execute(final Runnable operation) {
+        executeTransaction(operation);
+    }
+
+    State state() {
+        return currentState();
     }
 
     record State(Map<CandidateKey, UUID> candidateSagas, Map<UUID, CalculationRequest> calculations,

@@ -22,7 +22,7 @@ public final class CatalogEntryRepositoryImpl implements CatalogEntryRepository 
     @Override
     public Optional<CatalogEntry> findById(final CatalogEntryId id) {
         synchronized (transaction) {
-            return Optional.ofNullable(transaction.state.entries().get(id)).map(mapper::toDomain);
+            return Optional.ofNullable(transaction.state().entries().get(id)).map(mapper::toDomain);
         }
     }
 
@@ -30,7 +30,7 @@ public final class CatalogEntryRepositoryImpl implements CatalogEntryRepository 
     public List<CatalogEntry> findByBindings(final List<BindingText> candidates) {
         synchronized (transaction) {
             final Set<BindingText> texts = Set.copyOf(candidates);
-            return transaction.state.entries().values().stream()
+            return transaction.state().entries().values().stream()
                     .filter(entry -> entry.bindings().stream().anyMatch(binding -> texts.contains(binding.text())))
                     .map(mapper::toDomain)
                     .toList();
@@ -45,11 +45,11 @@ public final class CatalogEntryRepositoryImpl implements CatalogEntryRepository 
     @Override
     public void saveAll(final List<CatalogEntry> changed) {
         synchronized (transaction) {
-            final Map<CatalogEntryId, CatalogEntrySnapshot> entries = new HashMap<>(transaction.state.entries());
+            final Map<CatalogEntryId, CatalogEntrySnapshot> entries = new HashMap<>(transaction.state().entries());
             for (final CatalogEntry entry : changed) {
                 entries.put(entry.id(), mapper.toSnapshot(entry));
             }
-            transaction.state = new State(Map.copyOf(entries), transaction.state.references(), transaction.state.pending());
+            transaction.updateState(new State(Map.copyOf(entries), transaction.state().references(), transaction.state().pending()));
         }
     }
 }

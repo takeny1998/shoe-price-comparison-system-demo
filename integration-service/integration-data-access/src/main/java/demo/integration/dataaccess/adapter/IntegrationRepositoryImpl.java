@@ -17,28 +17,28 @@ public final class IntegrationRepositoryImpl implements IntegrationRepository {
     public void saveCreated(final Integration integration, final UUID flowId) {
         synchronized (transaction) {
             save(integration);
-            transaction.state.flowIds().put(flowId, integration.id());
+            transaction.state().flowIds().put(flowId, integration.id());
         }
     }
 
     @Override
     public void save(final Integration integration) {
         synchronized (transaction) {
-            transaction.state.integrations().put(integration.id(), mapper.toSnapshot(integration));
+            transaction.state().integrations().put(integration.id(), mapper.toSnapshot(integration));
         }
     }
 
     @Override
     public Optional<Integration> findById(final IntegrationId id) {
         synchronized (transaction) {
-            return Optional.ofNullable(transaction.state.integrations().get(id)).map(mapper::toDomain);
+            return Optional.ofNullable(transaction.state().integrations().get(id)).map(mapper::toDomain);
         }
     }
 
     @Override
     public Optional<IntegrationId> findByFlowId(final UUID flowId) {
         synchronized (transaction) {
-            return Optional.ofNullable(transaction.state.flowIds().get(flowId));
+            return Optional.ofNullable(transaction.state().flowIds().get(flowId));
         }
     }
 }

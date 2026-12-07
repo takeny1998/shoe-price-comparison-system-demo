@@ -17,36 +17,36 @@ public final class OpportunityOutboxRepositoryImpl implements OpportunityOutboxR
     @Override
     public Optional<Receipt> findReceipt(final CreationRequest request) {
         synchronized (transaction) {
-            return Optional.ofNullable(transaction.state.receipts().get(new CandidateKey(request.memberId(), request.profitId(), request.flowId())));
+            return Optional.ofNullable(transaction.state().receipts().get(new CandidateKey(request.memberId(), request.profitId(), request.flowId())));
         }
     }
 
     @Override
     public void saveReceipt(final Receipt receipt) {
         synchronized (transaction) {
-            transaction.state.receipts().put(new CandidateKey(receipt.payload().memberId(), receipt.payload().profitId(), receipt.flowId()), receipt);
-            transaction.state.pendingReceipts().save(receipt.messageId(), receipt);
+            transaction.state().receipts().put(new CandidateKey(receipt.payload().memberId(), receipt.payload().profitId(), receipt.flowId()), receipt);
+            transaction.state().pendingReceipts().save(receipt.messageId(), receipt);
         }
     }
 
     @Override
     public void queueReceipt(final Receipt receipt) {
         synchronized (transaction) {
-            transaction.state.pendingReceipts().queue(receipt.messageId(), receipt);
+            transaction.state().pendingReceipts().queue(receipt.messageId(), receipt);
         }
     }
 
     @Override
     public List<Receipt> findReceiptsByOutboxStatus(final OutboxStatus status) {
         synchronized (transaction) {
-            return transaction.state.pendingReceipts().findByStatus(status);
+            return transaction.state().pendingReceipts().findByStatus(status);
         }
     }
 
     @Override
     public void updateReceiptStatus(final UUID messageId, final OutboxStatus status) {
         synchronized (transaction) {
-            transaction.state.pendingReceipts().updateStatus(messageId, status);
+            transaction.state().pendingReceipts().updateStatus(messageId, status);
         }
     }
 }

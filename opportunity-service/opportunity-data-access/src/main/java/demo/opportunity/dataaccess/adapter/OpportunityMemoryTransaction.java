@@ -10,34 +10,28 @@ import demo.opportunity.dataaccess.mapper.ProfitDataAccessMapper.ProfitSnapshot;
 import demo.opportunity.domain.valueobject.OpportunityId;
 import demo.opportunity.domain.valueobject.ProfitId;
 import demo.outbox.memory.MemoryOutbox;
+import demo.transaction.memory.MemoryTransaction;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
 
-@RequiredArgsConstructor
-public final class OpportunityMemoryTransaction implements OpportunityTransaction {
-    State state = new State();
-    private final Runnable beforeCommit;
-
+public final class OpportunityMemoryTransaction extends MemoryTransaction<OpportunityMemoryTransaction.State>
+        implements OpportunityTransaction {
     public OpportunityMemoryTransaction() {
         this(() -> {});
     }
 
+    public OpportunityMemoryTransaction(final Runnable beforeCommit) {
+        super(new State(), State::copy, beforeCommit);
+    }
+
     @Override
-    public synchronized void execute(final Runnable operation) {
-        final State previous = state;
-        state = previous.copy();
-        boolean committed = false;
-        try {
-            operation.run();
-            beforeCommit.run();
-            committed = true;
-        } finally {
-            if (!committed) {
-                state = previous;
-            }
-        }
+    public void execute(final Runnable operation) {
+        executeTransaction(operation);
+    }
+
+    State state() {
+        return currentState();
     }
 
     record ResponseKey(UUID sagaId, boolean cancellation) {}

@@ -14,21 +14,21 @@ public final class NotificationOutboxRepositoryImpl implements NotificationOutbo
     @Override
     public void saveNotice(final NotificationOutboxMessage message) {
         synchronized (transaction) {
-            transaction.state.notices().save(message.messageId(), message);
+            transaction.state().notices().save(message.messageId(), message);
         }
     }
 
     @Override
     public List<NotificationOutboxMessage> findNoticesByOutboxStatus(final OutboxStatus status) {
         synchronized (transaction) {
-            return transaction.state.notices().findByStatus(status);
+            return transaction.state().notices().findByStatus(status);
         }
     }
 
     @Override
     public void updateNoticeStatus(final UUID messageId, final OutboxStatus status) {
         synchronized (transaction) {
-            transaction.state.notices().updateStatus(messageId, status);
+            transaction.state().notices().updateStatus(messageId, status);
         }
     }
 }

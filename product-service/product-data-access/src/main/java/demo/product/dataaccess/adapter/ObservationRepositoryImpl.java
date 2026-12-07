@@ -15,14 +15,14 @@ public final class ObservationRepositoryImpl implements ObservationRepository {
     @Override
     public Optional<Observation> findById(final ObservationId id) {
         synchronized (transaction) {
-            return Optional.ofNullable(transaction.state.observations().get(id)).map(observationMapper::toDomain);
+            return Optional.ofNullable(transaction.state().observations().get(id)).map(observationMapper::toDomain);
         }
     }
 
     @Override
     public void save(final Observation observation) {
         synchronized (transaction) {
-            transaction.state.observations().put(observation.id(), observationMapper.toSnapshot(observation));
+            transaction.state().observations().put(observation.id(), observationMapper.toSnapshot(observation));
         }
     }
 }

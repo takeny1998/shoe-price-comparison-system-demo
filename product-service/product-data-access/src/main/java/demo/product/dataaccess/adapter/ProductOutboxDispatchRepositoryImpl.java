@@ -13,7 +13,7 @@ public final class ProductOutboxDispatchRepositoryImpl implements ProductOutboxD
     @Override
     public List<ProductOutboxMessage<?>> findByOutboxStatus(final OutboxStatus status) {
         synchronized (transaction) {
-            return transaction.state.pending().findByStatus(status);
+            return transaction.state().pending().findByStatus(status);
         }
     }
 

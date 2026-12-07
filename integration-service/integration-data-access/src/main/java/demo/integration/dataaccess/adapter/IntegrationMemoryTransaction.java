@@ -8,26 +8,24 @@ import demo.integration.application.outbox.model.observation.CreationResponse;
 import demo.integration.application.ports.output.transaction.IntegrationTransaction;
 import demo.integration.dataaccess.mapper.IntegrationDataAccessMapper.IntegrationSnapshot;
 import demo.outbox.memory.MemoryOutbox;
+import demo.transaction.memory.MemoryTransaction;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-public final class IntegrationMemoryTransaction implements IntegrationTransaction {
-    State state = new State();
+public final class IntegrationMemoryTransaction extends MemoryTransaction<IntegrationMemoryTransaction.State>
+        implements IntegrationTransaction {
+    public IntegrationMemoryTransaction() {
+        super(new State(), State::copy);
+    }
 
     @Override
-    public synchronized void execute(final Runnable operation) {
-        final State previous = state;
-        state = previous.copy();
-        boolean committed = false;
-        try {
-            operation.run();
-            committed = true;
-        } finally {
-            if (!committed) {
-                state = previous;
-            }
-        }
+    public void execute(final Runnable operation) {
+        executeTransaction(operation);
+    }
+
+    State state() {
+        return currentState();
     }
 
     record State(Map<IntegrationId, IntegrationSnapshot> integrations, Map<UUID, IntegrationId> flowIds,

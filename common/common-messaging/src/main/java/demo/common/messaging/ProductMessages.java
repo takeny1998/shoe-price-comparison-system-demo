@@ -1,6 +1,5 @@
 package demo.common.messaging;
 
-import demo.common.domain.valueobject.ProfitCalculationStatus;
 import org.jspecify.annotations.Nullable;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
@@ -39,7 +38,7 @@ public final class ProductMessages {
                                            BigDecimal sellingPrice, int gradeLevel) {}
 
     @Builder
-    public record ProfitCalculationResponse(UUID profitId, UUID memberId, ProfitCalculationStatus status, @Nullable BigDecimal profit, List<String> failures) {
+    public record ProfitCalculationResponse(UUID profitId, UUID memberId, @Nullable String status, @Nullable BigDecimal profit, List<String> failures) {
         public ProfitCalculationResponse {
             failures = List.copyOf(failures);
         }

@@ -44,7 +44,7 @@ public final class ProductMessagingDataMapper {
         return ProductMessages.ProfitCalculationResponse.builder()
                 .profitId(payload.profitId())
                 .memberId(payload.memberId().value())
-                .status(payload.status())
+                .status(payload.status().name())
                 .profit(payload.profit().map(Money::amount).orElse(null))
                 .failures(payload.failures())
                 .build();

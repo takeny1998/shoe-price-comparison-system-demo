@@ -10,6 +10,10 @@ import demo.common.messaging.OpportunityMessages.ProfitNotice;
 import demo.member.application.ports.input.message.listener.NotificationMessageListener;
 
 public final class NotificationMessagingDataMapper {
+    public NotificationCandidate toNotificationCandidate(final MemberId memberId, final ProfitNotice notice) {
+        return new NotificationCandidate(memberId.value(), notice);
+    }
+
     public NotificationMessageListener.CreationRequest toCreationRequest(final MessageEnvelope<NotificationCandidate> message) {
         final NotificationCandidate payload = message.payload();
         final ProfitNotice profit = payload.profit();

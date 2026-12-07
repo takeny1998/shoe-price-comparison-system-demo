@@ -13,8 +13,19 @@
         <error-prone.version>2.53.0</error-prone.version>
         <nullaway.version>0.14.4</nullaway.version>
         <lombok.version>1.18.42</lombok.version>
+        <spring-framework.version>7.0.8</spring-framework.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework</groupId>
+                <artifactId>spring-context</artifactId>
+                <version>${spring-framework.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <dependencies>
         <dependency>

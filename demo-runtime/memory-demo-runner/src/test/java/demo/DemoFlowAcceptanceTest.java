@@ -34,8 +34,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ConfigurableApplicationContext;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -47,116 +50,137 @@ final class DemoFlowAcceptanceTest {
     private static final BindingText SELL = new BindingText("SELL-B:001");
 
     @Test
-    void connectsFiveContextsThroughSeparateMarketRoundsAndTwoMemberCalculations() {
-        final DemoRuntime demo = DemoConfiguration.assemble(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> true, receipt -> {});
-        final CatalogEntryId entry = registerCatalog(demo);
-        final MemberId a = registerMember(demo, 2, 50_000);
-        final MemberId b = registerMember(demo, 0, 60_000);
-        final CollectionCommand buying = collectAndInterpret(demo, BUY, TradeType.BUYING, 100_000);
-        demo.drainMessages();
-        final IntegrationId buyId = demo.integrations().findByFlowId(buying.flowId()).orElseThrow();
-        assertEquals(IntegrationStatus.APPROVED, demo.integrations().findById(buyId).orElseThrow().status());
-        assertTrue(demo.profits().find(new ProfitQuery(entry)).isEmpty());
-
-        final CollectionCommand selling = collectAndInterpret(demo, SELL, TradeType.SELLING, 150_000);
-        MessageEnvelope<?> heldRelease;
-        while (true) {
-            demo.publishOutboxes();
-            final MessageEnvelope<?> message = demo.bus().poll().orElseThrow();
-            if (message.payload() instanceof OpportunityMessages.ReleaseRequest) {
-                heldRelease = message;
-                break;
+    void isolatesRuntimeStateAndClosesOnlyTheOwnedContext() {
+        final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+        try (final DemoRuntime first = DemoConfiguration.start(clock, delivery -> true, receipt -> {})) {
+            final CatalogEntryId entry = registerCatalog(first);
+            final ConfigurableApplicationContext secondContext;
+            try (final DemoRuntime second = DemoConfiguration.start(clock, delivery -> true, receipt -> {})) {
+                secondContext = second.context();
+                assertNotSame(first.bus(), second.bus());
+                assertTrue(first.catalog().findEntry(entry).isPresent());
+                assertTrue(second.catalog().findEntry(entry).isEmpty());
+                assertEquals("close", secondContext.getBeanFactory().getBeanDefinition("validatorFactory").getDestroyMethodName());
             }
-            demo.bus().dispatch(message);
+            assertFalse(secondContext.isActive());
+            assertTrue(first.context().isActive());
         }
-        assertEquals(selling.flowId(), heldRelease.flowId());
-        assertTrue(demo.profits().find(new ProfitQuery(entry)).isEmpty());
-        demo.bus().dispatch(heldRelease);
-        demo.bus().enqueue(heldRelease);
-        demo.drainMessages();
+    }
 
-        final IntegrationId sellId = demo.integrations().findByFlowId(selling.flowId()).orElseThrow();
-        assertNotEquals(buyId, sellId);
-        assertEquals(sellId.value(), ((OpportunityMessages.ReleaseRequest) heldRelease.payload()).integrationId());
-        assertEquals(IntegrationStatus.APPROVED, demo.integrations().findById(sellId).orElseThrow().status());
-        assertEquals(ContributionStatus.COMPLETED, demo.contributions().findStatus(sellId).orElseThrow());
-        assertEquals(money(100_000), demo.product().findObservation(buying.observationId()).orElseThrow().price());
-        assertEquals(money(150_000), demo.product().findObservation(selling.observationId()).orElseThrow().price());
+    @Test
+    void connectsFiveContextsThroughSeparateMarketRoundsAndTwoMemberCalculations() {
+        try (final DemoRuntime demo = DemoConfiguration.start(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> true, receipt -> {})) {
+            final CatalogEntryId entry = registerCatalog(demo);
+            final MemberId a = registerMember(demo, 2, 50_000);
+            final MemberId b = registerMember(demo, 0, 60_000);
+            final CollectionCommand buying = collectAndInterpret(demo, BUY, TradeType.BUYING, 100_000);
+            demo.drainMessages();
+            final IntegrationId buyId = demo.integrations().findByFlowId(buying.flowId()).orElseThrow();
+            assertEquals(IntegrationStatus.APPROVED, demo.integrations().findById(buyId).orElseThrow().status());
+            assertTrue(demo.profits().find(new ProfitQuery(entry)).isEmpty());
 
-        final List<ProfitFindResult> publicResults = demo.profits().find(new ProfitQuery(entry));
-        assertEquals(1, publicResults.size());
-        final ProfitFindResult profit = publicResults.getFirst();
-        assertEquals(money(50_000), profit.amount());
-        assertEquals(money(55_000), demo.notifications().findNotification(a, profit.id().value()).orElseThrow().profit().orElseThrow());
-        assertEquals(NotificationStatus.SATISFIED, demo.notifications().findNotification(a, profit.id().value()).orElseThrow().status());
-        assertEquals(money(50_000), demo.notifications().findNotification(b, profit.id().value()).orElseThrow().profit().orElseThrow());
-        assertEquals(NotificationStatus.CALCULATED, demo.notifications().findNotification(b, profit.id().value()).orElseThrow().status());
-        final DeliveryOutboxMessage delivery = demo.deliveryOutbox().findDeliveriesByOutboxStatus(OutboxStatus.STARTED).getFirst();
-        assertEquals(a, delivery.payload().memberId());
-        assertEquals(1, demo.deliverPending());
-        assertTrue(demo.deliveryOutbox().deliveryCompleted(delivery.messageId()));
-        assertTrue(demo.bus().failed().isEmpty());
+            final CollectionCommand selling = collectAndInterpret(demo, SELL, TradeType.SELLING, 150_000);
+            MessageEnvelope<?> heldRelease;
+            while (true) {
+                demo.publishOutboxes();
+                final MessageEnvelope<?> message = demo.bus().poll().orElseThrow();
+                if (message.payload() instanceof OpportunityMessages.ReleaseRequest) {
+                    heldRelease = message;
+                    break;
+                }
+                demo.bus().dispatch(message);
+            }
+            assertEquals(selling.flowId(), heldRelease.flowId());
+            assertTrue(demo.profits().find(new ProfitQuery(entry)).isEmpty());
+            demo.bus().dispatch(heldRelease);
+            demo.bus().enqueue(heldRelease);
+            demo.drainMessages();
+
+            final IntegrationId sellId = demo.integrations().findByFlowId(selling.flowId()).orElseThrow();
+            assertNotEquals(buyId, sellId);
+            assertEquals(sellId.value(), ((OpportunityMessages.ReleaseRequest) heldRelease.payload()).integrationId());
+            assertEquals(IntegrationStatus.APPROVED, demo.integrations().findById(sellId).orElseThrow().status());
+            assertEquals(ContributionStatus.COMPLETED, demo.contributions().findStatus(sellId).orElseThrow());
+            assertEquals(money(100_000), demo.product().findObservation(buying.observationId()).orElseThrow().price());
+            assertEquals(money(150_000), demo.product().findObservation(selling.observationId()).orElseThrow().price());
+
+            final List<ProfitFindResult> publicResults = demo.profits().find(new ProfitQuery(entry));
+            assertEquals(1, publicResults.size());
+            final ProfitFindResult profit = publicResults.getFirst();
+            assertEquals(money(50_000), profit.amount());
+            assertEquals(money(55_000), demo.notifications().findNotification(a, profit.id().value()).orElseThrow().profit().orElseThrow());
+            assertEquals(NotificationStatus.SATISFIED, demo.notifications().findNotification(a, profit.id().value()).orElseThrow().status());
+            assertEquals(money(50_000), demo.notifications().findNotification(b, profit.id().value()).orElseThrow().profit().orElseThrow());
+            assertEquals(NotificationStatus.CALCULATED, demo.notifications().findNotification(b, profit.id().value()).orElseThrow().status());
+            final DeliveryOutboxMessage delivery = demo.deliveryOutbox().findDeliveriesByOutboxStatus(OutboxStatus.STARTED).getFirst();
+            assertEquals(a, delivery.payload().memberId());
+            assertEquals(1, demo.deliverPending());
+            assertTrue(demo.deliveryOutbox().deliveryCompleted(delivery.messageId()));
+            assertTrue(demo.bus().failed().isEmpty());
+        }
     }
 
     @Test
     void staleApprovalThroughTheBusCancelsBeforeProfitCanBePublished() {
-        final DemoRuntime demo = DemoConfiguration.assemble(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> true, receipt -> {});
-        final CatalogEntryId entry = registerCatalog(demo);
-        final CollectionCommand buying = collectAndInterpret(demo, BUY, TradeType.BUYING, 100_000);
-        demo.drainMessages();
-        final CollectionCommand selling = collectAndInterpret(demo, SELL, TradeType.SELLING, 150_000);
-        MessageEnvelope<?> heldApproval;
-        while (true) {
-            demo.publishOutboxes();
-            final MessageEnvelope<?> message = demo.bus().poll().orElseThrow();
-            if (message.payload() instanceof ProductMessages.ApprovalRequest) {
-                heldApproval = message;
-                break;
+        try (final DemoRuntime demo = DemoConfiguration.start(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> true, receipt -> {})) {
+            final CatalogEntryId entry = registerCatalog(demo);
+            final CollectionCommand buying = collectAndInterpret(demo, BUY, TradeType.BUYING, 100_000);
+            demo.drainMessages();
+            final CollectionCommand selling = collectAndInterpret(demo, SELL, TradeType.SELLING, 150_000);
+            MessageEnvelope<?> heldApproval;
+            while (true) {
+                demo.publishOutboxes();
+                final MessageEnvelope<?> message = demo.bus().poll().orElseThrow();
+                if (message.payload() instanceof ProductMessages.ApprovalRequest) {
+                    heldApproval = message;
+                    break;
+                }
+                demo.bus().dispatch(message);
             }
-            demo.bus().dispatch(message);
-        }
-        demo.collect(new CollectionCommand(UUID.randomUUID(), new ObservationId(UUID.randomUUID()),
-                selling.market(), TradeType.SELLING, money(152_000), OBSERVED.plusSeconds(2), NOW.plusSeconds(300)));
-        final ProductMessages.ApprovalRequest pending = (ProductMessages.ApprovalRequest) heldApproval.payload();
-        final MessageEnvelope<ProductMessages.ApprovalRequest> mismatchedApproval = new MessageEnvelope<>(
-                heldApproval.messageId(), heldApproval.flowId(), heldApproval.sagaId(),
-                new ProductMessages.ApprovalRequest(pending.integrationId(), pending.observationId(),
-                        pending.revision() + 1, pending.cancellation()));
-        demo.bus().dispatch(mismatchedApproval);
-        demo.bus().enqueue(mismatchedApproval);
-        demo.drainMessages();
+            demo.collect(new CollectionCommand(UUID.randomUUID(), new ObservationId(UUID.randomUUID()),
+                    selling.market(), TradeType.SELLING, money(152_000), OBSERVED.plusSeconds(2), NOW.plusSeconds(300)));
+            final ProductMessages.ApprovalRequest pending = (ProductMessages.ApprovalRequest) heldApproval.payload();
+            final MessageEnvelope<ProductMessages.ApprovalRequest> mismatchedApproval = new MessageEnvelope<>(
+                    heldApproval.messageId(), heldApproval.flowId(), heldApproval.sagaId(),
+                    new ProductMessages.ApprovalRequest(pending.integrationId(), pending.observationId(),
+                            pending.revision() + 1, pending.cancellation()));
+            demo.bus().dispatch(mismatchedApproval);
+            demo.bus().enqueue(mismatchedApproval);
+            demo.drainMessages();
 
-        final IntegrationId sellId = demo.integrations().findByFlowId(selling.flowId()).orElseThrow();
-        assertEquals(IntegrationStatus.CANCELLED, demo.integrations().findById(sellId).orElseThrow().status());
-        assertEquals(List.of("요청한 관측이 현재 관측이 아닙니다.", "관측 해석 Revision이 일치하지 않습니다."),
-                demo.integrations().findById(sellId).orElseThrow().failures());
-        assertEquals(ContributionStatus.CANCELLED, demo.contributions().findStatus(sellId).orElseThrow());
-        assertEquals(IntegrationStatus.APPROVED, demo.integrations().findById(
-                demo.integrations().findByFlowId(buying.flowId()).orElseThrow()).orElseThrow().status());
-        assertTrue(demo.profits().find(new ProfitQuery(entry)).isEmpty());
-        assertTrue(demo.bus().failed().isEmpty());
+            final IntegrationId sellId = demo.integrations().findByFlowId(selling.flowId()).orElseThrow();
+            assertEquals(IntegrationStatus.CANCELLED, demo.integrations().findById(sellId).orElseThrow().status());
+            assertEquals(List.of("요청한 관측이 현재 관측이 아닙니다.", "관측 해석 Revision이 일치하지 않습니다."),
+                    demo.integrations().findById(sellId).orElseThrow().failures());
+            assertEquals(ContributionStatus.CANCELLED, demo.contributions().findStatus(sellId).orElseThrow());
+            assertEquals(IntegrationStatus.APPROVED, demo.integrations().findById(
+                    demo.integrations().findByFlowId(buying.flowId()).orElseThrow()).orElseThrow().status());
+            assertTrue(demo.profits().find(new ProfitQuery(entry)).isEmpty());
+            assertTrue(demo.bus().failed().isEmpty());
+        }
     }
 
     @Test
     void productCancellationReceiverRejectsAnApprovalThatIsNoLongerApproved() {
-        final DemoRuntime demo = DemoConfiguration.assemble(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> true, receipt -> {});
-        registerCatalog(demo);
-        final CollectionCommand buying = collectAndInterpret(demo, BUY, TradeType.BUYING, 100_000);
-        demo.drainMessages();
-        final IntegrationId integrationId = demo.integrations().findByFlowId(buying.flowId()).orElseThrow();
-        final ProductMessages.ApprovalRequest cancellation = new ProductMessages.ApprovalRequest(
-                integrationId.value(), buying.observationId().value(), 1, true);
+        try (final DemoRuntime demo = DemoConfiguration.start(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> true, receipt -> {})) {
+            registerCatalog(demo);
+            final CollectionCommand buying = collectAndInterpret(demo, BUY, TradeType.BUYING, 100_000);
+            demo.drainMessages();
+            final IntegrationId integrationId = demo.integrations().findByFlowId(buying.flowId()).orElseThrow();
+            final ProductMessages.ApprovalRequest cancellation = new ProductMessages.ApprovalRequest(
+                    integrationId.value(), buying.observationId().value(), 1, true);
 
-        for (final IntegrationApprovalStatus expected : List.of(IntegrationApprovalStatus.CANCELLED, IntegrationApprovalStatus.FAILED)) {
-            final UUID sagaId = UUID.randomUUID();
-            demo.bus().dispatch(new MessageEnvelope<>(UUID.randomUUID(), buying.flowId(), sagaId, cancellation));
-            demo.publishOutboxes();
-            final MessageEnvelope<?> response = demo.bus().poll().orElseThrow();
-            assertEquals(sagaId, response.sagaId());
-            final ProductMessages.ApprovalResponse approval =
-                    assertInstanceOf(ProductMessages.ApprovalResponse.class, response.payload());
-            assertEquals(expected.name(), approval.status());
-            assertEquals(expected == IntegrationApprovalStatus.FAILED, !approval.failures().isEmpty());
+            for (final IntegrationApprovalStatus expected : List.of(IntegrationApprovalStatus.CANCELLED, IntegrationApprovalStatus.FAILED)) {
+                final UUID sagaId = UUID.randomUUID();
+                demo.bus().dispatch(new MessageEnvelope<>(UUID.randomUUID(), buying.flowId(), sagaId, cancellation));
+                demo.publishOutboxes();
+                final MessageEnvelope<?> response = demo.bus().poll().orElseThrow();
+                assertEquals(sagaId, response.sagaId());
+                final ProductMessages.ApprovalResponse approval =
+                        assertInstanceOf(ProductMessages.ApprovalResponse.class, response.payload());
+                assertEquals(expected.name(), approval.status());
+                assertEquals(expected == IntegrationApprovalStatus.FAILED, !approval.failures().isEmpty());
+            }
         }
     }
 
@@ -164,124 +188,128 @@ final class DemoFlowAcceptanceTest {
     void oneDeliveryFailureKeepsItsOriginalObligationAndDoesNotDelayAnotherMember() {
         final HashSet<MemberId> blocked = new HashSet<MemberId>();
         final HashSet<UUID> attempted = new HashSet<UUID>();
-        final DemoRuntime demo = DemoConfiguration.assemble(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> {
+        try (final DemoRuntime demo = DemoConfiguration.start(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> {
             attempted.add(delivery.messageId());
             return blocked.stream().noneMatch(member -> member.value().equals(delivery.memberId()));
-        }, receipt -> {});
-        final CatalogEntryId entry = registerCatalog(demo);
-        final MemberId a = registerMember(demo, 2, 40_000);
-        final MemberId b = registerMember(demo, 0, 40_000);
-        blocked.add(a);
-        collectAndInterpret(demo, BUY, TradeType.BUYING, 100_000);
-        demo.drainMessages();
-        collectAndInterpret(demo, SELL, TradeType.SELLING, 150_000);
-        demo.drainMessages();
+        }, receipt -> {})) {
+            final CatalogEntryId entry = registerCatalog(demo);
+            final MemberId a = registerMember(demo, 2, 40_000);
+            final MemberId b = registerMember(demo, 0, 40_000);
+            blocked.add(a);
+            collectAndInterpret(demo, BUY, TradeType.BUYING, 100_000);
+            demo.drainMessages();
+            collectAndInterpret(demo, SELL, TradeType.SELLING, 150_000);
+            demo.drainMessages();
 
-        final UUID profit = demo.profits().find(new ProfitQuery(entry)).getFirst().id().value();
-        assertEquals(2, demo.deliveryOutbox().findDeliveriesByOutboxStatus(OutboxStatus.STARTED).size());
-        final UUID aMessage = demo.deliveryOutbox().findDeliveriesByOutboxStatus(OutboxStatus.STARTED).stream()
-                .filter(message -> message.payload().memberId().equals(a)).findFirst().orElseThrow().messageId();
-        assertEquals(1, demo.deliverPending());
-        assertEquals(aMessage, demo.deliveryOutbox().findDeliveriesByOutboxStatus(OutboxStatus.STARTED).getFirst().messageId());
-        assertEquals(NotificationStatus.SATISFIED, demo.notifications().findNotification(a, profit).orElseThrow().status());
-        assertEquals(NotificationStatus.SATISFIED, demo.notifications().findNotification(b, profit).orElseThrow().status());
-        blocked.clear();
-        assertEquals(1, demo.deliverPending());
-        assertEquals(2, attempted.size());
-        assertTrue(demo.deliveryOutbox().findDeliveriesByOutboxStatus(OutboxStatus.STARTED).isEmpty());
+            final UUID profit = demo.profits().find(new ProfitQuery(entry)).getFirst().id().value();
+            assertEquals(2, demo.deliveryOutbox().findDeliveriesByOutboxStatus(OutboxStatus.STARTED).size());
+            final UUID aMessage = demo.deliveryOutbox().findDeliveriesByOutboxStatus(OutboxStatus.STARTED).stream()
+                    .filter(message -> message.payload().memberId().equals(a)).findFirst().orElseThrow().messageId();
+            assertEquals(1, demo.deliverPending());
+            assertEquals(aMessage, demo.deliveryOutbox().findDeliveriesByOutboxStatus(OutboxStatus.STARTED).getFirst().messageId());
+            assertEquals(NotificationStatus.SATISFIED, demo.notifications().findNotification(a, profit).orElseThrow().status());
+            assertEquals(NotificationStatus.SATISFIED, demo.notifications().findNotification(b, profit).orElseThrow().status());
+            blocked.clear();
+            assertEquals(1, demo.deliverPending());
+            assertEquals(2, attempted.size());
+            assertTrue(demo.deliveryOutbox().findDeliveriesByOutboxStatus(OutboxStatus.STARTED).isEmpty());
+        }
     }
 
     @Test
     void oneFailedCalculationResponsePreservesTheOtherMembersSuccess() {
-        final DemoRuntime demo = DemoConfiguration.assemble(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> true, receipt -> {});
-        final CatalogEntryId entry = registerCatalog(demo);
-        final MemberId a = registerMember(demo, 2, 40_000);
-        final MemberId b = registerMember(demo, 0, 40_000);
-        collectAndInterpret(demo, BUY, TradeType.BUYING, 100_000);
-        demo.drainMessages();
-        collectAndInterpret(demo, SELL, TradeType.SELLING, 150_000);
-        MessageEnvelope<?> held;
-        ProductMessages.ProfitCalculationRequest calculation;
-        while (true) {
-            demo.publishOutboxes();
-            final MessageEnvelope<?> message = demo.bus().poll().orElseThrow();
-            if (message.payload() instanceof ProductMessages.ProfitCalculationRequest request
-                    && request.memberId().equals(a.value())) {
-                held = message;
-                calculation = request;
-                break;
+        try (final DemoRuntime demo = DemoConfiguration.start(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> true, receipt -> {})) {
+            final CatalogEntryId entry = registerCatalog(demo);
+            final MemberId a = registerMember(demo, 2, 40_000);
+            final MemberId b = registerMember(demo, 0, 40_000);
+            collectAndInterpret(demo, BUY, TradeType.BUYING, 100_000);
+            demo.drainMessages();
+            collectAndInterpret(demo, SELL, TradeType.SELLING, 150_000);
+            MessageEnvelope<?> held;
+            ProductMessages.ProfitCalculationRequest calculation;
+            while (true) {
+                demo.publishOutboxes();
+                final MessageEnvelope<?> message = demo.bus().poll().orElseThrow();
+                if (message.payload() instanceof ProductMessages.ProfitCalculationRequest request
+                        && request.memberId().equals(a.value())) {
+                    held = message;
+                    calculation = request;
+                    break;
+                }
+                demo.bus().dispatch(message);
             }
-            demo.bus().dispatch(message);
-        }
-        demo.bus().enqueue(new MessageEnvelope<>(UUID.randomUUID(), held.flowId(), held.sagaId(),
-                new ProductMessages.ProfitCalculationResponse(calculation.profitId(), a.value(), "FAILED", null, List.of("합성 실패"))));
-        demo.drainMessages();
+            demo.bus().enqueue(new MessageEnvelope<>(UUID.randomUUID(), held.flowId(), held.sagaId(),
+                    new ProductMessages.ProfitCalculationResponse(calculation.profitId(), a.value(), "FAILED", null, List.of("합성 실패"))));
+            demo.drainMessages();
 
-        final UUID profit = demo.profits().find(new ProfitQuery(entry)).getFirst().id().value();
-        assertEquals(profit, calculation.profitId());
-        assertEquals(NotificationStatus.FAILED, demo.notifications().findNotification(a, profit).orElseThrow().status());
-        assertEquals(List.of("합성 실패"), demo.notifications().findNotification(a, profit).orElseThrow().failures());
-        assertEquals(NotificationStatus.SATISFIED, demo.notifications().findNotification(b, profit).orElseThrow().status());
-        assertEquals(b, demo.deliveryOutbox().findDeliveriesByOutboxStatus(OutboxStatus.STARTED).getFirst().payload().memberId());
-        assertTrue(demo.bus().failed().isEmpty());
+            final UUID profit = demo.profits().find(new ProfitQuery(entry)).getFirst().id().value();
+            assertEquals(profit, calculation.profitId());
+            assertEquals(NotificationStatus.FAILED, demo.notifications().findNotification(a, profit).orElseThrow().status());
+            assertEquals(List.of("합성 실패"), demo.notifications().findNotification(a, profit).orElseThrow().failures());
+            assertEquals(NotificationStatus.SATISFIED, demo.notifications().findNotification(b, profit).orElseThrow().status());
+            assertEquals(b, demo.deliveryOutbox().findDeliveriesByOutboxStatus(OutboxStatus.STARTED).getFirst().payload().memberId());
+            assertTrue(demo.bus().failed().isEmpty());
+        }
     }
 
     @Test
     void resendsTheSameIntegrationCreationResponseWithoutStartingAnotherContribution() {
         final List<demo.integration.messaging.message.CreationResponseMessage> responses =
                 new java.util.ArrayList<>();
-        final DemoRuntime demo = DemoConfiguration.assemble(Clock.fixed(NOW, ZoneOffset.UTC),
-                delivery -> true, receipt -> {}, responses::add);
-        final CatalogEntryId entry = registerCatalog(demo);
-        final CollectionCommand command = collectAndInterpret(demo, BUY, TradeType.BUYING, 100_000);
-        demo.drainMessages();
-        assertEquals(1, responses.size());
-        final demo.integration.messaging.message.CreationResponseMessage first = responses.getFirst();
-        final demo.common.messaging.ProductMessages.IntegrationCreation retransmission =
-                new demo.common.messaging.ProductMessages.IntegrationCreation(
-                        demo.product().findObservation(command.observationId()).orElseThrow().productId().value(),
-                        command.observationId().value(), first.revision(), entry.value(),
-                        command.market().marketCode(), command.market().marketProductCode(), command.tradeType().name(),
-                        command.price().amount(), command.observedAt(), NOW, command.validUntil());
-        demo.bus().dispatch(new demo.common.messaging.MessageEnvelope<>(UUID.randomUUID(), command.flowId(), null, retransmission));
-        demo.publishOutboxes();
-        assertEquals(List.of(first, first), responses);
-        assertTrue(demo.bus().poll().isEmpty());
-        assertEquals(first.integrationId(), demo.integrations().findByFlowId(command.flowId()).orElseThrow().value());
+        try (final DemoRuntime demo = DemoConfiguration.start(Clock.fixed(NOW, ZoneOffset.UTC),
+                delivery -> true, receipt -> {}, responses::add)) {
+            final CatalogEntryId entry = registerCatalog(demo);
+            final CollectionCommand command = collectAndInterpret(demo, BUY, TradeType.BUYING, 100_000);
+            demo.drainMessages();
+            assertEquals(1, responses.size());
+            final demo.integration.messaging.message.CreationResponseMessage first = responses.getFirst();
+            final demo.common.messaging.ProductMessages.IntegrationCreation retransmission =
+                    new demo.common.messaging.ProductMessages.IntegrationCreation(
+                            demo.product().findObservation(command.observationId()).orElseThrow().productId().value(),
+                            command.observationId().value(), first.revision(), entry.value(),
+                            command.market().marketCode(), command.market().marketProductCode(), command.tradeType().name(),
+                            command.price().amount(), command.observedAt(), NOW, command.validUntil());
+            demo.bus().dispatch(new demo.common.messaging.MessageEnvelope<>(UUID.randomUUID(), command.flowId(), null, retransmission));
+            demo.publishOutboxes();
+            assertEquals(List.of(first, first), responses);
+            assertTrue(demo.bus().poll().isEmpty());
+            assertEquals(first.integrationId(), demo.integrations().findByFlowId(command.flowId()).orElseThrow().value());
+        }
     }
 
     @Test
     void transferringBindingReinterpretsTheSameObservationInANewFlow() {
-        final DemoRuntime demo = DemoConfiguration.assemble(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> true, receipt -> {});
-        final CatalogEntryId previous = registerCatalog(demo);
-        final CatalogEntryId target = demo.catalog().registerEntry(new RegisterCommand(
-                List.of(new BindingText("BUY-A:002")))).entry().id();
-        final CollectionCommand captured = new CollectionCommand(UUID.randomUUID(), new ObservationId(UUID.randomUUID()),
-                new ProductMarketId("BUY-A", "001"), TradeType.BUYING, money(100_000), OBSERVED, NOW.plusSeconds(300));
-        final CollectionReceipt receipt = demo.collect(captured);
-        demo.interpret(receipt, BUY, captured.flowId(), NOW);
-        demo.drainMessages();
+        try (final DemoRuntime demo = DemoConfiguration.start(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> true, receipt -> {})) {
+            final CatalogEntryId previous = registerCatalog(demo);
+            final CatalogEntryId target = demo.catalog().registerEntry(new RegisterCommand(
+                    List.of(new BindingText("BUY-A:002")))).entry().id();
+            final CollectionCommand captured = new CollectionCommand(UUID.randomUUID(), new ObservationId(UUID.randomUUID()),
+                    new ProductMarketId("BUY-A", "001"), TradeType.BUYING, money(100_000), OBSERVED, NOW.plusSeconds(300));
+            final CollectionReceipt receipt = demo.collect(captured);
+            demo.interpret(receipt, BUY, captured.flowId(), NOW);
+            demo.drainMessages();
 
-        demo.catalog().transferBindings(new TransferBindingsCommand(previous, target));
-        demo.publishOutboxes();
-        final demo.common.messaging.MessageEnvelope<?> reinterpretation = demo.bus().poll().orElseThrow();
-        assertInstanceOf(demo.common.messaging.ProductMessages.CatalogInterpretation.class, reinterpretation.payload());
-        final UUID newFlow = reinterpretation.flowId();
-        demo.bus().dispatch(reinterpretation);
-        demo.drainMessages();
-        final ObservationFindResult current = demo.product().findObservation(captured.observationId()).orElseThrow();
-        assertEquals(target, current.catalogEntryId().orElseThrow());
-        assertEquals(2L, current.revision());
-        assertEquals(receipt.productId(), current.productId());
-        assertEquals(money(100_000), current.price());
-        assertNotEquals(demo.integrations().findByFlowId(captured.flowId()).orElseThrow(),
-                demo.integrations().findByFlowId(newFlow).orElseThrow());
+            demo.catalog().transferBindings(new TransferBindingsCommand(previous, target));
+            demo.publishOutboxes();
+            final demo.common.messaging.MessageEnvelope<?> reinterpretation = demo.bus().poll().orElseThrow();
+            assertInstanceOf(demo.common.messaging.ProductMessages.CatalogInterpretation.class, reinterpretation.payload());
+            final UUID newFlow = reinterpretation.flowId();
+            demo.bus().dispatch(reinterpretation);
+            demo.drainMessages();
+            final ObservationFindResult current = demo.product().findObservation(captured.observationId()).orElseThrow();
+            assertEquals(target, current.catalogEntryId().orElseThrow());
+            assertEquals(2L, current.revision());
+            assertEquals(receipt.productId(), current.productId());
+            assertEquals(money(100_000), current.price());
+            assertNotEquals(demo.integrations().findByFlowId(captured.flowId()).orElseThrow(),
+                    demo.integrations().findByFlowId(newFlow).orElseThrow());
 
-        final UUID retryFlow = UUID.randomUUID();
-        demo.interpret(receipt, BUY, retryFlow, NOW.plusSeconds(2));
-        demo.drainMessages();
-        assertTrue(demo.integrations().findByFlowId(retryFlow).isEmpty());
-        assertTrue(demo.bus().failed().isEmpty());
+            final UUID retryFlow = UUID.randomUUID();
+            demo.interpret(receipt, BUY, retryFlow, NOW.plusSeconds(2));
+            demo.drainMessages();
+            assertTrue(demo.integrations().findByFlowId(retryFlow).isEmpty());
+            assertTrue(demo.bus().failed().isEmpty());
+        }
     }
 
     private static CatalogEntryId registerCatalog(final DemoRuntime demo) {

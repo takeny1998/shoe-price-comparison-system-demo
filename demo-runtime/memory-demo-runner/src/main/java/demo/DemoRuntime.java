@@ -21,15 +21,42 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.BiConsumer;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.Accessors;
+import org.springframework.context.ConfigurableApplicationContext;
 
-public record DemoRuntime(CatalogApplicationService catalog, ProductApplicationService product,
-                          IntegrationApplicationService integrations, ContributionQueryHandler contributions,
-                          ProfitQueryHandler profits, MemberApplicationService members,
-                          NotificationQueryHandler notifications, DeliveryOutboxRepository deliveryOutbox, MemoryMessageBus bus,
-                          BiConsumer<MemberId, Boolean> registerRoute,
-                          OutboxScheduler delivery, List<OutboxScheduler> publishers) {
-    public DemoRuntime {
-        publishers = List.copyOf(publishers);
+@RequiredArgsConstructor
+@Accessors(fluent = true)
+public final class DemoRuntime implements AutoCloseable {
+    @Getter
+    private final CatalogApplicationService catalog;
+    @Getter
+    private final ProductApplicationService product;
+    @Getter
+    private final IntegrationApplicationService integrations;
+    @Getter
+    private final ContributionQueryHandler contributions;
+    @Getter
+    private final ProfitQueryHandler profits;
+    @Getter
+    private final MemberApplicationService members;
+    @Getter
+    private final NotificationQueryHandler notifications;
+    @Getter
+    private final DeliveryOutboxRepository deliveryOutbox;
+    @Getter
+    private final MemoryMessageBus bus;
+    private final BiConsumer<MemberId, Boolean> registerRoute;
+    private final OutboxScheduler delivery;
+    private final List<OutboxScheduler> publishers;
+    @Getter(AccessLevel.PACKAGE)
+    private final ConfigurableApplicationContext context;
+
+    @Override
+    public void close() {
+        context.close();
     }
 
     public void routeMember(final MemberId memberId, final boolean deliveryTargetAvailable) {

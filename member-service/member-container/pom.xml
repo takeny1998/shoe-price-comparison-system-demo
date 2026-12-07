@@ -12,6 +12,10 @@
     <artifactId>member-container</artifactId>
     <dependencies>
         <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-context</artifactId>
+        </dependency>
+        <dependency>
             <groupId>demo.srs</groupId>
             <artifactId>member-domain-core</artifactId>
             <version>${project.version}</version>

@@ -1,9 +1,9 @@
 package demo.opportunity.application.ports.output.message.publisher;
 
-import demo.opportunity.application.outbox.model.integration.ContributionResponse;
+import demo.opportunity.application.outbox.model.integration.IntegrationOutboxMessage;
 import demo.outbox.OutboxStatus;
 import java.util.function.BiConsumer;
 
 public interface ContributionResponseMessagePublisher {
-    void publish(ContributionResponse response, BiConsumer<ContributionResponse, OutboxStatus> callback);
+    void publish(IntegrationOutboxMessage response, BiConsumer<IntegrationOutboxMessage, OutboxStatus> callback);
 }

@@ -8,7 +8,7 @@ import demo.common.domain.valueobject.ObservationId;
 import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.ProductMarketId;
 import demo.opportunity.application.ContributionMessageListenerImpl;
-import demo.opportunity.application.outbox.model.integration.ContributionResponse;
+import demo.opportunity.application.outbox.model.integration.IntegrationOutboxMessage;
 import demo.opportunity.application.outbox.scheduler.integration.IntegrationOutboxHelper;
 import demo.opportunity.application.outbox.scheduler.notification.NotificationOutboxHelper;
 import demo.opportunity.application.ports.input.message.listener.OpportunityMessageListener.CancellationRequest;
@@ -80,7 +80,7 @@ final class OpportunityCompensationApplicationTest {
         final Money positive = new Money(BigDecimal.TEN);
         listener.createContribution(new ContributionRequest(UUID.randomUUID(), sagaId, integrationId, productId,
                 observationId, 1, market, entry, positive, positive, now, now, now.plusSeconds(90)));
-        final ContributionResponse response = contributionResponses.findResponsesByOutboxStatus(OutboxStatus.STARTED).getFirst();
+        final IntegrationOutboxMessage response = contributionResponses.findResponsesByOutboxStatus(OutboxStatus.STARTED).getFirst();
         assertEquals(ContributionStatus.COMPLETED, response.payload().status());
         contributionResponses.updateResponseStatus(response, OutboxStatus.COMPLETED);
         final ContributionRequest invalidReplay = new ContributionRequest(UUID.randomUUID(), sagaId, integrationId,
@@ -144,7 +144,7 @@ final class OpportunityCompensationApplicationTest {
         assertEquals(ContributionStatus.CANCELLED, contributions.findByIntegrationId(first.integrationId()).orElseThrow().status());
         assertEquals(ContributionStatus.CANCELLED, contributions.findByIntegrationId(second.integrationId()).orElseThrow().status());
 
-        final ContributionResponse response = contributionResponses.findResponsesByOutboxStatus(OutboxStatus.STARTED).stream()
+        final IntegrationOutboxMessage response = contributionResponses.findResponsesByOutboxStatus(OutboxStatus.STARTED).stream()
                 .filter(message -> message.payload().integrationId().equals(second.integrationId()))
                 .filter(message -> message.payload().status() == ContributionStatus.CANCELLED)
                 .findFirst().orElseThrow();

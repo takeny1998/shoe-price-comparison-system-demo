@@ -1,8 +1,8 @@
 package demo.opportunity.dataaccess.adapter;
 
 import demo.common.domain.valueobject.IntegrationId;
-import demo.opportunity.application.outbox.model.integration.ContributionResponse;
-import demo.opportunity.application.outbox.model.notification.NotificationOutboxMessage;
+import demo.opportunity.dataaccess.mapper.IntegrationOutboxDataAccessMapper;
+import demo.opportunity.dataaccess.mapper.NotificationOutboxDataAccessMapper;
 import demo.opportunity.application.ports.output.transaction.OpportunityTransaction;
 import demo.opportunity.dataaccess.mapper.ContributionDataAccessMapper.ContributionSnapshot;
 import demo.opportunity.dataaccess.mapper.OpportunityDataAccessMapper.OpportunitySnapshot;
@@ -38,8 +38,8 @@ public final class OpportunityMemoryTransaction extends MemoryTransaction<Opport
 
     record State(Map<IntegrationId, ContributionSnapshot> contributions,
                          Map<OpportunityId, OpportunitySnapshot> opportunities, Map<ProfitId, ProfitSnapshot> profits,
-                         Map<ResponseKey, ContributionResponse> responses, MemoryOutbox<ContributionResponse> pendingResponses,
-                         MemoryOutbox<NotificationOutboxMessage> notices) {
+                         Map<ResponseKey, IntegrationOutboxDataAccessMapper.Snapshot> responses, MemoryOutbox<IntegrationOutboxDataAccessMapper.Snapshot> pendingResponses,
+                         MemoryOutbox<NotificationOutboxDataAccessMapper.Snapshot> notices) {
         private State() {
             this(new HashMap<>(), new HashMap<>(), new HashMap<>(), new HashMap<>(), new MemoryOutbox<>(), new MemoryOutbox<>());
         }

@@ -2,4 +2,6 @@ package demo.opportunity.application.outbox.model.notification;
 
 import java.util.UUID;
 
-public record NotificationOutboxMessage(UUID messageId, UUID flowId, UUID sagaId, NotificationEventPayload payload) {}
+public record NotificationOutboxMessage(UUID messageId, UUID flowId, UUID sagaId, String type, NotificationEventPayload payload) {
+    public static final String PROFITABILITY_NOTIFICATION_FLOW_NAME = "ProfitabilityNotificationFlow";
+}

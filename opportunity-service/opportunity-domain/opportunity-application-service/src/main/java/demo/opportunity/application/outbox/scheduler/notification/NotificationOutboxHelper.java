@@ -21,6 +21,6 @@ public final class NotificationOutboxHelper {
     }
 
     public void saveNotificationOutboxMessage(final UUID flowId, final UUID sagaId, final NotificationEventPayload payload) {
-        repository.saveNotice(new NotificationOutboxMessage(UUID.randomUUID(), flowId, sagaId, payload));
+        repository.saveNotice(new NotificationOutboxMessage(UUID.randomUUID(), flowId, sagaId, NotificationOutboxMessage.PROFITABILITY_NOTIFICATION_FLOW_NAME, payload));
     }
 }

@@ -75,6 +75,6 @@ java -jar demo-runtime/memory-demo-runner/target/memory-demo-runner-1.0.0-SNAPSH
 
 ## 5. 검증
 
-전체 Maven 빌드는 생산 코드의 모듈 간 null 계약과 JUnit 검증을 실행합니다. [종단 간 테스트](demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java)는 정상 공개와 회원별 계산, 바인딩 이전과 관측 재해석, 승인 실패와 보상, 동일 완료 응답의 재발행, 회원별 계산·전달 실패 격리를 실제 Spring 컨텍스트에서 검증합니다. 별도 검증에서 Product 승인 취소 메시지를 수신기에 직접 전달하고, 두 실행 컨텍스트의 저장 상태와 종료를 확인합니다.
+전체 Maven 빌드는 생산 코드의 모듈 간 null 계약과 JUnit 검증을 실행합니다. [종단 간 테스트](demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java)는 정상 공개와 회원별 계산, 바인딩 이전과 관측 재해석, 승인 실패와 보상, 동일 완료 응답의 재발행, 회원별 계산·전달 실패 격리를 실제 Spring 컨텍스트에서 검증합니다. 실행 수명 테스트는 두 컨텍스트의 저장·메시지 격리와 종료를 확인합니다. Product 승인 취소·응답 재발행은 Product 컨테이너에서, Integration 승인·보상 및 Opportunity 공개의 저장 실패는 각각의 컨테이너에서 검증합니다. [검증 경계와 테스트](docs/PUBLICATION_SAGA.md#재현할-수-있는-반례)
 
 데모의 수익과 실패 사례는 합성 입력으로 재현합니다. 운영에서 사용한 처리량, 잠금 경합, 실제 배포와 실수익은 이 저장소의 검증 범위 밖입니다. [공개 데모 검증 워크플로](.github/workflows/verify.yml)

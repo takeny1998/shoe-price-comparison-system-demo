@@ -84,21 +84,24 @@ flowchart LR
 | 명제 | 검증 코드 |
 | --- | --- |
 | 구매 시장만 적용한 상태에서는 수익이 보이지 않고, 두 시장 공개 후 회원별 적격과 기준 미달이 나뉩니다. | [DemoFlowAcceptanceTest](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L71) |
-| 새 관측이 도착한 뒤 과거 관측 ID와 일치하지 않는 Revision으로 승인을 요청하면 두 불일치가 실패 사유에 남고 공개 전에 보상합니다. | [DemoFlowAcceptanceTest](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L124) |
-| 바인딩 이전은 동일 관측의 Revision을 높여 새 회차를 만들고, 통합 생성 요청 재전달은 처음의 완료 응답을 다시 보냅니다. | [이전 후 재해석](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L281) · [완료 응답 재전달](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L256) |
-| 최신 상태를 보호하고 유효한 이력은 복원하며, 두 회차를 연속 취소해도 선행 기여가 되살아나지 않습니다. | [ContributionDomainServiceTest](../opportunity-service/opportunity-domain/opportunity-domain-core/src/test/java/demo/opportunity/domain/ContributionDomainServiceTest.java#L53) |
-| 공개 저장 중 오류가 나면 공개 시각, 수익, 알림 후보가 모두 이전 상태로 남습니다. | [OpportunityReleaseApplicationTest](../opportunity-service/opportunity-data-access/src/test/java/demo/opportunity/dataaccess/OpportunityReleaseApplicationTest.java#L69) |
-| Publisher가 콜백을 호출할 때까지 Outbox는 `STARTED`이며, 이전 사가 상태에 속한 기여 요청은 발행되지 않습니다. | [콜백 지연 검증](../product-service/product-messaging/src/test/java/demo/product/messaging/ProductOutboxSchedulerTest.java) · [사가 발행 적격 검증](../integration-service/integration-domain/integration-application-service/src/test/java/demo/integration/application/IntegrationSagaTest.java) |
-| 한 회원의 계산 또는 전달 실패에도 다른 회원의 결과가 유지됩니다. | [계산 실패 격리](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L220) · [전달 실패 격리](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L188) |
-| 기여는 시장 적용에 들어올 때도 결과 상태가 비어 있으며, 오래된 기여는 시장 반영 없이 실패합니다. | [기여 전이 경계](../opportunity-service/opportunity-domain/opportunity-domain-core/src/test/java/demo/opportunity/domain/ContributionDomainServiceTest.java#L151) |
-| 잘못된 견적 상태와 실패 사유는 알림 ID와 상태를 쓰기 전에 거절됩니다. | [알림 초기화 경계](../member-service/member-domain/member-domain-core/src/test/java/demo/member/domain/NotificationDomainServiceTest.java#L59) |
-| 실행별 저장 상태는 분리되고, 한 실행을 닫아도 다른 문맥은 활성 상태를 유지합니다. | [Spring 실행 수명](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L53) |
+| 같은 상품에 새 관측을 등록해도 과거 ID 조회는 과거의 가격·시각을 반환합니다. 과거 관측 ID와 틀린 Revision으로 승인을 요청하면 두 실패 사유와 공개 전 보상을 확인합니다. | [과거 조회와 승인 보상](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L121) |
+| 바인딩 이전은 바인딩 ID와 관측 ID를 보존하고 Revision을 높여 새 회차를 만듭니다. 완료된 통합 생성 요청을 다시 받으면 처음의 응답을 재발행합니다. | [이전 후 재해석](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L262) · [완료 응답 재발행](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L237) |
+| 최신 상태를 보호하고 유효한 이력은 복원합니다. 두 회차를 연속 취소해도 선행 기여가 되살아나지 않습니다. 같은 관측·시각을 공유하는 회차는 IntegrationId로 구분하고 취소 응답은 같은 ID로 재발행합니다. | [조건부 복원](../opportunity-service/opportunity-domain/opportunity-domain-core/src/test/java/demo/opportunity/domain/ContributionDomainServiceTest.java) · [회차별 취소와 재발행](../opportunity-service/opportunity-container/src/test/java/demo/opportunity/container/OpportunityCompensationWiringTest.java#L39) |
+| Integration 승인·보상의 후속 요청을 저장한 뒤 실패하면 회차와 두 Outbox가 함께 복원됩니다. Opportunity가 공개 시각을 기록한 뒤 실패하면 공개 시각, 수익, 알림이 함께 복원됩니다. | [승인·보상 복원](../integration-service/integration-container/src/test/java/demo/integration/container/IntegrationTransactionWiringTest.java#L60) · [공개 복원](../opportunity-service/opportunity-container/src/test/java/demo/opportunity/container/OpportunityReleaseTransactionTest.java#L80) |
+| Product 응답은 전송 중 STARTED이며 성공 콜백 뒤 COMPLETED가 됩니다. 승인·견적 요청 재전달은 기존 봉투를 재발행합니다. Opportunity 알림 전송이 실패하면 이미 공개한 수익과 FAILED 알림 행을 유지합니다. | [Product 발행과 재발행](../product-service/product-container/src/test/java/demo/product/container/ProductMessagingWiringTest.java#L101) · [공개 이후 발행 실패](../opportunity-service/opportunity-container/src/test/java/demo/opportunity/container/OpportunityReleaseTransactionTest.java#L121) |
+| 기여 사가는 발행 상태와 현재 사가 상태를 함께 확인합니다. Product 승인 취소 수신은 실제 Product 발행 어댑터까지 연결합니다. | [사가 발행 적격](../integration-service/integration-domain/integration-application-service/src/test/java/demo/integration/application/IntegrationSagaTest.java) · [Product 취소 수신](../product-service/product-container/src/test/java/demo/product/container/ProductMessagingWiringTest.java#L67) |
+| Product가 실제로 반환한 견적 근거 부재가 Member 실패 사유로 저장되며 다른 회원의 성공이 유지됩니다. 한 회원의 전달 실패에도 다른 회원에게는 전달합니다. | [계산 실패 격리](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L198) · [전달 실패 격리](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L166) |
+| 기여는 시장 적용에 들어올 때도 결과 상태가 비어 있으며, 오래된 기여는 시장 반영 없이 실패합니다. | [기여 전이 경계](../opportunity-service/opportunity-domain/opportunity-domain-core/src/test/java/demo/opportunity/domain/ContributionDomainServiceTest.java) |
+| 전송에 사용할 수 없는 견적 상태는 수신기에서 거절합니다. 상태와 금액·실패 사유가 모순되는 응답은 사가가 저장을 하기 전에 거절합니다. | [전송 상태 검증](../member-service/member-messaging/src/test/java/demo/member/messaging/ProfitCalculationResponseMemoryListenerTest.java#L19) · [견적 응답 검증](../member-service/member-domain/member-application-service/src/test/java/demo/member/application/MemberProfitCalculationSagaTest.java#L61) |
+| 실행별 저장 상태와 메시지는 격리되고, 한 실행을 닫아도 다른 문맥은 활성 상태를 유지합니다. | [Spring 실행 수명](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L53) |
+
+실패 주입은 테스트의 저장 포트와 전송 함수에서 수행합니다. 업무 메서드 안에서 발생한 저장 실패와 발행 콜백 실패를 검증합니다. Catalog 이전 및 Product 재해석은 성공 경로를 검증하며, 이 두 업무에서 저장 도중 실패하는 시나리오는 별도로 실행하지 않습니다.
 
 ## 로컬 검증 기록
 
-코드 커밋 `83205037382861770a2052997ae34b25f852f4e3`에서 Java 21.0.12와 Maven 3.9.11로 전체 Maven 빌드와 기존 실행물의 정상·실패 모드를 검증했습니다. 로컬 Maven 저장소를 지정하고 오프라인 캐시로 `clean install`을 실행했습니다.
+코드 커밋 `8f07369a951382c301236b8089b8c93846910c1a`에서 Java 21.0.12와 Maven 3.9.11로 `clean install`을 실행했습니다. 의존성은 로컬 Maven 저장소의 오프라인 캐시에서 사용했습니다.
 
-- 32개 Reactor 모듈, 테스트 57건, 실패 0건, 오류 0건, 건너뜀 0건.
-- 실행부 검증 8건은 기존 종단 간 6건과 Product 승인 취소 수신 및 Spring 실행 수명 검증을 포함합니다.
-- 정상 실행에서 공개 차액 50,000원, 회원 A 55,000원과 전달 적격, 회원 B 50,000원과 기준 미달, 모의 전달 1건을 확인했습니다.
-- 실패 실행에서는 기여 취소, 견적 근거 부재, 가격 입력 거절을 각각 확인했습니다.
+- Maven 32개 모듈, 테스트 51건, 실패 0건, 오류 0건, 건너뜀 0건을 확인했습니다.
+- 실행부의 업무 종단 간 6건, 컨텍스트 수명 1건, 관리자 연결 1건을 확인했습니다. Product 취소 입력과 전송 콜백은 Product 컨테이너 테스트에서 실행합니다.
+- 격리 복사본에서 과거 관측 조회를 최신 관측으로 바꾸자 조회 ID 단언이 실패했습니다. 롤백이 작업 사본을 확정하도록 바꾸자 Integration 승인·보상 사례와 Opportunity 공개 사례가 모두 실패했습니다.
+- 정상 실행에서 공개 차액 50,000원, 회원 A 55,000원과 전달 적격, 회원 B 50,000원과 기준 미달, 모의 전달 1건을 확인했습니다. 실패 실행에서는 오래된 기여 취소, 견적 근거 부재, 가격 입력 거절을 확인했습니다.

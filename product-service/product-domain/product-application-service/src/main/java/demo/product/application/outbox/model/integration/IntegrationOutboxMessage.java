@@ -14,6 +14,7 @@ import java.util.Optional;
 import java.util.UUID;
 import lombok.Builder;
 
+@Builder
 public record IntegrationOutboxMessage<P extends IntegrationOutboxMessage.Payload>(
         UUID messageId, UUID flowId, Optional<UUID> sagaId, Type type, P payload) {
     public enum Type { OBSERVATION_FLOW_NAME, INTEGRATION_SAGA_NAME }

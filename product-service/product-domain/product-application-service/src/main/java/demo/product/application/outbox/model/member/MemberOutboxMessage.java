@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.UUID;
 import lombok.Builder;
 
+@Builder
 public record MemberOutboxMessage(UUID messageId, UUID flowId, UUID sagaId, String type, ProfitResponse payload) {
     public static final String MEMBER_PROFIT_CALCULATION_SAGA_NAME = "MemberProfitCalculationSaga";
 

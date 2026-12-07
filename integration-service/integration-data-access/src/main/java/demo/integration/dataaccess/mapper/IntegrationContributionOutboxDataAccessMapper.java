@@ -16,7 +16,12 @@ public final class IntegrationContributionOutboxDataAccessMapper {
     }
 
     public IntegrationContributionOutboxMessage toDomain(final Snapshot snapshot) {
-        return new IntegrationContributionOutboxMessage(snapshot.messageId(), snapshot.saga(), snapshot.type(), snapshot.payload());
+        return IntegrationContributionOutboxMessage.builder()
+                .messageId(snapshot.messageId())
+                .saga(snapshot.saga())
+                .type(snapshot.type())
+                .payload(snapshot.payload())
+                .build();
     }
 
     @Builder

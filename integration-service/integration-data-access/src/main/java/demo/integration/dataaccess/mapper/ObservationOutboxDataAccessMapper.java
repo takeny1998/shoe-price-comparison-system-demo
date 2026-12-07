@@ -18,7 +18,13 @@ public final class ObservationOutboxDataAccessMapper {
     }
 
     public ObservationOutboxMessage<?> toDomain(final Snapshot snapshot) {
-        return new ObservationOutboxMessage<>(snapshot.messageId(), snapshot.flowId(), snapshot.type(), snapshot.saga(), snapshot.payload());
+        return ObservationOutboxMessage.<ObservationOutboxMessage.Payload>builder()
+                .messageId(snapshot.messageId())
+                .flowId(snapshot.flowId())
+                .type(snapshot.type())
+                .saga(snapshot.saga())
+                .payload(snapshot.payload())
+                .build();
     }
 
     @Builder

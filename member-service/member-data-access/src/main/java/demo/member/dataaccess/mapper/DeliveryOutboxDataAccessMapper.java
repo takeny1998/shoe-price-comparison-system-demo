@@ -15,7 +15,10 @@ public final class DeliveryOutboxDataAccessMapper {
     }
 
     public DeliveryOutboxMessage toDomain(final Snapshot snapshot) {
-        return new DeliveryOutboxMessage(snapshot.messageId(), snapshot.payload());
+        return DeliveryOutboxMessage.builder()
+                .messageId(snapshot.messageId())
+                .payload(snapshot.payload())
+                .build();
     }
 
     @Builder

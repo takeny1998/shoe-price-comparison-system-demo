@@ -17,7 +17,12 @@ public final class OpportunityOutboxDataAccessMapper {
     }
 
     public OpportunityOutboxMessage toDomain(final Snapshot snapshot) {
-        return new OpportunityOutboxMessage(snapshot.messageId(), snapshot.flowId(), snapshot.sagaId(), snapshot.payload());
+        return OpportunityOutboxMessage.builder()
+                .messageId(snapshot.messageId())
+                .flowId(snapshot.flowId())
+                .sagaId(snapshot.sagaId())
+                .payload(snapshot.payload())
+                .build();
     }
 
     @Builder

@@ -18,7 +18,12 @@ public final class ProductOutboxDataAccessMapper {
     }
 
     public ProductOutboxMessage toDomain(final Snapshot snapshot) {
-        return new ProductOutboxMessage(snapshot.messageId(), snapshot.sagaId(), snapshot.payload(), snapshot.sagaStatus());
+        return ProductOutboxMessage.builder()
+                .messageId(snapshot.messageId())
+                .sagaId(snapshot.sagaId())
+                .payload(snapshot.payload())
+                .sagaStatus(snapshot.sagaStatus())
+                .build();
     }
 
     @Builder

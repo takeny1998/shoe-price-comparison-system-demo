@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 import lombok.Builder;
 
+@Builder
 public record IntegrationContributionOutboxMessage(UUID messageId, ContributionSaga saga, String type, Payload payload) {
     public static final String INTEGRATION_SAGA_NAME = "IntegrationPublicationSaga";
 

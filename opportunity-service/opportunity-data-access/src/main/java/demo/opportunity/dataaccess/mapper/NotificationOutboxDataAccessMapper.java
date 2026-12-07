@@ -3,15 +3,29 @@ package demo.opportunity.dataaccess.mapper;
 import demo.opportunity.application.outbox.model.notification.NotificationOutboxMessage;
 import demo.opportunity.application.outbox.model.notification.NotificationEventPayload;
 import java.util.UUID;
+import lombok.Builder;
 
 public final class NotificationOutboxDataAccessMapper {
     public Snapshot toSnapshot(final NotificationOutboxMessage message) {
-        return new Snapshot(message.messageId(), message.flowId(), message.sagaId(), message.type(), message.payload());
+        return Snapshot.builder()
+                .messageId(message.messageId())
+                .flowId(message.flowId())
+                .sagaId(message.sagaId())
+                .type(message.type())
+                .payload(message.payload())
+                .build();
     }
 
     public NotificationOutboxMessage toDomain(final Snapshot snapshot) {
-        return new NotificationOutboxMessage(snapshot.messageId(), snapshot.flowId(), snapshot.sagaId(), snapshot.type(), snapshot.payload());
+        return NotificationOutboxMessage.builder()
+                .messageId(snapshot.messageId())
+                .flowId(snapshot.flowId())
+                .sagaId(snapshot.sagaId())
+                .type(snapshot.type())
+                .payload(snapshot.payload())
+                .build();
     }
 
+    @Builder
     public record Snapshot(UUID messageId, UUID flowId, UUID sagaId, String type, NotificationEventPayload payload) {}
 }

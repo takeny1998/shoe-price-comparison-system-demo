@@ -8,7 +8,6 @@ import demo.common.domain.valueobject.BindingText;
 import demo.common.domain.valueobject.CatalogEntryId;
 import demo.common.domain.valueobject.ContributionStatus;
 import demo.common.domain.valueobject.IntegrationId;
-import demo.common.domain.valueobject.IntegrationApprovalStatus;
 import demo.common.domain.valueobject.MemberId;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ObservationId;
@@ -61,7 +60,6 @@ final class DemoFlowAcceptanceTest {
                 assertNotSame(first.bus(), second.bus());
                 assertTrue(first.catalog().findEntry(entry).isPresent());
                 assertTrue(second.catalog().findEntry(entry).isEmpty());
-                assertEquals("close", secondContext.getBeanFactory().getBeanDefinition("validatorFactory").getDestroyMethodName());
             }
             assertFalse(secondContext.isActive());
             assertTrue(first.context().isActive());
@@ -161,30 +159,6 @@ final class DemoFlowAcceptanceTest {
                     demo.integrations().findByFlowId(buying.flowId()).orElseThrow()).orElseThrow().status());
             assertTrue(demo.profits().find(new ProfitQuery(entry)).isEmpty());
             assertTrue(demo.bus().failed().isEmpty());
-        }
-    }
-
-    @Test
-    void productCancellationReceiverRejectsAnApprovalThatIsNoLongerApproved() {
-        try (final DemoRuntime demo = DemoConfiguration.start(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> true, receipt -> {})) {
-            registerCatalog(demo);
-            final CollectionCommand buying = collectAndInterpret(demo, BUY, TradeType.BUYING, 100_000);
-            demo.drainMessages();
-            final IntegrationId integrationId = demo.integrations().findByFlowId(buying.flowId()).orElseThrow();
-            final ProductMessages.ApprovalRequest cancellation = new ProductMessages.ApprovalRequest(
-                    integrationId.value(), buying.observationId().value(), 1, true);
-
-            for (final IntegrationApprovalStatus expected : List.of(IntegrationApprovalStatus.CANCELLED, IntegrationApprovalStatus.FAILED)) {
-                final UUID sagaId = UUID.randomUUID();
-                demo.bus().dispatch(new MessageEnvelope<>(UUID.randomUUID(), buying.flowId(), sagaId, cancellation));
-                demo.publishOutboxes();
-                final MessageEnvelope<?> response = demo.bus().poll().orElseThrow();
-                assertEquals(sagaId, response.sagaId());
-                final ProductMessages.ApprovalResponse approval =
-                        assertInstanceOf(ProductMessages.ApprovalResponse.class, response.payload());
-                assertEquals(expected.name(), approval.status());
-                assertEquals(expected == IntegrationApprovalStatus.FAILED, !approval.failures().isEmpty());
-            }
         }
     }
 

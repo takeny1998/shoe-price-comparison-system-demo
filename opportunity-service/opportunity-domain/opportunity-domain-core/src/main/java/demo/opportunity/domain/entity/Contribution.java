@@ -91,6 +91,10 @@ public final class Contribution extends AggregateRoot<ContributionId> {
 
     public ContributionReleasedEvent releaseProfits(final List<Profit> profits, final Instant evaluatedAt) {
         releasedAt = Optional.of(evaluatedAt);
-        return new ContributionReleasedEvent(this, profits, evaluatedAt);
+        return ContributionReleasedEvent.builder()
+                .contribution(this)
+                .profits(profits)
+                .evaluatedAt(evaluatedAt)
+                .build();
     }
 }

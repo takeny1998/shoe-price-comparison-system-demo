@@ -1,5 +1,6 @@
 package demo.opportunity.domain.event;
 
+import lombok.Builder;
 import demo.opportunity.domain.entity.Contribution;
 import demo.opportunity.domain.entity.Profit;
 import java.time.Instant;
@@ -12,6 +13,7 @@ import lombok.experimental.Accessors;
 public final class ContributionReleasedEvent extends ContributionEvent {
     private final List<Profit> profits;
 
+    @Builder
     public ContributionReleasedEvent(final Contribution contribution, final List<Profit> profits, final Instant evaluatedAt) {
         super(contribution, evaluatedAt);
         this.profits = List.copyOf(profits);

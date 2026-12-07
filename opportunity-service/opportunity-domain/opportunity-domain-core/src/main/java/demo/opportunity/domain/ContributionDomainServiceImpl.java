@@ -38,18 +38,30 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
                         || (state.authorityAt().equals(authorityAt) && state.integratedAt().isAfter(draft.integratedAt())));
         if (stale) {
             final Contribution rejected = draft.initialize(ContributionStatus.FAILED, now);
-            return new ContributionFailedEvent(rejected, List.of("현재 시장 상태보다 오래된 기여입니다."), now);
+            return ContributionFailedEvent.builder()
+                    .contribution(rejected)
+                    .failureMessages(List.of("현재 시장 상태보다 오래된 기여입니다."))
+                    .createdAt(now)
+                    .build();
         }
         final Contribution contribution = draft.initialize(ContributionStatus.COMPLETED, now);
         final List<Opportunity> changed = opportunities.applyContribution(contribution, current, now);
-        return new ContributionCompletedEvent(contribution, changed, now);
+        return ContributionCompletedEvent.builder()
+                .contribution(contribution)
+                .changed(changed)
+                .createdAt(now)
+                .build();
     }
 
     @Override
     public ContributionEvent cancelContribution(final Contribution contribution, final List<Opportunity> current,
                                                  final Map<IntegrationId, ContributionStatus> predecessorStatuses) {
         if (contribution.status() == ContributionStatus.CANCELLED) {
-            return new ContributionCancelledEvent(contribution, List.of(), contribution.createdAt());
+            return ContributionCancelledEvent.builder()
+                    .contribution(contribution)
+                    .changed(List.of())
+                    .createdAt(contribution.createdAt())
+                    .build();
         }
         final List<Opportunity> changed = new ArrayList<>();
         Instant cancelledAt = contribution.createdAt();
@@ -80,7 +92,11 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
             }
         }
         contribution.updateStatus(ContributionStatus.CANCELLED);
-        return new ContributionCancelledEvent(contribution, changed, cancelledAt);
+        return ContributionCancelledEvent.builder()
+                .contribution(contribution)
+                .changed(changed)
+                .createdAt(cancelledAt)
+                .build();
     }
 
     @Override

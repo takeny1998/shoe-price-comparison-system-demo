@@ -14,7 +14,10 @@ public final class IntegrationDomainServiceImpl implements IntegrationDomainServ
     @Override
     public IntegrationCreatedEvent createIntegration(final Integration.Draft draft) {
         final Integration integration = draft.initialize(clock.instant());
-        return new IntegrationCreatedEvent(integration, integration.createdAt());
+        return IntegrationCreatedEvent.builder()
+                .integration(integration)
+                .createdAt(integration.createdAt())
+                .build();
     }
 
     @Override

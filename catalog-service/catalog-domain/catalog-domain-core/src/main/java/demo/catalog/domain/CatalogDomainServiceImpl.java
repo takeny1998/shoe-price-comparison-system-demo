@@ -18,7 +18,11 @@ public final class CatalogDomainServiceImpl implements CatalogDomainService {
     public CatalogEntryRegisteredEvent registerEntry(
             final Optional<CatalogEntry> existing, final CatalogEntry.Draft draft) {
         final CatalogEntry target = existing.orElseGet(draft::initialize);
-        return new CatalogEntryRegisteredEvent(target, target.upsertBindings(draft.bindings()), clock.instant());
+        return CatalogEntryRegisteredEvent.builder()
+                .entry(target)
+                .added(target.upsertBindings(draft.bindings()))
+                .createdAt(clock.instant())
+                .build();
     }
 
     @Override
@@ -26,7 +30,11 @@ public final class CatalogDomainServiceImpl implements CatalogDomainService {
         final List<CatalogBinding> moved = source.bindings();
         source.removeBindings(moved);
         target.addBindings(moved);
-        return new CatalogBindingsTransferredEvent(
-                source.id(), target, moved.stream().map(CatalogBinding::id).toList(), clock.instant());
+        return CatalogBindingsTransferredEvent.builder()
+                .sourceId(source.id())
+                .target(target)
+                .moved(moved.stream().map(CatalogBinding::id).toList())
+                .createdAt(clock.instant())
+                .build();
     }
 }

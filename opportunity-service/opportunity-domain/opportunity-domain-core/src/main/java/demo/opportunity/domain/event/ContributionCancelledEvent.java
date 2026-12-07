@@ -1,5 +1,6 @@
 package demo.opportunity.domain.event;
 
+import lombok.Builder;
 import demo.opportunity.domain.entity.Contribution;
 import demo.opportunity.domain.entity.Opportunity;
 import java.time.Instant;
@@ -12,6 +13,7 @@ import lombok.experimental.Accessors;
 public final class ContributionCancelledEvent extends ContributionEvent {
     private final List<Opportunity> changed;
 
+    @Builder
     public ContributionCancelledEvent(final Contribution contribution, final List<Opportunity> changed, final Instant createdAt) {
         super(contribution, createdAt);
         this.changed = List.copyOf(changed);

@@ -1,5 +1,6 @@
 package demo.catalog.domain.event;
 
+import lombok.Builder;
 import demo.catalog.domain.entity.CatalogEntry;
 import demo.catalog.domain.valueobject.CatalogBindingId;
 import demo.common.domain.event.DomainEvent;
@@ -15,6 +16,7 @@ public final class CatalogBindingsTransferredEvent extends DomainEvent<CatalogEn
     private final CatalogEntryId sourceId;
     private final List<CatalogBindingId> moved;
 
+    @Builder
     public CatalogBindingsTransferredEvent(final CatalogEntryId sourceId, final CatalogEntry target,
                                            final List<CatalogBindingId> moved, final Instant createdAt) {
         super(target, createdAt);

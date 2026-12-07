@@ -36,7 +36,10 @@ public final class ProductDomainServiceImpl implements ProductDomainService {
         }
         final Observation observation = draft.initialize(clock.instant());
         product.changeCurrentObservation(observation.id());
-        return new ObservationCreatedEvent(observation, observation.createdAt());
+        return ObservationCreatedEvent.builder()
+                .observation(observation)
+                .createdAt(observation.createdAt())
+                .build();
     }
 
     @Override
@@ -55,19 +58,33 @@ public final class ProductDomainServiceImpl implements ProductDomainService {
         final IntegrationApproval approval = IntegrationApproval.create(incoming.integrationId(), product.id(),
                 observation.id(), incoming.revision(), status, createdAt);
         if (!failures.isEmpty()) {
-            return new IntegrationFailedEvent(approval, createdAt, failures);
+            return IntegrationFailedEvent.builder()
+                    .approval(approval)
+                    .createdAt(createdAt)
+                    .failureMessages(failures)
+                    .build();
         }
-        return new IntegrationAcceptedEvent(approval, createdAt);
+        return IntegrationAcceptedEvent.builder()
+                .approval(approval)
+                .createdAt(createdAt)
+                .build();
     }
 
     @Override
     public IntegrationApprovalEvent cancelIntegration(final IntegrationApproval approval) {
         if (approval.status() != IntegrationApprovalStatus.APPROVED) {
             approval.updateStatus(IntegrationApprovalStatus.FAILED);
-            return new IntegrationFailedEvent(approval, clock.instant(), List.of("승인된 통합 회차만 취소할 수 있습니다."));
+            return IntegrationFailedEvent.builder()
+                    .approval(approval)
+                    .createdAt(clock.instant())
+                    .failureMessages(List.of("승인된 통합 회차만 취소할 수 있습니다."))
+                    .build();
         }
         approval.updateStatus(IntegrationApprovalStatus.CANCELLED);
-        return new IntegrationCancelledEvent(approval, clock.instant());
+        return IntegrationCancelledEvent.builder()
+                .approval(approval)
+                .createdAt(clock.instant())
+                .build();
     }
 
     @Override

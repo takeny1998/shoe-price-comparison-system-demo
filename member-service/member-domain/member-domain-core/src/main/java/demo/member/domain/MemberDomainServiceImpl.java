@@ -15,6 +15,9 @@ public final class MemberDomainServiceImpl implements MemberDomainService {
     @Override
     public MemberRegisteredEvent register(final Member.Draft draft) {
         final Member member = draft.initialize();
-        return new MemberRegisteredEvent(member, clock.instant());
+        return MemberRegisteredEvent.builder()
+                .member(member)
+                .createdAt(clock.instant())
+                .build();
     }
 }

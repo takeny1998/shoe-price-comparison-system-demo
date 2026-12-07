@@ -1,17 +1,19 @@
 package demo.product.application.ports.output.repository;
 
 import demo.outbox.OutboxStatus;
-import demo.product.application.outbox.model.ProductOutboxMessage;
-import demo.product.application.outbox.model.ProductOutboxMessage.ProfitResponse;
+import demo.product.application.outbox.model.member.MemberOutboxMessage;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 public interface MemberOutboxRepository {
-    Optional<ProductOutboxMessage<?>> findProfitResponse(UUID sagaId);
+    Optional<MemberOutboxMessage> findProfitResponse(UUID sagaId);
 
-    void saveProfitResponse(ProductOutboxMessage<ProfitResponse> transmission);
+    void saveProfitResponse(MemberOutboxMessage transmission);
 
-    void queue(ProductOutboxMessage<?> transmission);
+    void queue(MemberOutboxMessage transmission);
+
+    List<MemberOutboxMessage> findByStatus(OutboxStatus status);
 
     void updateOutboxStatus(UUID messageId, OutboxStatus status);
 }

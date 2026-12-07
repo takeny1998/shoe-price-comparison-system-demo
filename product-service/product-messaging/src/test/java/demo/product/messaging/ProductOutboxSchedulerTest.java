@@ -11,20 +11,21 @@ import demo.common.messaging.MessageEnvelope;
 import demo.outbox.OutboxStatus;
 import demo.product.application.ProductApprovalRequestHelper;
 import demo.product.application.ProductProfitCalculationRequestHelper;
-import demo.product.application.outbox.model.ProductOutboxMessage;
-import demo.product.application.outbox.model.ProductOutboxMessage.ApprovalResponse;
-import demo.product.application.outbox.scheduler.ProductOutboxScheduler;
+import demo.product.application.outbox.model.integration.IntegrationOutboxMessage;
+import demo.product.application.outbox.model.integration.IntegrationOutboxMessage.Type;
+import demo.product.application.outbox.model.member.MemberOutboxMessage;
+import demo.product.application.outbox.model.integration.IntegrationOutboxMessage.ApprovalResponse;
+import demo.product.application.outbox.scheduler.integration.IntegrationOutboxScheduler;
+import demo.product.application.outbox.scheduler.member.MemberOutboxScheduler;
 import demo.product.application.outbox.scheduler.integration.IntegrationOutboxHelper;
 import demo.product.application.outbox.scheduler.member.MemberOutboxHelper;
 import demo.product.application.ports.input.message.listener.ProductMessageListener.ApprovalRequest;
 import demo.product.application.ports.input.message.listener.ProfitCalculationRequest;
-import demo.product.application.ports.output.repository.ProductOutboxDispatchRepository;
 import demo.product.dataaccess.adapter.IntegrationApprovalRepositoryImpl;
 import demo.product.dataaccess.adapter.IntegrationOutboxRepositoryImpl;
 import demo.product.dataaccess.adapter.MemberOutboxRepositoryImpl;
 import demo.product.dataaccess.adapter.ObservationRepositoryImpl;
 import demo.product.dataaccess.adapter.ProductMemoryTransaction;
-import demo.product.dataaccess.adapter.ProductOutboxDispatchRepositoryImpl;
 import demo.product.dataaccess.adapter.ProductRepositoryImpl;
 import demo.product.domain.ProductDomainServiceImpl;
 import demo.product.messaging.publisher.memory.IntegrationRequestMemoryPublisher;
@@ -50,7 +51,6 @@ final class ProductOutboxSchedulerTest {
         final IntegrationApprovalRepositoryImpl approvals = new IntegrationApprovalRepositoryImpl(transaction);
         final IntegrationOutboxRepositoryImpl productIntegrationOutbox = new IntegrationOutboxRepositoryImpl(transaction);
         final MemberOutboxRepositoryImpl productMemberOutbox = new MemberOutboxRepositoryImpl(transaction);
-        final ProductOutboxDispatchRepositoryImpl productDispatch = new ProductOutboxDispatchRepositoryImpl(transaction);
         final ProductDomainServiceImpl domain = new ProductDomainServiceImpl(Clock.systemUTC());
         final ProductApprovalRequestHelper approval = new ProductApprovalRequestHelper(products, observations, approvals, domain, new IntegrationOutboxHelper(productIntegrationOutbox), transaction);
         final ProductProfitCalculationRequestHelper profit = new ProductProfitCalculationRequestHelper(observations, domain, new MemberOutboxHelper(productMemberOutbox), transaction);
@@ -63,23 +63,29 @@ final class ProductOutboxSchedulerTest {
                 0);
         approval.acceptIntegration(approvalRequest);
         profit.calculateProfit(quote, MembershipGrade.LEVEL_0);
-        final List<ProductOutboxMessage<?>> original = productDispatch.findByOutboxStatus(OutboxStatus.STARTED);
+        final List<IntegrationOutboxMessage<?>> original = productIntegrationOutbox.findByTypeAndStatus(Type.INTEGRATION_SAGA_NAME, OutboxStatus.STARTED);
+        final List<MemberOutboxMessage> originalProfits = productMemberOutbox.findByStatus(OutboxStatus.STARTED);
+        assertEquals(1, original.size());
+        assertEquals(1, originalProfits.size());
+        assertTrue(productIntegrationOutbox.findByTypeAndStatus(Type.OBSERVATION_FLOW_NAME, OutboxStatus.STARTED).isEmpty());
 
-        final ProductOutboxScheduler failing = publisher(productDispatch, productIntegrationOutbox, productMemberOutbox, envelope -> {
+        final Runnable failing = publisher(productIntegrationOutbox, productMemberOutbox, envelope -> {
             throw new IllegalStateException("모의 전송 실패");
         });
-        failing.processOutboxMessage();
-        assertTrue(productDispatch.findByOutboxStatus(OutboxStatus.STARTED).isEmpty());
-        assertEquals(original, productDispatch.findByOutboxStatus(OutboxStatus.FAILED));
+        failing.run();
+        assertTrue(productIntegrationOutbox.findByTypeAndStatus(Type.INTEGRATION_SAGA_NAME, OutboxStatus.STARTED).isEmpty());
+        assertEquals(original, productIntegrationOutbox.findByTypeAndStatus(Type.INTEGRATION_SAGA_NAME, OutboxStatus.FAILED));
+        assertEquals(originalProfits, productMemberOutbox.findByStatus(OutboxStatus.FAILED));
 
         final List<MessageEnvelope<?>> sent = new ArrayList<>();
-        final ProductOutboxScheduler publisher = publisher(productDispatch, productIntegrationOutbox, productMemberOutbox, sent::add);
-        publisher.processOutboxMessage();
+        final Runnable publisher = publisher(productIntegrationOutbox, productMemberOutbox, sent::add);
+        publisher.run();
         assertTrue(sent.isEmpty());
         approval.acceptIntegration(approvalRequest);
         profit.calculateProfit(quote, MembershipGrade.LEVEL_0);
-        assertEquals(original, productDispatch.findByOutboxStatus(OutboxStatus.STARTED));
-        publisher.processOutboxMessage();
+        assertEquals(original, productIntegrationOutbox.findByTypeAndStatus(Type.INTEGRATION_SAGA_NAME, OutboxStatus.STARTED));
+        assertEquals(originalProfits, productMemberOutbox.findByStatus(OutboxStatus.STARTED));
+        publisher.run();
         final List<MessageEnvelope<?>> first = List.copyOf(sent);
         assertEquals(2, first.size());
         assertEquals(approvalRequest.sagaId(), first.getFirst().sagaId());
@@ -87,42 +93,44 @@ final class ProductOutboxSchedulerTest {
 
         productIntegrationOutbox.findApprovalResponse(approvalRequest.sagaId(), false).orElseThrow();
         productMemberOutbox.findProfitResponse(quote.sagaId()).orElseThrow();
-        assertTrue(productDispatch.findByOutboxStatus(OutboxStatus.STARTED).isEmpty());
+        assertTrue(productIntegrationOutbox.findByTypeAndStatus(Type.INTEGRATION_SAGA_NAME, OutboxStatus.STARTED).isEmpty());
         approval.acceptIntegration(approvalRequest);
         profit.calculateProfit(quote, MembershipGrade.LEVEL_0);
-        publisher.processOutboxMessage();
+        publisher.run();
         assertEquals(first, sent.subList(2, 4));
-        assertTrue(productDispatch.findByOutboxStatus(OutboxStatus.STARTED).isEmpty());
+        assertTrue(productIntegrationOutbox.findByTypeAndStatus(Type.INTEGRATION_SAGA_NAME, OutboxStatus.STARTED).isEmpty());
     }
 
     @Test
     void outboxStaysStartedUntilThePublisherCallsBack() {
         final ProductMemoryTransaction transaction = new ProductMemoryTransaction();
         final IntegrationOutboxRepositoryImpl approvals = new IntegrationOutboxRepositoryImpl(transaction);
-        final ProductOutboxDispatchRepositoryImpl dispatch = new ProductOutboxDispatchRepositoryImpl(transaction);
         final ApprovalResponse approval = new ApprovalResponse(UUID.randomUUID(), UUID.randomUUID(),
                 new IntegrationId(UUID.randomUUID()), IntegrationApprovalStatus.APPROVED, false, List.of());
         new IntegrationOutboxHelper(approvals).saveResponseOutboxMessage(approval);
-        final ProductOutboxMessage<?> original = dispatch.findByOutboxStatus(OutboxStatus.STARTED).getFirst();
+        final IntegrationOutboxMessage<?> original = approvals.findByTypeAndStatus(Type.INTEGRATION_SAGA_NAME, OutboxStatus.STARTED).getFirst();
         final List<Runnable> completions = new ArrayList<>();
-        final ProductOutboxScheduler scheduler = new ProductOutboxScheduler(dispatch,
+        final IntegrationOutboxScheduler scheduler = new IntegrationOutboxScheduler(new IntegrationOutboxHelper(approvals),
                 (message, callback) -> { throw new AssertionError("통합 요청을 발행해서는 안 됩니다."); },
-                (message, callback) -> completions.add(() -> callback.accept(message, OutboxStatus.COMPLETED)),
-                (message, callback) -> { throw new AssertionError("견적 응답을 발행해서는 안 됩니다."); },
-                new IntegrationOutboxHelper(approvals), new MemberOutboxHelper(new MemberOutboxRepositoryImpl(transaction)));
+                (message, callback) -> completions.add(() -> callback.accept(message, OutboxStatus.COMPLETED)));
         scheduler.processOutboxMessage();
 
-        assertEquals(List.of(original), dispatch.findByOutboxStatus(OutboxStatus.STARTED));
-        assertTrue(dispatch.findByOutboxStatus(OutboxStatus.COMPLETED).isEmpty());
+        assertEquals(List.of(original), approvals.findByTypeAndStatus(Type.INTEGRATION_SAGA_NAME, OutboxStatus.STARTED));
+        assertTrue(approvals.findByTypeAndStatus(Type.INTEGRATION_SAGA_NAME, OutboxStatus.COMPLETED).isEmpty());
         completions.getFirst().run();
-        assertTrue(dispatch.findByOutboxStatus(OutboxStatus.STARTED).isEmpty());
-        assertEquals(List.of(original), dispatch.findByOutboxStatus(OutboxStatus.COMPLETED));
+        assertTrue(approvals.findByTypeAndStatus(Type.INTEGRATION_SAGA_NAME, OutboxStatus.STARTED).isEmpty());
+        assertEquals(List.of(original), approvals.findByTypeAndStatus(Type.INTEGRATION_SAGA_NAME, OutboxStatus.COMPLETED));
     }
 
-    private ProductOutboxScheduler publisher(final ProductOutboxDispatchRepository repository, final IntegrationOutboxRepositoryImpl approvals,
-                                              final MemberOutboxRepositoryImpl profits, final Consumer<MessageEnvelope<?>> transport) {
-        return new ProductOutboxScheduler(repository, new IntegrationRequestMemoryPublisher(transport),
-                new ProductApprovalResponseMemoryPublisher(transport), new ProductProfitCalculationResponseMemoryPublisher(transport),
-                new IntegrationOutboxHelper(approvals), new MemberOutboxHelper(profits));
+    private Runnable publisher(final IntegrationOutboxRepositoryImpl approvals,
+                               final MemberOutboxRepositoryImpl profits, final Consumer<MessageEnvelope<?>> transport) {
+        final IntegrationOutboxScheduler integration = new IntegrationOutboxScheduler(new IntegrationOutboxHelper(approvals),
+                new IntegrationRequestMemoryPublisher(transport), new ProductApprovalResponseMemoryPublisher(transport));
+        final MemberOutboxScheduler member = new MemberOutboxScheduler(new MemberOutboxHelper(profits),
+                new ProductProfitCalculationResponseMemoryPublisher(transport));
+        return () -> {
+            integration.processOutboxMessage();
+            member.processOutboxMessage();
+        };
     }
 }

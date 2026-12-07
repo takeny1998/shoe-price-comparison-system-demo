@@ -16,7 +16,7 @@ import demo.product.application.ports.input.service.ProductApplicationService.Co
 import demo.product.dataaccess.adapter.IntegrationOutboxRepositoryImpl;
 import demo.product.dataaccess.adapter.ObservationRepositoryImpl;
 import demo.product.dataaccess.adapter.ProductMemoryTransaction;
-import demo.product.dataaccess.adapter.ProductOutboxDispatchRepositoryImpl;
+import demo.product.application.outbox.model.integration.IntegrationOutboxMessage.Type;
 import demo.product.dataaccess.adapter.ProductRepositoryImpl;
 import demo.product.domain.ProductDomainServiceImpl;
 import jakarta.validation.Validation;
@@ -71,7 +71,6 @@ final class ProductObservationTest {
         final ProductRepositoryImpl products = new ProductRepositoryImpl(transaction);
         final ObservationRepositoryImpl observations = new ObservationRepositoryImpl(transaction);
         final IntegrationOutboxRepositoryImpl productIntegrationOutbox = new IntegrationOutboxRepositoryImpl(transaction);
-        final ProductOutboxDispatchRepositoryImpl productDispatch = new ProductOutboxDispatchRepositoryImpl(transaction);
         final ProductApplicationServiceImpl application = new ProductApplicationServiceImpl(
                 products, observations, domain, new ProductDataMapper(), VALIDATION.getValidator(), transaction);
         final CollectionCommand command = new CollectionCommand(UUID.randomUUID(), new ObservationId(UUID.randomUUID()),
@@ -84,15 +83,15 @@ final class ProductObservationTest {
 
         assertThrows(IllegalStateException.class, () -> transaction.execute((Runnable) () -> {
             resolution.onReintegrationRequest(request);
-            assertEquals(1, productDispatch.findByOutboxStatus(OutboxStatus.STARTED).size());
+            assertEquals(1, productIntegrationOutbox.findByTypeAndStatus(Type.OBSERVATION_FLOW_NAME, OutboxStatus.STARTED).size());
             throw new IllegalStateException("확정 전 실패");
         }));
         assertEquals(0, application.findObservation(receipt.observationId()).orElseThrow().revision());
-        assertTrue(productDispatch.findByOutboxStatus(OutboxStatus.STARTED).isEmpty());
+        assertTrue(productIntegrationOutbox.findByTypeAndStatus(Type.OBSERVATION_FLOW_NAME, OutboxStatus.STARTED).isEmpty());
 
         resolution.onReintegrationRequest(request);
         assertEquals(1, application.findObservation(receipt.observationId()).orElseThrow().revision());
-        assertEquals(1, productDispatch.findByOutboxStatus(OutboxStatus.STARTED).size());
+        assertEquals(1, productIntegrationOutbox.findByTypeAndStatus(Type.OBSERVATION_FLOW_NAME, OutboxStatus.STARTED).size());
     }
 
 }

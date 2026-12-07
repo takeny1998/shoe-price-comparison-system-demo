@@ -10,7 +10,8 @@ import demo.product.application.ProductMessageListenerImpl;
 import demo.product.application.ProductProfitCalculationRequestHelper;
 import demo.product.application.ResolutionMessageListenerImpl;
 import demo.product.application.mapper.ProductDataMapper;
-import demo.product.application.outbox.scheduler.ProductOutboxScheduler;
+import demo.product.application.outbox.scheduler.integration.IntegrationOutboxScheduler;
+import demo.product.application.outbox.scheduler.member.MemberOutboxScheduler;
 import demo.product.application.outbox.scheduler.integration.IntegrationOutboxHelper;
 import demo.product.application.outbox.scheduler.member.MemberOutboxHelper;
 import demo.product.dataaccess.adapter.IntegrationApprovalRepositoryImpl;
@@ -18,7 +19,6 @@ import demo.product.dataaccess.adapter.IntegrationOutboxRepositoryImpl;
 import demo.product.dataaccess.adapter.MemberOutboxRepositoryImpl;
 import demo.product.dataaccess.adapter.ObservationRepositoryImpl;
 import demo.product.dataaccess.adapter.ProductMemoryTransaction;
-import demo.product.dataaccess.adapter.ProductOutboxDispatchRepositoryImpl;
 import demo.product.dataaccess.adapter.ProductRepositoryImpl;
 import demo.product.domain.ProductDomainServiceImpl;
 import demo.product.messaging.listener.memory.ProductApprovalRequestMemoryListener;
@@ -40,12 +40,12 @@ public final class ProductConfiguration {
         final IntegrationApprovalRepositoryImpl approvals = new IntegrationApprovalRepositoryImpl(productTransaction);
         final IntegrationOutboxRepositoryImpl productIntegrationOutbox = new IntegrationOutboxRepositoryImpl(productTransaction);
         final MemberOutboxRepositoryImpl productMemberOutbox = new MemberOutboxRepositoryImpl(productTransaction);
-        final ProductOutboxDispatchRepositoryImpl productDispatch = new ProductOutboxDispatchRepositoryImpl(productTransaction);
         final IntegrationOutboxHelper productIntegrationHelper = new IntegrationOutboxHelper(productIntegrationOutbox);
         final MemberOutboxHelper productMemberHelper = new MemberOutboxHelper(productMemberOutbox);
-        final ProductOutboxScheduler productOutbound = new ProductOutboxScheduler(productDispatch, new IntegrationRequestMemoryPublisher(bus::enqueue),
-                new ProductApprovalResponseMemoryPublisher(bus::enqueue), new ProductProfitCalculationResponseMemoryPublisher(bus::enqueue),
-                productIntegrationHelper, productMemberHelper);
+        final IntegrationOutboxScheduler integrationOutbound = new IntegrationOutboxScheduler(productIntegrationHelper,
+                new IntegrationRequestMemoryPublisher(bus::enqueue), new ProductApprovalResponseMemoryPublisher(bus::enqueue));
+        final MemberOutboxScheduler memberOutbound = new MemberOutboxScheduler(
+                productMemberHelper, new ProductProfitCalculationResponseMemoryPublisher(bus::enqueue));
         final ProductDomainServiceImpl productDomain = new ProductDomainServiceImpl(clock);
         final ProductDataMapper productMapper = new ProductDataMapper();
         final ProductApplicationServiceImpl product = new ProductApplicationServiceImpl(
@@ -61,8 +61,8 @@ public final class ProductConfiguration {
         bus.subscribe(ProductMessages.CatalogInterpretation.class, interpretationListener::receive);
         bus.subscribe(ProductMessages.ApprovalRequest.class, productApprovalListener::receive);
         bus.subscribe(ProductMessages.ProfitCalculationRequest.class, profitCalculationListener::receive);
-        return new Components(product, productOutbound);
+        return new Components(product, integrationOutbound, memberOutbound);
     }
 
-    public record Components(ProductApplicationService application, OutboxScheduler outbox) {}
+    public record Components(ProductApplicationService application, OutboxScheduler integrationOutbox, OutboxScheduler memberOutbox) {}
 }

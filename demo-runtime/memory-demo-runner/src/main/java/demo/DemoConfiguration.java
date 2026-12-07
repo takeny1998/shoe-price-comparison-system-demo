@@ -42,7 +42,7 @@ public final class DemoConfiguration {
         return new DemoRuntime(catalog.application(), product.application(), integration.application(), opportunity.contributions(),
                 opportunity.profits(), member.application(), member.notifications(), member.deliveries(), bus,
                 member.registerRoute(), member.delivery(),
-                List.of(catalog.outbox(), product.outbox(), integration.requests(), integration.responses(),
+                List.of(catalog.outbox(), product.integrationOutbox(), product.memberOutbox(), integration.requests(), integration.responses(),
                         opportunity.responses(), opportunity.notifications(), member.calculations(), member.receipts()));
     }
 }

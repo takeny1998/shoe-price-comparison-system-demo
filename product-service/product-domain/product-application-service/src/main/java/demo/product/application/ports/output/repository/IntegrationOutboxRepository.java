@@ -1,20 +1,23 @@
 package demo.product.application.ports.output.repository;
 
 import demo.outbox.OutboxStatus;
-import demo.product.application.outbox.model.ProductOutboxMessage;
-import demo.product.application.outbox.model.ProductOutboxMessage.ApprovalResponse;
-import demo.product.application.outbox.model.ProductOutboxMessage.IntegrationRequest;
+import demo.product.application.outbox.model.integration.IntegrationOutboxMessage;
+import demo.product.application.outbox.model.integration.IntegrationOutboxMessage.ApprovalResponse;
+import demo.product.application.outbox.model.integration.IntegrationOutboxMessage.IntegrationRequest;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 public interface IntegrationOutboxRepository {
-    void saveIntegrationRequest(ProductOutboxMessage<IntegrationRequest> transmission);
+    void saveIntegrationRequest(IntegrationOutboxMessage<IntegrationRequest> transmission);
 
-    Optional<ProductOutboxMessage<?>> findApprovalResponse(UUID sagaId, boolean cancellation);
+    Optional<IntegrationOutboxMessage<?>> findApprovalResponse(UUID sagaId, boolean cancellation);
 
-    void saveApprovalResponse(ProductOutboxMessage<ApprovalResponse> transmission);
+    void saveApprovalResponse(IntegrationOutboxMessage<ApprovalResponse> transmission);
 
-    void queue(ProductOutboxMessage<?> transmission);
+    void queue(IntegrationOutboxMessage<?> transmission);
+
+    List<IntegrationOutboxMessage<?>> findByTypeAndStatus(IntegrationOutboxMessage.Type type, OutboxStatus status);
 
     void updateOutboxStatus(UUID messageId, OutboxStatus status);
 }

@@ -1,10 +1,10 @@
 package demo.product.application.ports.output.message.publisher;
 
 import demo.outbox.OutboxStatus;
-import demo.product.application.outbox.model.ProductOutboxMessage;
-import demo.product.application.outbox.model.ProductOutboxMessage.ApprovalResponse;
+import demo.product.application.outbox.model.integration.IntegrationOutboxMessage;
+import demo.product.application.outbox.model.integration.IntegrationOutboxMessage.ApprovalResponse;
 import java.util.function.BiConsumer;
 
 public interface ProductApprovalResponseMessagePublisher {
-    void publish(ProductOutboxMessage<ApprovalResponse> message, BiConsumer<ProductOutboxMessage<?>, OutboxStatus> callback);
+    void publish(IntegrationOutboxMessage<ApprovalResponse> message, BiConsumer<IntegrationOutboxMessage<?>, OutboxStatus> callback);
 }

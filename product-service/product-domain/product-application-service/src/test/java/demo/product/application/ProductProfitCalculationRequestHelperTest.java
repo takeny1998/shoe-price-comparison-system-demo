@@ -43,7 +43,7 @@ final class ProductProfitCalculationRequestHelperTest {
         helper.calculateProfit(request, MembershipGrade.LEVEL_0);
         verify(outbox).saveProfitResponse(argThat(response -> response.payload().status() == ProfitCalculationStatus.FAILED
                 && response.payload().profit().isEmpty() && !response.payload().failures().isEmpty()
-                && response.sagaId().orElseThrow().equals(request.sagaId())));
+                && response.sagaId().equals(request.sagaId())));
         verifyNoInteractions(domain);
     }
 

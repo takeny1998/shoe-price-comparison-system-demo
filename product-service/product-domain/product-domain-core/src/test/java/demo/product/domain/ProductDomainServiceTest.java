@@ -6,6 +6,9 @@ import demo.common.domain.valueobject.CatalogEntryId;
 import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.MembershipGrade;
 import demo.common.domain.valueobject.Money;
+import demo.common.domain.valueobject.ProfitCalculationStatus;
+import demo.product.domain.event.ProfitCalculationEvent;
+import java.util.List;
 import demo.common.domain.valueobject.ObservationId;
 import demo.common.domain.valueobject.ProductMarketId;
 import demo.common.domain.valueobject.TradeType;
@@ -108,5 +111,24 @@ final class ProductDomainServiceTest {
         assertEquals(PRICE, domain.calculateBuyingPrice(PRICE, MembershipGrade.LEVEL_0));
         assertEquals(new Money(new BigDecimal("8000")), domain.calculateBuyingPrice(PRICE, MembershipGrade.LEVEL_1));
         assertEquals(new Money(new BigDecimal("5000")), domain.calculateBuyingPrice(PRICE, MembershipGrade.LEVEL_2));
+    }
+
+    @Test
+    void returnsAFailureForEitherMissingQuoteBasisAndCalculatesWhenBothArePresent() {
+        final Optional<Money> observed = Optional.of(PRICE);
+        final Optional<Money> missing = Optional.empty();
+        for (final ProfitCalculationEvent event : List.of(
+                domain.calculateProfit(missing, observed, MembershipGrade.LEVEL_0),
+                domain.calculateProfit(observed, missing, MembershipGrade.LEVEL_0),
+                domain.calculateProfit(missing, missing, MembershipGrade.LEVEL_0))) {
+            assertEquals(ProfitCalculationStatus.FAILED, event.status());
+            assertEquals(Optional.empty(), event.profit());
+            assertEquals(List.of("견적 근거가 되는 관측을 찾을 수 없습니다."), event.failureMessages());
+        }
+
+        final ProfitCalculationEvent calculated = domain.calculateProfit(
+                observed, Optional.of(new Money(new BigDecimal("15000"))), MembershipGrade.LEVEL_1);
+        assertEquals(ProfitCalculationStatus.COMPLETED, calculated.status());
+        assertEquals(Optional.of(new Money(new BigDecimal("7000"))), calculated.profit());
     }
 }

@@ -14,6 +14,7 @@ import demo.product.domain.event.IntegrationApprovalEvent;
 import demo.product.domain.event.IntegrationCancelledEvent;
 import demo.product.domain.event.IntegrationFailedEvent;
 import demo.product.domain.event.ObservationCreatedEvent;
+import demo.product.domain.event.ProfitCalculationEvent;
 import demo.common.domain.valueobject.IntegrationApprovalStatus;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -94,8 +95,18 @@ public final class ProductDomainServiceImpl implements ProductDomainService {
     }
 
     @Override
-    public Money calculateProfit(final Money buyingPrice, final Money sellingPrice, final MembershipGrade grade) {
-        return sellingPrice.subtract(calculateBuyingPrice(buyingPrice, grade));
+    public ProfitCalculationEvent calculateProfit(final Optional<Money> buyingPrice, final Optional<Money> sellingPrice,
+                                                   final MembershipGrade grade) {
+        final List<String> failureMessages = new ArrayList<>();
+        if (buyingPrice.isEmpty() || sellingPrice.isEmpty()) {
+            failureMessages.add("견적 근거가 되는 관측을 찾을 수 없습니다.");
+        }
+        if (!failureMessages.isEmpty()) {
+            return ProfitCalculationEvent.builder()
+                    .profit(Optional.empty()).failureMessages(failureMessages).build();
+        }
+        final Money profit = sellingPrice.get().subtract(calculateBuyingPrice(buyingPrice.get(), grade));
+        return ProfitCalculationEvent.builder().profit(Optional.of(profit)).failureMessages(List.of()).build();
     }
 
     @Override

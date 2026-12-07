@@ -16,6 +16,8 @@ import demo.product.domain.entity.Observation;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.List;
+import demo.product.domain.event.ProfitCalculationEvent;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -40,11 +42,14 @@ final class ProductProfitCalculationRequestHelperTest {
 
     @Test
     void reportsMissingObservationAsBusinessFailure() {
+        final ProfitCalculationEvent failure = ProfitCalculationEvent.builder().profit(Optional.empty())
+                .failureMessages(List.of("견적 근거가 되는 관측을 찾을 수 없습니다.")).build();
+        when(domain.calculateProfit(Optional.empty(), Optional.empty(), MembershipGrade.LEVEL_0)).thenReturn(failure);
         helper.calculateProfit(request, MembershipGrade.LEVEL_0);
+        verify(domain).calculateProfit(Optional.empty(), Optional.empty(), MembershipGrade.LEVEL_0);
         verify(outbox).saveProfitResponse(argThat(response -> response.payload().status() == ProfitCalculationStatus.FAILED
                 && response.payload().profit().isEmpty() && !response.payload().failures().isEmpty()
                 && response.sagaId().equals(request.sagaId())));
-        verifyNoInteractions(domain);
     }
 
     @Test

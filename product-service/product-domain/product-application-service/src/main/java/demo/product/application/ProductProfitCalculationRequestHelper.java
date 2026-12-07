@@ -1,8 +1,6 @@
 package demo.product.application;
 
 import demo.common.domain.valueobject.MembershipGrade;
-import demo.common.domain.valueobject.Money;
-import demo.common.domain.valueobject.ProfitCalculationStatus;
 import demo.product.application.exception.QuoteReferenceMismatchException;
 import demo.product.application.mapper.ProductDataMapper;
 import demo.product.application.outbox.scheduler.member.MemberOutboxHelper;
@@ -11,7 +9,7 @@ import demo.product.application.ports.output.repository.ObservationRepository;
 import demo.product.application.ports.output.transaction.ProductTransaction;
 import demo.product.domain.ProductDomainService;
 import demo.product.domain.entity.Observation;
-import java.util.List;
+import demo.product.domain.event.ProfitCalculationEvent;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 
@@ -36,13 +34,9 @@ public final class ProductProfitCalculationRequestHelper {
             if (outbox.replayProfitResponse(request.sagaId())) {
                 return;
             }
-            if (buying.isEmpty() || selling.isEmpty()) {
-                outbox.saveResponseOutboxMessage(mapper.toProfitResponse(request, ProfitCalculationStatus.FAILED, Optional.empty(), List.of("견적 근거가 되는 관측을 찾을 수 없습니다.")));
-                return;
-            }
-            final Money profit = domain.calculateProfit(
-                    buying.get().observedPrice(), selling.get().observedPrice(), grade);
-            outbox.saveResponseOutboxMessage(mapper.toProfitResponse(request, ProfitCalculationStatus.COMPLETED, Optional.of(profit), List.of()));
+            final ProfitCalculationEvent calculation = domain.calculateProfit(
+                    buying.map(Observation::observedPrice), selling.map(Observation::observedPrice), grade);
+            outbox.saveResponseOutboxMessage(mapper.toProfitResponse(request, calculation));
         });
     }
 }

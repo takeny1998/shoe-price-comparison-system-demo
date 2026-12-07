@@ -3,7 +3,6 @@ package demo.product.application.mapper;
 import demo.common.domain.valueobject.IntegrationApprovalStatus;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ProductId;
-import demo.common.domain.valueobject.ProfitCalculationStatus;
 import demo.product.application.outbox.model.integration.IntegrationOutboxMessage.ApprovalResponse;
 import demo.product.application.outbox.model.integration.IntegrationOutboxMessage.IntegrationRequest;
 import demo.product.application.outbox.model.member.MemberOutboxMessage.ProfitResponse;
@@ -13,6 +12,7 @@ import demo.product.application.ports.input.message.listener.ProfitCalculationRe
 import demo.product.application.ports.input.service.ProductApplicationService.CollectionCommand;
 import demo.product.application.ports.input.service.ProductApplicationService.ObservationFindResult;
 import demo.product.domain.entity.Observation;
+import demo.product.domain.event.ProfitCalculationEvent;
 import demo.product.domain.ProductDomainService.IncomingIntegration;
 import demo.product.application.ports.input.message.listener.ProductMessageListener.ApprovalRequest;
 import demo.product.application.ports.input.service.ProductApplicationService.CollectionReceipt;
@@ -94,16 +94,15 @@ public final class ProductDataMapper {
                 .build();
     }
 
-    public ProfitResponse toProfitResponse(final ProfitCalculationRequest request, final ProfitCalculationStatus status,
-                                           final Optional<Money> profit, final List<String> failures) {
+    public ProfitResponse toProfitResponse(final ProfitCalculationRequest request, final ProfitCalculationEvent event) {
         return ProfitResponse.builder()
                 .flowId(request.flowId())
                 .sagaId(request.sagaId())
                 .profitId(request.profitId())
                 .memberId(request.memberId())
-                .status(status)
-                .profit(profit)
-                .failures(failures)
+                .status(event.status())
+                .profit(event.profit())
+                .failures(event.failureMessages())
                 .build();
     }
 }

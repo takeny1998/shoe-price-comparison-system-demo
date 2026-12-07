@@ -10,6 +10,7 @@ import demo.product.domain.entity.IntegrationApproval;
 import demo.product.domain.entity.Observation;
 import demo.product.domain.entity.Product;
 import demo.product.domain.event.ObservationCreatedEvent;
+import demo.product.domain.event.ProfitCalculationEvent;
 import demo.product.domain.event.IntegrationApprovalEvent;
 
 public interface ProductDomainService {
@@ -19,7 +20,7 @@ public interface ProductDomainService {
 
     IntegrationApprovalEvent cancelIntegration(IntegrationApproval approval);
 
-    Money calculateProfit(Money buyingPrice, Money sellingPrice, MembershipGrade grade);
+    ProfitCalculationEvent calculateProfit(Optional<Money> buyingPrice, Optional<Money> sellingPrice, MembershipGrade grade);
 
     Money calculateBuyingPrice(Money basePrice, MembershipGrade grade);
 

@@ -38,12 +38,11 @@ public final class IntegrationContributionSaga implements SagaStep<ContributionR
             final Integration integration = sagaHelper.findIntegration(saga.integrationId());
             integration.contribute();
             final ContributionSaga contribution = new ContributionSaga(saga.sagaId(), saga.flowId(), saga.integrationId(),
-                    Optional.of(response.contributionId()), sagaHelper.integrationStatusToSagaStatus(integration.status()));
+                    Optional.of(response.contributionId()), sagaHelper.integrationStatusToSagaStatus(integration.status()), integration.status());
             final ApprovalSaga approval = new ApprovalSaga(saga.sagaId(), saga.flowId(), saga.integrationId(),
-                    response.contributionId(), SagaStatus.PROCESSING);
+                    response.contributionId(), SagaStatus.PROCESSING, integration.status());
             repository.save(integration);
             contributions.saveContributionSaga(contribution);
-            observations.saveApprovalSaga(approval);
             observations.saveApprovalRequest(approval, mapper.toApproval(integration));
         });
     }
@@ -64,10 +63,10 @@ public final class IntegrationContributionSaga implements SagaStep<ContributionR
             final Integration integration = sagaHelper.findIntegration(saga.integrationId());
             integration.cancel(response.failures());
             final ContributionSaga contribution = new ContributionSaga(saga.sagaId(), saga.flowId(), saga.integrationId(),
-                    Optional.of(response.contributionId()), sagaHelper.integrationStatusToSagaStatus(integration.status()));
+                    Optional.of(response.contributionId()), sagaHelper.integrationStatusToSagaStatus(integration.status()), integration.status());
             final Optional<ApprovalSaga> approval = compensation
                     ? Optional.of(new ApprovalSaga(saga.sagaId(), saga.flowId(), saga.integrationId(),
-                            response.contributionId(), sagaHelper.integrationStatusToSagaStatus(integration.status())))
+                            response.contributionId(), sagaHelper.integrationStatusToSagaStatus(integration.status()), integration.status()))
                     : Optional.empty();
             repository.save(integration);
             contributions.saveContributionSaga(contribution);

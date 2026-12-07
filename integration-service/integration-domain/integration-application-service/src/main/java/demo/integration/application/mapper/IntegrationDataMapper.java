@@ -1,8 +1,9 @@
 package demo.integration.application.mapper;
 
 import demo.common.domain.valueobject.TradeType;
-import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Approval;
-import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Contribution;
+import demo.integration.application.outbox.model.observation.ObservationOutboxMessage.Approval;
+import demo.integration.application.outbox.model.contribution.IntegrationContributionOutboxMessage.Contribution;
+import demo.integration.application.outbox.model.contribution.IntegrationContributionOutboxMessage.Cancellation;
 import demo.integration.application.outbox.model.observation.IntegrationCreatedPayload;
 import demo.integration.application.ports.input.message.listener.IntegrationMessageListener.CreationRequest;
 import demo.integration.application.ports.input.service.IntegrationApplicationService.IntegrationResult;
@@ -61,6 +62,10 @@ public final class IntegrationDataMapper {
                 .status(integration.status())
                 .createdAt(event.createdAt())
                 .build();
+    }
+
+    public Cancellation toCancellation(final Integration integration) {
+        return new Cancellation(integration.id());
     }
 
     public Approval toApproval(final Integration integration) {

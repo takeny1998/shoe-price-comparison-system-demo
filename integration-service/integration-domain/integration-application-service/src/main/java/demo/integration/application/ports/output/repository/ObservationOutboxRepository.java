@@ -1,8 +1,8 @@
 package demo.integration.application.ports.output.repository;
 
-import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage;
 import demo.integration.application.outbox.model.observation.ApprovalSaga;
-import demo.integration.application.outbox.model.observation.CreationResponse;
+import demo.integration.application.outbox.model.observation.ObservationOutboxMessage;
+import demo.integration.application.outbox.model.observation.ObservationOutboxMessage.Type;
 import demo.outbox.OutboxStatus;
 import java.util.List;
 import java.util.Optional;
@@ -13,17 +13,11 @@ public interface ObservationOutboxRepository {
 
     void saveApprovalSaga(ApprovalSaga saga);
 
-    void saveObservationRequest(IntegrationRequestOutboxMessage<?> message);
+    void saveObservationMessage(ObservationOutboxMessage<?> message);
 
-    void saveCreationResponse(CreationResponse response);
+    Optional<ObservationOutboxMessage<?>> findByTypeAndFlowId(Type type, UUID flowId);
 
-    Optional<CreationResponse> findCreationResponse(UUID flowId);
+    List<ObservationOutboxMessage<?>> findByTypeAndStatus(Type type, OutboxStatus status);
 
-    void queueCreationResponse(CreationResponse response);
-
-    List<CreationResponse> findCreationResponsesByOutboxStatus(OutboxStatus status);
-
-    void updateCreationResponseStatus(UUID messageId, OutboxStatus status);
-
-    void updateRequestStatus(UUID messageId, OutboxStatus status);
+    void updateObservationMessageStatus(UUID messageId, OutboxStatus status);
 }

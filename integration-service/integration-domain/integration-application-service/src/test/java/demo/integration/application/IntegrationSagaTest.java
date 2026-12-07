@@ -10,22 +10,22 @@ import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.ProductMarketId;
 import demo.common.domain.valueobject.TradeType;
 import demo.integration.application.mapper.IntegrationDataMapper;
-import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage;
-import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Approval;
-import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Cancellation;
-import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Contribution;
-import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Release;
+import demo.integration.application.outbox.model.contribution.IntegrationContributionOutboxMessage;
+import demo.integration.application.outbox.model.observation.ObservationOutboxMessage.Approval;
+import demo.integration.application.outbox.model.contribution.IntegrationContributionOutboxMessage.Cancellation;
+import demo.integration.application.outbox.model.contribution.IntegrationContributionOutboxMessage.Contribution;
+import demo.integration.application.outbox.model.observation.ObservationOutboxMessage.Release;
 import demo.integration.application.outbox.model.contribution.ContributionSaga;
 import demo.integration.application.outbox.model.observation.ApprovalSaga;
-import demo.integration.application.outbox.model.observation.CreationResponse;
-import demo.integration.application.outbox.scheduler.IntegrationOutboxScheduler;
+import demo.integration.application.outbox.model.observation.ObservationOutboxMessage;
+import demo.integration.application.outbox.model.observation.ObservationOutboxMessage.Type;
+import demo.integration.application.outbox.scheduler.contribution.IntegrationContributionOutboxScheduler;
 import demo.integration.application.outbox.scheduler.contribution.IntegrationContributionOutboxHelper;
 import demo.integration.application.outbox.scheduler.observation.ObservationOutboxHelper;
 import demo.integration.application.ports.input.message.listener.IntegrationMessageListener.ApprovalResponse;
 import demo.integration.application.ports.input.message.listener.IntegrationMessageListener.ContributionResponse;
 import demo.integration.application.ports.input.message.listener.IntegrationMessageListener.CreationRequest;
 import demo.integration.application.ports.output.repository.IntegrationContributionOutboxRepository;
-import demo.integration.application.ports.output.repository.IntegrationOutboxDispatchRepository;
 import demo.integration.application.ports.output.repository.IntegrationRepository;
 import demo.integration.application.ports.output.repository.ObservationOutboxRepository;
 import demo.integration.domain.IntegrationDomainServiceImpl;
@@ -83,7 +83,7 @@ final class IntegrationSagaTest {
                 new Money(BigDecimal.ZERO), request.observedAt(), request.validUntil());
         assertThrows(ConstraintViolationException.class, () -> listener.createIntegration(invalid));
         assertTrue(store.findByFlowId(invalid.flowId()).isEmpty());
-        assertTrue(store.findByOutboxStatus(OutboxStatus.STARTED).isEmpty());
+        assertTrue(store.findContributionRequestsByStatus(OutboxStatus.STARTED).isEmpty());
     }
 
     @Test
@@ -91,79 +91,76 @@ final class IntegrationSagaTest {
         final CreationRequest request = request();
         listener.createIntegration(request);
         listener.createIntegration(request);
-        final IntegrationRequestOutboxMessage<?> started = store.findByOutboxStatus(OutboxStatus.STARTED).getFirst();
-        assertEquals(1, store.findByOutboxStatus(OutboxStatus.STARTED).size());
+        final IntegrationContributionOutboxMessage started = store.findContributionRequestsByStatus(OutboxStatus.STARTED).getFirst();
+        assertEquals(1, store.findContributionRequestsByStatus(OutboxStatus.STARTED).size());
         final Contribution obligation = assertInstanceOf(Contribution.class, started.payload());
         assertEquals(Optional.empty(), obligation.sellingPrice());
         assertEquals(Optional.of(request.price()), obligation.buyingPrice());
         final IntegrationId id = store.findByFlowId(request.flowId()).orElseThrow();
         assertEquals(IntegrationStatus.PENDING, store.findById(id).orElseThrow().status());
-        store.updateRequestStatus(started.messageId(), OutboxStatus.COMPLETED);
+        store.updateContributionRequestStatus(started.messageId(), OutboxStatus.COMPLETED);
 
-        final ContributionResponse contribution = new ContributionResponse(started.sagaId(), id, UUID.randomUUID(), ContributionStatus.COMPLETED, List.of());
+        final ContributionResponse contribution = new ContributionResponse(started.saga().sagaId(), id, UUID.randomUUID(), ContributionStatus.COMPLETED, List.of());
         listener.onContributionCompleted(contribution);
         listener.onContributionCompleted(contribution);
-        final IntegrationRequestOutboxMessage<?> approval = store.findByOutboxStatus(OutboxStatus.STARTED).getFirst();
-        assertEquals(1, store.findByOutboxStatus(OutboxStatus.STARTED).size());
+        final ObservationOutboxMessage<?> approval = store.findByTypeAndStatus(Type.INTEGRATION_SAGA_NAME, OutboxStatus.STARTED).getFirst();
+        assertEquals(1, store.findByTypeAndStatus(Type.INTEGRATION_SAGA_NAME, OutboxStatus.STARTED).size());
         assertInstanceOf(Approval.class, approval.payload());
-        store.updateRequestStatus(approval.messageId(), OutboxStatus.COMPLETED);
+        store.updateObservationMessageStatus(approval.messageId(), OutboxStatus.COMPLETED);
 
-        final ApprovalResponse response = new ApprovalResponse(approval.sagaId(), id, IntegrationApprovalStatus.APPROVED, List.of());
+        final ApprovalResponse response = new ApprovalResponse(approval.saga().orElseThrow().sagaId(), id, IntegrationApprovalStatus.APPROVED, List.of());
         listener.onIntegrationApproved(response);
         listener.onIntegrationApproved(response);
-        listener.onIntegrationFailed(new ApprovalResponse(approval.sagaId(), id, IntegrationApprovalStatus.FAILED, List.of()));
-        assertEquals(1, store.findByOutboxStatus(OutboxStatus.STARTED).size());
-        assertInstanceOf(Release.class, store.findByOutboxStatus(OutboxStatus.STARTED).getFirst().payload());
+        listener.onIntegrationFailed(new ApprovalResponse(approval.saga().orElseThrow().sagaId(), id, IntegrationApprovalStatus.FAILED, List.of()));
+        assertEquals(1, store.findByTypeAndStatus(Type.PROFIT_RELEASE_FLOW_NAME, OutboxStatus.STARTED).size());
+        assertInstanceOf(Release.class, store.findByTypeAndStatus(Type.PROFIT_RELEASE_FLOW_NAME, OutboxStatus.STARTED).getFirst().payload());
         assertEquals(IntegrationStatus.APPROVED, store.findById(id).orElseThrow().status());
     }
 
     @Test
     void anotherSagaStateKeepsAStartedContributionOutboxFromPublishing() {
         listener.createIntegration(request());
-        final IntegrationRequestOutboxMessage<?> message = store.findByOutboxStatus(OutboxStatus.STARTED).getFirst();
-        final ContributionSaga initial = store.findContributionSaga(message.sagaId()).orElseThrow();
+        final IntegrationContributionOutboxMessage message = store.findContributionRequestsByStatus(OutboxStatus.STARTED).getFirst();
+        final ContributionSaga initial = store.findContributionSaga(message.saga().sagaId()).orElseThrow();
         final List<UUID> published = new ArrayList<>();
-        final IntegrationOutboxScheduler scheduler = new IntegrationOutboxScheduler(store,
+        final IntegrationContributionOutboxScheduler scheduler = new IntegrationContributionOutboxScheduler(contributionOutbox,
                 (request, callback) -> {
                     published.add(request.messageId());
                     callback.accept(request, OutboxStatus.COMPLETED);
-                },
-                (request, callback) -> { throw new AssertionError("승인 요청이 존재하지 않습니다."); },
-                (request, callback) -> { throw new AssertionError("취소 요청이 존재하지 않습니다."); },
-                (request, callback) -> { throw new AssertionError("공개 요청이 존재하지 않습니다."); },
-                contributionOutbox, observationOutbox);
+                });
         store.saveContributionSaga(new ContributionSaga(initial.sagaId(), initial.flowId(), initial.integrationId(),
-                initial.contributionId(), SagaStatus.COMPENSATING));
+                initial.contributionId(), SagaStatus.COMPENSATING, IntegrationStatus.CANCELLING));
         scheduler.processOutboxMessage();
         assertTrue(published.isEmpty());
-        assertEquals(List.of(message), store.findByOutboxStatus(OutboxStatus.STARTED));
+        assertEquals(List.of(message.messageId()), store.findContributionRequestsByStatus(OutboxStatus.STARTED).stream()
+                .map(IntegrationContributionOutboxMessage::messageId).toList());
 
         store.saveContributionSaga(initial);
         scheduler.processOutboxMessage();
         assertEquals(List.of(message.messageId()), published);
-        assertTrue(store.findByOutboxStatus(OutboxStatus.STARTED).isEmpty());
-        assertEquals(initial, store.findContributionSaga(message.sagaId()).orElseThrow());
+        assertTrue(store.findContributionRequestsByStatus(OutboxStatus.STARTED).isEmpty());
+        assertEquals(initial, store.findContributionSaga(message.saga().sagaId()).orElseThrow());
     }
 
     @Test
     void failedApprovalWaitsForTheCorrelatedCompensationResponse() {
         final CreationRequest request = request();
         listener.createIntegration(request);
-        final IntegrationRequestOutboxMessage<?> started = store.findByOutboxStatus(OutboxStatus.STARTED).getFirst();
-        store.updateRequestStatus(started.messageId(), OutboxStatus.COMPLETED);
+        final IntegrationContributionOutboxMessage started = store.findContributionRequestsByStatus(OutboxStatus.STARTED).getFirst();
+        store.updateContributionRequestStatus(started.messageId(), OutboxStatus.COMPLETED);
         final IntegrationId id = store.findByFlowId(request.flowId()).orElseThrow();
-        final ContributionResponse contribution = new ContributionResponse(started.sagaId(), id, UUID.randomUUID(), ContributionStatus.COMPLETED, List.of());
+        final ContributionResponse contribution = new ContributionResponse(started.saga().sagaId(), id, UUID.randomUUID(), ContributionStatus.COMPLETED, List.of());
         listener.onContributionCompleted(contribution);
-        store.updateRequestStatus(store.findByOutboxStatus(OutboxStatus.STARTED).getFirst().messageId(), OutboxStatus.COMPLETED);
+        store.updateObservationMessageStatus(store.findByTypeAndStatus(Type.INTEGRATION_SAGA_NAME, OutboxStatus.STARTED).getFirst().messageId(), OutboxStatus.COMPLETED);
 
-        final ApprovalResponse approval = new ApprovalResponse(started.sagaId(), id, IntegrationApprovalStatus.FAILED, List.of("해석 불일치"));
+        final ApprovalResponse approval = new ApprovalResponse(started.saga().sagaId(), id, IntegrationApprovalStatus.FAILED, List.of("해석 불일치"));
         listener.onIntegrationFailed(approval);
         listener.onIntegrationFailed(approval);
-        listener.onIntegrationApproved(new ApprovalResponse(started.sagaId(), id, IntegrationApprovalStatus.APPROVED, List.of()));
-        listener.onContributionCancelled(new ContributionResponse(started.sagaId(), id, UUID.randomUUID(), ContributionStatus.CANCELLED, List.of()));
+        listener.onIntegrationApproved(new ApprovalResponse(started.saga().sagaId(), id, IntegrationApprovalStatus.APPROVED, List.of()));
+        listener.onContributionCancelled(new ContributionResponse(started.saga().sagaId(), id, UUID.randomUUID(), ContributionStatus.CANCELLED, List.of()));
         assertEquals(IntegrationStatus.CANCELLING, store.findById(id).orElseThrow().status());
-        assertEquals(1, store.findByOutboxStatus(OutboxStatus.STARTED).size());
-        assertInstanceOf(Cancellation.class, store.findByOutboxStatus(OutboxStatus.STARTED).getFirst().payload());
+        assertEquals(1, store.findContributionRequestsByStatus(OutboxStatus.STARTED).size());
+        assertInstanceOf(Cancellation.class, store.findContributionRequestsByStatus(OutboxStatus.STARTED).getFirst().payload());
 
         final ContributionResponse cancelled = new ContributionResponse(contribution.sagaId(), id, contribution.contributionId(),
                 ContributionStatus.CANCELLED, List.of());
@@ -178,41 +175,15 @@ final class IntegrationSagaTest {
                 1, new ProductMarketId("BUY-A", "001"), TradeType.BUYING, new CatalogEntryId(UUID.randomUUID()),
                 new Money(BigDecimal.TEN), NOW, NOW.plusSeconds(60));
     }
-    private static final class WorkflowRecorder implements IntegrationRepository, IntegrationOutboxDispatchRepository,
-                       IntegrationContributionOutboxRepository, ObservationOutboxRepository {
+    private static final class WorkflowRecorder implements IntegrationRepository,
+            IntegrationContributionOutboxRepository, ObservationOutboxRepository {
         private Integration round;
         private Optional<UUID> flowId = Optional.empty();
         private Optional<ContributionSaga> contributionSaga = Optional.empty();
         private Optional<ApprovalSaga> approvalSaga = Optional.empty();
-        private final List<IntegrationRequestOutboxMessage<?>> recorded = new ArrayList<>();
-        private Optional<CreationResponse> response = Optional.empty();
-        private Optional<CreationResponse> pendingResponse = Optional.empty();
-
-        @Override
-        public void saveCreationResponse(final CreationResponse created) {
-            response = Optional.of(created);
-            queueCreationResponse(created);
-        }
-
-        @Override
-        public Optional<CreationResponse> findCreationResponse(final UUID flowId) {
-            return response.filter(value -> value.flowId().equals(flowId));
-        }
-
-        @Override
-        public void queueCreationResponse(final CreationResponse created) {
-            pendingResponse = Optional.of(created);
-        }
-
-        @Override
-        public List<CreationResponse> findCreationResponsesByOutboxStatus(final OutboxStatus status) {
-            return pendingResponse.stream().toList();
-        }
-
-        @Override
-        public void updateCreationResponseStatus(final UUID messageId, final OutboxStatus status) {
-            pendingResponse = pendingResponse.filter(value -> !value.messageId().equals(messageId));
-        }
+        private final List<IntegrationContributionOutboxMessage> contributions = new ArrayList<>();
+        private final List<ObservationOutboxMessage<?>> observations = new ArrayList<>();
+        private final List<UUID> dispatched = new ArrayList<>();
 
         @Override
         public Optional<Integration> findById(final IntegrationId id) {
@@ -248,6 +219,7 @@ final class IntegrationSagaTest {
         @Override
         public void saveContributionSaga(final ContributionSaga saga) {
             contributionSaga = Optional.of(saga);
+            contributions.replaceAll(message -> message.saga().sagaId().equals(saga.sagaId()) ? message.withSaga(saga) : message);
         }
 
         @Override
@@ -256,23 +228,45 @@ final class IntegrationSagaTest {
         }
 
         @Override
-        public void saveContributionRequest(final IntegrationRequestOutboxMessage<?> message) {
-            recorded.add(message);
+        public void saveContributionRequest(final IntegrationContributionOutboxMessage message) {
+            contributions.add(message);
+            saveContributionSaga(message.saga());
         }
 
         @Override
-        public void saveObservationRequest(final IntegrationRequestOutboxMessage<?> message) {
-            recorded.add(message);
+        public List<IntegrationContributionOutboxMessage> findContributionRequestsByStatus(final OutboxStatus status) {
+            return contributions.stream().filter(message -> !dispatched.contains(message.messageId())).toList();
         }
 
         @Override
-        public List<IntegrationRequestOutboxMessage<?>> findByOutboxStatus(final OutboxStatus status) {
-            return List.copyOf(recorded);
+        public void saveObservationMessage(final ObservationOutboxMessage<?> message) {
+            if (message.type() == Type.INTEGRATION_SAGA_NAME) {
+                message.saga().ifPresent(this::saveApprovalSaga);
+            }
+            if (observations.stream().noneMatch(existing -> existing.messageId().equals(message.messageId()))) {
+                observations.add(message);
+            }
+            dispatched.remove(message.messageId());
         }
 
         @Override
-        public void updateRequestStatus(final UUID messageId, final OutboxStatus status) {
-            recorded.removeIf(message -> message.messageId().equals(messageId));
+        public Optional<ObservationOutboxMessage<?>> findByTypeAndFlowId(final Type type, final UUID flowId) {
+            return observations.stream().filter(message -> message.type() == type && message.flowId().equals(flowId)).findFirst();
+        }
+
+        @Override
+        public List<ObservationOutboxMessage<?>> findByTypeAndStatus(final Type type, final OutboxStatus status) {
+            return observations.stream().filter(message -> message.type() == type && !dispatched.contains(message.messageId())).toList();
+        }
+
+        @Override
+        public void updateContributionRequestStatus(final UUID messageId, final OutboxStatus status) {
+            dispatched.add(messageId);
+        }
+
+        @Override
+        public void updateObservationMessageStatus(final UUID messageId, final OutboxStatus status) {
+            dispatched.add(messageId);
         }
     }
 }

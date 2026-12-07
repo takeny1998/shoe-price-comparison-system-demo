@@ -1,12 +1,13 @@
 package demo.integration.application.outbox.scheduler.contribution;
 
-import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage;
-import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Cancellation;
-import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Contribution;
 import demo.integration.application.outbox.model.contribution.ContributionSaga;
+import demo.integration.application.outbox.model.contribution.IntegrationContributionOutboxMessage;
+import demo.integration.application.outbox.model.contribution.IntegrationContributionOutboxMessage.Cancellation;
+import demo.integration.application.outbox.model.contribution.IntegrationContributionOutboxMessage.Contribution;
 import demo.integration.application.ports.output.repository.IntegrationContributionOutboxRepository;
 import demo.outbox.OutboxStatus;
 import demo.saga.SagaStatus;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -15,16 +16,18 @@ import lombok.RequiredArgsConstructor;
 public final class IntegrationContributionOutboxHelper {
     private final IntegrationContributionOutboxRepository repository;
 
-    public void updateOutboxMessage(final IntegrationRequestOutboxMessage<?> message, final OutboxStatus status) {
-        repository.updateRequestStatus(message.messageId(), status);
+    public void updateOutboxMessage(final IntegrationContributionOutboxMessage message, final OutboxStatus status) {
+        repository.updateContributionRequestStatus(message.messageId(), status);
     }
 
     public void saveContributionRequest(final ContributionSaga saga, final Contribution payload) {
-        repository.saveContributionRequest(new IntegrationRequestOutboxMessage<>(UUID.randomUUID(), saga.sagaId(), saga.flowId(), payload));
+        repository.saveContributionRequest(new IntegrationContributionOutboxMessage(UUID.randomUUID(), saga,
+                IntegrationContributionOutboxMessage.INTEGRATION_SAGA_NAME, payload));
     }
 
     public void saveCancellationRequest(final ContributionSaga saga, final Cancellation payload) {
-        repository.saveContributionRequest(new IntegrationRequestOutboxMessage<>(UUID.randomUUID(), saga.sagaId(), saga.flowId(), payload));
+        repository.saveContributionRequest(new IntegrationContributionOutboxMessage(UUID.randomUUID(), saga,
+                IntegrationContributionOutboxMessage.INTEGRATION_SAGA_NAME, payload));
     }
 
     public Optional<ContributionSaga> findContributionSaga(final UUID sagaId) {
@@ -35,7 +38,12 @@ public final class IntegrationContributionOutboxHelper {
         repository.saveContributionSaga(saga);
     }
 
-    public boolean canPublish(final UUID sagaId, final SagaStatus status) {
-        return repository.findContributionSaga(sagaId).filter(saga -> saga.status() == status).isPresent();
+    public List<IntegrationContributionOutboxMessage> findReadyRequests() {
+        return repository.findContributionRequestsByStatus(OutboxStatus.STARTED).stream()
+                .filter(message -> message.saga().status() == switch (message.payload()) {
+                    case Contribution ignored -> SagaStatus.STARTED;
+                    case Cancellation ignored -> SagaStatus.COMPENSATING;
+                })
+                .toList();
     }
 }

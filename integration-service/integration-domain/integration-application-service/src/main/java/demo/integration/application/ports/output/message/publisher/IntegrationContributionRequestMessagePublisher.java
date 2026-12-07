@@ -1,10 +1,9 @@
 package demo.integration.application.ports.output.message.publisher;
 
-import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage;
-import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Contribution;
+import demo.integration.application.outbox.model.contribution.IntegrationContributionOutboxMessage;
 import demo.outbox.OutboxStatus;
 import java.util.function.BiConsumer;
 
 public interface IntegrationContributionRequestMessagePublisher {
-    void publish(IntegrationRequestOutboxMessage<Contribution> message, BiConsumer<IntegrationRequestOutboxMessage<?>, OutboxStatus> callback);
+    void publish(IntegrationContributionOutboxMessage message, BiConsumer<IntegrationContributionOutboxMessage, OutboxStatus> callback);
 }

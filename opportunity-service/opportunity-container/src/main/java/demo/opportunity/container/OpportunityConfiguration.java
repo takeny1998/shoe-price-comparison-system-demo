@@ -16,7 +16,6 @@ import demo.opportunity.dataaccess.adapter.OpportunityRepositoryImpl;
 import demo.opportunity.dataaccess.adapter.ProfitRepositoryImpl;
 import demo.opportunity.domain.ContributionDomainServiceImpl;
 import demo.opportunity.domain.OpportunityDomainServiceImpl;
-import demo.opportunity.messaging.listener.memory.ContributionCancellationRequestMemoryListener;
 import demo.opportunity.messaging.listener.memory.ContributionRequestMemoryListener;
 import demo.opportunity.messaging.listener.memory.ProfitReleaseRequestMemoryListener;
 import demo.opportunity.messaging.publisher.memory.ContributionResponseMemoryPublisher;
@@ -42,7 +41,6 @@ public final class OpportunityConfiguration {
         final ContributionMessageListenerImpl contribution = new ContributionMessageListenerImpl(
                 contributions, opportunities, contributionOutbox, contributionDomain, profitRepository, profitOutbox, opportunityTransaction, validator);
         final ContributionRequestMemoryListener contributionRequestListener = new ContributionRequestMemoryListener(contribution);
-        final ContributionCancellationRequestMemoryListener contributionCancellationListener = new ContributionCancellationRequestMemoryListener(contribution);
         final ProfitReleaseRequestMemoryListener profitReleaseListener = new ProfitReleaseRequestMemoryListener(contribution);
         final demo.opportunity.application.outbox.scheduler.integration.IntegrationOutboxScheduler contributionOutbound =
                 new demo.opportunity.application.outbox.scheduler.integration.IntegrationOutboxScheduler(
@@ -50,8 +48,7 @@ public final class OpportunityConfiguration {
         final NotificationOutboxScheduler notificationOutbound = new NotificationOutboxScheduler(
                 profitOutbox, new ProfitNotificationMemoryPublisher(bus::enqueue));
         final ProfitApplicationService profits = new ProfitApplicationService(profitRepository);
-        bus.subscribe(OpportunityMessages.ContributionRequest.class, contributionRequestListener::receive);
-        bus.subscribe(OpportunityMessages.CancellationRequest.class, contributionCancellationListener::receive);
+        bus.subscribe(OpportunityMessages.ContributionCommand.class, contributionRequestListener::receive);
         bus.subscribe(OpportunityMessages.ReleaseRequest.class, profitReleaseListener::receive);
         return new Components(new ContributionQueryService(contributions), profits, contributionOutbound, notificationOutbound);
     }

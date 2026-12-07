@@ -11,13 +11,12 @@ import demo.integration.application.IntegrationCreateHelper;
 import demo.integration.application.IntegrationMessageListenerImpl;
 import demo.integration.application.IntegrationSagaHelper;
 import demo.integration.application.mapper.IntegrationDataMapper;
-import demo.integration.application.outbox.scheduler.IntegrationOutboxScheduler;
+import demo.integration.application.outbox.scheduler.contribution.IntegrationContributionOutboxScheduler;
 import demo.integration.application.outbox.scheduler.contribution.IntegrationContributionOutboxHelper;
-import demo.integration.application.outbox.scheduler.observation.IntegrationCreateResponseOutboxScheduler;
+import demo.integration.application.outbox.scheduler.observation.ObservationOutboxScheduler;
 import demo.integration.application.outbox.scheduler.observation.ObservationOutboxHelper;
 import demo.integration.dataaccess.adapter.IntegrationContributionOutboxRepositoryImpl;
 import demo.integration.dataaccess.adapter.IntegrationMemoryTransaction;
-import demo.integration.dataaccess.adapter.IntegrationOutboxDispatchRepositoryImpl;
 import demo.integration.dataaccess.adapter.IntegrationRepositoryImpl;
 import demo.integration.dataaccess.adapter.ObservationOutboxRepositoryImpl;
 import demo.integration.domain.IntegrationDomainServiceImpl;
@@ -25,7 +24,6 @@ import demo.integration.messaging.listener.memory.ContributionResponseMemoryList
 import demo.integration.messaging.listener.memory.IntegrationRequestMemoryListener;
 import demo.integration.messaging.listener.memory.ProductApprovalResponseMemoryListener;
 import demo.integration.messaging.message.CreationResponseMessage;
-import demo.integration.messaging.publisher.memory.ContributionCancellationRequestMemoryPublisher;
 import demo.integration.messaging.publisher.memory.IntegrationContributionRequestMemoryPublisher;
 import demo.integration.messaging.publisher.memory.IntegrationCreateResponseMemoryPublisher;
 import demo.integration.messaging.publisher.memory.ProductApprovalRequestMemoryPublisher;
@@ -44,7 +42,6 @@ public final class IntegrationConfiguration {
         final IntegrationRepositoryImpl integrations = new IntegrationRepositoryImpl(integrationTransaction);
         final IntegrationContributionOutboxRepositoryImpl integrationContributions = new IntegrationContributionOutboxRepositoryImpl(integrationTransaction);
         final ObservationOutboxRepositoryImpl integrationObservations = new ObservationOutboxRepositoryImpl(integrationTransaction);
-        final IntegrationOutboxDispatchRepositoryImpl integrationDispatch = new IntegrationOutboxDispatchRepositoryImpl(integrationTransaction);
         final IntegrationDomainServiceImpl integrationDomain = new IntegrationDomainServiceImpl(clock);
         final IntegrationDataMapper integrationMapper = new IntegrationDataMapper();
         final IntegrationContributionOutboxHelper integrationContributionHelper = new IntegrationContributionOutboxHelper(integrationContributions);
@@ -58,12 +55,11 @@ public final class IntegrationConfiguration {
         final IntegrationRequestMemoryListener integrationRequestListener = new IntegrationRequestMemoryListener(integrationListener);
         final ContributionResponseMemoryListener contributionResponseListener = new ContributionResponseMemoryListener(integrationListener);
         final ProductApprovalResponseMemoryListener approvalResponseListener = new ProductApprovalResponseMemoryListener(integrationListener);
-        final IntegrationOutboxScheduler integrationOutbound = new IntegrationOutboxScheduler(integrationDispatch, new IntegrationContributionRequestMemoryPublisher(bus::enqueue),
-                new ProductApprovalRequestMemoryPublisher(bus::enqueue), new ContributionCancellationRequestMemoryPublisher(bus::enqueue),
-                new ProfitReleaseRequestMemoryPublisher(bus::enqueue),
-                integrationContributionHelper, integrationObservationHelper);
-        final IntegrationCreateResponseOutboxScheduler integrationResponsesPublisher =
-                new IntegrationCreateResponseOutboxScheduler(integrationObservationHelper, new IntegrationCreateResponseMemoryPublisher(integrationResponses));
+        final IntegrationContributionOutboxScheduler integrationOutbound = new IntegrationContributionOutboxScheduler(
+                integrationContributionHelper, new IntegrationContributionRequestMemoryPublisher(bus::enqueue));
+        final ObservationOutboxScheduler integrationResponsesPublisher = new ObservationOutboxScheduler(integrationObservationHelper,
+                new ProductApprovalRequestMemoryPublisher(bus::enqueue), new IntegrationCreateResponseMemoryPublisher(integrationResponses),
+                new ProfitReleaseRequestMemoryPublisher(bus::enqueue));
         bus.subscribe(ProductMessages.IntegrationCreation.class, integrationRequestListener::receive);
         bus.subscribe(OpportunityMessages.ContributionResponse.class, contributionResponseListener::receive);
         bus.subscribe(ProductMessages.ApprovalResponse.class, approvalResponseListener::receive);

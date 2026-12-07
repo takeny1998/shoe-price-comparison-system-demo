@@ -6,17 +6,15 @@ import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ObservationId;
 import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.ProductMarketId;
-import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.OpportunityMessages;
 import demo.common.messaging.OpportunityMessages.ContributionRequest;
 import demo.opportunity.application.ports.input.message.listener.OpportunityMessageListener;
 import java.util.UUID;
 
 public final class ContributionMessagingDataMapper {
-    public OpportunityMessageListener.ContributionRequest toContributionRequest(final MessageEnvelope<OpportunityMessages.ContributionRequest> message, final UUID sagaId) {
-        final ContributionRequest payload = message.payload();
+    public OpportunityMessageListener.ContributionRequest toContributionRequest(final OpportunityMessages.ContributionRequest payload, final UUID flowId, final UUID sagaId) {
         return OpportunityMessageListener.ContributionRequest.builder()
-                .flowId(message.flowId())
+                .flowId(flowId)
                 .sagaId(sagaId)
                 .integrationId(new IntegrationId(payload.integrationId()))
                 .productId(new ProductId(payload.productId()))
@@ -32,11 +30,11 @@ public final class ContributionMessagingDataMapper {
                 .build();
     }
 
-    public OpportunityMessageListener.CancellationRequest toCancellationRequest(final MessageEnvelope<OpportunityMessages.CancellationRequest> message, final UUID sagaId) {
+    public OpportunityMessageListener.CancellationRequest toCancellationRequest(final UUID integrationId, final UUID flowId, final UUID sagaId) {
         return OpportunityMessageListener.CancellationRequest.builder()
-                .flowId(message.flowId())
+                .flowId(flowId)
                 .sagaId(sagaId)
-                .integrationId(new IntegrationId(message.payload().integrationId()))
+                .integrationId(new IntegrationId(integrationId))
                 .build();
     }
 }

@@ -1,7 +1,8 @@
 package demo.integration.messaging.publisher.memory;
 
 import demo.common.messaging.MemoryPublication;
-import demo.integration.application.outbox.model.observation.CreationResponse;
+import demo.integration.application.outbox.model.observation.ObservationOutboxMessage;
+import demo.integration.application.outbox.model.observation.IntegrationCreatedPayload;
 import demo.integration.application.ports.output.message.publisher.IntegrationCreateResponseMessagePublisher;
 import demo.integration.messaging.mapper.IntegrationCreateResponseMessagingDataMapper;
 import demo.integration.messaging.message.CreationResponseMessage;
@@ -16,7 +17,7 @@ public final class IntegrationCreateResponseMemoryPublisher implements Integrati
     private final IntegrationCreateResponseMessagingDataMapper mapper = new IntegrationCreateResponseMessagingDataMapper();
 
     @Override
-    public void publish(final CreationResponse response, final BiConsumer<CreationResponse, OutboxStatus> callback) {
+    public void publish(final ObservationOutboxMessage<IntegrationCreatedPayload> response, final BiConsumer<ObservationOutboxMessage<?>, OutboxStatus> callback) {
         MemoryPublication.send(response, callback, () -> {
             transport.accept(mapper.toCreationResponseMessage(response));
         });

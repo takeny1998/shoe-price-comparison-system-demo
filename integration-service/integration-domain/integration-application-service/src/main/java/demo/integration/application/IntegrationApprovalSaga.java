@@ -1,8 +1,7 @@
 package demo.integration.application;
 
 import demo.common.domain.valueobject.IntegrationApprovalStatus;
-import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Cancellation;
-import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Release;
+import demo.integration.application.mapper.IntegrationDataMapper;
 import demo.integration.application.outbox.model.contribution.ContributionSaga;
 import demo.integration.application.outbox.model.observation.ApprovalSaga;
 import demo.integration.application.outbox.scheduler.contribution.IntegrationContributionOutboxHelper;
@@ -26,6 +25,7 @@ public final class IntegrationApprovalSaga implements SagaStep<ApprovalResponse>
     private final IntegrationDomainService domain;
 
     private final IntegrationSagaHelper sagaHelper;
+    private final IntegrationDataMapper mapper = new IntegrationDataMapper();
 
     @Override
     public void process(final ApprovalResponse response) {
@@ -38,10 +38,10 @@ public final class IntegrationApprovalSaga implements SagaStep<ApprovalResponse>
             final Integration integration = sagaHelper.findIntegration(saga.integrationId());
             domain.approveIntegration(integration);
             final ApprovalSaga approved = new ApprovalSaga(saga.sagaId(), saga.flowId(), saga.integrationId(),
-                    saga.contributionId(), sagaHelper.integrationStatusToSagaStatus(integration.status()));
+                    saga.contributionId(), sagaHelper.integrationStatusToSagaStatus(integration.status()), integration.status());
             repository.save(integration);
             observations.saveApprovalSaga(approved);
-            observations.saveReleaseRequest(approved, new Release(saga.integrationId()));
+            observations.saveReleaseRequest(approved);
         });
     }
 
@@ -58,9 +58,9 @@ public final class IntegrationApprovalSaga implements SagaStep<ApprovalResponse>
             if (cancelled) {
                 integration.cancel(response.failures());
                 final ApprovalSaga approval = new ApprovalSaga(saga.sagaId(), saga.flowId(), saga.integrationId(),
-                        saga.contributionId(), sagaHelper.integrationStatusToSagaStatus(integration.status()));
+                        saga.contributionId(), sagaHelper.integrationStatusToSagaStatus(integration.status()), integration.status());
                 final ContributionSaga contribution = new ContributionSaga(saga.sagaId(), saga.flowId(), saga.integrationId(),
-                        Optional.of(saga.contributionId()), SagaStatus.COMPENSATED);
+                        Optional.of(saga.contributionId()), SagaStatus.COMPENSATED, integration.status());
                 repository.save(integration);
                 contributions.saveContributionSaga(contribution);
                 observations.saveApprovalSaga(approval);
@@ -68,13 +68,13 @@ public final class IntegrationApprovalSaga implements SagaStep<ApprovalResponse>
             }
             domain.startIntegrationCancellation(integration, response.failures());
             final ApprovalSaga approval = new ApprovalSaga(saga.sagaId(), saga.flowId(), saga.integrationId(),
-                    saga.contributionId(), sagaHelper.integrationStatusToSagaStatus(integration.status()));
+                    saga.contributionId(), sagaHelper.integrationStatusToSagaStatus(integration.status()), integration.status());
             final ContributionSaga contribution = new ContributionSaga(saga.sagaId(), saga.flowId(), saga.integrationId(),
-                    Optional.of(saga.contributionId()), SagaStatus.COMPENSATING);
+                    Optional.of(saga.contributionId()), SagaStatus.COMPENSATING, integration.status());
             repository.save(integration);
             contributions.saveContributionSaga(contribution);
             observations.saveApprovalSaga(approval);
-            contributions.saveCancellationRequest(contribution, new Cancellation(saga.integrationId()));
+            contributions.saveCancellationRequest(contribution, mapper.toCancellation(integration));
         });
     }
 

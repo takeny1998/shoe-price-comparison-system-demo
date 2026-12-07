@@ -1,10 +1,11 @@
 package demo.integration.messaging.mapper;
 
-import demo.integration.application.outbox.model.observation.CreationResponse;
+import demo.integration.application.outbox.model.observation.ObservationOutboxMessage;
+import demo.integration.application.outbox.model.observation.IntegrationCreatedPayload;
 import demo.integration.messaging.message.CreationResponseMessage;
 
 public final class IntegrationCreateResponseMessagingDataMapper {
-    public CreationResponseMessage toCreationResponseMessage(final CreationResponse response) {
+    public CreationResponseMessage toCreationResponseMessage(final ObservationOutboxMessage<IntegrationCreatedPayload> response) {
         return CreationResponseMessage.builder()
                 .messageId(response.messageId())
                 .flowId(response.flowId())

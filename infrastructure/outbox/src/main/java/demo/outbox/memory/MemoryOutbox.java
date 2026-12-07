@@ -32,6 +32,14 @@ public final class MemoryOutbox<M> {
         }
     }
 
+    public List<M> findAll() {
+        return publications.values().stream().map(Publication::message).toList();
+    }
+
+    public void replaceMessage(final UUID id, final M message) {
+        publications.computeIfPresent(id, (key, publication) -> new Publication<>(message, publication.status()));
+    }
+
     public List<M> findByStatus(final OutboxStatus status) {
         return publications.values().stream()
                 .filter(publication -> publication.status() == status)

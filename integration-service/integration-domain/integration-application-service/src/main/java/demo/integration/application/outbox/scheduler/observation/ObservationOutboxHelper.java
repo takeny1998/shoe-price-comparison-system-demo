@@ -1,10 +1,10 @@
 package demo.integration.application.outbox.scheduler.observation;
 
-import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage;
-import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Approval;
-import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Release;
 import demo.integration.application.outbox.model.observation.ApprovalSaga;
-import demo.integration.application.outbox.model.observation.CreationResponse;
+import demo.integration.application.outbox.model.observation.ObservationOutboxMessage;
+import demo.integration.application.outbox.model.observation.ObservationOutboxMessage.Approval;
+import demo.integration.application.outbox.model.observation.ObservationOutboxMessage.Release;
+import demo.integration.application.outbox.model.observation.ObservationOutboxMessage.Type;
 import demo.integration.application.outbox.model.observation.IntegrationCreatedPayload;
 import demo.integration.application.ports.output.repository.ObservationOutboxRepository;
 import demo.outbox.OutboxStatus;
@@ -18,23 +18,25 @@ import lombok.RequiredArgsConstructor;
 public final class ObservationOutboxHelper {
     private final ObservationOutboxRepository repository;
 
-    public List<CreationResponse> findByOutboxStatus(final OutboxStatus status) {
-        return repository.findCreationResponsesByOutboxStatus(status);
+    public List<ObservationOutboxMessage<?>> findReady(final Type type) {
+        return repository.findByTypeAndStatus(type, OutboxStatus.STARTED).stream()
+                .filter(message -> type != Type.INTEGRATION_SAGA_NAME
+                        || message.saga().filter(saga -> saga.status() == SagaStatus.PROCESSING).isPresent())
+                .toList();
     }
 
-    public void updateOutboxMessage(final CreationResponse message, final OutboxStatus status) {
-        repository.updateCreationResponseStatus(message.messageId(), status);
-    }
-    public void updateOutboxMessage(final IntegrationRequestOutboxMessage<?> message, final OutboxStatus status) {
-        repository.updateRequestStatus(message.messageId(), status);
+    public void updateOutboxMessage(final ObservationOutboxMessage<?> message, final OutboxStatus status) {
+        repository.updateObservationMessageStatus(message.messageId(), status);
     }
 
     public void saveApprovalRequest(final ApprovalSaga saga, final Approval payload) {
-        repository.saveObservationRequest(new IntegrationRequestOutboxMessage<>(UUID.randomUUID(), saga.sagaId(), saga.flowId(), payload));
+        repository.saveObservationMessage(new ObservationOutboxMessage<>(UUID.randomUUID(), saga.flowId(),
+                Type.INTEGRATION_SAGA_NAME, Optional.of(saga), payload));
     }
 
-    public void saveReleaseRequest(final ApprovalSaga saga, final Release payload) {
-        repository.saveObservationRequest(new IntegrationRequestOutboxMessage<>(UUID.randomUUID(), saga.sagaId(), saga.flowId(), payload));
+    public void saveReleaseRequest(final ApprovalSaga saga) {
+        repository.saveObservationMessage(new ObservationOutboxMessage<>(UUID.randomUUID(), saga.flowId(),
+                Type.PROFIT_RELEASE_FLOW_NAME, Optional.of(saga), new Release(saga.integrationId())));
     }
 
     public Optional<ApprovalSaga> findApprovalSaga(final UUID sagaId) {
@@ -46,16 +48,13 @@ public final class ObservationOutboxHelper {
     }
 
     public void saveCreationResponse(final UUID flowId, final IntegrationCreatedPayload payload) {
-        repository.saveCreationResponse(new CreationResponse(UUID.randomUUID(), flowId, payload));
+        repository.saveObservationMessage(new ObservationOutboxMessage<>(UUID.randomUUID(), flowId,
+                Type.OBSERVATION_FLOW_NAME, Optional.empty(), payload));
     }
 
     public boolean replayCreationResponse(final UUID flowId) {
-        final Optional<CreationResponse> response = repository.findCreationResponse(flowId);
-        response.ifPresent(repository::queueCreationResponse);
+        final Optional<ObservationOutboxMessage<?>> response = repository.findByTypeAndFlowId(Type.OBSERVATION_FLOW_NAME, flowId);
+        response.ifPresent(repository::saveObservationMessage);
         return response.isPresent();
-    }
-
-    public boolean canPublishApproval(final UUID sagaId) {
-        return repository.findApprovalSaga(sagaId).filter(saga -> saga.status() == SagaStatus.PROCESSING).isPresent();
     }
 }

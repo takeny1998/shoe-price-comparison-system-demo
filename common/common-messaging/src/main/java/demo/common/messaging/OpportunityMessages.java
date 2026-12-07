@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.Builder;
 
@@ -18,8 +19,17 @@ public final class OpportunityMessages {
             String marketCode, String marketProductCode, UUID entryId, @Nullable BigDecimal sellingPrice, @Nullable BigDecimal buyingPrice,
             Instant authorityAt, Instant integratedAt, Instant validUntil) {}
 
-    @Builder
-    public record CancellationRequest(UUID integrationId) {}
+    public record ContributionCommand(UUID integrationId, ContributionAction action, Optional<ContributionRequest> contribution) {
+        public static ContributionCommand pending(final ContributionRequest request) {
+            return new ContributionCommand(request.integrationId(), ContributionAction.PENDING, Optional.of(request));
+        }
+
+        public static ContributionCommand cancelling(final UUID integrationId) {
+            return new ContributionCommand(integrationId, ContributionAction.CANCELLING, Optional.empty());
+        }
+    }
+
+    public enum ContributionAction { PENDING, CANCELLING }
 
     @Builder
     public record ContributionResponse(UUID integrationId, UUID contributionId, String status, List<String> failures) {

@@ -8,4 +8,4 @@ import lombok.Builder;
 
 @Builder
 public record IntegrationCreatedPayload(IntegrationId integrationId, ObservationId observationId,
-                                 long revision, IntegrationStatus status, Instant createdAt) {}
+                                 long revision, IntegrationStatus status, Instant createdAt) implements ObservationOutboxMessage.Payload {}

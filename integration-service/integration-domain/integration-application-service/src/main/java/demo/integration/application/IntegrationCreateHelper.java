@@ -24,9 +24,8 @@ public final class IntegrationCreateHelper {
         final IntegrationCreatedEvent event = domain.createIntegration(mapper.toIntegration(request));
         final Integration integration = event.integration();
         final ContributionSaga saga = new ContributionSaga(UUID.randomUUID(), request.flowId(), integration.id(),
-                Optional.empty(), SagaStatus.STARTED);
+                Optional.empty(), SagaStatus.STARTED, integration.status());
         repository.saveCreated(integration, request.flowId());
-        contributions.saveContributionSaga(saga);
         contributions.saveContributionRequest(saga, mapper.toContribution(event));
         return event;
     }

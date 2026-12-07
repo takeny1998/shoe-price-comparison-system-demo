@@ -13,6 +13,7 @@ import demo.common.messaging.MemberMessages.NotificationCandidate;
 import demo.common.messaging.MemoryMessageBus.FailureKind;
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.OpportunityMessages.ContributionRequest;
+import demo.common.messaging.OpportunityMessages.ContributionCommand;
 import demo.common.messaging.OpportunityMessages.ProfitNotice;
 import demo.common.messaging.ProductMessages.IntegrationCreation;
 import demo.member.application.ports.input.service.MemberApplicationService.RegisterMemberCommand;
@@ -61,8 +62,8 @@ final class DemoFailureScenario {
         print("회원 견적 실패", demo.notificationOutcome(member, unavailableQuote.profitId()).orElseThrow());
 
         demo.bus().dispatch(new MessageEnvelope<>(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
-                new ContributionRequest(UUID.randomUUID(), collected.productId().value(), collected.observationId().value(),
-                        1, market.marketCode(), market.marketProductCode(), entry, null, null, now, now, expires)));
+                ContributionCommand.pending(new ContributionRequest(UUID.randomUUID(), collected.productId().value(), collected.observationId().value(),
+                        1, market.marketCode(), market.marketProductCode(), entry, null, null, now, now, expires))));
         final FailureKind rejected = demo.bus().failed().getLast().kind();
         if (rejected != FailureKind.INPUT_REJECTED) {
             throw new IllegalStateException("기여 입력 거절을 확인할 수 없습니다.");

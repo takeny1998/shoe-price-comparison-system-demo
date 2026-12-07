@@ -1,13 +1,11 @@
 package demo.integration.dataaccess.adapter;
 
 import demo.common.domain.valueobject.IntegrationId;
-import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage;
-import demo.integration.application.outbox.model.contribution.ContributionSaga;
-import demo.integration.application.outbox.model.observation.ApprovalSaga;
-import demo.integration.application.outbox.model.observation.CreationResponse;
 import demo.integration.application.ports.output.transaction.IntegrationTransaction;
 import demo.integration.dataaccess.mapper.IntegrationDataAccessMapper.IntegrationSnapshot;
 import demo.outbox.memory.MemoryOutbox;
+import demo.integration.dataaccess.mapper.IntegrationContributionOutboxDataAccessMapper;
+import demo.integration.dataaccess.mapper.ObservationOutboxDataAccessMapper;
 import demo.transaction.memory.MemoryTransaction;
 import java.util.HashMap;
 import java.util.Map;
@@ -29,18 +27,14 @@ public final class IntegrationMemoryTransaction extends MemoryTransaction<Integr
     }
 
     record State(Map<IntegrationId, IntegrationSnapshot> integrations, Map<UUID, IntegrationId> flowIds,
-                         Map<UUID, ContributionSaga> contributions, Map<UUID, ApprovalSaga> approvals,
-                         MemoryOutbox<IntegrationRequestOutboxMessage<?>> requests, Map<UUID, CreationResponse> responses,
-                         MemoryOutbox<CreationResponse> pendingResponses) {
+                 MemoryOutbox<IntegrationContributionOutboxDataAccessMapper.Snapshot> contributions,
+                 MemoryOutbox<ObservationOutboxDataAccessMapper.Snapshot> observations) {
         private State() {
-            this(new HashMap<>(), new HashMap<>(), new HashMap<>(), new HashMap<>(), new MemoryOutbox<>(),
-                    new HashMap<>(), new MemoryOutbox<>());
+            this(new HashMap<>(), new HashMap<>(), new MemoryOutbox<>(), new MemoryOutbox<>());
         }
 
         private State copy() {
-            return new State(new HashMap<>(integrations), new HashMap<>(flowIds), new HashMap<>(contributions),
-                    new HashMap<>(approvals), requests.copy(), new HashMap<>(responses),
-                    pendingResponses.copy());
+            return new State(new HashMap<>(integrations), new HashMap<>(flowIds), contributions.copy(), observations.copy());
         }
     }
 }

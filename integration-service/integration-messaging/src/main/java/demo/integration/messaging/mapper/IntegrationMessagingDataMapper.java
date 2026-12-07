@@ -13,16 +13,24 @@ import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.OpportunityMessages;
 import demo.common.messaging.ProductMessages;
 import demo.common.messaging.ProductMessages.IntegrationCreation;
-import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Approval;
-import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Cancellation;
-import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Contribution;
-import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Release;
+import demo.integration.application.outbox.model.observation.ObservationOutboxMessage.Approval;
+import demo.integration.application.outbox.model.contribution.IntegrationContributionOutboxMessage.Cancellation;
+import demo.integration.application.outbox.model.contribution.IntegrationContributionOutboxMessage.Contribution;
+import demo.integration.application.outbox.model.contribution.IntegrationContributionOutboxMessage.Payload;
+import demo.integration.application.outbox.model.observation.ObservationOutboxMessage.Release;
 import demo.integration.application.ports.input.message.listener.IntegrationMessageListener;
 import demo.integration.messaging.exception.IntegrationMessagingException;
 import java.util.UUID;
 
 public final class IntegrationMessagingDataMapper {
-    public OpportunityMessages.ContributionRequest toContributionRequest(final Contribution payload) {
+    public OpportunityMessages.ContributionCommand toContributionCommand(final Payload payload) {
+        return switch (payload) {
+            case Contribution contribution -> OpportunityMessages.ContributionCommand.pending(toContributionRequest(contribution));
+            case Cancellation cancellation -> OpportunityMessages.ContributionCommand.cancelling(cancellation.integrationId().value());
+        };
+    }
+
+    private OpportunityMessages.ContributionRequest toContributionRequest(final Contribution payload) {
         return OpportunityMessages.ContributionRequest.builder()
                 .integrationId(payload.integrationId().value())
                 .productId(payload.productId().value())
@@ -45,12 +53,6 @@ public final class IntegrationMessagingDataMapper {
                 .observationId(payload.observationId().value())
                 .revision(payload.revision())
                 .cancellation(false)
-                .build();
-    }
-
-    public OpportunityMessages.CancellationRequest toCancellationRequest(final Cancellation payload) {
-        return OpportunityMessages.CancellationRequest.builder()
-                .integrationId(payload.integrationId().value())
                 .build();
     }
 

@@ -6,16 +6,17 @@ import demo.common.domain.valueobject.ObservationId;
 import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.ProductMarketId;
 import demo.common.domain.valueobject.TradeType;
-import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage;
-import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Approval;
-import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Release;
+import demo.integration.application.outbox.model.observation.ObservationOutboxMessage;
+import demo.integration.application.outbox.model.observation.ObservationOutboxMessage.Approval;
+import demo.integration.application.outbox.model.observation.ObservationOutboxMessage.Release;
 import demo.integration.application.outbox.model.contribution.ContributionSaga;
 import demo.integration.application.outbox.model.observation.ApprovalSaga;
-import demo.integration.application.outbox.model.observation.CreationResponse;
+import demo.integration.application.outbox.model.observation.ObservationOutboxMessage.Type;
+import demo.integration.application.outbox.model.contribution.IntegrationContributionOutboxMessage;
+import demo.integration.application.outbox.model.contribution.IntegrationContributionOutboxMessage.Contribution;
 import demo.integration.application.outbox.model.observation.IntegrationCreatedPayload;
 import demo.integration.dataaccess.adapter.IntegrationContributionOutboxRepositoryImpl;
 import demo.integration.dataaccess.adapter.IntegrationMemoryTransaction;
-import demo.integration.dataaccess.adapter.IntegrationOutboxDispatchRepositoryImpl;
 import demo.integration.dataaccess.adapter.IntegrationRepositoryImpl;
 import demo.integration.dataaccess.adapter.ObservationOutboxRepositoryImpl;
 import demo.integration.domain.entity.Integration;
@@ -40,7 +41,6 @@ final class IntegrationTransactionTest {
         final IntegrationRepositoryImpl integrations = new IntegrationRepositoryImpl(transaction);
         final IntegrationContributionOutboxRepositoryImpl integrationContributions = new IntegrationContributionOutboxRepositoryImpl(transaction);
         final ObservationOutboxRepositoryImpl integrationObservations = new ObservationOutboxRepositoryImpl(transaction);
-        final IntegrationOutboxDispatchRepositoryImpl integrationDispatch = new IntegrationOutboxDispatchRepositoryImpl(transaction);
         final UUID flowId = UUID.randomUUID();
         final UUID sagaId = UUID.randomUUID();
         final ProductId productId = new ProductId(UUID.randomUUID());
@@ -51,20 +51,25 @@ final class IntegrationTransactionTest {
                 .initialize(Instant.EPOCH);
         final UUID contributionId = UUID.randomUUID();
         final ContributionSaga contributed = new ContributionSaga(sagaId, flowId, integration.id(),
-                Optional.of(contributionId), SagaStatus.SUCCEEDED);
+                Optional.of(contributionId), SagaStatus.SUCCEEDED, IntegrationStatus.CONTRIBUTED);
         final ApprovalSaga processing = new ApprovalSaga(sagaId, flowId, integration.id(), contributionId,
-                SagaStatus.PROCESSING);
-        final IntegrationRequestOutboxMessage<?> approval = new IntegrationRequestOutboxMessage<>(UUID.randomUUID(), sagaId, flowId,
+                SagaStatus.PROCESSING, IntegrationStatus.CONTRIBUTED);
+        final ObservationOutboxMessage<?> approval = new ObservationOutboxMessage<>(UUID.randomUUID(), flowId, Type.INTEGRATION_SAGA_NAME, Optional.of(processing),
                 new Approval(integration.id(), integration.observationId(), integration.revision()));
-        final CreationResponse response = new CreationResponse(UUID.randomUUID(), flowId, new IntegrationCreatedPayload(integration.id(),
+        final ObservationOutboxMessage<?> response = new ObservationOutboxMessage<>(UUID.randomUUID(), flowId,
+                Type.OBSERVATION_FLOW_NAME, Optional.empty(), new IntegrationCreatedPayload(integration.id(),
                 integration.observationId(), integration.revision(), IntegrationStatus.PENDING, integration.createdAt()));
+        final IntegrationContributionOutboxMessage contribution = new IntegrationContributionOutboxMessage(
+                UUID.randomUUID(), contributed, IntegrationContributionOutboxMessage.INTEGRATION_SAGA_NAME,
+                new Contribution(integration.id(), productId, integration.observationId(), 1L,
+                        integration.market(), line.entryId(), Optional.empty(), line.buyingPrice(),
+                        Instant.EPOCH, Instant.EPOCH, Instant.EPOCH.plusSeconds(60)));
         integration.contribute();
         transaction.execute(() -> {
             integrations.saveCreated(integration, flowId);
-            integrationContributions.saveContributionSaga(contributed);
-            integrationObservations.saveApprovalSaga(processing);
-            integrationObservations.saveObservationRequest(approval);
-            integrationObservations.saveCreationResponse(response);
+            integrationContributions.saveContributionRequest(contribution);
+            integrationObservations.saveObservationMessage(approval);
+            integrationObservations.saveObservationMessage(response);
         });
 
         assertThrows(IllegalStateException.class, () -> transaction.execute(() -> {
@@ -72,19 +77,21 @@ final class IntegrationTransactionTest {
             loaded.approve();
             integrations.save(loaded);
             integrationContributions.saveContributionSaga(new ContributionSaga(sagaId, flowId, integration.id(),
-                    Optional.of(contributionId), SagaStatus.COMPENSATING));
+                    Optional.of(contributionId), SagaStatus.COMPENSATING, IntegrationStatus.CANCELLING));
             integrationObservations.saveApprovalSaga(new ApprovalSaga(sagaId, flowId, integration.id(), contributionId,
-                    SagaStatus.SUCCEEDED));
-            integrationObservations.updateRequestStatus(approval.messageId(), OutboxStatus.COMPLETED);
-            integrationObservations.saveObservationRequest(new IntegrationRequestOutboxMessage<>(UUID.randomUUID(), sagaId, flowId, new Release(integration.id())));
-            integrationObservations.updateCreationResponseStatus(response.messageId(), OutboxStatus.COMPLETED);
+                    SagaStatus.SUCCEEDED, IntegrationStatus.APPROVED));
+            integrationObservations.updateObservationMessageStatus(approval.messageId(), OutboxStatus.COMPLETED);
+            integrationObservations.saveObservationMessage(new ObservationOutboxMessage<>(UUID.randomUUID(), flowId, Type.PROFIT_RELEASE_FLOW_NAME, Optional.of(processing), new Release(integration.id())));
+            integrationObservations.updateObservationMessageStatus(response.messageId(), OutboxStatus.COMPLETED);
             throw new IllegalStateException("확정 전 실패");
         }));
 
         assertEquals(IntegrationStatus.CONTRIBUTED, integrations.findById(integration.id()).orElseThrow().status());
         assertEquals(Optional.of(contributed), integrationContributions.findContributionSaga(sagaId));
         assertEquals(Optional.of(processing), integrationObservations.findApprovalSaga(sagaId));
-        assertEquals(List.of(approval), integrationDispatch.findByOutboxStatus(OutboxStatus.STARTED));
-        assertEquals(List.of(response), integrationObservations.findCreationResponsesByOutboxStatus(OutboxStatus.STARTED));
+        assertEquals(List.of(approval), integrationObservations.findByTypeAndStatus(Type.INTEGRATION_SAGA_NAME, OutboxStatus.STARTED));
+        assertEquals(List.of(contribution), integrationContributions.findContributionRequestsByStatus(OutboxStatus.STARTED));
+        assertEquals(List.of(), integrationObservations.findByTypeAndStatus(Type.PROFIT_RELEASE_FLOW_NAME, OutboxStatus.STARTED));
+        assertEquals(List.of(response), integrationObservations.findByTypeAndStatus(Type.OBSERVATION_FLOW_NAME, OutboxStatus.STARTED));
     }
 }

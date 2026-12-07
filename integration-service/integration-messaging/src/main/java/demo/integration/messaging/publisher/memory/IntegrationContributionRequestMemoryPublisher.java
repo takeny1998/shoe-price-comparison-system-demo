@@ -2,8 +2,7 @@ package demo.integration.messaging.publisher.memory;
 
 import demo.common.messaging.MemoryPublication;
 import demo.common.messaging.MessageEnvelope;
-import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage;
-import demo.integration.application.outbox.model.IntegrationRequestOutboxMessage.Contribution;
+import demo.integration.application.outbox.model.contribution.IntegrationContributionOutboxMessage;
 import demo.integration.application.ports.output.message.publisher.IntegrationContributionRequestMessagePublisher;
 import demo.integration.messaging.mapper.IntegrationMessagingDataMapper;
 import demo.outbox.OutboxStatus;
@@ -17,9 +16,9 @@ public final class IntegrationContributionRequestMemoryPublisher implements Inte
     private final IntegrationMessagingDataMapper mapper = new IntegrationMessagingDataMapper();
 
     @Override
-    public void publish(final IntegrationRequestOutboxMessage<Contribution> message, final BiConsumer<IntegrationRequestOutboxMessage<?>, OutboxStatus> callback) {
+    public void publish(final IntegrationContributionOutboxMessage message, final BiConsumer<IntegrationContributionOutboxMessage, OutboxStatus> callback) {
         MemoryPublication.send(message, callback, () -> {
-            transport.accept(new MessageEnvelope<>(message.messageId(), message.flowId(), message.sagaId(), mapper.toContributionRequest(message.payload())));
+            transport.accept(new MessageEnvelope<>(message.messageId(), message.saga().flowId(), message.saga().sagaId(), mapper.toContributionCommand(message.payload())));
         });
     }
 }

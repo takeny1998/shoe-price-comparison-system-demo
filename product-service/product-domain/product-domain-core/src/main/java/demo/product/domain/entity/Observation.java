@@ -45,6 +45,7 @@ public final class Observation extends AggregateRoot<ObservationId> {
         this.catalogEntryId = catalogEntryId;
     }
 
+    @Builder
     public record Draft(ObservationId id, ProductId productId, Money observedPrice,
                         Instant observedAt, Instant validUntil) {
         public Observation initialize(final Instant createdAt) {

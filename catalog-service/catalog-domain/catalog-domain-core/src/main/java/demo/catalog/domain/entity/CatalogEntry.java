@@ -26,6 +26,7 @@ public final class CatalogEntry extends AggregateRoot<CatalogEntryId> {
         return matches.stream().findFirst();
     }
 
+    @Builder
     public record Draft(List<CatalogBinding.Draft> bindings) {
         public CatalogEntry initialize() {
             return new CatalogEntry(new CatalogEntryId(UUID.randomUUID()), List.of());

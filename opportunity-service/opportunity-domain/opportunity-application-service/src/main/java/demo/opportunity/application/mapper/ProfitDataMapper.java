@@ -6,9 +6,16 @@ import demo.opportunity.domain.entity.Profit;
 
 public final class ProfitDataMapper {
     public NotificationEventPayload toNotificationPayload(final Profit profit) {
-        return new NotificationEventPayload(profit.id(), profit.entryId(),
-                profit.buyingProductId(), profit.buyingObservationId(), profit.sellingProductId(), profit.sellingObservationId(),
-                profit.buyingPrice(), profit.sellingPrice());
+        return NotificationEventPayload.builder()
+                .profitId(profit.id())
+                .entryId(profit.entryId())
+                .buyingProductId(profit.buyingProductId())
+                .buyingObservationId(profit.buyingObservationId())
+                .sellingProductId(profit.sellingProductId())
+                .sellingObservationId(profit.sellingObservationId())
+                .buyingPrice(profit.buyingPrice())
+                .sellingPrice(profit.sellingPrice())
+                .build();
     }
 
     public ProfitFindResult toResult(final Profit profit) {

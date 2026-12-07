@@ -49,6 +49,7 @@ public final class Notification extends AggregateRoot<NotificationId> {
         this.failures = List.copyOf(failures);
     }
 
+    @Builder
     public record Draft(MemberId memberId, UUID profitId) {
         public Notification initialize(final Instant now) {
             return new Notification(new NotificationId(UUID.randomUUID()), memberId, profitId, NotificationStatus.PENDING,

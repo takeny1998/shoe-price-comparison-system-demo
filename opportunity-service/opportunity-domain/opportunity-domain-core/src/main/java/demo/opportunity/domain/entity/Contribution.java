@@ -71,6 +71,7 @@ public final class Contribution extends AggregateRoot<ContributionId> {
         this.createdAt = createdAt;
     }
 
+    @Builder
     public record Draft(IntegrationId integrationId, ObservationId observationId, long revision,
                         ProductMarketId marketId, Instant integratedAt, ContributionLine line) {
         public Contribution initialize(final ContributionStatus status, final Instant now) {

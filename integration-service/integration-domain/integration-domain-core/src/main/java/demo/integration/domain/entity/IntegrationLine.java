@@ -31,6 +31,7 @@ public final class IntegrationLine extends BaseEntity<IntegrationLineId> {
         this.buyingPrice = buyingPrice;
     }
 
+    @Builder
     public record Draft(ProductId productId, CatalogEntryId entryId,
                         Optional<Money> sellingPrice, Optional<Money> buyingPrice) {
         public IntegrationLine initialize() {

@@ -10,6 +10,7 @@ import jakarta.validation.constraints.AssertTrue;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import lombok.Builder;
 
 public interface ProductApplicationService {
     CollectionReceipt collect(CollectionCommand command);
@@ -31,6 +32,7 @@ public interface ProductApplicationService {
 
     record CollectionReceipt(ProductId productId, ObservationId observationId) {}
 
+    @Builder
     record ObservationFindResult(ProductId productId, ObservationId observationId, Money price,
                              Instant observedAt, Instant validUntil, long revision, Optional<CatalogEntryId> catalogEntryId) {}
 }

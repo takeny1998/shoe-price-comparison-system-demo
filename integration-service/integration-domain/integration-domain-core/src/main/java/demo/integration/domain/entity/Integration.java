@@ -62,6 +62,7 @@ public final class Integration extends AggregateRoot<IntegrationId> {
 
     public List<String> failures() { return List.copyOf(failures); }
 
+    @Builder
     public record Draft(ProductId productId, ObservationId observationId, long revision,
                         ProductMarketId market, TradeType tradeType, IntegrationLine.Draft line,
                         Instant observedAt, Instant validUntil) {

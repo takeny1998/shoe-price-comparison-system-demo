@@ -10,19 +10,34 @@ import demo.member.domain.event.NotificationCalculatedEvent;
 
 public final class NotificationDataMapper {
     public Notification.Draft toNotification(final CreationRequest candidate) {
-        return new Notification.Draft(candidate.memberId(), candidate.profitId());
+        return Notification.Draft.builder()
+                .memberId(candidate.memberId())
+                .profitId(candidate.profitId())
+                .build();
     }
 
     public ProductEventPayload toProductPayload(final CreationRequest candidate, final MembershipGrade grade) {
-        return new ProductEventPayload(candidate, grade);
+        return ProductEventPayload.builder()
+                .candidate(candidate)
+                .grade(grade)
+                .build();
     }
 
     public OpportunityPayload toOpportunityPayload(final CreationRequest candidate, final Notification notification) {
-        return new OpportunityPayload(candidate.profitId(), candidate.memberId(), notification.id().value(), notification.status());
+        return OpportunityPayload.builder()
+                .profitId(candidate.profitId())
+                .memberId(candidate.memberId())
+                .notificationId(notification.id().value())
+                .status(notification.status())
+                .build();
     }
 
     public DiscordDeliveryPayload toDiscordDeliveryPayload(final NotificationCalculatedEvent event) {
         final Notification notification = event.notification();
-        return new DiscordDeliveryPayload(notification.id().value(), notification.memberId(), event.profit());
+        return DiscordDeliveryPayload.builder()
+                .notificationId(notification.id().value())
+                .memberId(notification.memberId())
+                .profit(event.profit())
+                .build();
     }
 }

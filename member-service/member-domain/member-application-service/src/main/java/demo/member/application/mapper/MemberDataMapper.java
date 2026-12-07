@@ -9,8 +9,10 @@ import demo.member.domain.valueobject.NotificationSettings;
 
 public final class MemberDataMapper {
     public Member.Draft toMember(final RegisterMemberCommand command) {
-        return new Member.Draft(new NotificationSettings(command.subscribed(),
-                MembershipGrade.fromLevel(command.gradeLevel()), command.minimumProfit()));
+        return Member.Draft.builder()
+                .settings(new NotificationSettings(command.subscribed(),
+                    MembershipGrade.fromLevel(command.gradeLevel()), command.minimumProfit()))
+                .build();
     }
 
     public MemberRegisteredResult toResult(final MemberRegisteredEvent event) {

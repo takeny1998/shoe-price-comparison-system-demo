@@ -17,7 +17,9 @@ import java.time.Instant;
 
 public final class CatalogEntryDataMapper {
     public CatalogEntry.Draft toCatalogEntry(final RegisterCommand command) {
-        return new CatalogEntry.Draft(command.bindings().stream().map(CatalogBinding.Draft::new).toList());
+        return CatalogEntry.Draft.builder()
+                .bindings(command.bindings().stream().map(CatalogBinding.Draft::new).toList())
+                .build();
     }
 
     public CatalogEntryResult toEntryResult(final CatalogEntry entry) {
@@ -37,6 +39,11 @@ public final class CatalogEntryDataMapper {
 
     public InterpretationPayload toInterpretationPayload(final BindingReference reference, final CatalogEntryId owner,
                                                          final Instant changedAt) {
-        return new InterpretationPayload(reference.productId(), reference.observationId(), owner, changedAt);
+        return InterpretationPayload.builder()
+                .productId(reference.productId())
+                .observationId(reference.observationId())
+                .target(owner)
+                .changedAt(changedAt)
+                .build();
     }
 }

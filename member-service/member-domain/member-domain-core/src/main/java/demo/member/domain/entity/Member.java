@@ -22,6 +22,7 @@ public final class Member extends AggregateRoot<MemberId> {
         this.settings = settings;
     }
 
+    @Builder
     public record Draft(NotificationSettings settings) {
         public Member initialize() {
             return new Member(new MemberId(UUID.randomUUID()), settings);

@@ -19,32 +19,73 @@ import java.util.Optional;
 
 public final class ProductDataMapper {
     public Product.Draft toProduct(final CollectionCommand command) {
-        return new Product.Draft(command.market(), command.tradeType());
+        return Product.Draft.builder()
+                .market(command.market())
+                .tradeType(command.tradeType())
+                .build();
     }
 
     public Observation.Draft toObservation(final CollectionCommand command, final ProductId productId) {
-        return new Observation.Draft(command.observationId(), productId, command.price(), command.observedAt(), command.validUntil());
+        return Observation.Draft.builder()
+                .id(command.observationId())
+                .productId(productId)
+                .observedPrice(command.price())
+                .observedAt(command.observedAt())
+                .validUntil(command.validUntil())
+                .build();
     }
 
     public ObservationFindResult toObservationResult(final Observation observation) {
-        return new ObservationFindResult(observation.productId(), observation.id(), observation.observedPrice(),
-                observation.observedAt(), observation.validUntil(), observation.revision(), observation.catalogEntryId());
+        return ObservationFindResult.builder()
+                .productId(observation.productId())
+                .observationId(observation.id())
+                .price(observation.observedPrice())
+                .observedAt(observation.observedAt())
+                .validUntil(observation.validUntil())
+                .revision(observation.revision())
+                .catalogEntryId(observation.catalogEntryId())
+                .build();
     }
 
     public IntegrationRequest toIntegrationRequest(final ReintegrationRequest request, final Product product,
                                                    final Observation observation) {
-        return new IntegrationRequest(request.flowId(), product.id(), observation.id(),
-                observation.revision(), request.catalogEntryId(), product.market(), product.tradeType(),
-                observation.observedPrice(), observation.observedAt(), request.changedAt(), observation.validUntil());
+        return IntegrationRequest.builder()
+                .flowId(request.flowId())
+                .productId(product.id())
+                .observationId(observation.id())
+                .revision(observation.revision())
+                .catalogEntryId(request.catalogEntryId())
+                .market(product.market())
+                .tradeType(product.tradeType())
+                .price(observation.observedPrice())
+                .observedAt(observation.observedAt())
+                .integratedAt(request.changedAt())
+                .validUntil(observation.validUntil())
+                .build();
     }
 
     public ApprovalResponse toApprovalResponse(final ApprovalRequest request, final IntegrationApprovalStatus status,
                                                final boolean cancellation, final List<String> failures) {
-        return new ApprovalResponse(request.flowId(), request.sagaId(), request.integrationId(), status, cancellation, failures);
+        return ApprovalResponse.builder()
+                .flowId(request.flowId())
+                .sagaId(request.sagaId())
+                .integrationId(request.integrationId())
+                .status(status)
+                .cancellation(cancellation)
+                .failures(failures)
+                .build();
     }
 
     public ProfitResponse toProfitResponse(final ProfitCalculationRequest request, final ProfitCalculationStatus status,
                                            final Optional<Money> profit, final List<String> failures) {
-        return new ProfitResponse(request.flowId(), request.sagaId(), request.profitId(), request.memberId(), status, profit, failures);
+        return ProfitResponse.builder()
+                .flowId(request.flowId())
+                .sagaId(request.sagaId())
+                .profitId(request.profitId())
+                .memberId(request.memberId())
+                .status(status)
+                .profit(profit)
+                .failures(failures)
+                .build();
     }
 }

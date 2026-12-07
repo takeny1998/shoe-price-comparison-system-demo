@@ -31,6 +31,7 @@ public final class Product extends AggregateRoot<ProductId> {
         this.currentObservationId = currentObservationId;
     }
 
+    @Builder
     public record Draft(ProductMarketId market, TradeType tradeType) {
         public Product initialize() {
             return new Product(new ProductId(UUID.randomUUID()), market, tradeType, Optional.empty());

@@ -17,29 +17,58 @@ public final class IntegrationDataMapper {
     }
 
     public Integration.Draft toIntegration(final CreationRequest request) {
-        final IntegrationLine.Draft line = new IntegrationLine.Draft(request.productId(), request.entryId(),
-                request.tradeType() == TradeType.SELLING ? Optional.of(request.price()) : Optional.empty(),
-                request.tradeType() == TradeType.BUYING ? Optional.of(request.price()) : Optional.empty());
-        return new Integration.Draft(request.productId(), request.observationId(), request.revision(), request.market(),
-                request.tradeType(), line, request.observedAt(), request.validUntil());
+        final IntegrationLine.Draft line = IntegrationLine.Draft.builder()
+                .productId(request.productId())
+                .entryId(request.entryId())
+                .sellingPrice(request.tradeType() == TradeType.SELLING ? Optional.of(request.price()) : Optional.empty())
+                .buyingPrice(request.tradeType() == TradeType.BUYING ? Optional.of(request.price()) : Optional.empty())
+                .build();
+        return Integration.Draft.builder()
+                .productId(request.productId())
+                .observationId(request.observationId())
+                .revision(request.revision())
+                .market(request.market())
+                .tradeType(request.tradeType())
+                .line(line)
+                .observedAt(request.observedAt())
+                .validUntil(request.validUntil())
+                .build();
     }
 
     public Contribution toContribution(final IntegrationCreatedEvent event) {
         final Integration integration = event.integration();
-        return new Contribution(integration.id(), integration.line().productId(), integration.observationId(),
-                integration.revision(), integration.market(), integration.line().entryId(),
-                integration.line().sellingPrice(), integration.line().buyingPrice(), integration.observedAt(),
-                integration.createdAt(), integration.validUntil());
+        return Contribution.builder()
+                .integrationId(integration.id())
+                .productId(integration.line().productId())
+                .observationId(integration.observationId())
+                .revision(integration.revision())
+                .market(integration.market())
+                .entry(integration.line().entryId())
+                .sellingPrice(integration.line().sellingPrice())
+                .buyingPrice(integration.line().buyingPrice())
+                .observedAt(integration.observedAt())
+                .integratedAt(integration.createdAt())
+                .validUntil(integration.validUntil())
+                .build();
     }
 
     public IntegrationCreatedPayload toCreationResponsePayload(final IntegrationCreatedEvent event) {
         final Integration integration = event.integration();
-        return new IntegrationCreatedPayload(integration.id(), integration.observationId(),
-                integration.revision(), integration.status(), event.createdAt());
+        return IntegrationCreatedPayload.builder()
+                .integrationId(integration.id())
+                .observationId(integration.observationId())
+                .revision(integration.revision())
+                .status(integration.status())
+                .createdAt(event.createdAt())
+                .build();
     }
 
     public Approval toApproval(final Integration integration) {
-        return new Approval(integration.id(), integration.observationId(), integration.revision());
+        return Approval.builder()
+                .integrationId(integration.id())
+                .observationId(integration.observationId())
+                .revision(integration.revision())
+                .build();
     }
 
 }

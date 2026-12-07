@@ -11,15 +11,30 @@ import java.util.Optional;
 public final class ContributionDataMapper {
     public ContributionEventPayload toResponsePayload(final ContributionEvent event) {
         final Contribution contribution = event.contribution();
-        return new ContributionEventPayload(contribution.integrationId(),
-                contribution.id(), contribution.status(), event.failureMessages());
+        return ContributionEventPayload.builder()
+                .integrationId(contribution.integrationId())
+                .contributionId(contribution.id())
+                .status(contribution.status())
+                .failures(event.failureMessages())
+                .build();
     }
 
     public Draft toDraft(final ContributionRequest request) {
-        final ContributionLine line = new ContributionLine(request.productId(), request.entryId(),
-                Optional.ofNullable(request.sellingPrice()), Optional.ofNullable(request.buyingPrice()),
-                request.authorityAt(), request.validUntil());
-        return new Draft(request.integrationId(), request.observationId(), request.revision(),
-                request.marketId(), request.integratedAt(), line);
+        final ContributionLine line = ContributionLine.builder()
+                .productId(request.productId())
+                .catalogEntryId(request.entryId())
+                .sellingPrice(Optional.ofNullable(request.sellingPrice()))
+                .buyingPrice(Optional.ofNullable(request.buyingPrice()))
+                .authorityAt(request.authorityAt())
+                .validUntil(request.validUntil())
+                .build();
+        return Draft.builder()
+                .integrationId(request.integrationId())
+                .observationId(request.observationId())
+                .revision(request.revision())
+                .marketId(request.marketId())
+                .integratedAt(request.integratedAt())
+                .line(line)
+                .build();
     }
 }

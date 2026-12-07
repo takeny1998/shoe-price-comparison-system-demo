@@ -14,6 +14,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import lombok.Builder;
 
 public record ProductOutboxMessage<P extends ProductOutboxMessage.Payload>(UUID messageId, UUID flowId, Optional<UUID> sagaId, P payload) {
     public <T extends Payload> ProductOutboxMessage<T> withPayload(final T value) {
@@ -22,10 +23,12 @@ public record ProductOutboxMessage<P extends ProductOutboxMessage.Payload>(UUID 
 
     public sealed interface Payload permits IntegrationRequest, ApprovalResponse, ProfitResponse {}
 
+    @Builder
     public record IntegrationRequest(UUID flowId, ProductId productId, ObservationId observationId, long revision,
                               CatalogEntryId catalogEntryId, ProductMarketId market, TradeType tradeType,
                               Money price, Instant observedAt, Instant integratedAt, Instant validUntil) implements Payload {}
 
+    @Builder
     public record ApprovalResponse(UUID flowId, UUID sagaId, IntegrationId integrationId,
                             IntegrationApprovalStatus status, boolean cancellation, List<String> failures) implements Payload {
         public ApprovalResponse {
@@ -33,6 +36,7 @@ public record ProductOutboxMessage<P extends ProductOutboxMessage.Payload>(UUID 
         }
     }
 
+    @Builder
     public record ProfitResponse(UUID flowId, UUID sagaId, UUID profitId, MemberId memberId,
                           ProfitCalculationStatus status, Optional<Money> profit, List<String> failures) implements Payload {
         public ProfitResponse {

@@ -1,5 +1,6 @@
 package demo.opportunity.application.outbox.scheduler.integration;
 
+import demo.common.domain.valueobject.ContributionStatus;
 import demo.opportunity.application.outbox.model.integration.ContributionEventPayload;
 import demo.opportunity.application.outbox.model.integration.IntegrationOutboxMessage;
 import demo.opportunity.application.ports.output.repository.IntegrationOutboxRepository;
@@ -26,7 +27,10 @@ public final class IntegrationOutboxHelper {
     }
 
     public boolean replayResponse(final UUID sagaId, final boolean cancellation) {
-        final Optional<IntegrationOutboxMessage> response = repository.findResponse(sagaId, cancellation);
+        final List<ContributionStatus> statuses = cancellation
+                ? List.of(ContributionStatus.CANCELLED)
+                : List.of(ContributionStatus.COMPLETED, ContributionStatus.FAILED);
+        final Optional<IntegrationOutboxMessage> response = repository.findResponse(sagaId, statuses);
         response.ifPresent(repository::queueResponse);
         return response.isPresent();
     }

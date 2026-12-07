@@ -17,10 +17,12 @@ public final class IntegrationOutboxRepositoryImpl implements IntegrationOutboxR
     private final IntegrationOutboxDataAccessMapper mapper = new IntegrationOutboxDataAccessMapper();
 
     @Override
-    public Optional<IntegrationOutboxMessage> findResponse(final UUID sagaId, final boolean cancellation) {
+    public Optional<IntegrationOutboxMessage> findResponse(final UUID sagaId, final List<ContributionStatus> contributionStatuses) {
         synchronized (transaction) {
-            return Optional.ofNullable(transaction.state().responses().get(new ResponseKey(sagaId, cancellation)))
+            return transaction.state().responses().values().stream()
                     .filter(snapshot -> snapshot.type().equals(IntegrationOutboxMessage.INTEGRATION_SAGA_NAME))
+                    .filter(snapshot -> snapshot.sagaId().equals(sagaId) && contributionStatuses.contains(snapshot.payload().status()))
+                    .findFirst()
                     .map(mapper::toDomain);
         }
     }

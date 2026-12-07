@@ -137,8 +137,13 @@ final class DemoFlowAcceptanceTest {
                 }
                 demo.bus().dispatch(message);
             }
-            demo.collect(new CollectionCommand(UUID.randomUUID(), new ObservationId(UUID.randomUUID()),
+            final CollectionReceipt latest = demo.collect(new CollectionCommand(UUID.randomUUID(), new ObservationId(UUID.randomUUID()),
                     selling.market(), TradeType.SELLING, money(152_000), OBSERVED.plusSeconds(2), NOW.plusSeconds(300)));
+            final ObservationFindResult previous = demo.product().findObservation(selling.observationId()).orElseThrow();
+            assertEquals(latest.productId(), previous.productId());
+            assertEquals(selling.observationId(), previous.observationId());
+            assertEquals(selling.observedAt(), previous.observedAt());
+            assertEquals(selling.price(), previous.price());
             final ProductMessages.ApprovalRequest pending = (ProductMessages.ApprovalRequest) heldApproval.payload();
             final MessageEnvelope<ProductMessages.ApprovalRequest> mismatchedApproval = new MessageEnvelope<>(
                     heldApproval.messageId(), heldApproval.flowId(), heldApproval.sagaId(),

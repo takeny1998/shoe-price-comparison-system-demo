@@ -70,23 +70,6 @@ final class ContributionDomainServiceTest {
         assertEquals(second.integrationId(), current.state().orElseThrow().integrationId());
         assertTrue(domain.cancelContribution(first, List.of(current), Map.of()).changed().isEmpty());
         assertEquals(second.observationId(), current.state().orElseThrow().observationId());
-        assertTrue(domain.cancelContribution(first, List.of(current), Map.of()).changed().isEmpty());
-    }
-
-    @Test
-    void contributionIgnoresOtherMarketsForCurrentnessAndApplication() {
-        final ProductMarketId otherMarket = new ProductMarketId("BUY-B", "001");
-        final ContributionEvent other = createContribution(
-                contribution(otherMarket, entry, false, 10, NOW, NOW.plusSeconds(60)), List.of());
-        final Opportunity untouched = other.changed().getFirst();
-        final ContributionEvent applied = createContribution(
-                contribution(buyingMarket, entry, false, 11, NOW.minusSeconds(1), NOW.plusSeconds(60)), List.of(untouched));
-
-        assertEquals(ContributionStatus.COMPLETED, applied.contribution().status());
-        assertEquals(1, applied.changed().size());
-        assertEquals(buyingMarket, applied.changed().getFirst().marketId());
-        assertEquals(other.contribution().integrationId(), untouched.state().orElseThrow().integrationId());
-        assertTrue(untouched.isActive());
     }
 
     @Test

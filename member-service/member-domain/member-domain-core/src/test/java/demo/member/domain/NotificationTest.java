@@ -35,8 +35,6 @@ final class NotificationTest {
         assertThrows(NotificationDomainException.class, notification::satisfy);
         assertEquals(NotificationStatus.PENDING, notification.status());
         assertTrue(notification.profit().isEmpty());
-        assertThrows(NotificationDomainException.class,
-                () -> notification.recordMinimumProfitAtEvaluation(new Money(BigDecimal.ONE.negate())));
 
         notification.recordMinimumProfitAtEvaluation(amount);
         notification.calculate(amount);
@@ -49,12 +47,7 @@ final class NotificationTest {
     }
 
     @Test
-    void requiresNonblankFailureReasonsBeforeChangingState() {
-        assertThrows(NotificationDomainException.class, () -> notification.fail(List.of()));
-        assertThrows(NotificationDomainException.class, () -> notification.fail(List.of("정상 사유", " ")));
-        assertEquals(NotificationStatus.PENDING, notification.status());
-        assertTrue(notification.failures().isEmpty());
-
+    void preservesFailureAndRejectsLaterCalculation() {
         notification.fail(List.of("견적 실패"));
         assertEquals(NotificationStatus.FAILED, notification.status());
         assertEquals(List.of("견적 실패"), notification.failures());

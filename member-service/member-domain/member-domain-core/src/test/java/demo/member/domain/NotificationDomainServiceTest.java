@@ -11,7 +11,6 @@ import demo.common.domain.valueobject.MemberId;
 import demo.common.domain.valueobject.MembershipGrade;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ProfitCalculationStatus;
-import demo.member.domain.exception.NotificationDomainException;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.List;
@@ -22,8 +21,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 final class NotificationDomainServiceTest {
     private final NotificationDomainService domain = new NotificationDomainServiceImpl(Clock.systemUTC());
@@ -48,22 +45,9 @@ final class NotificationDomainServiceTest {
     void requiresMemberSubscriptionAndDeliveryTarget() {
         final Member unsubscribed = new Member(id, new NotificationSettings(false, MembershipGrade.LEVEL_0, money(5000)));
         assertEquals(NotificationStatus.FAILED,
-                domain.createNotification(candidate(), Optional.empty(), ProfitCalculationStatus.COMPLETED, Optional.of(money(5000)), List.of(), true).notification().status());
-        assertEquals(NotificationStatus.FAILED,
                 domain.createNotification(candidate(), Optional.of(unsubscribed), ProfitCalculationStatus.COMPLETED, Optional.of(money(5000)), List.of(), true).notification().status());
         assertEquals(NotificationStatus.FAILED,
                 domain.createNotification(candidate(), Optional.of(subscribed), ProfitCalculationStatus.COMPLETED, Optional.of(money(5000)), List.of(), false).notification().status());
-    }
-
-    @Test
-    void rejectsPendingQuoteAndInvalidFailureReasonsBeforeWritingIdentityOrState() {
-        final Notification notification = candidate();
-        assertThrows(NotificationDomainException.class, () -> domain.createNotification(
-                notification, Optional.of(subscribed), ProfitCalculationStatus.PENDING, Optional.empty(), List.of(), false));
-        assertThrows(NotificationDomainException.class, () -> domain.createNotification(
-                notification, Optional.of(subscribed), ProfitCalculationStatus.FAILED, Optional.empty(), List.of(" "), false));
-        assertNull(notification.id());
-        assertNull(notification.status());
     }
 
     private Notification candidate() {

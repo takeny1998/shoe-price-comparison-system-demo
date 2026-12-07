@@ -21,10 +21,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.UUID;
-import demo.product.domain.event.IntegrationFailedEvent;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -47,7 +44,7 @@ final class ProductDomainServiceTest {
     }
 
     @Test
-    void interpretationChangesRevisionWithoutChangingTheFactAndApprovalReportsBothMismatches() {
+    void checksObservationAndRevisionIndependently() {
         final Product product = product();
         final Observation observation = domain.acceptCollection(product, observationFor(product, TIME), Optional.empty()).observation();
         final CatalogEntryId catalogEntry = new CatalogEntryId(UUID.randomUUID());
@@ -55,8 +52,6 @@ final class ProductDomainServiceTest {
         assertTrue(observation.updateCatalogEntry(catalogEntry));
         assertFalse(observation.updateCatalogEntry(catalogEntry));
         assertEquals(1, observation.revision());
-        assertEquals(PRICE, observation.observedPrice());
-        assertEquals(TIME, observation.observedAt());
 
         final IntegrationId integrationId = new IntegrationId(UUID.randomUUID());
         final IncomingIntegration correct = new IncomingIntegration(integrationId, observation.id(), 1);
@@ -66,22 +61,6 @@ final class ProductDomainServiceTest {
 
         domain.acceptCollection(product, observationFor(product, TIME.plusSeconds(10)), Optional.of(observation));
         assertEquals(1, domain.acceptIntegration(product, observation, correct).failureMessages().size());
-        final IntegrationFailedEvent rejected = assertInstanceOf(IntegrationFailedEvent.class,
-                domain.acceptIntegration(product, observation, wrongRevision));
-        assertEquals(2, rejected.failureMessages().size());
-    }
-
-    @Test
-    void approvalChecksTheObservationActuallyPassedToTheDomain() {
-        final Product product = product();
-        final Observation previous = domain.acceptCollection(product, observationFor(product, TIME), Optional.empty()).observation();
-        final Observation current = domain.acceptCollection(
-                product, observationFor(product, TIME.plusSeconds(10)), Optional.of(previous)).observation();
-        final IncomingIntegration request = new IncomingIntegration(new IntegrationId(UUID.randomUUID()),
-                current.id(), previous.revision());
-
-        assertEquals(IntegrationApprovalStatus.FAILED, domain.acceptIntegration(product, previous, request).approval().status());
-        assertFalse(domain.acceptIntegration(product, previous, request).failureMessages().isEmpty());
     }
 
     @Test

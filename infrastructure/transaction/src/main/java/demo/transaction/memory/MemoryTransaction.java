@@ -1,7 +1,6 @@
 package demo.transaction.memory;
 
 import java.util.concurrent.locks.ReentrantLock;
-import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import org.jspecify.annotations.Nullable;
 import org.springframework.transaction.IllegalTransactionStateException;
@@ -30,41 +29,26 @@ public abstract class MemoryTransaction<S> {
     }
 
     protected final void replaceState(final S nextState) {
-        if (active()) {
-            writableWork().state = nextState;
-        } else {
-            committed = nextState;
-        }
+        work().state = nextState;
     }
 
     public final void write(final Runnable operation) {
-        if (active()) {
-            writableWork();
+        final Work<S> existing = current.get();
+        if (existing != null) {
+            if (existing.readOnly) {
+                throw new IllegalTransactionStateException("읽기 전용 트랜잭션에서 저장할 수 없습니다.");
+            }
             operation.run();
             return;
         }
-        executeTransaction(operation);
-    }
-
-    protected final synchronized <T> T executeTransaction(final Supplier<T> operation) {
-        if (active()) {
-            return operation.get();
-        }
+        // 단독 Repository 호출은 해당 쓰기 한 건만 확정한다.
         begin(false);
         try {
-            final T result = operation.get();
+            operation.run();
             commit();
-            return result;
         } finally {
             end();
         }
-    }
-
-    protected final void executeTransaction(final Runnable operation) {
-        executeTransaction(() -> {
-            operation.run();
-            return true;
-        });
     }
 
     final boolean active() {
@@ -107,14 +91,6 @@ public abstract class MemoryTransaction<S> {
 
     final void markRollbackOnly() {
         work().rollbackOnly = true;
-    }
-
-    private Work<S> writableWork() {
-        final Work<S> work = work();
-        if (work.readOnly) {
-            throw new IllegalTransactionStateException("읽기 전용 트랜잭션에서 저장할 수 없습니다.");
-        }
-        return work;
     }
 
     private Work<S> work() {

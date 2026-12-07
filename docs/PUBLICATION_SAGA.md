@@ -73,7 +73,9 @@ flowchart LR
 | Opportunity | Integration 기여 응답과 수익 공개 알림을 각각 저장합니다. 기여 응답의 재전달 조회에는 사가 ID와 기여 상태를 사용합니다. |
 | Member | Product 견적 요청, Opportunity 확인 응답, 전달 의무를 별도로 저장합니다. Product 행에서는 견적 사가 상태와 발행 상태가 함께 유지됩니다. |
 
-각 저장 어댑터는 Outbox 자료를 자기 스냅샷으로 왕복합니다. [공통 메모리 트랜잭션](../infrastructure/transaction/src/main/java/demo/transaction/memory/MemoryTransaction.java)은 응용이 정한 저장 범위 안에서 상태를 준비하고 실패하면 이전 상태로 되돌립니다. 전송 콜백은 원래 Outbox 행의 발행 상태를 기록합니다.
+각 응용 진입점이 `@Transactional`로 저장 범위를 선언합니다. 다섯 서브컨테이너는 각자 자기 메모리 저장 상태에 연결된 관리자 빈과 적용할 응용 구현을 조립합니다. 실행부는 다섯 설정을 하나의 Spring 문맥에 등록합니다. [Integration 빈 설정](../integration-service/integration-container/src/main/java/demo/integration/container/IntegrationConfiguration.java) · [공통 Spring 트랜잭션 관리자](../infrastructure/transaction/src/main/java/demo/transaction/memory/MemoryTransactionManager.java)
+
+각 저장 어댑터는 Outbox 자료를 자기 스냅샷으로 왕복합니다. 같은 관리자의 쓰기는 하나의 작업 상태를 공유합니다. 다른 스레드의 조회에는 확정 상태가 보이고 쓰기는 업무 영역별로 직렬화됩니다. JDBC 없이 메모리에서 `READ_COMMITTED`의 미확정 읽기 방지를 적용합니다. 쓰기가 성공하면 업무 상태와 Outbox 작업 상태를 함께 확정하고, 실패하면 작업 상태를 폐기합니다. 발행은 저장 확정 뒤에 수행하고, 전송 콜백은 Helper를 통해 원래 Outbox 행의 발행 상태를 별도 저장합니다. [메모리 저장 상태](../infrastructure/transaction/src/main/java/demo/transaction/memory/MemoryTransaction.java) · [Integration 빈의 실패 복원 검증](../integration-service/integration-container/src/test/java/demo/integration/container/IntegrationTransactionWiringTest.java)
 
 운영 Product의 Catalog 해석 요청·수집 생성 응답과 Member의 구독 채널 등록 응답은 공개 범위에서 생략했습니다. 통합 생성 응답의 재요청은 입력을 먼저 확인하고 보관한 응답을 동일 ID로 다시 대기시킵니다. 운영은 완료 행을 찾아 즉시 재발행합니다. [데모 재요청 구현](../integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/IntegrationMessageListenerImpl.java) · [운영 재요청 구현](https://github.com/takeny1998/shoes-reselling-system/blob/a49bc682c46ff678a1160fac9c7c9ff466ff04ad/integration-service/integration-domain/integration-application-service/src/main/java/kr/system/reselling/shoes/service/integration/domain/IntegrationMessageListenerImpl.java#L39-L47)
 

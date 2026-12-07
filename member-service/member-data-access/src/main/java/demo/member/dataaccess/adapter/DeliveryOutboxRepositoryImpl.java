@@ -11,7 +11,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class DeliveryOutboxRepositoryImpl implements DeliveryOutboxRepository {
     private final MemberMemoryTransaction transaction;
-    private final DeliveryOutboxDataAccessMapper mapper = new DeliveryOutboxDataAccessMapper();
+    private final DeliveryOutboxDataAccessMapper mapper;
 
     @Override
     public void saveDelivery(final DeliveryOutboxMessage delivery) {

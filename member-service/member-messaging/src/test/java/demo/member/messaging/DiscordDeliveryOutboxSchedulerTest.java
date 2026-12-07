@@ -7,6 +7,7 @@ import demo.member.application.outbox.model.delivery.DiscordDeliveryPayload;
 import demo.member.application.outbox.scheduler.delivery.DeliveryOutboxHelper;
 import demo.member.application.outbox.scheduler.delivery.DiscordDeliveryOutboxScheduler;
 import demo.member.application.ports.output.repository.DeliveryOutboxRepository;
+import demo.member.messaging.mapper.NotificationMessagingDataMapper;
 import demo.member.messaging.publisher.memory.DiscordDeliveryMemoryPublisher;
 import demo.outbox.OutboxStatus;
 import java.math.BigDecimal;
@@ -42,7 +43,7 @@ final class DiscordDeliveryOutboxSchedulerTest {
                 throw transportFailure;
             }
             return true;
-        });
+        }, new NotificationMessagingDataMapper());
         final DiscordDeliveryOutboxScheduler scheduler = new DiscordDeliveryOutboxScheduler(new DeliveryOutboxHelper(store), transport);
         scheduler.processOutboxMessage();
         verify(store, never()).updateDeliveryStatus(first.messageId(), OutboxStatus.COMPLETED);
@@ -64,7 +65,7 @@ final class DiscordDeliveryOutboxSchedulerTest {
         when(store.findDeliveriesByOutboxStatus(OutboxStatus.STARTED)).thenReturn(List.of(pending));
         final IllegalStateException storageFailure = new IllegalStateException("완료 저장 실패");
         doThrow(storageFailure).when(store).updateDeliveryStatus(pending.messageId(), OutboxStatus.COMPLETED);
-        final DiscordDeliveryMemoryPublisher transport = new DiscordDeliveryMemoryPublisher(ignored -> true);
+        final DiscordDeliveryMemoryPublisher transport = new DiscordDeliveryMemoryPublisher(ignored -> true, new NotificationMessagingDataMapper());
         final DiscordDeliveryOutboxScheduler scheduler = new DiscordDeliveryOutboxScheduler(new DeliveryOutboxHelper(store), transport);
         assertSame(storageFailure, assertThrows(IllegalStateException.class, scheduler::processOutboxMessage));
         assertTrue(transport.failures().isEmpty());

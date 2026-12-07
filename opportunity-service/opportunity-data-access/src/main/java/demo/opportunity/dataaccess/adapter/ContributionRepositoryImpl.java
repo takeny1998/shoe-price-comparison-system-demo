@@ -10,7 +10,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class ContributionRepositoryImpl implements ContributionRepository {
     private final OpportunityMemoryTransaction transaction;
-    private final ContributionDataAccessMapper contributionMapper = new ContributionDataAccessMapper();
+    private final ContributionDataAccessMapper contributionMapper;
 
     @Override
     public Optional<Contribution> findByIntegrationId(final IntegrationId id) {

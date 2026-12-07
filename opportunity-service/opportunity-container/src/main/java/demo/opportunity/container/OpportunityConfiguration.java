@@ -5,6 +5,8 @@ import demo.common.messaging.OpportunityMessages;
 import demo.opportunity.application.ContributionMessageListenerImpl;
 import demo.opportunity.application.ContributionQueryService;
 import demo.opportunity.application.ProfitApplicationService;
+import demo.opportunity.application.mapper.ContributionDataMapper;
+import demo.opportunity.application.mapper.ProfitDataMapper;
 import demo.opportunity.application.outbox.scheduler.integration.IntegrationOutboxHelper;
 import demo.opportunity.application.outbox.scheduler.integration.IntegrationOutboxScheduler;
 import demo.opportunity.application.outbox.scheduler.notification.NotificationOutboxHelper;
@@ -15,10 +17,17 @@ import demo.opportunity.dataaccess.adapter.NotificationOutboxRepositoryImpl;
 import demo.opportunity.dataaccess.adapter.OpportunityMemoryTransaction;
 import demo.opportunity.dataaccess.adapter.OpportunityRepositoryImpl;
 import demo.opportunity.dataaccess.adapter.ProfitRepositoryImpl;
+import demo.opportunity.dataaccess.mapper.ContributionDataAccessMapper;
+import demo.opportunity.dataaccess.mapper.IntegrationOutboxDataAccessMapper;
+import demo.opportunity.dataaccess.mapper.NotificationOutboxDataAccessMapper;
+import demo.opportunity.dataaccess.mapper.OpportunityDataAccessMapper;
+import demo.opportunity.dataaccess.mapper.ProfitDataAccessMapper;
 import demo.opportunity.domain.ContributionDomainServiceImpl;
 import demo.opportunity.domain.OpportunityDomainServiceImpl;
 import demo.opportunity.messaging.listener.memory.ContributionRequestMemoryListener;
 import demo.opportunity.messaging.listener.memory.ProfitReleaseRequestMemoryListener;
+import demo.opportunity.messaging.mapper.ContributionMessagingDataMapper;
+import demo.opportunity.messaging.mapper.OpportunityMessagingDataMapper;
 import demo.opportunity.messaging.publisher.memory.ContributionResponseMemoryPublisher;
 import demo.opportunity.messaging.publisher.memory.ProfitNotificationMemoryPublisher;
 import jakarta.validation.Validator;
@@ -36,28 +45,38 @@ public class OpportunityConfiguration {
     }
 
     @Bean
-    ContributionRepositoryImpl opportunityContributions(final OpportunityMemoryTransaction opportunityTransaction) {
-        return new ContributionRepositoryImpl(opportunityTransaction);
+    ContributionRepositoryImpl opportunityContributions(
+            final OpportunityMemoryTransaction opportunityTransaction,
+            final ContributionDataAccessMapper contributionDataAccessMapper) {
+        return new ContributionRepositoryImpl(opportunityTransaction, contributionDataAccessMapper);
     }
 
     @Bean
-    OpportunityRepositoryImpl opportunityOpportunities(final OpportunityMemoryTransaction opportunityTransaction) {
-        return new OpportunityRepositoryImpl(opportunityTransaction);
+    OpportunityRepositoryImpl opportunityOpportunities(
+            final OpportunityMemoryTransaction opportunityTransaction,
+            final OpportunityDataAccessMapper opportunityDataAccessMapper) {
+        return new OpportunityRepositoryImpl(opportunityTransaction, opportunityDataAccessMapper);
     }
 
     @Bean
-    IntegrationOutboxRepositoryImpl opportunityContributionResponses(final OpportunityMemoryTransaction opportunityTransaction) {
-        return new IntegrationOutboxRepositoryImpl(opportunityTransaction);
+    IntegrationOutboxRepositoryImpl opportunityContributionResponses(
+            final OpportunityMemoryTransaction opportunityTransaction,
+            final IntegrationOutboxDataAccessMapper integrationOutboxDataAccessMapper) {
+        return new IntegrationOutboxRepositoryImpl(opportunityTransaction, integrationOutboxDataAccessMapper);
     }
 
     @Bean
-    ProfitRepositoryImpl opportunityProfitRepository(final OpportunityMemoryTransaction opportunityTransaction) {
-        return new ProfitRepositoryImpl(opportunityTransaction);
+    ProfitRepositoryImpl opportunityProfitRepository(
+            final OpportunityMemoryTransaction opportunityTransaction,
+            final ProfitDataAccessMapper profitDataAccessMapper) {
+        return new ProfitRepositoryImpl(opportunityTransaction, profitDataAccessMapper);
     }
 
     @Bean
-    NotificationOutboxRepositoryImpl opportunityProfitNotices(final OpportunityMemoryTransaction opportunityTransaction) {
-        return new NotificationOutboxRepositoryImpl(opportunityTransaction);
+    NotificationOutboxRepositoryImpl opportunityProfitNotices(
+            final OpportunityMemoryTransaction opportunityTransaction,
+            final NotificationOutboxDataAccessMapper notificationOutboxDataAccessMapper) {
+        return new NotificationOutboxRepositoryImpl(opportunityTransaction, notificationOutboxDataAccessMapper);
     }
 
     @Bean
@@ -91,25 +110,33 @@ public class OpportunityConfiguration {
             final ProfitRepositoryImpl profitRepository,
             final NotificationOutboxHelper profitOutbox,
             final OpportunityMemoryTransaction opportunityTransaction,
-            final Validator validator) {
+            final Validator validator,
+            final ContributionDataMapper contributionDataMapper,
+            final ProfitDataMapper profitDataMapper) {
         return new ContributionMessageListenerImpl(
                 contributions, opportunities, contributionOutbox, contributionDomain, profitRepository,
-                profitOutbox, opportunityTransaction, validator);
+                profitOutbox, opportunityTransaction, validator, contributionDataMapper, profitDataMapper);
     }
 
     @Bean
-    ContributionRequestMemoryListener opportunityContributionRequestListener(final ContributionMessageListenerImpl contribution) {
-        return new ContributionRequestMemoryListener(contribution);
+    ContributionRequestMemoryListener opportunityContributionRequestListener(
+            final ContributionMessageListenerImpl contribution,
+            final ContributionMessagingDataMapper contributionMessagingDataMapper) {
+        return new ContributionRequestMemoryListener(contribution, contributionMessagingDataMapper);
     }
 
     @Bean
-    ProfitReleaseRequestMemoryListener opportunityProfitReleaseListener(final ContributionMessageListenerImpl contribution) {
-        return new ProfitReleaseRequestMemoryListener(contribution);
+    ProfitReleaseRequestMemoryListener opportunityProfitReleaseListener(
+            final ContributionMessageListenerImpl contribution,
+            final OpportunityMessagingDataMapper opportunityMessagingDataMapper) {
+        return new ProfitReleaseRequestMemoryListener(contribution, opportunityMessagingDataMapper);
     }
 
     @Bean
-    ContributionResponseMemoryPublisher opportunityContributionResponseMemoryPublisher(final MessageBus bus) {
-        return new ContributionResponseMemoryPublisher(bus::enqueue);
+    ContributionResponseMemoryPublisher opportunityContributionResponseMemoryPublisher(
+            final MessageBus bus,
+            final OpportunityMessagingDataMapper opportunityMessagingDataMapper) {
+        return new ContributionResponseMemoryPublisher(bus::enqueue, opportunityMessagingDataMapper);
     }
 
     @Bean
@@ -121,8 +148,10 @@ public class OpportunityConfiguration {
     }
 
     @Bean
-    ProfitNotificationMemoryPublisher opportunityProfitNotificationMemoryPublisher(final MessageBus bus) {
-        return new ProfitNotificationMemoryPublisher(bus::enqueue);
+    ProfitNotificationMemoryPublisher opportunityProfitNotificationMemoryPublisher(
+            final MessageBus bus,
+            final OpportunityMessagingDataMapper opportunityMessagingDataMapper) {
+        return new ProfitNotificationMemoryPublisher(bus::enqueue, opportunityMessagingDataMapper);
     }
 
     @Bean
@@ -133,8 +162,10 @@ public class OpportunityConfiguration {
     }
 
     @Bean
-    ProfitApplicationService opportunityProfits(final ProfitRepositoryImpl profitRepository) {
-        return new ProfitApplicationService(profitRepository);
+    ProfitApplicationService opportunityProfits(
+            final ProfitRepositoryImpl profitRepository,
+            final ProfitDataMapper profitDataMapper) {
+        return new ProfitApplicationService(profitRepository, profitDataMapper);
     }
 
     @Bean
@@ -151,5 +182,50 @@ public class OpportunityConfiguration {
             bus.subscribe(OpportunityMessages.ContributionCommand.class, contributionRequestListener::receive);
             bus.subscribe(OpportunityMessages.ReleaseRequest.class, profitReleaseListener::receive);
         };
+    }
+
+    @Bean
+    ContributionDataAccessMapper opportunityContributionDataAccessMapper() {
+        return new ContributionDataAccessMapper();
+    }
+
+    @Bean
+    ContributionDataMapper opportunityContributionDataMapper() {
+        return new ContributionDataMapper();
+    }
+
+    @Bean
+    ContributionMessagingDataMapper opportunityContributionMessagingDataMapper() {
+        return new ContributionMessagingDataMapper();
+    }
+
+    @Bean
+    IntegrationOutboxDataAccessMapper opportunityIntegrationOutboxDataAccessMapper() {
+        return new IntegrationOutboxDataAccessMapper();
+    }
+
+    @Bean
+    NotificationOutboxDataAccessMapper opportunityNotificationOutboxDataAccessMapper() {
+        return new NotificationOutboxDataAccessMapper();
+    }
+
+    @Bean
+    OpportunityDataAccessMapper opportunityDataAccessMapper() {
+        return new OpportunityDataAccessMapper();
+    }
+
+    @Bean
+    OpportunityMessagingDataMapper opportunityMessagingDataMapper() {
+        return new OpportunityMessagingDataMapper();
+    }
+
+    @Bean
+    ProfitDataAccessMapper opportunityProfitDataAccessMapper() {
+        return new ProfitDataAccessMapper();
+    }
+
+    @Bean
+    ProfitDataMapper opportunityProfitDataMapper() {
+        return new ProfitDataMapper();
     }
 }

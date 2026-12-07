@@ -13,7 +13,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class ProfitCalculationRequestMemoryListener {
     private final ProductMessageListener listener;
-    private final ProductMessagingDataMapper mapper = new ProductMessagingDataMapper();
+    private final ProductMessagingDataMapper mapper;
 
     public void receive(final MessageEnvelope<ProductMessages.ProfitCalculationRequest> message) {
         final UUID sagaId = message.sagaId();

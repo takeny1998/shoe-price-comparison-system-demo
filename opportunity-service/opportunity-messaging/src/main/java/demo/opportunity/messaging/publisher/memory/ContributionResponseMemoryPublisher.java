@@ -13,7 +13,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class ContributionResponseMemoryPublisher implements ContributionResponseMessagePublisher {
     private final Consumer<MessageEnvelope<?>> transport;
-    private final OpportunityMessagingDataMapper mapper = new OpportunityMessagingDataMapper();
+    private final OpportunityMessagingDataMapper mapper;
 
     @Override
     public void publish(final IntegrationOutboxMessage response, final BiConsumer<IntegrationOutboxMessage, OutboxStatus> callback) {

@@ -25,7 +25,7 @@ public final class IntegrationApprovalSaga implements SagaStep<ApprovalResponse>
     private final IntegrationDomainService domain;
 
     private final IntegrationSagaHelper sagaHelper;
-    private final IntegrationDataMapper mapper = new IntegrationDataMapper();
+    private final IntegrationDataMapper mapper;
 
     @Override
     public void process(final ApprovalResponse response) {

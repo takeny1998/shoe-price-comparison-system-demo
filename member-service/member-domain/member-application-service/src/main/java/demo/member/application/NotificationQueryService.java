@@ -11,7 +11,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class NotificationQueryService implements NotificationQueryHandler {
     private final NotificationRepository notifications;
-    private final NotificationDataMapper mapper = new NotificationDataMapper();
+    private final NotificationDataMapper mapper;
 
     @Override
     public Optional<NotificationResult> findNotification(final MemberId memberId, final UUID profitId) {

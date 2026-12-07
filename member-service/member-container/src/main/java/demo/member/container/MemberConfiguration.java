@@ -9,6 +9,8 @@ import demo.member.application.MemberApplicationServiceImpl;
 import demo.member.application.NotificationMessageListenerImpl;
 import demo.member.application.NotificationProfitCalculationRequestHelper;
 import demo.member.application.NotificationQueryService;
+import demo.member.application.mapper.MemberDataMapper;
+import demo.member.application.mapper.NotificationDataMapper;
 import demo.member.application.outbox.scheduler.delivery.DeliveryOutboxHelper;
 import demo.member.application.outbox.scheduler.delivery.DiscordDeliveryOutboxScheduler;
 import demo.member.application.outbox.scheduler.opportunity.OpportunityOutboxHelper;
@@ -23,11 +25,18 @@ import demo.member.dataaccess.adapter.MemberRepositoryImpl;
 import demo.member.dataaccess.adapter.NotificationRepositoryImpl;
 import demo.member.dataaccess.adapter.OpportunityOutboxRepositoryImpl;
 import demo.member.dataaccess.adapter.ProductOutboxRepositoryImpl;
+import demo.member.dataaccess.mapper.DeliveryOutboxDataAccessMapper;
+import demo.member.dataaccess.mapper.MemberDataAccessMapper;
+import demo.member.dataaccess.mapper.NotificationDataAccessMapper;
+import demo.member.dataaccess.mapper.OpportunityOutboxDataAccessMapper;
+import demo.member.dataaccess.mapper.ProductOutboxDataAccessMapper;
 import demo.member.domain.MemberDomainServiceImpl;
 import demo.member.domain.NotificationDomainServiceImpl;
 import demo.member.messaging.ProfitNoticeRouter;
 import demo.member.messaging.listener.memory.NotificationCreationRequestMemoryListener;
 import demo.member.messaging.listener.memory.ProfitCalculationResponseMemoryListener;
+import demo.member.messaging.mapper.NotificationMessagingDataMapper;
+import demo.member.messaging.mapper.ProductProfitCalculationMessagingDataMapper;
 import demo.member.messaging.message.DiscordDeliveryMessage;
 import demo.member.messaging.message.OpportunityReceiptMessage;
 import demo.member.messaging.publisher.memory.DiscordDeliveryMemoryPublisher;
@@ -49,8 +58,8 @@ import org.springframework.context.annotation.Configuration;
 public class MemberConfiguration {
 
     @Bean
-    MemberRepositoryImpl memberRepository() {
-        return new MemberRepositoryImpl();
+    MemberRepositoryImpl memberRepository(final MemberDataAccessMapper memberDataAccessMapper) {
+        return new MemberRepositoryImpl(memberDataAccessMapper);
     }
 
     @Bean
@@ -59,23 +68,31 @@ public class MemberConfiguration {
     }
 
     @Bean
-    NotificationRepositoryImpl memberNotificationRepository(final MemberMemoryTransaction memberTransaction) {
-        return new NotificationRepositoryImpl(memberTransaction);
+    NotificationRepositoryImpl memberNotificationRepository(
+            final MemberMemoryTransaction memberTransaction,
+            final NotificationDataAccessMapper notificationDataAccessMapper) {
+        return new NotificationRepositoryImpl(memberTransaction, notificationDataAccessMapper);
     }
 
     @Bean
-    ProductOutboxRepositoryImpl memberCalculations(final MemberMemoryTransaction memberTransaction) {
-        return new ProductOutboxRepositoryImpl(memberTransaction);
+    ProductOutboxRepositoryImpl memberCalculations(
+            final MemberMemoryTransaction memberTransaction,
+            final ProductOutboxDataAccessMapper productOutboxDataAccessMapper) {
+        return new ProductOutboxRepositoryImpl(memberTransaction, productOutboxDataAccessMapper);
     }
 
     @Bean
-    OpportunityOutboxRepositoryImpl memberReceipts(final MemberMemoryTransaction memberTransaction) {
-        return new OpportunityOutboxRepositoryImpl(memberTransaction);
+    OpportunityOutboxRepositoryImpl memberReceipts(
+            final MemberMemoryTransaction memberTransaction,
+            final OpportunityOutboxDataAccessMapper opportunityOutboxDataAccessMapper) {
+        return new OpportunityOutboxRepositoryImpl(memberTransaction, opportunityOutboxDataAccessMapper);
     }
 
     @Bean
-    DeliveryOutboxRepositoryImpl memberDeliveries(final MemberMemoryTransaction memberTransaction) {
-        return new DeliveryOutboxRepositoryImpl(memberTransaction);
+    DeliveryOutboxRepositoryImpl memberDeliveries(
+            final MemberMemoryTransaction memberTransaction,
+            final DeliveryOutboxDataAccessMapper deliveryOutboxDataAccessMapper) {
+        return new DeliveryOutboxRepositoryImpl(memberTransaction, deliveryOutboxDataAccessMapper);
     }
 
     @Bean
@@ -87,8 +104,9 @@ public class MemberConfiguration {
     MemberApplicationServiceImpl memberMembers(
             final MemberRepositoryImpl memberRepository,
             final MemberDomainServiceImpl memberDomainServiceImpl,
-            final Validator validator) {
-        return new MemberApplicationServiceImpl(memberRepository, memberDomainServiceImpl, validator);
+            final Validator validator,
+            final MemberDataMapper memberDataMapper) {
+        return new MemberApplicationServiceImpl(memberRepository, memberDomainServiceImpl, validator, memberDataMapper);
     }
 
     @Bean
@@ -131,11 +149,12 @@ public class MemberConfiguration {
             final MemberMemoryTransaction memberTransaction,
             final NotificationDomainServiceImpl notificationDomainServiceImpl,
             final DeliveryTargetRepositoryImpl deliveryTargetRepositoryImpl,
-            final Validator validator) {
+            final Validator validator,
+            final NotificationDataMapper notificationDataMapper) {
         return new MemberProfitCalculationSaga(
                 memberRepository, notificationRepository, memberCalculationHelper, memberReceiptHelper,
                 memberDeliveryHelper, memberTransaction, notificationDomainServiceImpl,
-                deliveryTargetRepositoryImpl, validator);
+                deliveryTargetRepositoryImpl, validator, notificationDataMapper);
     }
 
     @Bean
@@ -143,9 +162,10 @@ public class MemberConfiguration {
             final MemberRepositoryImpl memberRepository,
             final ProductOutboxHelper memberCalculationHelper,
             final OpportunityOutboxHelper memberReceiptHelper,
-            final MemberMemoryTransaction memberTransaction) {
+            final MemberMemoryTransaction memberTransaction,
+            final NotificationDataMapper notificationDataMapper) {
         return new NotificationProfitCalculationRequestHelper(
-                memberRepository, memberCalculationHelper, memberReceiptHelper, memberTransaction);
+                memberRepository, memberCalculationHelper, memberReceiptHelper, memberTransaction, notificationDataMapper);
     }
 
     @Bean
@@ -156,23 +176,31 @@ public class MemberConfiguration {
     }
 
     @Bean
-    ProfitNoticeRouter memberInbound(final MessageBus bus) {
-        return new ProfitNoticeRouter(bus::enqueue);
+    ProfitNoticeRouter memberInbound(
+            final MessageBus bus,
+            final NotificationMessagingDataMapper notificationMessagingDataMapper) {
+        return new ProfitNoticeRouter(bus::enqueue, notificationMessagingDataMapper);
     }
 
     @Bean
-    NotificationCreationRequestMemoryListener memberNotificationCreationListener(final NotificationMessageListenerImpl notifications) {
-        return new NotificationCreationRequestMemoryListener(notifications);
+    NotificationCreationRequestMemoryListener memberNotificationCreationListener(
+            final NotificationMessageListenerImpl notifications,
+            final NotificationMessagingDataMapper notificationMessagingDataMapper) {
+        return new NotificationCreationRequestMemoryListener(notifications, notificationMessagingDataMapper);
     }
 
     @Bean
-    ProfitCalculationResponseMemoryListener memberResponses(final NotificationMessageListenerImpl notifications) {
-        return new ProfitCalculationResponseMemoryListener(notifications);
+    ProfitCalculationResponseMemoryListener memberResponses(
+            final NotificationMessageListenerImpl notifications,
+            final ProductProfitCalculationMessagingDataMapper productProfitCalculationMessagingDataMapper) {
+        return new ProfitCalculationResponseMemoryListener(notifications, productProfitCalculationMessagingDataMapper);
     }
 
     @Bean
-    ProfitCalculationRequestMemoryPublisher memberProfitCalculationRequestMemoryPublisher(final MessageBus bus) {
-        return new ProfitCalculationRequestMemoryPublisher(bus::enqueue);
+    ProfitCalculationRequestMemoryPublisher memberProfitCalculationRequestMemoryPublisher(
+            final MessageBus bus,
+            final ProductProfitCalculationMessagingDataMapper productProfitCalculationMessagingDataMapper) {
+        return new ProfitCalculationRequestMemoryPublisher(bus::enqueue, productProfitCalculationMessagingDataMapper);
     }
 
     @Bean
@@ -184,8 +212,10 @@ public class MemberConfiguration {
     }
 
     @Bean
-    OpportunityResponseMemoryPublisher memberOpportunityResponseMemoryPublisher(@Qualifier("receiptSink") final Consumer<OpportunityReceiptMessage> receipts) {
-        return new OpportunityResponseMemoryPublisher(receipts);
+    OpportunityResponseMemoryPublisher memberOpportunityResponseMemoryPublisher(
+            @Qualifier("receiptSink") final Consumer<OpportunityReceiptMessage> receipts,
+            final NotificationMessagingDataMapper notificationMessagingDataMapper) {
+        return new OpportunityResponseMemoryPublisher(receipts, notificationMessagingDataMapper);
     }
 
     @Bean
@@ -196,13 +226,17 @@ public class MemberConfiguration {
     }
 
     @Bean
-    NotificationQueryService memberNotificationQueries(final NotificationRepositoryImpl notificationRepository) {
-        return new NotificationQueryService(notificationRepository);
+    NotificationQueryService memberNotificationQueries(
+            final NotificationRepositoryImpl notificationRepository,
+            final NotificationDataMapper notificationDataMapper) {
+        return new NotificationQueryService(notificationRepository, notificationDataMapper);
     }
 
     @Bean
-    DiscordDeliveryMemoryPublisher memberDiscordDeliveryMemoryPublisher(@Qualifier("deliverySender") final Predicate<DiscordDeliveryMessage> send) {
-        return new DiscordDeliveryMemoryPublisher(send);
+    DiscordDeliveryMemoryPublisher memberDiscordDeliveryMemoryPublisher(
+            @Qualifier("deliverySender") final Predicate<DiscordDeliveryMessage> send,
+            final NotificationMessagingDataMapper notificationMessagingDataMapper) {
+        return new DiscordDeliveryMemoryPublisher(send, notificationMessagingDataMapper);
     }
 
     @Bean
@@ -235,5 +269,50 @@ public class MemberConfiguration {
             bus.subscribe(NotificationCandidate.class, notificationCreationListener::receive);
             bus.subscribe(ProductMessages.ProfitCalculationResponse.class, memberResponses::receive);
         };
+    }
+
+    @Bean
+    DeliveryOutboxDataAccessMapper memberDeliveryOutboxDataAccessMapper() {
+        return new DeliveryOutboxDataAccessMapper();
+    }
+
+    @Bean
+    MemberDataAccessMapper memberDataAccessMapper() {
+        return new MemberDataAccessMapper();
+    }
+
+    @Bean
+    MemberDataMapper memberDataMapper() {
+        return new MemberDataMapper();
+    }
+
+    @Bean
+    NotificationDataAccessMapper memberNotificationDataAccessMapper() {
+        return new NotificationDataAccessMapper();
+    }
+
+    @Bean
+    NotificationDataMapper memberNotificationDataMapper() {
+        return new NotificationDataMapper();
+    }
+
+    @Bean
+    NotificationMessagingDataMapper memberNotificationMessagingDataMapper() {
+        return new NotificationMessagingDataMapper();
+    }
+
+    @Bean
+    OpportunityOutboxDataAccessMapper memberOpportunityOutboxDataAccessMapper() {
+        return new OpportunityOutboxDataAccessMapper();
+    }
+
+    @Bean
+    ProductOutboxDataAccessMapper memberProductOutboxDataAccessMapper() {
+        return new ProductOutboxDataAccessMapper();
+    }
+
+    @Bean
+    ProductProfitCalculationMessagingDataMapper memberProductProfitCalculationMessagingDataMapper() {
+        return new ProductProfitCalculationMessagingDataMapper();
     }
 }

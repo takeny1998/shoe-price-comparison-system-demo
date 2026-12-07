@@ -40,9 +40,9 @@ public final class MemberProfitCalculationSaga implements SagaStep<ProfitCalcula
     private final NotificationDomainService domain;
     private final DeliveryTargetRepository targets;
     private final Validator validator;
-    private final NotificationDataMapper mapper = new NotificationDataMapper();
 
     private final MemberSagaHelper sagaHelper = new MemberSagaHelper();
+    private final NotificationDataMapper mapper;
 
     @Override
     public void process(final ProfitCalculationResponse response) {

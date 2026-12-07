@@ -14,7 +14,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class ProductReintegrationRequestMemoryPublisher implements ProductReintegrationRequestPublisher {
     private final Consumer<MessageEnvelope<?>> transport;
-    private final ProductReintegrationRequestMessagingDataMapper mapper = new ProductReintegrationRequestMessagingDataMapper();
+    private final ProductReintegrationRequestMessagingDataMapper mapper;
 
     @Override
     public void publish(final ProductOutboxMessage message, final BiConsumer<ProductOutboxMessage, OutboxStatus> callback) {

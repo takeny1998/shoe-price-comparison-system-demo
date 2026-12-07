@@ -10,7 +10,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class ObservationRepositoryImpl implements ObservationRepository {
     private final ProductMemoryTransaction transaction;
-    private final ObservationDataAccessMapper observationMapper = new ObservationDataAccessMapper();
+    private final ObservationDataAccessMapper observationMapper;
 
     @Override
     public Optional<Observation> findById(final ObservationId id) {

@@ -8,7 +8,10 @@ import demo.catalog.dataaccess.adapter.CatalogBindingReferenceRepositoryImpl;
 import demo.catalog.dataaccess.adapter.CatalogEntryRepositoryImpl;
 import demo.catalog.dataaccess.adapter.CatalogMemoryTransaction;
 import demo.catalog.dataaccess.adapter.ProductOutboxRepositoryImpl;
+import demo.catalog.dataaccess.mapper.CatalogEntryDataAccessMapper;
+import demo.catalog.dataaccess.mapper.ProductOutboxDataAccessMapper;
 import demo.catalog.domain.CatalogDomainServiceImpl;
+import demo.catalog.messaging.mapper.ProductReintegrationRequestMessagingDataMapper;
 import demo.catalog.messaging.publisher.memory.ProductReintegrationRequestMemoryPublisher;
 import demo.common.messaging.MessageBus;
 import jakarta.validation.Validator;
@@ -25,8 +28,10 @@ public class CatalogConfiguration {
     }
 
     @Bean
-    CatalogEntryRepositoryImpl catalogRepository(final CatalogMemoryTransaction catalogTransaction) {
-        return new CatalogEntryRepositoryImpl(catalogTransaction);
+    CatalogEntryRepositoryImpl catalogRepository(
+            final CatalogMemoryTransaction catalogTransaction,
+            final CatalogEntryDataAccessMapper catalogEntryDataAccessMapper) {
+        return new CatalogEntryRepositoryImpl(catalogTransaction, catalogEntryDataAccessMapper);
     }
 
     @Bean
@@ -35,8 +40,10 @@ public class CatalogConfiguration {
     }
 
     @Bean
-    ProductOutboxRepositoryImpl catalogInterpretations(final CatalogMemoryTransaction catalogTransaction) {
-        return new ProductOutboxRepositoryImpl(catalogTransaction);
+    ProductOutboxRepositoryImpl catalogInterpretations(
+            final CatalogMemoryTransaction catalogTransaction,
+            final ProductOutboxDataAccessMapper productOutboxDataAccessMapper) {
+        return new ProductOutboxRepositoryImpl(catalogTransaction, productOutboxDataAccessMapper);
     }
 
     @Bean
@@ -69,8 +76,10 @@ public class CatalogConfiguration {
     }
 
     @Bean
-    ProductReintegrationRequestMemoryPublisher catalogProductReintegrationRequestMemoryPublisher(final MessageBus bus) {
-        return new ProductReintegrationRequestMemoryPublisher(bus::enqueue);
+    ProductReintegrationRequestMemoryPublisher catalogProductReintegrationRequestMemoryPublisher(
+            final MessageBus bus,
+            final ProductReintegrationRequestMessagingDataMapper productReintegrationRequestMessagingDataMapper) {
+        return new ProductReintegrationRequestMemoryPublisher(bus::enqueue, productReintegrationRequestMessagingDataMapper);
     }
 
     @Bean
@@ -79,5 +88,20 @@ public class CatalogConfiguration {
             final ProductReintegrationRequestMemoryPublisher productReintegrationRequestMemoryPublisher) {
         return new ProductOutboxScheduler(
                 catalogOutbox, productReintegrationRequestMemoryPublisher);
+    }
+
+    @Bean
+    CatalogEntryDataAccessMapper catalogEntryDataAccessMapper() {
+        return new CatalogEntryDataAccessMapper();
+    }
+
+    @Bean
+    ProductOutboxDataAccessMapper catalogProductOutboxDataAccessMapper() {
+        return new ProductOutboxDataAccessMapper();
+    }
+
+    @Bean
+    ProductReintegrationRequestMessagingDataMapper catalogProductReintegrationRequestMessagingDataMapper() {
+        return new ProductReintegrationRequestMessagingDataMapper();
     }
 }

@@ -18,7 +18,7 @@ public final class MemberApplicationServiceImpl implements MemberApplicationServ
     private final MemberRepository repository;
     private final MemberDomainService domain;
     private final Validator validator;
-    private final MemberDataMapper mapper = new MemberDataMapper();
+    private final MemberDataMapper mapper;
 
     @Override
     public MemberRegisteredResult register(final RegisterMemberCommand command) {

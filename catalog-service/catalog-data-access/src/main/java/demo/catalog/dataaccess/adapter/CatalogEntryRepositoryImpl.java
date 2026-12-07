@@ -17,7 +17,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class CatalogEntryRepositoryImpl implements CatalogEntryRepository {
     private final CatalogMemoryTransaction transaction;
-    private final CatalogEntryDataAccessMapper mapper = new CatalogEntryDataAccessMapper();
+    private final CatalogEntryDataAccessMapper mapper;
 
     @Override
     public Optional<CatalogEntry> findById(final CatalogEntryId id) {

@@ -13,7 +13,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class ProductRepositoryImpl implements ProductRepository {
     private final ProductMemoryTransaction transaction;
-    private final ProductDataAccessMapper productMapper = new ProductDataAccessMapper();
+    private final ProductDataAccessMapper productMapper;
 
     @Override
     public Optional<Product> findById(final ProductId id) {

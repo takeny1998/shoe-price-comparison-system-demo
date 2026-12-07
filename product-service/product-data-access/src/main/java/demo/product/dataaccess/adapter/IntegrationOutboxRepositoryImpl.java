@@ -15,7 +15,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class IntegrationOutboxRepositoryImpl implements IntegrationOutboxRepository {
     private final ProductMemoryTransaction transaction;
-    private final IntegrationOutboxDataAccessMapper mapper = new IntegrationOutboxDataAccessMapper();
+    private final IntegrationOutboxDataAccessMapper mapper;
 
     @Override
     public void saveIntegrationRequest(final IntegrationOutboxMessage<IntegrationRequest> transmission) {

@@ -17,6 +17,10 @@ import demo.member.dataaccess.adapter.MemberMemoryTransaction;
 import demo.member.dataaccess.adapter.NotificationRepositoryImpl;
 import demo.member.dataaccess.adapter.OpportunityOutboxRepositoryImpl;
 import demo.member.dataaccess.adapter.ProductOutboxRepositoryImpl;
+import demo.member.dataaccess.mapper.DeliveryOutboxDataAccessMapper;
+import demo.member.dataaccess.mapper.NotificationDataAccessMapper;
+import demo.member.dataaccess.mapper.OpportunityOutboxDataAccessMapper;
+import demo.member.dataaccess.mapper.ProductOutboxDataAccessMapper;
 import demo.member.domain.entity.Notification;
 import demo.member.domain.valueobject.NotificationId;
 import demo.member.domain.valueobject.NotificationStatus;
@@ -37,10 +41,10 @@ final class MemberNotificationStorageTest {
     @Test
     void preservesTheDeliveryAndReceiptIdentitiesAcrossCompletionAndReplay() {
         final MemberMemoryTransaction transaction = new MemberMemoryTransaction();
-        final NotificationRepositoryImpl notificationRepository = new NotificationRepositoryImpl(transaction);
-        final ProductOutboxRepositoryImpl memberCalculations = new ProductOutboxRepositoryImpl(transaction);
-        final OpportunityOutboxRepositoryImpl memberReceipts = new OpportunityOutboxRepositoryImpl(transaction);
-        final DeliveryOutboxRepositoryImpl memberDeliveries = new DeliveryOutboxRepositoryImpl(transaction);
+        final NotificationRepositoryImpl notificationRepository = new NotificationRepositoryImpl(transaction, new NotificationDataAccessMapper());
+        final ProductOutboxRepositoryImpl memberCalculations = new ProductOutboxRepositoryImpl(transaction, new ProductOutboxDataAccessMapper());
+        final OpportunityOutboxRepositoryImpl memberReceipts = new OpportunityOutboxRepositoryImpl(transaction, new OpportunityOutboxDataAccessMapper());
+        final DeliveryOutboxRepositoryImpl memberDeliveries = new DeliveryOutboxRepositoryImpl(transaction, new DeliveryOutboxDataAccessMapper());
         final MemberId member = new MemberId(UUID.randomUUID());
         final UUID profit = UUID.randomUUID();
         final CreationRequest candidate = candidate(member, profit, UUID.randomUUID());

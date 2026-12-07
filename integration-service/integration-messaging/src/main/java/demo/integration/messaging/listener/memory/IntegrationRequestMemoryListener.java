@@ -9,7 +9,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class IntegrationRequestMemoryListener {
     private final IntegrationMessageListener listener;
-    private final IntegrationMessagingDataMapper mapper = new IntegrationMessagingDataMapper();
+    private final IntegrationMessagingDataMapper mapper;
 
     public void receive(final MessageEnvelope<ProductMessages.IntegrationCreation> message) {
         listener.createIntegration(mapper.toCreationRequest(message));

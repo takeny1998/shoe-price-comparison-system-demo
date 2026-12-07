@@ -18,6 +18,9 @@ import demo.product.dataaccess.adapter.ObservationRepositoryImpl;
 import demo.product.dataaccess.adapter.ProductMemoryTransaction;
 import demo.product.application.outbox.model.integration.IntegrationOutboxMessage.Type;
 import demo.product.dataaccess.adapter.ProductRepositoryImpl;
+import demo.product.dataaccess.mapper.IntegrationOutboxDataAccessMapper;
+import demo.product.dataaccess.mapper.ObservationDataAccessMapper;
+import demo.product.dataaccess.mapper.ProductDataAccessMapper;
 import demo.product.domain.ProductDomainServiceImpl;
 import jakarta.validation.Validation;
 import jakarta.validation.ValidatorFactory;
@@ -51,8 +54,8 @@ final class ProductObservationTest {
     @Test
     void snapshotKeepsTheFirstObservationWhenTheCurrentReferenceChanges() {
         final ProductMemoryTransaction transaction = new ProductMemoryTransaction();
-        final ProductRepositoryImpl products = new ProductRepositoryImpl(transaction);
-        final ObservationRepositoryImpl observations = new ObservationRepositoryImpl(transaction);
+        final ProductRepositoryImpl products = new ProductRepositoryImpl(transaction, new ProductDataAccessMapper());
+        final ObservationRepositoryImpl observations = new ObservationRepositoryImpl(transaction, new ObservationDataAccessMapper());
         final ProductApplicationServiceImpl application = new ProductApplicationServiceImpl(
                 products, observations, domain, new ProductDataMapper(), VALIDATION.getValidator(), transaction);
         final CollectionCommand first = new CollectionCommand(UUID.randomUUID(), new ObservationId(UUID.randomUUID()), MARKET,
@@ -68,9 +71,9 @@ final class ProductObservationTest {
     @Test
     void restoresObservationRevisionAndIntegrationOutboxTogetherOnFailure() {
         final ProductMemoryTransaction transaction = new ProductMemoryTransaction();
-        final ProductRepositoryImpl products = new ProductRepositoryImpl(transaction);
-        final ObservationRepositoryImpl observations = new ObservationRepositoryImpl(transaction);
-        final IntegrationOutboxRepositoryImpl productIntegrationOutbox = new IntegrationOutboxRepositoryImpl(transaction);
+        final ProductRepositoryImpl products = new ProductRepositoryImpl(transaction, new ProductDataAccessMapper());
+        final ObservationRepositoryImpl observations = new ObservationRepositoryImpl(transaction, new ObservationDataAccessMapper());
+        final IntegrationOutboxRepositoryImpl productIntegrationOutbox = new IntegrationOutboxRepositoryImpl(transaction, new IntegrationOutboxDataAccessMapper());
         final ProductApplicationServiceImpl application = new ProductApplicationServiceImpl(
                 products, observations, domain, new ProductDataMapper(), VALIDATION.getValidator(), transaction);
         final CollectionCommand command = new CollectionCommand(UUID.randomUUID(), new ObservationId(UUID.randomUUID()),

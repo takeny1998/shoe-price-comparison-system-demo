@@ -6,6 +6,7 @@ import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ObservationId;
 import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.ProfitCalculationStatus;
+import demo.member.application.mapper.NotificationDataMapper;
 import demo.member.application.outbox.model.product.ProductOutboxMessage;
 import demo.member.application.outbox.scheduler.delivery.DeliveryOutboxHelper;
 import demo.member.application.outbox.scheduler.opportunity.OpportunityOutboxHelper;
@@ -65,7 +66,7 @@ final class MemberProfitCalculationSagaTest {
         final DeliveryOutboxRepository deliveries = mock(DeliveryOutboxRepository.class);
         final ProductOutboxRepository calculations = mock(ProductOutboxRepository.class);
         final MemberProfitCalculationSaga saga = new MemberProfitCalculationSaga(members, notifications, new ProductOutboxHelper(calculations), new OpportunityOutboxHelper(receipts), new DeliveryOutboxHelper(deliveries), Runnable::run,
-                new NotificationDomainServiceImpl(Clock.systemUTC()), memberId -> true, VALIDATION.getValidator());
+                new NotificationDomainServiceImpl(Clock.systemUTC()), memberId -> true, VALIDATION.getValidator(), new NotificationDataMapper());
         final UUID sagaId = UUID.randomUUID();
         final UUID profit = UUID.randomUUID();
         final MemberId member = new MemberId(UUID.randomUUID());
@@ -97,9 +98,9 @@ final class MemberProfitCalculationSagaTest {
         final OpportunityOutboxRepository receipts = mock(OpportunityOutboxRepository.class);
         final DeliveryOutboxRepository deliveries = mock(DeliveryOutboxRepository.class);
         final ProductOutboxRepository calculations = mock(ProductOutboxRepository.class);
-        final NotificationMessageListenerImpl listener = new NotificationMessageListenerImpl(new NotificationProfitCalculationRequestHelper(members, new ProductOutboxHelper(calculations), new OpportunityOutboxHelper(receipts), Runnable::run),
+        final NotificationMessageListenerImpl listener = new NotificationMessageListenerImpl(new NotificationProfitCalculationRequestHelper(members, new ProductOutboxHelper(calculations), new OpportunityOutboxHelper(receipts), Runnable::run, new NotificationDataMapper()),
                 new MemberProfitCalculationSaga(members, notifications, new ProductOutboxHelper(calculations), new OpportunityOutboxHelper(receipts), new DeliveryOutboxHelper(deliveries), Runnable::run, new NotificationDomainServiceImpl(Clock.systemUTC()),
-                        memberId -> true, VALIDATION.getValidator()));
+                        memberId -> true, VALIDATION.getValidator(), new NotificationDataMapper()));
         final MemberId a = new MemberId(UUID.randomUUID());
         final MemberId b = new MemberId(UUID.randomUUID());
         final UUID profit = UUID.randomUUID();

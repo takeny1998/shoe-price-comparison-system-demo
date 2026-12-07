@@ -12,7 +12,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class IntegrationRepositoryImpl implements IntegrationRepository {
     private final IntegrationMemoryTransaction transaction;
-    private final IntegrationDataAccessMapper mapper = new IntegrationDataAccessMapper();
+    private final IntegrationDataAccessMapper mapper;
 
     @Override
     public void saveCreated(final Integration integration, final UUID flowId) {

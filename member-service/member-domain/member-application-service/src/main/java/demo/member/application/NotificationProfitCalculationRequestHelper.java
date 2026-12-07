@@ -16,7 +16,7 @@ public final class NotificationProfitCalculationRequestHelper {
     private final ProductOutboxHelper calculations;
     private final OpportunityOutboxHelper receipts;
     private final MemberNotificationTransaction transaction;
-    private final NotificationDataMapper mapper = new NotificationDataMapper();
+    private final NotificationDataMapper mapper;
 
     public void requestCalculation(final CreationRequest request) {
         transaction.execute(() -> {

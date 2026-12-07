@@ -14,7 +14,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class ProductApprovalResponseMemoryPublisher implements ProductApprovalResponseMessagePublisher {
     private final Consumer<MessageEnvelope<?>> transport;
-    private final ProductMessagingDataMapper mapper = new ProductMessagingDataMapper();
+    private final ProductMessagingDataMapper mapper;
 
     @Override
     public void publish(final IntegrationOutboxMessage<ApprovalResponse> message, final BiConsumer<IntegrationOutboxMessage<?>, OutboxStatus> callback) {

@@ -11,6 +11,7 @@ import demo.common.messaging.MessageEnvelope;
 import demo.outbox.OutboxStatus;
 import demo.product.application.ProductApprovalRequestHelper;
 import demo.product.application.ProductProfitCalculationRequestHelper;
+import demo.product.application.mapper.ProductDataMapper;
 import demo.product.application.outbox.model.integration.IntegrationOutboxMessage;
 import demo.product.application.outbox.model.integration.IntegrationOutboxMessage.Type;
 import demo.product.application.outbox.model.member.MemberOutboxMessage;
@@ -27,7 +28,13 @@ import demo.product.dataaccess.adapter.MemberOutboxRepositoryImpl;
 import demo.product.dataaccess.adapter.ObservationRepositoryImpl;
 import demo.product.dataaccess.adapter.ProductMemoryTransaction;
 import demo.product.dataaccess.adapter.ProductRepositoryImpl;
+import demo.product.dataaccess.mapper.IntegrationApprovalDataAccessMapper;
+import demo.product.dataaccess.mapper.IntegrationOutboxDataAccessMapper;
+import demo.product.dataaccess.mapper.MemberOutboxDataAccessMapper;
+import demo.product.dataaccess.mapper.ObservationDataAccessMapper;
+import demo.product.dataaccess.mapper.ProductDataAccessMapper;
 import demo.product.domain.ProductDomainServiceImpl;
+import demo.product.messaging.mapper.ProductMessagingDataMapper;
 import demo.product.messaging.publisher.memory.IntegrationRequestMemoryPublisher;
 import demo.product.messaging.publisher.memory.ProductApprovalResponseMemoryPublisher;
 import demo.product.messaging.publisher.memory.ProductProfitCalculationResponseMemoryPublisher;
@@ -46,14 +53,14 @@ final class ProductOutboxSchedulerTest {
     @Test
     void failedPublishAndRepeatedRequestsKeepTheOriginalEnvelope() {
         final ProductMemoryTransaction transaction = new ProductMemoryTransaction();
-        final ProductRepositoryImpl products = new ProductRepositoryImpl(transaction);
-        final ObservationRepositoryImpl observations = new ObservationRepositoryImpl(transaction);
-        final IntegrationApprovalRepositoryImpl approvals = new IntegrationApprovalRepositoryImpl(transaction);
-        final IntegrationOutboxRepositoryImpl productIntegrationOutbox = new IntegrationOutboxRepositoryImpl(transaction);
-        final MemberOutboxRepositoryImpl productMemberOutbox = new MemberOutboxRepositoryImpl(transaction);
+        final ProductRepositoryImpl products = new ProductRepositoryImpl(transaction, new ProductDataAccessMapper());
+        final ObservationRepositoryImpl observations = new ObservationRepositoryImpl(transaction, new ObservationDataAccessMapper());
+        final IntegrationApprovalRepositoryImpl approvals = new IntegrationApprovalRepositoryImpl(transaction, new IntegrationApprovalDataAccessMapper());
+        final IntegrationOutboxRepositoryImpl productIntegrationOutbox = new IntegrationOutboxRepositoryImpl(transaction, new IntegrationOutboxDataAccessMapper());
+        final MemberOutboxRepositoryImpl productMemberOutbox = new MemberOutboxRepositoryImpl(transaction, new MemberOutboxDataAccessMapper());
         final ProductDomainServiceImpl domain = new ProductDomainServiceImpl(Clock.systemUTC());
-        final ProductApprovalRequestHelper approval = new ProductApprovalRequestHelper(products, observations, approvals, domain, new IntegrationOutboxHelper(productIntegrationOutbox), transaction);
-        final ProductProfitCalculationRequestHelper profit = new ProductProfitCalculationRequestHelper(observations, domain, new MemberOutboxHelper(productMemberOutbox), transaction);
+        final ProductApprovalRequestHelper approval = new ProductApprovalRequestHelper(products, observations, approvals, domain, new IntegrationOutboxHelper(productIntegrationOutbox), transaction, new ProductDataMapper());
+        final ProductProfitCalculationRequestHelper profit = new ProductProfitCalculationRequestHelper(observations, domain, new MemberOutboxHelper(productMemberOutbox), transaction, new ProductDataMapper());
         final ApprovalRequest approvalRequest = new ApprovalRequest(UUID.randomUUID(), UUID.randomUUID(),
                 new IntegrationId(UUID.randomUUID()), new ObservationId(UUID.randomUUID()), 1);
         final Money amount = new Money(BigDecimal.TEN);
@@ -104,7 +111,7 @@ final class ProductOutboxSchedulerTest {
     @Test
     void outboxStaysStartedUntilThePublisherCallsBack() {
         final ProductMemoryTransaction transaction = new ProductMemoryTransaction();
-        final IntegrationOutboxRepositoryImpl approvals = new IntegrationOutboxRepositoryImpl(transaction);
+        final IntegrationOutboxRepositoryImpl approvals = new IntegrationOutboxRepositoryImpl(transaction, new IntegrationOutboxDataAccessMapper());
         final ApprovalResponse approval = new ApprovalResponse(UUID.randomUUID(), UUID.randomUUID(),
                 new IntegrationId(UUID.randomUUID()), IntegrationApprovalStatus.APPROVED, false, List.of());
         new IntegrationOutboxHelper(approvals).saveResponseOutboxMessage(approval);
@@ -125,9 +132,9 @@ final class ProductOutboxSchedulerTest {
     private Runnable publisher(final IntegrationOutboxRepositoryImpl approvals,
                                final MemberOutboxRepositoryImpl profits, final Consumer<MessageEnvelope<?>> transport) {
         final IntegrationOutboxScheduler integration = new IntegrationOutboxScheduler(new IntegrationOutboxHelper(approvals),
-                new IntegrationRequestMemoryPublisher(transport), new ProductApprovalResponseMemoryPublisher(transport));
+                new IntegrationRequestMemoryPublisher(transport, new ProductMessagingDataMapper()), new ProductApprovalResponseMemoryPublisher(transport, new ProductMessagingDataMapper()));
         final MemberOutboxScheduler member = new MemberOutboxScheduler(new MemberOutboxHelper(profits),
-                new ProductProfitCalculationResponseMemoryPublisher(transport));
+                new ProductProfitCalculationResponseMemoryPublisher(transport, new ProductMessagingDataMapper()));
         return () -> {
             integration.processOutboxMessage();
             member.processOutboxMessage();

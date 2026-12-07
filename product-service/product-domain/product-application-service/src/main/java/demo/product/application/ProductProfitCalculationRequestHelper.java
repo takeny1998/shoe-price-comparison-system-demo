@@ -19,7 +19,7 @@ public final class ProductProfitCalculationRequestHelper {
     private final ProductDomainService domain;
     private final MemberOutboxHelper outbox;
     private final ProductTransaction transaction;
-    private final ProductDataMapper mapper = new ProductDataMapper();
+    private final ProductDataMapper mapper;
 
     public void calculateProfit(final ProfitCalculationRequest request, final MembershipGrade grade) {
         transaction.execute(() -> {

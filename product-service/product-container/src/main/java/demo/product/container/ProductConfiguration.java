@@ -18,10 +18,17 @@ import demo.product.dataaccess.adapter.MemberOutboxRepositoryImpl;
 import demo.product.dataaccess.adapter.ObservationRepositoryImpl;
 import demo.product.dataaccess.adapter.ProductMemoryTransaction;
 import demo.product.dataaccess.adapter.ProductRepositoryImpl;
+import demo.product.dataaccess.mapper.IntegrationApprovalDataAccessMapper;
+import demo.product.dataaccess.mapper.IntegrationOutboxDataAccessMapper;
+import demo.product.dataaccess.mapper.MemberOutboxDataAccessMapper;
+import demo.product.dataaccess.mapper.ObservationDataAccessMapper;
+import demo.product.dataaccess.mapper.ProductDataAccessMapper;
 import demo.product.domain.ProductDomainServiceImpl;
 import demo.product.messaging.listener.memory.ProductApprovalRequestMemoryListener;
 import demo.product.messaging.listener.memory.ProfitCalculationRequestMemoryListener;
 import demo.product.messaging.listener.memory.ReintegrationRequestMemoryListener;
+import demo.product.messaging.mapper.ProductMessagingDataMapper;
+import demo.product.messaging.mapper.ReintegrationRequestMessagingDataMapper;
 import demo.product.messaging.publisher.memory.IntegrationRequestMemoryPublisher;
 import demo.product.messaging.publisher.memory.ProductApprovalResponseMemoryPublisher;
 import demo.product.messaging.publisher.memory.ProductProfitCalculationResponseMemoryPublisher;
@@ -40,28 +47,38 @@ public class ProductConfiguration {
     }
 
     @Bean
-    ProductRepositoryImpl productProducts(final ProductMemoryTransaction productTransaction) {
-        return new ProductRepositoryImpl(productTransaction);
+    ProductRepositoryImpl productProducts(
+            final ProductMemoryTransaction productTransaction,
+            final ProductDataAccessMapper productDataAccessMapper) {
+        return new ProductRepositoryImpl(productTransaction, productDataAccessMapper);
     }
 
     @Bean
-    ObservationRepositoryImpl productObservations(final ProductMemoryTransaction productTransaction) {
-        return new ObservationRepositoryImpl(productTransaction);
+    ObservationRepositoryImpl productObservations(
+            final ProductMemoryTransaction productTransaction,
+            final ObservationDataAccessMapper observationDataAccessMapper) {
+        return new ObservationRepositoryImpl(productTransaction, observationDataAccessMapper);
     }
 
     @Bean
-    IntegrationApprovalRepositoryImpl productApprovals(final ProductMemoryTransaction productTransaction) {
-        return new IntegrationApprovalRepositoryImpl(productTransaction);
+    IntegrationApprovalRepositoryImpl productApprovals(
+            final ProductMemoryTransaction productTransaction,
+            final IntegrationApprovalDataAccessMapper integrationApprovalDataAccessMapper) {
+        return new IntegrationApprovalRepositoryImpl(productTransaction, integrationApprovalDataAccessMapper);
     }
 
     @Bean
-    IntegrationOutboxRepositoryImpl productIntegrationOutbox(final ProductMemoryTransaction productTransaction) {
-        return new IntegrationOutboxRepositoryImpl(productTransaction);
+    IntegrationOutboxRepositoryImpl productIntegrationOutbox(
+            final ProductMemoryTransaction productTransaction,
+            final IntegrationOutboxDataAccessMapper integrationOutboxDataAccessMapper) {
+        return new IntegrationOutboxRepositoryImpl(productTransaction, integrationOutboxDataAccessMapper);
     }
 
     @Bean
-    MemberOutboxRepositoryImpl productMemberOutbox(final ProductMemoryTransaction productTransaction) {
-        return new MemberOutboxRepositoryImpl(productTransaction);
+    MemberOutboxRepositoryImpl productMemberOutbox(
+            final ProductMemoryTransaction productTransaction,
+            final MemberOutboxDataAccessMapper memberOutboxDataAccessMapper) {
+        return new MemberOutboxRepositoryImpl(productTransaction, memberOutboxDataAccessMapper);
     }
 
     @Bean
@@ -75,13 +92,17 @@ public class ProductConfiguration {
     }
 
     @Bean
-    IntegrationRequestMemoryPublisher productIntegrationRequestMemoryPublisher(final MessageBus bus) {
-        return new IntegrationRequestMemoryPublisher(bus::enqueue);
+    IntegrationRequestMemoryPublisher productIntegrationRequestMemoryPublisher(
+            final MessageBus bus,
+            final ProductMessagingDataMapper productMessagingDataMapper) {
+        return new IntegrationRequestMemoryPublisher(bus::enqueue, productMessagingDataMapper);
     }
 
     @Bean
-    ProductApprovalResponseMemoryPublisher productApprovalResponseMemoryPublisher(final MessageBus bus) {
-        return new ProductApprovalResponseMemoryPublisher(bus::enqueue);
+    ProductApprovalResponseMemoryPublisher productApprovalResponseMemoryPublisher(
+            final MessageBus bus,
+            final ProductMessagingDataMapper productMessagingDataMapper) {
+        return new ProductApprovalResponseMemoryPublisher(bus::enqueue, productMessagingDataMapper);
     }
 
     @Bean
@@ -95,8 +116,10 @@ public class ProductConfiguration {
     }
 
     @Bean
-    ProductProfitCalculationResponseMemoryPublisher productProfitCalculationResponseMemoryPublisher(final MessageBus bus) {
-        return new ProductProfitCalculationResponseMemoryPublisher(bus::enqueue);
+    ProductProfitCalculationResponseMemoryPublisher productProfitCalculationResponseMemoryPublisher(
+            final MessageBus bus,
+            final ProductMessagingDataMapper productMessagingDataMapper) {
+        return new ProductProfitCalculationResponseMemoryPublisher(bus::enqueue, productMessagingDataMapper);
     }
 
     @Bean
@@ -135,9 +158,10 @@ public class ProductConfiguration {
             final IntegrationApprovalRepositoryImpl approvals,
             final ProductDomainServiceImpl productDomain,
             final IntegrationOutboxHelper productIntegrationHelper,
-            final ProductMemoryTransaction productTransaction) {
+            final ProductMemoryTransaction productTransaction,
+            final ProductDataMapper productDataMapper) {
         return new ProductApprovalRequestHelper(
-                products, observations, approvals, productDomain, productIntegrationHelper, productTransaction);
+                products, observations, approvals, productDomain, productIntegrationHelper, productTransaction, productDataMapper);
     }
 
     @Bean
@@ -145,9 +169,10 @@ public class ProductConfiguration {
             final ObservationRepositoryImpl observations,
             final ProductDomainServiceImpl productDomain,
             final MemberOutboxHelper productMemberHelper,
-            final ProductMemoryTransaction productTransaction) {
+            final ProductMemoryTransaction productTransaction,
+            final ProductDataMapper productDataMapper) {
         return new ProductProfitCalculationRequestHelper(
-                observations, productDomain, productMemberHelper, productTransaction);
+                observations, productDomain, productMemberHelper, productTransaction, productDataMapper);
     }
 
     @Bean
@@ -173,18 +198,24 @@ public class ProductConfiguration {
     }
 
     @Bean
-    ReintegrationRequestMemoryListener productInterpretationListener(final ProductMessageListenerImpl productListener) {
-        return new ReintegrationRequestMemoryListener(productListener);
+    ReintegrationRequestMemoryListener productInterpretationListener(
+            final ProductMessageListenerImpl productListener,
+            final ReintegrationRequestMessagingDataMapper reintegrationRequestMessagingDataMapper) {
+        return new ReintegrationRequestMemoryListener(productListener, reintegrationRequestMessagingDataMapper);
     }
 
     @Bean
-    ProductApprovalRequestMemoryListener productApprovalListener(final ProductMessageListenerImpl productListener) {
-        return new ProductApprovalRequestMemoryListener(productListener);
+    ProductApprovalRequestMemoryListener productApprovalListener(
+            final ProductMessageListenerImpl productListener,
+            final ProductMessagingDataMapper productMessagingDataMapper) {
+        return new ProductApprovalRequestMemoryListener(productListener, productMessagingDataMapper);
     }
 
     @Bean
-    ProfitCalculationRequestMemoryListener productProfitCalculationListener(final ProductMessageListenerImpl productListener) {
-        return new ProfitCalculationRequestMemoryListener(productListener);
+    ProfitCalculationRequestMemoryListener productProfitCalculationListener(
+            final ProductMessageListenerImpl productListener,
+            final ProductMessagingDataMapper productMessagingDataMapper) {
+        return new ProfitCalculationRequestMemoryListener(productListener, productMessagingDataMapper);
     }
 
     @Bean
@@ -198,5 +229,40 @@ public class ProductConfiguration {
             bus.subscribe(ProductMessages.ApprovalRequest.class, productApprovalListener::receive);
             bus.subscribe(ProductMessages.ProfitCalculationRequest.class, profitCalculationListener::receive);
         };
+    }
+
+    @Bean
+    IntegrationApprovalDataAccessMapper productIntegrationApprovalDataAccessMapper() {
+        return new IntegrationApprovalDataAccessMapper();
+    }
+
+    @Bean
+    IntegrationOutboxDataAccessMapper productIntegrationOutboxDataAccessMapper() {
+        return new IntegrationOutboxDataAccessMapper();
+    }
+
+    @Bean
+    MemberOutboxDataAccessMapper productMemberOutboxDataAccessMapper() {
+        return new MemberOutboxDataAccessMapper();
+    }
+
+    @Bean
+    ObservationDataAccessMapper productObservationDataAccessMapper() {
+        return new ObservationDataAccessMapper();
+    }
+
+    @Bean
+    ProductDataAccessMapper productDataAccessMapper() {
+        return new ProductDataAccessMapper();
+    }
+
+    @Bean
+    ProductMessagingDataMapper productMessagingDataMapper() {
+        return new ProductMessagingDataMapper();
+    }
+
+    @Bean
+    ReintegrationRequestMessagingDataMapper productReintegrationRequestMessagingDataMapper() {
+        return new ReintegrationRequestMessagingDataMapper();
     }
 }

@@ -19,6 +19,9 @@ import demo.integration.dataaccess.adapter.IntegrationContributionOutboxReposito
 import demo.integration.dataaccess.adapter.IntegrationMemoryTransaction;
 import demo.integration.dataaccess.adapter.IntegrationRepositoryImpl;
 import demo.integration.dataaccess.adapter.ObservationOutboxRepositoryImpl;
+import demo.integration.dataaccess.mapper.IntegrationContributionOutboxDataAccessMapper;
+import demo.integration.dataaccess.mapper.IntegrationDataAccessMapper;
+import demo.integration.dataaccess.mapper.ObservationOutboxDataAccessMapper;
 import demo.integration.domain.entity.Integration;
 import demo.integration.domain.entity.IntegrationLine;
 import demo.integration.domain.valueobject.IntegrationStatus;
@@ -39,9 +42,9 @@ final class IntegrationTransactionTest {
     @Test
     void restoresTheRoundBothSagaStatesAndOutboxWhenACommitFails() {
         final IntegrationMemoryTransaction transaction = new IntegrationMemoryTransaction();
-        final IntegrationRepositoryImpl integrations = new IntegrationRepositoryImpl(transaction);
-        final IntegrationContributionOutboxRepositoryImpl integrationContributions = new IntegrationContributionOutboxRepositoryImpl(transaction);
-        final ObservationOutboxRepositoryImpl integrationObservations = new ObservationOutboxRepositoryImpl(transaction);
+        final IntegrationRepositoryImpl integrations = new IntegrationRepositoryImpl(transaction, new IntegrationDataAccessMapper());
+        final IntegrationContributionOutboxRepositoryImpl integrationContributions = new IntegrationContributionOutboxRepositoryImpl(transaction, new IntegrationContributionOutboxDataAccessMapper());
+        final ObservationOutboxRepositoryImpl integrationObservations = new ObservationOutboxRepositoryImpl(transaction, new ObservationOutboxDataAccessMapper());
         final UUID flowId = UUID.randomUUID();
         final UUID sagaId = UUID.randomUUID();
         final ProductId productId = new ProductId(UUID.randomUUID());

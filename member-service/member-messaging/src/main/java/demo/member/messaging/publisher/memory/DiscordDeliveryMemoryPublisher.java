@@ -17,9 +17,9 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class DiscordDeliveryMemoryPublisher implements DiscordDeliveryMessagePublisher {
     private final Predicate<DiscordDeliveryMessage> transport;
-    private final NotificationMessagingDataMapper mapper = new NotificationMessagingDataMapper();
 
     private final Map<UUID, DeliveryFailure> failures = new LinkedHashMap<>();
+    private final NotificationMessagingDataMapper mapper;
 
     @Override
     public void publish(final DeliveryOutboxMessage delivery, final BiConsumer<DeliveryOutboxMessage, OutboxStatus> callback) {

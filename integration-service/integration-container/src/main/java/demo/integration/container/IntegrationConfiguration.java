@@ -18,10 +18,15 @@ import demo.integration.dataaccess.adapter.IntegrationContributionOutboxReposito
 import demo.integration.dataaccess.adapter.IntegrationMemoryTransaction;
 import demo.integration.dataaccess.adapter.IntegrationRepositoryImpl;
 import demo.integration.dataaccess.adapter.ObservationOutboxRepositoryImpl;
+import demo.integration.dataaccess.mapper.IntegrationContributionOutboxDataAccessMapper;
+import demo.integration.dataaccess.mapper.IntegrationDataAccessMapper;
+import demo.integration.dataaccess.mapper.ObservationOutboxDataAccessMapper;
 import demo.integration.domain.IntegrationDomainServiceImpl;
 import demo.integration.messaging.listener.memory.ContributionResponseMemoryListener;
 import demo.integration.messaging.listener.memory.IntegrationRequestMemoryListener;
 import demo.integration.messaging.listener.memory.ProductApprovalResponseMemoryListener;
+import demo.integration.messaging.mapper.IntegrationCreateResponseMessagingDataMapper;
+import demo.integration.messaging.mapper.IntegrationMessagingDataMapper;
 import demo.integration.messaging.message.CreationResponseMessage;
 import demo.integration.messaging.publisher.memory.IntegrationContributionRequestMemoryPublisher;
 import demo.integration.messaging.publisher.memory.IntegrationCreateResponseMemoryPublisher;
@@ -44,18 +49,24 @@ public class IntegrationConfiguration {
     }
 
     @Bean
-    IntegrationRepositoryImpl integrationIntegrations(final IntegrationMemoryTransaction integrationTransaction) {
-        return new IntegrationRepositoryImpl(integrationTransaction);
+    IntegrationRepositoryImpl integrationIntegrations(
+            final IntegrationMemoryTransaction integrationTransaction,
+            final IntegrationDataAccessMapper integrationDataAccessMapper) {
+        return new IntegrationRepositoryImpl(integrationTransaction, integrationDataAccessMapper);
     }
 
     @Bean
-    IntegrationContributionOutboxRepositoryImpl integrationContributions(final IntegrationMemoryTransaction integrationTransaction) {
-        return new IntegrationContributionOutboxRepositoryImpl(integrationTransaction);
+    IntegrationContributionOutboxRepositoryImpl integrationContributions(
+            final IntegrationMemoryTransaction integrationTransaction,
+            final IntegrationContributionOutboxDataAccessMapper integrationContributionOutboxDataAccessMapper) {
+        return new IntegrationContributionOutboxRepositoryImpl(integrationTransaction, integrationContributionOutboxDataAccessMapper);
     }
 
     @Bean
-    ObservationOutboxRepositoryImpl integrationObservations(final IntegrationMemoryTransaction integrationTransaction) {
-        return new ObservationOutboxRepositoryImpl(integrationTransaction);
+    ObservationOutboxRepositoryImpl integrationObservations(
+            final IntegrationMemoryTransaction integrationTransaction,
+            final ObservationOutboxDataAccessMapper observationOutboxDataAccessMapper) {
+        return new ObservationOutboxRepositoryImpl(integrationTransaction, observationOutboxDataAccessMapper);
     }
 
     @Bean
@@ -113,10 +124,11 @@ public class IntegrationConfiguration {
             final ObservationOutboxHelper integrationObservationHelper,
             final IntegrationMemoryTransaction integrationTransaction,
             final IntegrationDomainServiceImpl integrationDomain,
-            final IntegrationSagaHelper integrationSagaHelper) {
+            final IntegrationSagaHelper integrationSagaHelper,
+            final IntegrationDataMapper integrationDataMapper) {
         return new IntegrationApprovalSaga(
                 integrations, integrationContributionHelper, integrationObservationHelper,
-                integrationTransaction, integrationDomain, integrationSagaHelper);
+                integrationTransaction, integrationDomain, integrationSagaHelper, integrationDataMapper);
     }
 
     @Bean
@@ -135,23 +147,31 @@ public class IntegrationConfiguration {
     }
 
     @Bean
-    IntegrationRequestMemoryListener integrationRequestListener(final IntegrationMessageListenerImpl integrationListener) {
-        return new IntegrationRequestMemoryListener(integrationListener);
+    IntegrationRequestMemoryListener integrationRequestListener(
+            final IntegrationMessageListenerImpl integrationListener,
+            final IntegrationMessagingDataMapper integrationMessagingDataMapper) {
+        return new IntegrationRequestMemoryListener(integrationListener, integrationMessagingDataMapper);
     }
 
     @Bean
-    ContributionResponseMemoryListener integrationContributionResponseListener(final IntegrationMessageListenerImpl integrationListener) {
-        return new ContributionResponseMemoryListener(integrationListener);
+    ContributionResponseMemoryListener integrationContributionResponseListener(
+            final IntegrationMessageListenerImpl integrationListener,
+            final IntegrationMessagingDataMapper integrationMessagingDataMapper) {
+        return new ContributionResponseMemoryListener(integrationListener, integrationMessagingDataMapper);
     }
 
     @Bean
-    ProductApprovalResponseMemoryListener integrationApprovalResponseListener(final IntegrationMessageListenerImpl integrationListener) {
-        return new ProductApprovalResponseMemoryListener(integrationListener);
+    ProductApprovalResponseMemoryListener integrationApprovalResponseListener(
+            final IntegrationMessageListenerImpl integrationListener,
+            final IntegrationMessagingDataMapper integrationMessagingDataMapper) {
+        return new ProductApprovalResponseMemoryListener(integrationListener, integrationMessagingDataMapper);
     }
 
     @Bean
-    IntegrationContributionRequestMemoryPublisher integrationContributionRequestMemoryPublisher(final MessageBus bus) {
-        return new IntegrationContributionRequestMemoryPublisher(bus::enqueue);
+    IntegrationContributionRequestMemoryPublisher integrationContributionRequestMemoryPublisher(
+            final MessageBus bus,
+            final IntegrationMessagingDataMapper integrationMessagingDataMapper) {
+        return new IntegrationContributionRequestMemoryPublisher(bus::enqueue, integrationMessagingDataMapper);
     }
 
     @Bean
@@ -163,19 +183,24 @@ public class IntegrationConfiguration {
     }
 
     @Bean
-    ProductApprovalRequestMemoryPublisher integrationProductApprovalRequestMemoryPublisher(final MessageBus bus) {
-        return new ProductApprovalRequestMemoryPublisher(bus::enqueue);
+    ProductApprovalRequestMemoryPublisher integrationProductApprovalRequestMemoryPublisher(
+            final MessageBus bus,
+            final IntegrationMessagingDataMapper integrationMessagingDataMapper) {
+        return new ProductApprovalRequestMemoryPublisher(bus::enqueue, integrationMessagingDataMapper);
     }
 
     @Bean
     IntegrationCreateResponseMemoryPublisher integrationCreateResponseMemoryPublisher(
-            @Qualifier("integrationResponseSink") final Consumer<CreationResponseMessage> integrationResponses) {
-        return new IntegrationCreateResponseMemoryPublisher(integrationResponses);
+            @Qualifier("integrationResponseSink") final Consumer<CreationResponseMessage> integrationResponses,
+            final IntegrationCreateResponseMessagingDataMapper integrationCreateResponseMessagingDataMapper) {
+        return new IntegrationCreateResponseMemoryPublisher(integrationResponses, integrationCreateResponseMessagingDataMapper);
     }
 
     @Bean
-    ProfitReleaseRequestMemoryPublisher integrationProfitReleaseRequestMemoryPublisher(final MessageBus bus) {
-        return new ProfitReleaseRequestMemoryPublisher(bus::enqueue);
+    ProfitReleaseRequestMemoryPublisher integrationProfitReleaseRequestMemoryPublisher(
+            final MessageBus bus,
+            final IntegrationMessagingDataMapper integrationMessagingDataMapper) {
+        return new ProfitReleaseRequestMemoryPublisher(bus::enqueue, integrationMessagingDataMapper);
     }
 
     @Bean
@@ -207,5 +232,30 @@ public class IntegrationConfiguration {
             bus.subscribe(OpportunityMessages.ContributionResponse.class, contributionResponseListener::receive);
             bus.subscribe(ProductMessages.ApprovalResponse.class, approvalResponseListener::receive);
         };
+    }
+
+    @Bean
+    IntegrationContributionOutboxDataAccessMapper integrationContributionOutboxDataAccessMapper() {
+        return new IntegrationContributionOutboxDataAccessMapper();
+    }
+
+    @Bean
+    IntegrationCreateResponseMessagingDataMapper integrationCreateResponseMessagingDataMapper() {
+        return new IntegrationCreateResponseMessagingDataMapper();
+    }
+
+    @Bean
+    IntegrationDataAccessMapper integrationDataAccessMapper() {
+        return new IntegrationDataAccessMapper();
+    }
+
+    @Bean
+    IntegrationMessagingDataMapper integrationMessagingDataMapper() {
+        return new IntegrationMessagingDataMapper();
+    }
+
+    @Bean
+    ObservationOutboxDataAccessMapper integrationObservationOutboxDataAccessMapper() {
+        return new ObservationOutboxDataAccessMapper();
     }
 }

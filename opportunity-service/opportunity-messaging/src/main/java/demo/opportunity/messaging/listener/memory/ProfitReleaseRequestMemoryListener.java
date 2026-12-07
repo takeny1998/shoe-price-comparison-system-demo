@@ -11,7 +11,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class ProfitReleaseRequestMemoryListener {
     private final OpportunityMessageListener listener;
-    private final OpportunityMessagingDataMapper mapper = new OpportunityMessagingDataMapper();
+    private final OpportunityMessagingDataMapper mapper;
 
     public void receive(final MessageEnvelope<OpportunityMessages.ReleaseRequest> message) {
         final UUID sagaId = message.sagaId();

@@ -11,7 +11,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public final class ProfitApplicationService implements ProfitQueryHandler {
     private final ProfitRepository profits;
-    private final ProfitDataMapper mapper = new ProfitDataMapper();
+    private final ProfitDataMapper mapper;
 
     @Override
     public List<ProfitFindResult> find(final ProfitQuery query) {

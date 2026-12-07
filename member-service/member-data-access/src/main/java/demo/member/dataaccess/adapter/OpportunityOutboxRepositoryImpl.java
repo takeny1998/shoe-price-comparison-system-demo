@@ -14,7 +14,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class OpportunityOutboxRepositoryImpl implements OpportunityOutboxRepository {
     private final MemberMemoryTransaction transaction;
-    private final OpportunityOutboxDataAccessMapper mapper = new OpportunityOutboxDataAccessMapper();
+    private final OpportunityOutboxDataAccessMapper mapper;
 
     @Override
     public Optional<OpportunityOutboxMessage> findReceipt(final CreationRequest request) {

@@ -10,11 +10,11 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class ProfitRepositoryImpl implements ProfitRepository {
     private final OpportunityMemoryTransaction transaction;
-    private final ProfitDataAccessMapper profitMapper = new ProfitDataAccessMapper();
     private final Runnable beforeProfitSnapshots;
+    private final ProfitDataAccessMapper profitMapper;
 
-    public ProfitRepositoryImpl(final OpportunityMemoryTransaction transaction) {
-        this(transaction, () -> {});
+    public ProfitRepositoryImpl(final OpportunityMemoryTransaction transaction, final ProfitDataAccessMapper profitMapper) {
+        this(transaction, () -> {}, profitMapper);
     }
 
     @Override

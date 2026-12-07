@@ -14,7 +14,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class IntegrationOutboxRepositoryImpl implements IntegrationOutboxRepository {
     private final OpportunityMemoryTransaction transaction;
-    private final IntegrationOutboxDataAccessMapper mapper = new IntegrationOutboxDataAccessMapper();
+    private final IntegrationOutboxDataAccessMapper mapper;
 
     @Override
     public Optional<IntegrationOutboxMessage> findResponse(final UUID sagaId, final List<ContributionStatus> contributionStatuses) {

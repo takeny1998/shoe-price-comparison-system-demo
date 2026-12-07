@@ -7,6 +7,7 @@ import demo.common.domain.valueobject.ObservationId;
 import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.ProfitCalculationStatus;
 import demo.product.application.exception.QuoteReferenceMismatchException;
+import demo.product.application.mapper.ProductDataMapper;
 import demo.product.application.outbox.scheduler.member.MemberOutboxHelper;
 import demo.product.application.ports.input.message.listener.ProfitCalculationRequest;
 import demo.product.application.ports.output.repository.MemberOutboxRepository;
@@ -33,7 +34,7 @@ final class ProductProfitCalculationRequestHelperTest {
     private final ProductDomainService domain = mock(ProductDomainService.class);
     private final MemberOutboxRepository outbox = mock(MemberOutboxRepository.class);
     private final ProductProfitCalculationRequestHelper helper =
-            new ProductProfitCalculationRequestHelper(observations, domain, new MemberOutboxHelper(outbox), new DirectProductTransaction());
+            new ProductProfitCalculationRequestHelper(observations, domain, new MemberOutboxHelper(outbox), new DirectProductTransaction(), new ProductDataMapper());
     private final Money price = new Money(BigDecimal.TEN);
     private final ProfitCalculationRequest request = new ProfitCalculationRequest(
             UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), new MemberId(UUID.randomUUID()),

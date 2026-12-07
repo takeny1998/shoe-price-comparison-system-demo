@@ -11,7 +11,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class ProductApprovalRequestMemoryListener {
     private final ProductMessageListener listener;
-    private final ProductMessagingDataMapper mapper = new ProductMessagingDataMapper();
+    private final ProductMessagingDataMapper mapper;
 
     public void receive(final MessageEnvelope<ProductMessages.ApprovalRequest> message) {
         final UUID sagaId = message.sagaId();

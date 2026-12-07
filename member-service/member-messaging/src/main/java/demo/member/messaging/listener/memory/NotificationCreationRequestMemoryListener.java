@@ -9,7 +9,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class NotificationCreationRequestMemoryListener {
     private final NotificationMessageListener listener;
-    private final NotificationMessagingDataMapper mapper = new NotificationMessagingDataMapper();
+    private final NotificationMessagingDataMapper mapper;
 
     public void receive(final MessageEnvelope<NotificationCandidate> message) {
         listener.createNotification(mapper.toCreationRequest(message));

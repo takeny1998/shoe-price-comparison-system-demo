@@ -16,7 +16,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class ProductOutboxRepositoryImpl implements ProductOutboxRepository {
     private final MemberMemoryTransaction transaction;
-    private final ProductOutboxDataAccessMapper mapper = new ProductOutboxDataAccessMapper();
+    private final ProductOutboxDataAccessMapper mapper;
 
     @Override
     public boolean hasStarted(final CreationRequest request) {

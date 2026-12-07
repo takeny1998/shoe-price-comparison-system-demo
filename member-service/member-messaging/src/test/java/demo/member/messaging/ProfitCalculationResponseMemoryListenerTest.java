@@ -6,6 +6,7 @@ import demo.common.messaging.ProductMessages.ProfitCalculationResponse;
 import demo.member.application.ports.input.message.listener.NotificationMessageListener;
 import demo.member.messaging.exception.MemberMessagingException;
 import demo.member.messaging.listener.memory.ProfitCalculationResponseMemoryListener;
+import demo.member.messaging.mapper.ProductProfitCalculationMessagingDataMapper;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -21,7 +22,7 @@ final class ProfitCalculationResponseMemoryListenerTest {
     @Test
     void rejectsUnknownWireStatusBeforeDispatchAndPreservesFailureReasons() {
         final NotificationMessageListener input = mock(NotificationMessageListener.class);
-        final ProfitCalculationResponseMemoryListener listener = new ProfitCalculationResponseMemoryListener(input);
+        final ProfitCalculationResponseMemoryListener listener = new ProfitCalculationResponseMemoryListener(input, new ProductProfitCalculationMessagingDataMapper());
         final UUID flow = UUID.randomUUID();
         final UUID saga = UUID.randomUUID();
         final UUID profit = UUID.randomUUID();

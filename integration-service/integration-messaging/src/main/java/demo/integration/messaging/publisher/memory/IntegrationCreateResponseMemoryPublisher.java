@@ -14,7 +14,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class IntegrationCreateResponseMemoryPublisher implements IntegrationCreateResponseMessagePublisher {
     private final Consumer<CreationResponseMessage> transport;
-    private final IntegrationCreateResponseMessagingDataMapper mapper = new IntegrationCreateResponseMessagingDataMapper();
+    private final IntegrationCreateResponseMessagingDataMapper mapper;
 
     @Override
     public void publish(final ObservationOutboxMessage<IntegrationCreatedPayload> response, final BiConsumer<ObservationOutboxMessage<?>, OutboxStatus> callback) {

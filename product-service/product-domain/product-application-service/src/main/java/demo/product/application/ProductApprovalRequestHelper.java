@@ -25,7 +25,7 @@ public final class ProductApprovalRequestHelper {
     private final ProductDomainService domain;
     private final IntegrationOutboxHelper outbox;
     private final ProductTransaction transaction;
-    private final ProductDataMapper mapper = new ProductDataMapper();
+    private final ProductDataMapper mapper;
 
     public void acceptIntegration(final ApprovalRequest request) {
         transaction.execute(() -> {

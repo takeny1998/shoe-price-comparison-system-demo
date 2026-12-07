@@ -9,6 +9,8 @@ import demo.common.domain.valueobject.ProductMarketId;
 import demo.common.messaging.MessageEnvelope;
 import demo.opportunity.application.ContributionMessageListenerImpl;
 import demo.opportunity.application.ProfitApplicationService;
+import demo.opportunity.application.mapper.ContributionDataMapper;
+import demo.opportunity.application.mapper.ProfitDataMapper;
 import demo.opportunity.application.outbox.model.notification.NotificationOutboxMessage;
 import demo.opportunity.application.outbox.scheduler.integration.IntegrationOutboxHelper;
 import demo.opportunity.application.outbox.scheduler.notification.NotificationOutboxHelper;
@@ -22,8 +24,14 @@ import demo.opportunity.dataaccess.adapter.NotificationOutboxRepositoryImpl;
 import demo.opportunity.dataaccess.adapter.OpportunityMemoryTransaction;
 import demo.opportunity.dataaccess.adapter.OpportunityRepositoryImpl;
 import demo.opportunity.dataaccess.adapter.ProfitRepositoryImpl;
+import demo.opportunity.dataaccess.mapper.ContributionDataAccessMapper;
+import demo.opportunity.dataaccess.mapper.IntegrationOutboxDataAccessMapper;
+import demo.opportunity.dataaccess.mapper.NotificationOutboxDataAccessMapper;
+import demo.opportunity.dataaccess.mapper.OpportunityDataAccessMapper;
+import demo.opportunity.dataaccess.mapper.ProfitDataAccessMapper;
 import demo.opportunity.domain.ContributionDomainServiceImpl;
 import demo.opportunity.domain.OpportunityDomainServiceImpl;
+import demo.opportunity.messaging.mapper.OpportunityMessagingDataMapper;
 import demo.opportunity.messaging.publisher.memory.ProfitNotificationMemoryPublisher;
 import demo.outbox.OutboxStatus;
 import jakarta.validation.Validation;
@@ -68,14 +76,14 @@ final class OpportunityReleaseApplicationTest {
             };
             final Runnable pass = () -> {};
             final OpportunityMemoryTransaction transaction = new OpportunityMemoryTransaction(beforeMapping ? pass : check);
-            final ContributionRepositoryImpl contributions = new ContributionRepositoryImpl(transaction);
-            final OpportunityRepositoryImpl opportunities = new OpportunityRepositoryImpl(transaction);
-            final IntegrationOutboxRepositoryImpl contributionResponses = new IntegrationOutboxRepositoryImpl(transaction);
-            final ProfitRepositoryImpl profitRepository = new ProfitRepositoryImpl(transaction, beforeMapping ? check : pass);
-            final NotificationOutboxRepositoryImpl profitNotices = new NotificationOutboxRepositoryImpl(transaction);
+            final ContributionRepositoryImpl contributions = new ContributionRepositoryImpl(transaction, new ContributionDataAccessMapper());
+            final OpportunityRepositoryImpl opportunities = new OpportunityRepositoryImpl(transaction, new OpportunityDataAccessMapper());
+            final IntegrationOutboxRepositoryImpl contributionResponses = new IntegrationOutboxRepositoryImpl(transaction, new IntegrationOutboxDataAccessMapper());
+            final ProfitRepositoryImpl profitRepository = new ProfitRepositoryImpl(transaction, beforeMapping ? check : pass, new ProfitDataAccessMapper());
+            final NotificationOutboxRepositoryImpl profitNotices = new NotificationOutboxRepositoryImpl(transaction, new NotificationOutboxDataAccessMapper());
             final ContributionMessageListenerImpl listener = listener(contributions, opportunities, contributionResponses, profitRepository, profitNotices, transaction);
             final ReleaseRequest request = seed(listener);
-            final ProfitApplicationService query = new ProfitApplicationService(profitRepository);
+            final ProfitApplicationService query = new ProfitApplicationService(profitRepository, new ProfitDataMapper());
             fail.set(true);
 
             assertTrue(query.find(new ProfitQuery(entry)).isEmpty());
@@ -96,11 +104,11 @@ final class OpportunityReleaseApplicationTest {
     @Test
     void transportFailureKeepsReleasedStateAndRetriesTheSameNotice() {
         final OpportunityMemoryTransaction transaction = new OpportunityMemoryTransaction();
-        final ContributionRepositoryImpl contributions = new ContributionRepositoryImpl(transaction);
-        final OpportunityRepositoryImpl opportunities = new OpportunityRepositoryImpl(transaction);
-        final IntegrationOutboxRepositoryImpl contributionResponses = new IntegrationOutboxRepositoryImpl(transaction);
-        final ProfitRepositoryImpl profitRepository = new ProfitRepositoryImpl(transaction);
-        final NotificationOutboxRepositoryImpl profitNotices = new NotificationOutboxRepositoryImpl(transaction);
+        final ContributionRepositoryImpl contributions = new ContributionRepositoryImpl(transaction, new ContributionDataAccessMapper());
+        final OpportunityRepositoryImpl opportunities = new OpportunityRepositoryImpl(transaction, new OpportunityDataAccessMapper());
+        final IntegrationOutboxRepositoryImpl contributionResponses = new IntegrationOutboxRepositoryImpl(transaction, new IntegrationOutboxDataAccessMapper());
+        final ProfitRepositoryImpl profitRepository = new ProfitRepositoryImpl(transaction, new ProfitDataAccessMapper());
+        final NotificationOutboxRepositoryImpl profitNotices = new NotificationOutboxRepositoryImpl(transaction, new NotificationOutboxDataAccessMapper());
         final ContributionMessageListenerImpl listener = listener(contributions, opportunities, contributionResponses, profitRepository, profitNotices, transaction);
         final ReleaseRequest request = seed(listener);
         listener.releaseProfits(request);
@@ -114,7 +122,7 @@ final class OpportunityReleaseApplicationTest {
         assertEquals(noticeId, failedNotice.messageId());
         assertTrue(profitNotices.findNoticesByOutboxStatus(OutboxStatus.STARTED).isEmpty());
         assertTrue(contributions.findByIntegrationId(request.integrationId()).orElseThrow().releasedAt().isPresent());
-        assertEquals(1, new ProfitApplicationService(profitRepository).find(new ProfitQuery(entry)).size());
+        assertEquals(1, new ProfitApplicationService(profitRepository, new ProfitDataMapper()).find(new ProfitQuery(entry)).size());
 
         final List<MessageEnvelope<?>> published = new ArrayList<>();
         final NotificationOutboxScheduler recovery = publisher(profitNotices, published::add);
@@ -130,7 +138,7 @@ final class OpportunityReleaseApplicationTest {
             final IntegrationOutboxRepositoryImpl contributionResponses, final ProfitRepositoryImpl profitRepository,
             final NotificationOutboxRepositoryImpl profitNotices, final OpportunityMemoryTransaction transaction) {
         final ContributionDomainServiceImpl domain = new ContributionDomainServiceImpl(Clock.fixed(NOW, ZoneOffset.UTC), new OpportunityDomainServiceImpl());
-        return new ContributionMessageListenerImpl(contributions, opportunities, new IntegrationOutboxHelper(contributionResponses), domain, profitRepository, new NotificationOutboxHelper(profitNotices), transaction, VALIDATION.getValidator());
+        return new ContributionMessageListenerImpl(contributions, opportunities, new IntegrationOutboxHelper(contributionResponses), domain, profitRepository, new NotificationOutboxHelper(profitNotices), transaction, VALIDATION.getValidator(), new ContributionDataMapper(), new ProfitDataMapper());
     }
 
     private ReleaseRequest seed(final ContributionMessageListenerImpl listener) {
@@ -151,6 +159,6 @@ final class OpportunityReleaseApplicationTest {
 
     private NotificationOutboxScheduler publisher(final NotificationOutboxRepositoryImpl notices,
                                                  final Consumer<MessageEnvelope<?>> transport) {
-        return new NotificationOutboxScheduler(new NotificationOutboxHelper(notices), new ProfitNotificationMemoryPublisher(transport));
+        return new NotificationOutboxScheduler(new NotificationOutboxHelper(notices), new ProfitNotificationMemoryPublisher(transport, new OpportunityMessagingDataMapper()));
     }
 }

@@ -42,8 +42,8 @@ public final class ContributionMessageListenerImpl implements OpportunityMessage
     private final NotificationOutboxHelper notices;
     private final OpportunityTransaction transaction;
     private final Validator validator;
-    private final ContributionDataMapper mapper = new ContributionDataMapper();
-    private final ProfitDataMapper profitMapper = new ProfitDataMapper();
+    private final ContributionDataMapper mapper;
+    private final ProfitDataMapper profitMapper;
 
     @Override
     public void createContribution(final ContributionRequest request) {

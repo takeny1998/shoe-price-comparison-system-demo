@@ -14,8 +14,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class ProfitNoticeRouter {
     private final Consumer<MessageEnvelope<?>> publish;
-    private final NotificationMessagingDataMapper mapper = new NotificationMessagingDataMapper();
     private final Set<MemberId> routes = new LinkedHashSet<>();
+    private final NotificationMessagingDataMapper mapper;
 
     public void bind(final MemberId id) {
         routes.add(id);

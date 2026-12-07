@@ -12,7 +12,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class NotificationRepositoryImpl implements NotificationRepository {
     private final MemberMemoryTransaction transaction;
-    private final NotificationDataAccessMapper mapper = new NotificationDataAccessMapper();
+    private final NotificationDataAccessMapper mapper;
 
     @Override
     public void save(final Notification notification) {

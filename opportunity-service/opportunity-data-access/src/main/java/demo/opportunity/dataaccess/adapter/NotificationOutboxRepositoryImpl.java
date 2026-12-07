@@ -11,7 +11,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class NotificationOutboxRepositoryImpl implements NotificationOutboxRepository {
     private final OpportunityMemoryTransaction transaction;
-    private final NotificationOutboxDataAccessMapper mapper = new NotificationOutboxDataAccessMapper();
+    private final NotificationOutboxDataAccessMapper mapper;
 
     @Override
     public void saveNotice(final NotificationOutboxMessage message) {

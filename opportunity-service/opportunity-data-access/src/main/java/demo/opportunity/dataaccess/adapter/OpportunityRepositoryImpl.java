@@ -12,7 +12,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class OpportunityRepositoryImpl implements OpportunityRepository {
     private final OpportunityMemoryTransaction transaction;
-    private final OpportunityDataAccessMapper opportunityMapper = new OpportunityDataAccessMapper();
+    private final OpportunityDataAccessMapper opportunityMapper;
 
     @Override
     public List<Opportunity> findAllByMarket(final ProductMarketId marketId) {

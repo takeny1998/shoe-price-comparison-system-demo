@@ -11,7 +11,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class ContributionRequestMemoryListener {
     private final OpportunityMessageListener listener;
-    private final ContributionMessagingDataMapper mapper = new ContributionMessagingDataMapper();
+    private final ContributionMessagingDataMapper mapper;
 
     public void receive(final MessageEnvelope<OpportunityMessages.ContributionCommand> message) {
         final UUID sagaId = message.sagaId();

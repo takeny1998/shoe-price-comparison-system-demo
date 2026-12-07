@@ -15,7 +15,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class ObservationOutboxRepositoryImpl implements ObservationOutboxRepository {
     private final IntegrationMemoryTransaction transaction;
-    private final ObservationOutboxDataAccessMapper mapper = new ObservationOutboxDataAccessMapper();
+    private final ObservationOutboxDataAccessMapper mapper;
 
     @Override
     public Optional<ApprovalSaga> findApprovalSaga(final UUID sagaId) {

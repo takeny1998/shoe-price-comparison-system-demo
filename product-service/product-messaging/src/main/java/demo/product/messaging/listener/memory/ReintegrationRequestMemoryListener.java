@@ -9,7 +9,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class ReintegrationRequestMemoryListener {
     private final ProductMessageListener listener;
-    private final ReintegrationRequestMessagingDataMapper mapper = new ReintegrationRequestMessagingDataMapper();
+    private final ReintegrationRequestMessagingDataMapper mapper;
 
     public void receive(final MessageEnvelope<ProductMessages.CatalogInterpretation> message) {
         listener.onReintegrationRequest(mapper.toReintegrationRequest(message));

@@ -12,7 +12,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class MemberOutboxRepositoryImpl implements MemberOutboxRepository {
     private final ProductMemoryTransaction transaction;
-    private final MemberOutboxDataAccessMapper mapper = new MemberOutboxDataAccessMapper();
+    private final MemberOutboxDataAccessMapper mapper;
 
     @Override
     public Optional<MemberOutboxMessage> findProfitResponse(final UUID sagaId) {

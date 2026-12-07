@@ -14,7 +14,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class ProfitNotificationMemoryPublisher implements ProfitNotificationMessagePublisher {
     private final Consumer<MessageEnvelope<?>> transport;
-    private final OpportunityMessagingDataMapper mapper = new OpportunityMessagingDataMapper();
+    private final OpportunityMessagingDataMapper mapper;
 
     @Override
     public void publish(final NotificationOutboxMessage message, final BiConsumer<NotificationOutboxMessage, OutboxStatus> callback) {

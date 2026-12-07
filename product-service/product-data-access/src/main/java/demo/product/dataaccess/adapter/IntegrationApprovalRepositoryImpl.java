@@ -10,7 +10,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class IntegrationApprovalRepositoryImpl implements IntegrationApprovalRepository {
     private final ProductMemoryTransaction transaction;
-    private final IntegrationApprovalDataAccessMapper mapper = new IntegrationApprovalDataAccessMapper();
+    private final IntegrationApprovalDataAccessMapper mapper;
 
     @Override
     public Optional<IntegrationApproval> findByIntegrationId(final IntegrationId id) {

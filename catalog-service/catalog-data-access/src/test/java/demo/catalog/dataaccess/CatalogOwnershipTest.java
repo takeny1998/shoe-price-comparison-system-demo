@@ -14,6 +14,8 @@ import demo.catalog.dataaccess.adapter.CatalogBindingReferenceRepositoryImpl;
 import demo.catalog.dataaccess.adapter.CatalogEntryRepositoryImpl;
 import demo.catalog.dataaccess.adapter.CatalogMemoryTransaction;
 import demo.catalog.dataaccess.adapter.ProductOutboxRepositoryImpl;
+import demo.catalog.dataaccess.mapper.CatalogEntryDataAccessMapper;
+import demo.catalog.dataaccess.mapper.ProductOutboxDataAccessMapper;
 import demo.catalog.domain.CatalogDomainServiceImpl;
 import demo.common.domain.valueobject.BindingText;
 import demo.common.domain.valueobject.ObservationId;
@@ -44,9 +46,9 @@ final class CatalogOwnershipTest {
         VALIDATION.close();
     }
     private final CatalogMemoryTransaction transaction = new CatalogMemoryTransaction();
-    private final ProductOutboxRepositoryImpl outbox = new ProductOutboxRepositoryImpl(transaction);
+    private final ProductOutboxRepositoryImpl outbox = new ProductOutboxRepositoryImpl(transaction, new ProductOutboxDataAccessMapper());
     private final CatalogApplicationService catalog = new CatalogApplicationServiceImpl(
-            new CatalogEntryRepositoryImpl(transaction), new CatalogBindingReferenceRepositoryImpl(transaction), new ProductOutboxHelper(outbox), transaction, new CatalogDomainServiceImpl(Clock.systemUTC()),
+            new CatalogEntryRepositoryImpl(transaction, new CatalogEntryDataAccessMapper()), new CatalogBindingReferenceRepositoryImpl(transaction), new ProductOutboxHelper(outbox), transaction, new CatalogDomainServiceImpl(Clock.systemUTC()),
             new CatalogEntryDataMapper(), VALIDATION.getValidator());
 
     @Test

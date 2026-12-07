@@ -12,6 +12,10 @@
     <artifactId>member-application-service</artifactId>
     <dependencies>
         <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-tx</artifactId>
+        </dependency>
+        <dependency>
             <groupId>demo.srs</groupId>
             <artifactId>saga</artifactId>
             <version>${project.version}</version>

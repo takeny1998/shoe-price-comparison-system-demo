@@ -18,42 +18,38 @@ public final class OpportunityOutboxRepositoryImpl implements OpportunityOutboxR
 
     @Override
     public Optional<OpportunityOutboxMessage> findReceipt(final CreationRequest request) {
-        synchronized (transaction) {
-            return Optional.ofNullable(transaction.state().receipts().get(new CandidateKey(request.memberId(), request.profitId(), request.flowId())))
-                    .filter(snapshot -> snapshot.type().equals(OpportunityOutboxMessage.PROFITABILITY_NOTIFICATION_FLOW_NAME))
-                    .map(mapper::toDomain);
-        }
+        return Optional.ofNullable(transaction.state().receipts().get(new CandidateKey(request.memberId(), request.profitId(), request.flowId())))
+                .filter(snapshot -> snapshot.type().equals(OpportunityOutboxMessage.PROFITABILITY_NOTIFICATION_FLOW_NAME))
+                .map(mapper::toDomain);
     }
 
     @Override
     public void saveReceipt(final OpportunityOutboxMessage receipt) {
-        synchronized (transaction) {
+        transaction.write(() -> {
             transaction.state().receipts().put(new CandidateKey(receipt.payload().memberId(), receipt.payload().profitId(), receipt.flowId()), mapper.toSnapshot(receipt));
             transaction.state().pendingReceipts().save(receipt.messageId(), mapper.toSnapshot(receipt));
-        }
+        });
     }
 
     @Override
     public void queueReceipt(final OpportunityOutboxMessage receipt) {
-        synchronized (transaction) {
+        transaction.write(() -> {
             transaction.state().pendingReceipts().queue(receipt.messageId(), mapper.toSnapshot(receipt));
-        }
+        });
     }
 
     @Override
     public List<OpportunityOutboxMessage> findReceiptsByOutboxStatus(final OutboxStatus status) {
-        synchronized (transaction) {
-            return transaction.state().pendingReceipts().findByStatus(status).stream()
-                    .filter(snapshot -> snapshot.type().equals(OpportunityOutboxMessage.PROFITABILITY_NOTIFICATION_FLOW_NAME))
-                    .map(mapper::toDomain)
-                    .toList();
-        }
+        return transaction.state().pendingReceipts().findByStatus(status).stream()
+                .filter(snapshot -> snapshot.type().equals(OpportunityOutboxMessage.PROFITABILITY_NOTIFICATION_FLOW_NAME))
+                .map(mapper::toDomain)
+                .toList();
     }
 
     @Override
     public void updateReceiptStatus(final UUID messageId, final OutboxStatus status) {
-        synchronized (transaction) {
+        transaction.write(() -> {
             transaction.state().pendingReceipts().updateStatus(messageId, status);
-        }
+        });
     }
 }

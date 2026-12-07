@@ -7,13 +7,15 @@ import demo.member.application.ports.output.repository.NotificationRepository;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 
 @RequiredArgsConstructor
-public final class NotificationQueryService implements NotificationQueryHandler {
+public class NotificationQueryService implements NotificationQueryHandler {
     private final NotificationRepository notifications;
     private final NotificationDataMapper mapper;
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<NotificationResult> findNotification(final MemberId memberId, final UUID profitId) {
         return notifications.findNotification(memberId, profitId)
                 .map(mapper::toNotificationResult);

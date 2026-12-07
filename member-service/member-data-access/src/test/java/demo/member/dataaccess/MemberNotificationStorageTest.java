@@ -1,5 +1,6 @@
 package demo.member.dataaccess;
 
+import demo.transaction.memory.MemoryTransactionManager;
 import demo.common.domain.valueobject.MemberId;
 import demo.common.domain.valueobject.MembershipGrade;
 import demo.common.domain.valueobject.Money;
@@ -32,6 +33,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -66,7 +68,8 @@ final class MemberNotificationStorageTest {
             memberReceipts.saveReceipt(receipt);
             memberCalculations.saveSaga(succeeded);
         };
-        assertThrows(IllegalStateException.class, () -> transaction.execute(() -> {
+        final TransactionTemplate boundary = new TransactionTemplate(new MemoryTransactionManager(transaction));
+        assertThrows(IllegalStateException.class, () -> boundary.executeWithoutResult(status -> {
             writes.run();
             throw new IllegalStateException("확정 전 실패");
         }));
@@ -76,7 +79,7 @@ final class MemberNotificationStorageTest {
         assertTrue(memberDeliveries.findDeliveriesByOutboxStatus(OutboxStatus.STARTED).isEmpty());
         assertEquals(Optional.of(calculation), memberCalculations.findBySagaIdAndSagaStatus(calculation.sagaId(), SagaStatus.STARTED));
 
-        transaction.execute(writes);
+        boundary.executeWithoutResult(status -> writes.run());
         assertEquals(notification.id(), notificationRepository.findNotification(member, profit).orElseThrow().id());
         assertTrue(memberCalculations.findBySagaIdAndSagaStatus(calculation.sagaId(), SagaStatus.STARTED).isEmpty());
         assertEquals(Optional.of(succeeded), memberCalculations.findBySagaIdAndSagaStatus(calculation.sagaId(), SagaStatus.SUCCEEDED));

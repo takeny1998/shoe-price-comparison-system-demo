@@ -1,5 +1,8 @@
 package demo.member.container;
 
+import demo.transaction.memory.MemoryTransactionConfiguration;
+import demo.transaction.memory.MemoryTransactionManager;
+import demo.transaction.memory.TransactionAdvisors;
 import demo.common.domain.valueobject.MemberId;
 import demo.common.messaging.MemberMessages.NotificationCandidate;
 import demo.common.messaging.MessageBus;
@@ -53,13 +56,36 @@ import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
+import org.springframework.transaction.TransactionManager;
+import org.springframework.transaction.interceptor.BeanFactoryTransactionAttributeSourceAdvisor;
 
 @Configuration(proxyBeanMethods = false)
+@Import(MemoryTransactionConfiguration.class)
 public class MemberConfiguration {
 
     @Bean
-    MemberRepositoryImpl memberRepository(final MemberDataAccessMapper memberDataAccessMapper) {
-        return new MemberRepositoryImpl(memberDataAccessMapper);
+    TransactionManager memberTransactionManager(final MemberMemoryTransaction memberTransaction) {
+        return new MemoryTransactionManager(memberTransaction);
+    }
+
+    @Bean
+    BeanFactoryTransactionAttributeSourceAdvisor memberTransactionAdvisor(
+            @Qualifier("memberTransactionManager") final TransactionManager manager) {
+        return TransactionAdvisors.forTypes(manager,
+                DeliveryOutboxHelper.class,
+                MemberApplicationServiceImpl.class,
+                MemberProfitCalculationSaga.class,
+                NotificationProfitCalculationRequestHelper.class,
+                NotificationQueryService.class,
+                OpportunityOutboxHelper.class,
+                ProductOutboxHelper.class);
+    }
+
+    @Bean
+    MemberRepositoryImpl memberRepository(final MemberMemoryTransaction memberTransaction,
+                                          final MemberDataAccessMapper memberDataAccessMapper) {
+        return new MemberRepositoryImpl(memberTransaction, memberDataAccessMapper);
     }
 
     @Bean
@@ -146,14 +172,13 @@ public class MemberConfiguration {
             final ProductOutboxHelper memberCalculationHelper,
             final OpportunityOutboxHelper memberReceiptHelper,
             final DeliveryOutboxHelper memberDeliveryHelper,
-            final MemberMemoryTransaction memberTransaction,
             final NotificationDomainServiceImpl notificationDomainServiceImpl,
             final DeliveryTargetRepositoryImpl deliveryTargetRepositoryImpl,
             final Validator validator,
             final NotificationDataMapper notificationDataMapper) {
         return new MemberProfitCalculationSaga(
                 memberRepository, notificationRepository, memberCalculationHelper, memberReceiptHelper,
-                memberDeliveryHelper, memberTransaction, notificationDomainServiceImpl,
+                memberDeliveryHelper, notificationDomainServiceImpl,
                 deliveryTargetRepositoryImpl, validator, notificationDataMapper);
     }
 
@@ -162,10 +187,9 @@ public class MemberConfiguration {
             final MemberRepositoryImpl memberRepository,
             final ProductOutboxHelper memberCalculationHelper,
             final OpportunityOutboxHelper memberReceiptHelper,
-            final MemberMemoryTransaction memberTransaction,
             final NotificationDataMapper notificationDataMapper) {
         return new NotificationProfitCalculationRequestHelper(
-                memberRepository, memberCalculationHelper, memberReceiptHelper, memberTransaction, notificationDataMapper);
+                memberRepository, memberCalculationHelper, memberReceiptHelper, notificationDataMapper);
     }
 
     @Bean

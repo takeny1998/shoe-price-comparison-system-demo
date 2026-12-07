@@ -15,32 +15,28 @@ public final class DeliveryOutboxRepositoryImpl implements DeliveryOutboxReposit
 
     @Override
     public void saveDelivery(final DeliveryOutboxMessage delivery) {
-        synchronized (transaction) {
+        transaction.write(() -> {
             transaction.state().pendingDeliveries().save(delivery.messageId(), mapper.toSnapshot(delivery));
-        }
+        });
     }
 
     @Override
     public List<DeliveryOutboxMessage> findDeliveriesByOutboxStatus(final OutboxStatus status) {
-        synchronized (transaction) {
-            return transaction.state().pendingDeliveries().findByStatus(status).stream()
-                    .filter(snapshot -> snapshot.type().equals(DeliveryOutboxMessage.PROFITABILITY_NOTIFICATION_FLOW_NAME))
-                    .map(mapper::toDomain)
-                    .toList();
-        }
+        return transaction.state().pendingDeliveries().findByStatus(status).stream()
+                .filter(snapshot -> snapshot.type().equals(DeliveryOutboxMessage.PROFITABILITY_NOTIFICATION_FLOW_NAME))
+                .map(mapper::toDomain)
+                .toList();
     }
 
     @Override
     public void updateDeliveryStatus(final UUID messageId, final OutboxStatus status) {
-        synchronized (transaction) {
+        transaction.write(() -> {
             transaction.state().pendingDeliveries().updateStatus(messageId, status);
-        }
+        });
     }
 
     @Override
     public boolean deliveryCompleted(final UUID messageId) {
-        synchronized (transaction) {
-            return transaction.state().pendingDeliveries().hasStatus(messageId, OutboxStatus.COMPLETED);
-        }
+        return transaction.state().pendingDeliveries().hasStatus(messageId, OutboxStatus.COMPLETED);
     }
 }

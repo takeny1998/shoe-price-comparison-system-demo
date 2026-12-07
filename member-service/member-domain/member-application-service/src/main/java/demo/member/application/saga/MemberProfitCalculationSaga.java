@@ -14,7 +14,6 @@ import demo.member.application.ports.input.message.listener.NotificationMessageL
 import demo.member.application.ports.output.repository.DeliveryTargetRepository;
 import demo.member.application.ports.output.repository.MemberRepository;
 import demo.member.application.ports.output.repository.NotificationRepository;
-import demo.member.application.ports.output.transaction.MemberNotificationTransaction;
 import demo.member.domain.NotificationDomainService;
 import demo.member.domain.entity.Member;
 import demo.member.domain.entity.Notification;
@@ -28,15 +27,15 @@ import jakarta.validation.Validator;
 import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 
 @RequiredArgsConstructor
-public final class MemberProfitCalculationSaga implements SagaStep<ProfitCalculationResponse> {
+public class MemberProfitCalculationSaga implements SagaStep<ProfitCalculationResponse> {
     private final MemberRepository members;
     private final NotificationRepository notifications;
     private final ProductOutboxHelper calculations;
     private final OpportunityOutboxHelper receipts;
     private final DeliveryOutboxHelper deliveries;
-    private final MemberNotificationTransaction transaction;
     private final NotificationDomainService domain;
     private final DeliveryTargetRepository targets;
     private final Validator validator;
@@ -45,11 +44,13 @@ public final class MemberProfitCalculationSaga implements SagaStep<ProfitCalcula
     private final NotificationDataMapper mapper;
 
     @Override
+    @Transactional
     public void process(final ProfitCalculationResponse response) {
         complete(response);
     }
 
     @Override
+    @Transactional
     public void rollback(final ProfitCalculationResponse response) {
         complete(response);
     }
@@ -59,30 +60,28 @@ public final class MemberProfitCalculationSaga implements SagaStep<ProfitCalcula
         if (!violations.isEmpty()) {
             throw new ConstraintViolationException(violations);
         }
-        transaction.execute(() -> {
-            final Optional<ProductOutboxMessage> started = calculations.findStarted(response.sagaId())
-                    .filter(request -> request.payload().memberId().equals(response.memberId())
-                            && request.payload().profitId().equals(response.profitId()));
-            if (started.isEmpty()) {
-                return;
-            }
-            final ProductOutboxMessage calculation = started.get();
-            final ProductEventPayload candidate = calculation.payload();
-            final Optional<Member> member = members.findById(candidate.memberId());
-            final boolean hasTarget = member.isPresent() && response.status() == ProfitCalculationStatus.COMPLETED && targets.exists(candidate.memberId());
-            final Notification pending = mapper.toNotification(candidate);
-            final NotificationEvent evaluated = domain.createNotification(
-                    pending, member, response.status(), Optional.ofNullable(response.profit()), response.failures(), hasTarget);
-            final Notification notification = evaluated.notification();
-            final OpportunityPayload receipt = mapper.toOpportunityPayload(candidate, notification);
-            final Optional<DiscordDeliveryPayload> delivery = evaluated instanceof NotificationCalculatedEvent calculated
-                    && notification.status() == NotificationStatus.SATISFIED
-                    ? Optional.of(mapper.toDiscordDeliveryPayload(calculated))
-                    : Optional.empty();
-            notifications.save(notification);
-            delivery.ifPresent(deliveries::saveDiscordDelivery);
-            receipts.saveOpportunityOutboxMessage(candidate.flowId(), calculation.sagaId(), receipt);
-            calculations.updateSagaStatus(calculation, sagaHelper.notificationStatusToSagaStatus(notification.evaluatedStatus()));
-        });
+        final Optional<ProductOutboxMessage> started = calculations.findStarted(response.sagaId())
+                .filter(request -> request.payload().memberId().equals(response.memberId())
+                        && request.payload().profitId().equals(response.profitId()));
+        if (started.isEmpty()) {
+            return;
+        }
+        final ProductOutboxMessage calculation = started.get();
+        final ProductEventPayload candidate = calculation.payload();
+        final Optional<Member> member = members.findById(candidate.memberId());
+        final boolean hasTarget = member.isPresent() && response.status() == ProfitCalculationStatus.COMPLETED && targets.exists(candidate.memberId());
+        final Notification pending = mapper.toNotification(candidate);
+        final NotificationEvent evaluated = domain.createNotification(
+                pending, member, response.status(), Optional.ofNullable(response.profit()), response.failures(), hasTarget);
+        final Notification notification = evaluated.notification();
+        final OpportunityPayload receipt = mapper.toOpportunityPayload(candidate, notification);
+        final Optional<DiscordDeliveryPayload> delivery = evaluated instanceof NotificationCalculatedEvent calculated
+                && notification.status() == NotificationStatus.SATISFIED
+                ? Optional.of(mapper.toDiscordDeliveryPayload(calculated))
+                : Optional.empty();
+        notifications.save(notification);
+        delivery.ifPresent(deliveries::saveDiscordDelivery);
+        receipts.saveOpportunityOutboxMessage(candidate.flowId(), calculation.sagaId(), receipt);
+        calculations.updateSagaStatus(calculation, sagaHelper.notificationStatusToSagaStatus(notification.evaluatedStatus()));
     }
 }

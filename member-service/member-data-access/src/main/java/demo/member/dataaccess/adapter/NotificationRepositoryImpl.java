@@ -16,16 +16,14 @@ public final class NotificationRepositoryImpl implements NotificationRepository 
 
     @Override
     public void save(final Notification notification) {
-        synchronized (transaction) {
+        transaction.write(() -> {
             transaction.state().notifications().put(new NotificationKey(notification.memberId(), notification.profitId()), mapper.toSnapshot(notification));
-        }
+        });
     }
 
     @Override
     public Optional<Notification> findNotification(final MemberId memberId, final UUID profitId) {
-        synchronized (transaction) {
-            return Optional.ofNullable(transaction.state().notifications().get(new NotificationKey(memberId, profitId)))
-                    .map(mapper::toDomain);
-        }
+        return Optional.ofNullable(transaction.state().notifications().get(new NotificationKey(memberId, profitId)))
+                .map(mapper::toDomain);
     }
 }

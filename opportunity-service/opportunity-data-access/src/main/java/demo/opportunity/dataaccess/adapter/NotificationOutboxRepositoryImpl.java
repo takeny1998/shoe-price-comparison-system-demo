@@ -15,25 +15,23 @@ public final class NotificationOutboxRepositoryImpl implements NotificationOutbo
 
     @Override
     public void saveNotice(final NotificationOutboxMessage message) {
-        synchronized (transaction) {
+        transaction.write(() -> {
             transaction.state().notices().save(message.messageId(), mapper.toSnapshot(message));
-        }
+        });
     }
 
     @Override
     public List<NotificationOutboxMessage> findNoticesByOutboxStatus(final OutboxStatus status) {
-        synchronized (transaction) {
-            return transaction.state().notices().findByStatus(status).stream()
-                    .filter(snapshot -> snapshot.type().equals(NotificationOutboxMessage.PROFITABILITY_NOTIFICATION_FLOW_NAME))
-                    .map(mapper::toDomain)
-                    .toList();
-        }
+        return transaction.state().notices().findByStatus(status).stream()
+                .filter(snapshot -> snapshot.type().equals(NotificationOutboxMessage.PROFITABILITY_NOTIFICATION_FLOW_NAME))
+                .map(mapper::toDomain)
+                .toList();
     }
 
     @Override
     public void updateNoticeStatus(final UUID messageId, final OutboxStatus status) {
-        synchronized (transaction) {
+        transaction.write(() -> {
             transaction.state().notices().updateStatus(messageId, status);
-        }
+        });
     }
 }

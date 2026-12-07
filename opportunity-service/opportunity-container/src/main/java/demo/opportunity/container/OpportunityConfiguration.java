@@ -1,5 +1,8 @@
 package demo.opportunity.container;
 
+import demo.transaction.memory.MemoryTransactionConfiguration;
+import demo.transaction.memory.MemoryTransactionManager;
+import demo.transaction.memory.TransactionAdvisors;
 import demo.common.messaging.MessageBus;
 import demo.common.messaging.OpportunityMessages;
 import demo.opportunity.application.ContributionMessageListenerImpl;
@@ -35,9 +38,29 @@ import java.time.Clock;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.annotation.Import;
+import org.springframework.transaction.TransactionManager;
+import org.springframework.transaction.interceptor.BeanFactoryTransactionAttributeSourceAdvisor;
 
 @Configuration(proxyBeanMethods = false)
+@Import(MemoryTransactionConfiguration.class)
 public class OpportunityConfiguration {
+
+    @Bean
+    TransactionManager opportunityTransactionManager(final OpportunityMemoryTransaction opportunityTransaction) {
+        return new MemoryTransactionManager(opportunityTransaction);
+    }
+
+    @Bean
+    BeanFactoryTransactionAttributeSourceAdvisor opportunityTransactionAdvisor(
+            @Qualifier("opportunityTransactionManager") final TransactionManager manager) {
+        return TransactionAdvisors.forTypes(manager,
+                ContributionMessageListenerImpl.class,
+                IntegrationOutboxHelper.class,
+                NotificationOutboxHelper.class,
+                ProfitApplicationService.class);
+    }
 
     @Bean
     OpportunityMemoryTransaction opportunityTransaction() {
@@ -109,13 +132,12 @@ public class OpportunityConfiguration {
             final ContributionDomainServiceImpl contributionDomain,
             final ProfitRepositoryImpl profitRepository,
             final NotificationOutboxHelper profitOutbox,
-            final OpportunityMemoryTransaction opportunityTransaction,
             final Validator validator,
             final ContributionDataMapper contributionDataMapper,
             final ProfitDataMapper profitDataMapper) {
         return new ContributionMessageListenerImpl(
                 contributions, opportunities, contributionOutbox, contributionDomain, profitRepository,
-                profitOutbox, opportunityTransaction, validator, contributionDataMapper, profitDataMapper);
+                profitOutbox, validator, contributionDataMapper, profitDataMapper);
     }
 
     @Bean

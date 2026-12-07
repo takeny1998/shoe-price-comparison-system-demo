@@ -3,7 +3,6 @@ package demo.opportunity.dataaccess.adapter;
 import demo.common.domain.valueobject.IntegrationId;
 import demo.opportunity.dataaccess.mapper.IntegrationOutboxDataAccessMapper;
 import demo.opportunity.dataaccess.mapper.NotificationOutboxDataAccessMapper;
-import demo.opportunity.application.ports.output.transaction.OpportunityTransaction;
 import demo.opportunity.dataaccess.mapper.ContributionDataAccessMapper.ContributionSnapshot;
 import demo.opportunity.dataaccess.mapper.OpportunityDataAccessMapper.OpportunitySnapshot;
 import demo.opportunity.dataaccess.mapper.ProfitDataAccessMapper.ProfitSnapshot;
@@ -15,19 +14,13 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-public final class OpportunityMemoryTransaction extends MemoryTransaction<OpportunityMemoryTransaction.State>
-        implements OpportunityTransaction {
+public final class OpportunityMemoryTransaction extends MemoryTransaction<OpportunityMemoryTransaction.State> {
     public OpportunityMemoryTransaction() {
         this(() -> {});
     }
 
     public OpportunityMemoryTransaction(final Runnable beforeCommit) {
         super(new State(), State::copy, beforeCommit);
-    }
-
-    @Override
-    public void execute(final Runnable operation) {
-        executeTransaction(operation);
     }
 
     State state() {

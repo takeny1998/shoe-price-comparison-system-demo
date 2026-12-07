@@ -69,7 +69,7 @@ final class OpportunityCompensationApplicationTest {
         final ContributionDomainServiceImpl domain = new ContributionDomainServiceImpl(
                 Clock.fixed(now, ZoneOffset.UTC), new OpportunityDomainServiceImpl());
         final ContributionMessageListenerImpl listener = new ContributionMessageListenerImpl(
-                contributions, opportunities, new IntegrationOutboxHelper(contributionResponses), domain, profitRepository, new NotificationOutboxHelper(profitNotices), transaction, VALIDATION.getValidator(), new ContributionDataMapper(), new ProfitDataMapper());
+                contributions, opportunities, new IntegrationOutboxHelper(contributionResponses), domain, profitRepository, new NotificationOutboxHelper(profitNotices), VALIDATION.getValidator(), new ContributionDataMapper(), new ProfitDataMapper());
         final ProductMarketId market = new ProductMarketId("BUY-A", "001");
         final CatalogEntryId entry = new CatalogEntryId(UUID.randomUUID());
         final ProductId productId = new ProductId(UUID.randomUUID());
@@ -106,7 +106,7 @@ final class OpportunityCompensationApplicationTest {
         final NotificationOutboxRepositoryImpl profitNotices = new NotificationOutboxRepositoryImpl(transaction, new NotificationOutboxDataAccessMapper());
         final ContributionDomainServiceImpl domain = new ContributionDomainServiceImpl(
                 Clock.systemUTC(), new OpportunityDomainServiceImpl());
-        final ContributionMessageListenerImpl listener = new ContributionMessageListenerImpl(contributions, opportunities, new IntegrationOutboxHelper(contributionResponses), domain, profitRepository, new NotificationOutboxHelper(profitNotices), transaction, VALIDATION.getValidator(), new ContributionDataMapper(), new ProfitDataMapper());
+        final ContributionMessageListenerImpl listener = new ContributionMessageListenerImpl(contributions, opportunities, new IntegrationOutboxHelper(contributionResponses), domain, profitRepository, new NotificationOutboxHelper(profitNotices), VALIDATION.getValidator(), new ContributionDataMapper(), new ProfitDataMapper());
         final IntegrationId missing = new IntegrationId(UUID.randomUUID());
         final CancellationRequest request = new CancellationRequest(UUID.randomUUID(), UUID.randomUUID(), missing);
         final OpportunityNotFoundException failure = assertThrows(OpportunityNotFoundException.class,
@@ -126,7 +126,7 @@ final class OpportunityCompensationApplicationTest {
         final NotificationOutboxRepositoryImpl profitNotices = new NotificationOutboxRepositoryImpl(transaction, new NotificationOutboxDataAccessMapper());
         final ContributionDomainServiceImpl domain = new ContributionDomainServiceImpl(
                 Clock.fixed(integratedAt, ZoneOffset.UTC), new OpportunityDomainServiceImpl());
-        final ContributionMessageListenerImpl listener = new ContributionMessageListenerImpl(contributions, opportunities, new IntegrationOutboxHelper(contributionResponses), domain, profitRepository, new NotificationOutboxHelper(profitNotices), transaction, VALIDATION.getValidator(), new ContributionDataMapper(), new ProfitDataMapper());
+        final ContributionMessageListenerImpl listener = new ContributionMessageListenerImpl(contributions, opportunities, new IntegrationOutboxHelper(contributionResponses), domain, profitRepository, new NotificationOutboxHelper(profitNotices), VALIDATION.getValidator(), new ContributionDataMapper(), new ProfitDataMapper());
         final ProductMarketId market = new ProductMarketId("BUY-A", "001");
         final CatalogEntryId entry = new CatalogEntryId(UUID.randomUUID());
         final ProductId productId = new ProductId(UUID.randomUUID());

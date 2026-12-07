@@ -19,19 +19,17 @@ public final class ProfitRepositoryImpl implements ProfitRepository {
 
     @Override
     public List<Profit> findAll(final CatalogEntryId entryId) {
-        synchronized (transaction) {
-            return transaction.state().profits().values().stream().filter(profit -> profit.entryId().equals(entryId))
-                    .map(profitMapper::toDomain).toList();
-        }
+        return transaction.state().profits().values().stream().filter(profit -> profit.entryId().equals(entryId))
+                .map(profitMapper::toDomain).toList();
     }
 
     @Override
     public void saveProfits(final List<Profit> profits) {
-        synchronized (transaction) {
+        transaction.write(() -> {
             beforeProfitSnapshots.run();
             for (final Profit profit : profits) {
                 transaction.state().profits().put(profit.id(), profitMapper.toSnapshot(profit));
             }
-        }
+        });
     }
 }

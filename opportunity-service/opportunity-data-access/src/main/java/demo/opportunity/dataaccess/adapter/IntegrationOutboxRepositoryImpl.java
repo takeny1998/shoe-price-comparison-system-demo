@@ -18,45 +18,41 @@ public final class IntegrationOutboxRepositoryImpl implements IntegrationOutboxR
 
     @Override
     public Optional<IntegrationOutboxMessage> findResponse(final UUID sagaId, final List<ContributionStatus> contributionStatuses) {
-        synchronized (transaction) {
-            return transaction.state().responses().values().stream()
-                    .filter(snapshot -> snapshot.type().equals(IntegrationOutboxMessage.INTEGRATION_SAGA_NAME))
-                    .filter(snapshot -> snapshot.sagaId().equals(sagaId) && contributionStatuses.contains(snapshot.payload().status()))
-                    .findFirst()
-                    .map(mapper::toDomain);
-        }
+        return transaction.state().responses().values().stream()
+                .filter(snapshot -> snapshot.type().equals(IntegrationOutboxMessage.INTEGRATION_SAGA_NAME))
+                .filter(snapshot -> snapshot.sagaId().equals(sagaId) && contributionStatuses.contains(snapshot.payload().status()))
+                .findFirst()
+                .map(mapper::toDomain);
     }
 
     @Override
     public void queueResponse(final IntegrationOutboxMessage response) {
-        synchronized (transaction) {
+        transaction.write(() -> {
             transaction.state().pendingResponses().queue(response.messageId(), mapper.toSnapshot(response));
-        }
+        });
     }
 
     @Override
     public void saveResponse(final IntegrationOutboxMessage response) {
-        synchronized (transaction) {
+        transaction.write(() -> {
             final ResponseKey key = new ResponseKey(response.sagaId(), response.payload().status() == ContributionStatus.CANCELLED);
             transaction.state().responses().put(key, mapper.toSnapshot(response));
             transaction.state().pendingResponses().save(response.messageId(), mapper.toSnapshot(response));
-        }
+        });
     }
 
     @Override
     public List<IntegrationOutboxMessage> findResponsesByOutboxStatus(final OutboxStatus status) {
-        synchronized (transaction) {
-            return transaction.state().pendingResponses().findByStatus(status).stream()
-                    .filter(snapshot -> snapshot.type().equals(IntegrationOutboxMessage.INTEGRATION_SAGA_NAME))
-                    .map(mapper::toDomain)
-                    .toList();
-        }
+        return transaction.state().pendingResponses().findByStatus(status).stream()
+                .filter(snapshot -> snapshot.type().equals(IntegrationOutboxMessage.INTEGRATION_SAGA_NAME))
+                .map(mapper::toDomain)
+                .toList();
     }
 
     @Override
     public void updateResponseStatus(final IntegrationOutboxMessage response, final OutboxStatus status) {
-        synchronized (transaction) {
+        transaction.write(() -> {
             transaction.state().pendingResponses().updateStatus(response.messageId(), status);
-        }
+        });
     }
 }

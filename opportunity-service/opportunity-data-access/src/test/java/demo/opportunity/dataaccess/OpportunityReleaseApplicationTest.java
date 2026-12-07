@@ -1,5 +1,7 @@
 package demo.opportunity.dataaccess;
 
+import demo.transaction.memory.MemoryTransactionManager;
+import demo.transaction.memory.TransactionAdvisors;
 import demo.common.domain.valueobject.CatalogEntryId;
 import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.Money;
@@ -48,6 +50,7 @@ import java.util.function.Consumer;
 import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
+import org.springframework.aop.framework.ProxyFactory;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -138,7 +141,15 @@ final class OpportunityReleaseApplicationTest {
             final IntegrationOutboxRepositoryImpl contributionResponses, final ProfitRepositoryImpl profitRepository,
             final NotificationOutboxRepositoryImpl profitNotices, final OpportunityMemoryTransaction transaction) {
         final ContributionDomainServiceImpl domain = new ContributionDomainServiceImpl(Clock.fixed(NOW, ZoneOffset.UTC), new OpportunityDomainServiceImpl());
-        return new ContributionMessageListenerImpl(contributions, opportunities, new IntegrationOutboxHelper(contributionResponses), domain, profitRepository, new NotificationOutboxHelper(profitNotices), transaction, VALIDATION.getValidator(), new ContributionDataMapper(), new ProfitDataMapper());
+        final ContributionMessageListenerImpl listener = new ContributionMessageListenerImpl(
+                contributions, opportunities, new IntegrationOutboxHelper(contributionResponses), domain,
+                profitRepository, new NotificationOutboxHelper(profitNotices), VALIDATION.getValidator(),
+                new ContributionDataMapper(), new ProfitDataMapper());
+        final ProxyFactory proxy = new ProxyFactory(listener);
+        proxy.setProxyTargetClass(true);
+        proxy.addAdvisor(TransactionAdvisors.forTypes(new MemoryTransactionManager(transaction),
+                ContributionMessageListenerImpl.class));
+        return (ContributionMessageListenerImpl) proxy.getProxy();
     }
 
     private ReleaseRequest seed(final ContributionMessageListenerImpl listener) {

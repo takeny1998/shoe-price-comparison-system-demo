@@ -143,7 +143,7 @@ final class DemoFlowAcceptanceTest {
         final HashSet<UUID> attempted = new HashSet<UUID>();
         final DemoRuntime demo = DemoConfiguration.assemble(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> {
             attempted.add(delivery.messageId());
-            return !blocked.contains(delivery.payload().memberId());
+            return blocked.stream().noneMatch(member -> member.value().equals(delivery.memberId()));
         }, receipt -> {});
         final CatalogEntryId entry = registerCatalog(demo);
         final MemberId a = registerMember(demo, 2, 40_000);

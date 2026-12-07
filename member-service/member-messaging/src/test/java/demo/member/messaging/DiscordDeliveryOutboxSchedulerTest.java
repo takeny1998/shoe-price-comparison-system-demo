@@ -38,7 +38,7 @@ final class DiscordDeliveryOutboxSchedulerTest {
         final List<UUID> attempts = new ArrayList<>();
         final DiscordDeliveryMemoryPublisher transport = new DiscordDeliveryMemoryPublisher(pending -> {
             attempts.add(pending.messageId());
-            if (pending.equals(first) && failFirst.get()) {
+            if (pending.messageId().equals(first.messageId()) && failFirst.get()) {
                 throw transportFailure;
             }
             return true;

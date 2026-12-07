@@ -1,6 +1,8 @@
 package demo.common.domain.entity;
 
-public abstract class AggregateRoot<ID> extends BaseEntity<ID> {
+import org.jspecify.annotations.Nullable;
+
+public abstract class AggregateRoot<ID extends @Nullable Object> extends BaseEntity<ID> {
     protected AggregateRoot(final ID id) {
         super(id);
     }

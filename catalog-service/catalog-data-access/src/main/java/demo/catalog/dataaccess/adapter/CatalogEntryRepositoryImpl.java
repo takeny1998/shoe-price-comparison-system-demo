@@ -47,7 +47,8 @@ public final class CatalogEntryRepositoryImpl implements CatalogEntryRepository 
         synchronized (transaction) {
             final Map<CatalogEntryId, CatalogEntrySnapshot> entries = new HashMap<>(transaction.state().entries());
             for (final CatalogEntry entry : changed) {
-                entries.put(entry.id(), mapper.toSnapshot(entry));
+                final CatalogEntrySnapshot snapshot = mapper.toSnapshot(entry);
+                entries.put(snapshot.id(), snapshot);
             }
             transaction.updateState(new State(Map.copyOf(entries), transaction.state().references(), transaction.state().pending()));
         }

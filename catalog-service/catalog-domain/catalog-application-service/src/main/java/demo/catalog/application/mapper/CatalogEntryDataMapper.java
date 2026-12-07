@@ -15,23 +15,28 @@ import demo.catalog.domain.event.CatalogBindingsTransferredEvent;
 import demo.catalog.domain.event.CatalogEntryRegisteredEvent;
 import demo.common.domain.valueobject.CatalogEntryId;
 import java.time.Instant;
+import java.util.List;
 
 public final class CatalogEntryDataMapper {
-    public CatalogEntry.Draft toCatalogEntry(final RegisterCommand command) {
-        return CatalogEntry.Draft.builder()
-                .bindings(command.bindings().stream().map(CatalogBinding.Draft::new).toList())
-                .build();
+    public CatalogEntry toCatalogEntry() {
+        return CatalogEntry.builder().bindings(List.of()).build();
+    }
+
+    public List<CatalogBinding> toCatalogBindings(final RegisterCommand command) {
+        return command.bindings().stream()
+                .map(text -> CatalogBinding.builder().text(text).build())
+                .toList();
     }
 
     public CatalogEntryResult toEntryResult(final CatalogEntry entry) {
-        return new CatalogEntryResult(entry.id(), entry.bindings().stream()
-                .<CatalogBindingResult>map(binding -> new ArticleCatalogBindingResult(binding.id(), binding.text()))
+        return new CatalogEntryResult(entry.registeredId(), entry.bindings().stream()
+                .<CatalogBindingResult>map(binding -> new ArticleCatalogBindingResult(binding.bindingId(), binding.text()))
                 .toList());
     }
 
     public RegisterResult toRegisterResult(final CatalogEntryRegisteredEvent event) {
         return new RegisterResult(toEntryResult(event.entry()), event.added().stream()
-                .map(binding -> binding.id()).toList());
+                .map(CatalogBinding::bindingId).toList());
     }
 
     public CatalogBindingTransferResult toTransferResult(final CatalogBindingsTransferredEvent event) {
@@ -39,7 +44,7 @@ public final class CatalogEntryDataMapper {
     }
 
     public BindingReference toBindingReference(final CatalogBinding binding, final InterpretationCommand command) {
-        return new BindingReference(binding.id(), command.productId(), command.observationId());
+        return new BindingReference(binding.bindingId(), command.productId(), command.observationId());
     }
 
     public InterpretationPayload toInterpretationPayload(final BindingReference reference, final CatalogEntryId owner,

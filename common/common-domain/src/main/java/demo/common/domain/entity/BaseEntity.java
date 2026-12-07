@@ -1,15 +1,21 @@
 package demo.common.domain.entity;
 
-import lombok.AccessLevel;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import lombok.experimental.Accessors;
 
 @Getter
 @EqualsAndHashCode(of = "id")
 @Accessors(fluent = true)
-@RequiredArgsConstructor(access = AccessLevel.PROTECTED)
-public abstract class BaseEntity<ID> {
-    private final ID id;
+public abstract class BaseEntity<ID extends @Nullable Object> {
+    private ID id;
+
+    protected BaseEntity(final ID id) {
+        this.id = id;
+    }
+
+    protected void setId(final ID id) {
+        this.id = id;
+    }
 }

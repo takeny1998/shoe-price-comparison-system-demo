@@ -18,10 +18,10 @@ public final class CatalogEntryDataAccessMapper {
 
     public CatalogEntrySnapshot toSnapshot(final CatalogEntry entry) {
         return CatalogEntrySnapshot.builder()
-                .id(entry.id())
+                .id(entry.registeredId())
                 .bindings(entry.bindings().stream()
                         .map(binding -> CatalogBindingSnapshot.builder()
-                                .id(binding.id())
+                                .id(binding.bindingId())
                                 .text(binding.text())
                                 .build())
                         .toList())

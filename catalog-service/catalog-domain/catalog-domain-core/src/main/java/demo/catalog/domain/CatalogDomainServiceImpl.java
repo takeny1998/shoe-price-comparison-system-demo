@@ -1,6 +1,6 @@
 package demo.catalog.domain;
 
-import java.util.Optional;
+
 import lombok.RequiredArgsConstructor;
 
 import demo.catalog.domain.entity.CatalogBinding;
@@ -16,11 +16,11 @@ public final class CatalogDomainServiceImpl implements CatalogDomainService {
 
     @Override
     public CatalogEntryRegisteredEvent registerEntry(
-            final Optional<CatalogEntry> existing, final CatalogEntry.Draft draft) {
-        final CatalogEntry target = existing.orElseGet(draft::initialize);
+            final CatalogEntry target, final List<CatalogBinding> candidates) {
+        target.initializeIfNot();
         return CatalogEntryRegisteredEvent.builder()
                 .entry(target)
-                .added(target.upsertBindings(draft.bindings()))
+                .added(target.upsertBindings(candidates))
                 .createdAt(clock.instant())
                 .build();
     }
@@ -31,9 +31,9 @@ public final class CatalogDomainServiceImpl implements CatalogDomainService {
         source.removeBindings(moved);
         target.addBindings(moved);
         return CatalogBindingsTransferredEvent.builder()
-                .sourceId(source.id())
+                .sourceId(source.registeredId())
                 .target(target)
-                .moved(moved.stream().map(CatalogBinding::id).toList())
+                .moved(moved.stream().map(CatalogBinding::bindingId).toList())
                 .createdAt(clock.instant())
                 .build();
     }

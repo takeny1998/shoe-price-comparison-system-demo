@@ -25,6 +25,6 @@ public final class CatalogBindingsTransferredEvent extends DomainEvent<CatalogEn
     }
 
     public CatalogEntryId targetId() {
-        return aggregateRoot().id();
+        return aggregateRoot().registeredId();
     }
 }

@@ -41,8 +41,9 @@ public final class CatalogApplicationServiceImpl implements CatalogApplicationSe
             throw new ConstraintViolationException(violations);
         }
         return transaction.execute(() -> {
-            final Optional<CatalogEntry> target = CatalogEntry.registrationTarget(repository.findByBindings(command.bindings()));
-            final CatalogEntryRegisteredEvent event = domain.registerEntry(target, mapper.toCatalogEntry(command));
+            final CatalogEntry target = CatalogEntry.registrationTarget(repository.findByBindings(command.bindings()))
+                    .orElseGet(mapper::toCatalogEntry);
+            final CatalogEntryRegisteredEvent event = domain.registerEntry(target, mapper.toCatalogBindings(command));
             repository.save(event.entry());
             return mapper.toRegisterResult(event);
         });
@@ -76,11 +77,11 @@ public final class CatalogApplicationServiceImpl implements CatalogApplicationSe
                     .orElseThrow(() -> new CatalogNotFoundException("바인딩의 정규 상품을 찾을 수 없습니다. 바인딩=" + command.binding()));
             final CatalogBinding binding = owner.bindings().stream()
                     .filter(candidate -> candidate.text().equals(command.binding()))
-                    .findFirst().orElseThrow(() -> new CatalogNotFoundException("조회한 상품에 해석할 바인딩이 없습니다. ID=" + owner.id()));
+                    .findFirst().orElseThrow(() -> new CatalogNotFoundException("조회한 상품에 해석할 바인딩이 없습니다. ID=" + owner.registeredId()));
             final BindingReference reference = mapper.toBindingReference(binding, command);
             references.saveReference(reference);
             interpretations.saveRequestOutboxMessage(command.flowId(),
-                    mapper.toInterpretationPayload(reference, owner.id(), command.changedAt()));
+                    mapper.toInterpretationPayload(reference, owner.registeredId(), command.changedAt()));
         });
     }
 

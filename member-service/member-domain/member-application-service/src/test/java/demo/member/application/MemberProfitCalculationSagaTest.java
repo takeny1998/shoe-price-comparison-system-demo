@@ -80,6 +80,13 @@ final class MemberProfitCalculationSagaTest {
                 new ProfitCalculationResponse(sagaId, profit, member, ProfitCalculationStatus.PENDING, null, List.of()))) {
             assertThrows(ConstraintViolationException.class, () -> saga.process(invalid));
         }
+        final ProfitCalculationResponse missingStatus =
+                new ProfitCalculationResponse(sagaId, profit, member, null, null, List.of());
+        final ConstraintViolationException rejection =
+                assertThrows(ConstraintViolationException.class, () -> saga.process(missingStatus));
+        assertEquals(List.of("status"), rejection.getConstraintViolations().stream()
+                .map(violation -> violation.getPropertyPath().toString())
+                .toList());
         verifyNoInteractions(members, notifications, calculations, receipts, deliveries);
     }
 

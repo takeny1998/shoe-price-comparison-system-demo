@@ -39,7 +39,7 @@ public interface NotificationMessageListener {
                 case COMPLETED -> profit != null && failures.isEmpty();
                 case FAILED -> profit == null && !failures.isEmpty();
                 case PENDING -> false;
-                case null -> false;
+                case null -> true; // 상태 누락은 @NotNull에서 처리한다.
             };
         }
     }

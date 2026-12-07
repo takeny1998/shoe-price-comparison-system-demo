@@ -7,7 +7,7 @@ import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.MemberId;
 import demo.common.messaging.MemoryMessageBus;
 import demo.integration.application.ports.input.service.IntegrationApplicationService;
-import demo.member.application.outbox.model.delivery.Delivery;
+import demo.member.application.outbox.model.delivery.DeliveryOutboxMessage;
 import demo.member.application.ports.input.handler.query.NotificationQueryHandler;
 import demo.member.application.ports.input.service.MemberApplicationService;
 import demo.member.application.ports.output.repository.DeliveryOutboxRepository;
@@ -65,7 +65,7 @@ public record DemoRuntime(CatalogApplicationService catalog, ProductApplicationS
     }
 
     public int deliverPending() {
-        final List<Delivery> deliveries = deliveryOutbox.findDeliveriesByOutboxStatus(OutboxStatus.STARTED);
+        final List<DeliveryOutboxMessage> deliveries = deliveryOutbox.findDeliveriesByOutboxStatus(OutboxStatus.STARTED);
         delivery.processOutboxMessage();
         return (int) deliveries.stream().filter(message -> deliveryOutbox.deliveryCompleted(message.messageId())).count();
     }

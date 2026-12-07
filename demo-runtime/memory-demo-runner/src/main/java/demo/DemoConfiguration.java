@@ -4,8 +4,8 @@ import demo.catalog.container.CatalogConfiguration;
 import demo.common.messaging.MemoryMessageBus;
 import demo.integration.container.IntegrationConfiguration;
 import demo.integration.messaging.message.CreationResponseMessage;
-import demo.member.application.outbox.model.delivery.Delivery;
-import demo.member.application.outbox.model.opportunity.Receipt;
+import demo.member.application.outbox.model.delivery.DeliveryOutboxMessage;
+import demo.member.application.outbox.model.opportunity.OpportunityOutboxMessage;
 import demo.member.container.MemberConfiguration;
 import demo.opportunity.container.OpportunityConfiguration;
 import demo.product.container.ProductConfiguration;
@@ -25,12 +25,12 @@ public final class DemoConfiguration {
             .messageInterpolator(new ParameterMessageInterpolator())
             .buildValidatorFactory();
 
-    public static DemoRuntime assemble(final Clock clock, final Predicate<Delivery> send,
-                                       final Consumer<Receipt> receipts) {
+    public static DemoRuntime assemble(final Clock clock, final Predicate<DeliveryOutboxMessage> send,
+                                       final Consumer<OpportunityOutboxMessage> receipts) {
         return assemble(clock, send, receipts, ignored -> {});
     }
 
-    public static DemoRuntime assemble(final Clock clock, final Predicate<Delivery> send, final Consumer<Receipt> receipts,
+    public static DemoRuntime assemble(final Clock clock, final Predicate<DeliveryOutboxMessage> send, final Consumer<OpportunityOutboxMessage> receipts,
                                        final Consumer<CreationResponseMessage> integrationResponses) {
         final MemoryMessageBus bus = new MemoryMessageBus();
         final CatalogConfiguration.Components catalog = CatalogConfiguration.assemble(clock, VALIDATION.getValidator(), bus);

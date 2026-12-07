@@ -10,8 +10,8 @@ import demo.member.application.MemberApplicationServiceImpl;
 import demo.member.application.NotificationMessageListenerImpl;
 import demo.member.application.NotificationProfitCalculationRequestHelper;
 import demo.member.application.NotificationQueryService;
-import demo.member.application.outbox.model.delivery.Delivery;
-import demo.member.application.outbox.model.opportunity.Receipt;
+import demo.member.application.outbox.model.delivery.DeliveryOutboxMessage;
+import demo.member.application.outbox.model.opportunity.OpportunityOutboxMessage;
 import demo.member.application.outbox.scheduler.delivery.DeliveryOutboxHelper;
 import demo.member.application.outbox.scheduler.delivery.DiscordDeliveryOutboxScheduler;
 import demo.member.application.outbox.scheduler.opportunity.OpportunityOutboxHelper;
@@ -47,7 +47,7 @@ public final class MemberConfiguration {
     private MemberConfiguration() {}
 
     public static Components assemble(final Clock clock, final Validator validator, final MessageBus bus,
-                                      final Predicate<Delivery> send, final Consumer<Receipt> receipts) {
+                                      final Predicate<DeliveryOutboxMessage> send, final Consumer<OpportunityOutboxMessage> receipts) {
         final MemberRepositoryImpl memberRepository = new MemberRepositoryImpl();
         final MemberMemoryTransaction memberTransaction = new MemberMemoryTransaction();
         final NotificationRepositoryImpl notificationRepository = new NotificationRepositoryImpl(memberTransaction);

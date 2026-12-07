@@ -16,7 +16,7 @@ import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.OpportunityMessages;
 import demo.common.messaging.ProductMessages;
 import demo.integration.domain.valueobject.IntegrationStatus;
-import demo.member.application.outbox.model.delivery.Delivery;
+import demo.member.application.outbox.model.delivery.DeliveryOutboxMessage;
 import demo.member.application.ports.input.service.MemberApplicationService.RegisterMemberCommand;
 import demo.member.domain.valueobject.NotificationStatus;
 import demo.opportunity.application.ports.input.handler.query.ProfitQueryHandler.ProfitFindResult;
@@ -90,7 +90,7 @@ final class DemoFlowAcceptanceTest {
         assertEquals(NotificationStatus.SATISFIED, demo.notifications().findNotification(a, profit.id().value()).orElseThrow().status());
         assertEquals(money(50_000), demo.notifications().findNotification(b, profit.id().value()).orElseThrow().profit().orElseThrow());
         assertEquals(NotificationStatus.CALCULATED, demo.notifications().findNotification(b, profit.id().value()).orElseThrow().status());
-        final Delivery delivery = demo.deliveryOutbox().findDeliveriesByOutboxStatus(OutboxStatus.STARTED).getFirst();
+        final DeliveryOutboxMessage delivery = demo.deliveryOutbox().findDeliveriesByOutboxStatus(OutboxStatus.STARTED).getFirst();
         assertEquals(a, delivery.payload().memberId());
         assertEquals(1, demo.deliverPending());
         assertTrue(demo.deliveryOutbox().deliveryCompleted(delivery.messageId()));

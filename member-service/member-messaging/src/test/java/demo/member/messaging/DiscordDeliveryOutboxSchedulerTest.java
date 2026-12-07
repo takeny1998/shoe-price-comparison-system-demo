@@ -2,7 +2,7 @@ package demo.member.messaging;
 
 import demo.common.domain.valueobject.MemberId;
 import demo.common.domain.valueobject.Money;
-import demo.member.application.outbox.model.delivery.Delivery;
+import demo.member.application.outbox.model.delivery.DeliveryOutboxMessage;
 import demo.member.application.outbox.model.delivery.DiscordDeliveryPayload;
 import demo.member.application.outbox.scheduler.delivery.DeliveryOutboxHelper;
 import demo.member.application.outbox.scheduler.delivery.DiscordDeliveryOutboxScheduler;
@@ -30,8 +30,8 @@ final class DiscordDeliveryOutboxSchedulerTest {
     @Test
     void sendingExceptionKeepsTheFirstObligationAndAllowsTheSecondMemberToFinish() {
         final DeliveryOutboxRepository store = mock(DeliveryOutboxRepository.class);
-        final Delivery first = delivery();
-        final Delivery second = delivery();
+        final DeliveryOutboxMessage first = delivery();
+        final DeliveryOutboxMessage second = delivery();
         when(store.findDeliveriesByOutboxStatus(OutboxStatus.STARTED)).thenReturn(List.of(first, second), List.of(first));
         final IllegalStateException transportFailure = new IllegalStateException("모의 전송 장애");
         final AtomicBoolean failFirst = new AtomicBoolean(true);
@@ -60,7 +60,7 @@ final class DiscordDeliveryOutboxSchedulerTest {
     @Test
     void completionStorageFailureIsNotHandledAsTransportFailure() {
         final DeliveryOutboxRepository store = mock(DeliveryOutboxRepository.class);
-        final Delivery pending = delivery();
+        final DeliveryOutboxMessage pending = delivery();
         when(store.findDeliveriesByOutboxStatus(OutboxStatus.STARTED)).thenReturn(List.of(pending));
         final IllegalStateException storageFailure = new IllegalStateException("완료 저장 실패");
         doThrow(storageFailure).when(store).updateDeliveryStatus(pending.messageId(), OutboxStatus.COMPLETED);
@@ -70,7 +70,7 @@ final class DiscordDeliveryOutboxSchedulerTest {
         assertTrue(transport.failures().isEmpty());
     }
 
-    private Delivery delivery() {
-        return new Delivery(UUID.randomUUID(), new DiscordDeliveryPayload(UUID.randomUUID(), new MemberId(UUID.randomUUID()), new Money(BigDecimal.TEN)));
+    private DeliveryOutboxMessage delivery() {
+        return new DeliveryOutboxMessage(UUID.randomUUID(), new DiscordDeliveryPayload(UUID.randomUUID(), new MemberId(UUID.randomUUID()), new Money(BigDecimal.TEN)));
     }
 }

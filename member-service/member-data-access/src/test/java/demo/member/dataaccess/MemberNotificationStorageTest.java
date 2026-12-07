@@ -5,12 +5,12 @@ import demo.common.domain.valueobject.MembershipGrade;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ObservationId;
 import demo.common.domain.valueobject.ProductId;
-import demo.member.application.outbox.model.delivery.Delivery;
+import demo.member.application.outbox.model.delivery.DeliveryOutboxMessage;
 import demo.member.application.outbox.model.delivery.DiscordDeliveryPayload;
 import demo.member.application.outbox.model.opportunity.OpportunityPayload;
-import demo.member.application.outbox.model.opportunity.Receipt;
-import demo.member.application.outbox.model.product.CalculationRequest;
-import demo.member.application.outbox.model.product.ProductEventPayload;
+import demo.member.application.outbox.model.opportunity.OpportunityOutboxMessage;
+import demo.member.application.outbox.model.product.ProductOutboxMessage;
+import demo.member.application.mapper.NotificationDataMapper;
 import demo.member.application.ports.input.message.listener.NotificationMessageListener.CreationRequest;
 import demo.member.dataaccess.adapter.DeliveryOutboxRepositoryImpl;
 import demo.member.dataaccess.adapter.MemberMemoryTransaction;
@@ -44,17 +44,17 @@ final class MemberNotificationStorageTest {
         final MemberId member = new MemberId(UUID.randomUUID());
         final UUID profit = UUID.randomUUID();
         final CreationRequest candidate = candidate(member, profit, UUID.randomUUID());
-        final CalculationRequest calculation = new CalculationRequest(UUID.randomUUID(), UUID.randomUUID(),
-                new ProductEventPayload(candidate, MembershipGrade.LEVEL_1), SagaStatus.STARTED);
+        final ProductOutboxMessage calculation = new ProductOutboxMessage(UUID.randomUUID(), UUID.randomUUID(),
+                new NotificationDataMapper().toProductPayload(candidate, MembershipGrade.LEVEL_1), SagaStatus.STARTED);
         final Notification notification = new Notification(new NotificationId(UUID.randomUUID()), member, profit, NotificationStatus.SATISFIED,
                 Optional.of(candidate.buyingPrice()), Optional.of(candidate.sellingPrice()), Instant.parse("2026-12-05T04:00:00Z"), List.of());
-        final Receipt receipt = new Receipt(UUID.randomUUID(), candidate.flowId(), calculation.sagaId(), new OpportunityPayload(profit, member,
+        final OpportunityOutboxMessage receipt = new OpportunityOutboxMessage(UUID.randomUUID(), candidate.flowId(), calculation.sagaId(), new OpportunityPayload(profit, member,
                 notification.id().value(), notification.status()));
-        final Delivery delivery = new Delivery(UUID.randomUUID(), new DiscordDeliveryPayload(notification.id().value(), member, notification.profit().orElseThrow()));
+        final DeliveryOutboxMessage delivery = new DeliveryOutboxMessage(UUID.randomUUID(), new DiscordDeliveryPayload(notification.id().value(), member, notification.profit().orElseThrow()));
         memberCalculations.start(calculation);
         memberCalculations.updateCalculationStatus(calculation.messageId(), OutboxStatus.COMPLETED);
         assertEquals(List.of(calculation), memberCalculations.findCalculationsByOutboxStatus(OutboxStatus.COMPLETED));
-        final CalculationRequest succeeded = new CalculationRequest(calculation.messageId(), calculation.sagaId(), calculation.payload(),
+        final ProductOutboxMessage succeeded = new ProductOutboxMessage(calculation.messageId(), calculation.sagaId(), calculation.payload(),
                 SagaStatus.SUCCEEDED);
         final Runnable writes = () -> {
             notificationRepository.save(notification);

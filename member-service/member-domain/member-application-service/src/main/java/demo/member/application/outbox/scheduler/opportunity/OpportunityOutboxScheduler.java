@@ -1,6 +1,6 @@
 package demo.member.application.outbox.scheduler.opportunity;
 
-import demo.member.application.outbox.model.opportunity.Receipt;
+import demo.member.application.outbox.model.opportunity.OpportunityOutboxMessage;
 import demo.member.application.ports.output.message.publisher.OpportunityResponseMessagePublisher;
 import demo.outbox.OutboxScheduler;
 import demo.outbox.OutboxStatus;
@@ -13,7 +13,7 @@ public final class OpportunityOutboxScheduler implements OutboxScheduler {
 
     @Override
     public void processOutboxMessage() {
-        for (final Receipt receipt : outboxHelper.findByOutboxStatus(OutboxStatus.STARTED)) {
+        for (final OpportunityOutboxMessage receipt : outboxHelper.findByOutboxStatus(OutboxStatus.STARTED)) {
             publisher.publish(receipt, outboxHelper::updateOutboxMessage);
         }
     }

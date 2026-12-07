@@ -3,8 +3,8 @@ package demo.member.messaging.publisher.memory;
 import demo.common.messaging.MemoryPublication;
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.ProductMessages.ProfitCalculationRequest;
-import demo.member.application.outbox.model.product.CalculationRequest;
-import demo.member.application.ports.input.message.listener.NotificationMessageListener.CreationRequest;
+import demo.member.application.outbox.model.product.ProductOutboxMessage;
+import demo.member.application.outbox.model.product.ProductEventPayload;
 import demo.member.application.ports.output.message.publisher.ProfitCalculationRequestMessagePublisher;
 import demo.member.messaging.mapper.ProductProfitCalculationMessagingDataMapper;
 import demo.outbox.OutboxStatus;
@@ -18,10 +18,10 @@ public final class ProfitCalculationRequestMemoryPublisher implements ProfitCalc
     private final ProductProfitCalculationMessagingDataMapper mapper = new ProductProfitCalculationMessagingDataMapper();
 
     @Override
-    public void publish(final CalculationRequest request, final BiConsumer<CalculationRequest, OutboxStatus> callback) {
+    public void publish(final ProductOutboxMessage request, final BiConsumer<ProductOutboxMessage, OutboxStatus> callback) {
         MemoryPublication.send(request, callback, () -> {
-            final CreationRequest candidate = request.payload().candidate();
-            final ProfitCalculationRequest payload = mapper.toProfitCalculationRequest(candidate, request);
+            final ProductEventPayload candidate = request.payload();
+            final ProfitCalculationRequest payload = mapper.toProfitCalculationRequest(candidate);
             transport.accept(new MessageEnvelope<>(request.messageId(), candidate.flowId(), request.sagaId(), payload));
         });
     }

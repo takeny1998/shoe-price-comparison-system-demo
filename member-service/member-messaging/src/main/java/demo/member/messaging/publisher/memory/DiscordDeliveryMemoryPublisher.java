@@ -1,7 +1,7 @@
 package demo.member.messaging.publisher.memory;
 
 import demo.common.domain.valueobject.MemberId;
-import demo.member.application.outbox.model.delivery.Delivery;
+import demo.member.application.outbox.model.delivery.DeliveryOutboxMessage;
 import demo.member.application.ports.output.message.publisher.DiscordDeliveryMessagePublisher;
 import demo.outbox.OutboxStatus;
 import java.util.LinkedHashMap;
@@ -14,12 +14,12 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class DiscordDeliveryMemoryPublisher implements DiscordDeliveryMessagePublisher {
-    private final Predicate<Delivery> transport;
+    private final Predicate<DeliveryOutboxMessage> transport;
 
     private final Map<UUID, DeliveryFailure> failures = new LinkedHashMap<>();
 
     @Override
-    public void publish(final Delivery delivery, final BiConsumer<Delivery, OutboxStatus> callback) {
+    public void publish(final DeliveryOutboxMessage delivery, final BiConsumer<DeliveryOutboxMessage, OutboxStatus> callback) {
         final boolean sent;
         try {
             sent = transport.test(delivery);

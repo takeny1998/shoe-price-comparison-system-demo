@@ -5,13 +5,12 @@ import demo.common.domain.valueobject.Money;
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.ProductMessages.ProfitCalculationRequest;
 import demo.common.messaging.ProductMessages.ProfitCalculationResponse;
-import demo.member.application.outbox.model.product.CalculationRequest;
 import demo.member.application.ports.input.message.listener.NotificationMessageListener;
-import demo.member.application.ports.input.message.listener.NotificationMessageListener.CreationRequest;
+import demo.member.application.outbox.model.product.ProductEventPayload;
 import java.util.UUID;
 
 public final class ProductProfitCalculationMessagingDataMapper {
-    public ProfitCalculationRequest toProfitCalculationRequest(final CreationRequest candidate, final CalculationRequest request) {
+    public ProfitCalculationRequest toProfitCalculationRequest(final ProductEventPayload candidate) {
         return ProfitCalculationRequest.builder()
                 .profitId(candidate.profitId())
                 .memberId(candidate.memberId().value())
@@ -21,7 +20,7 @@ public final class ProductProfitCalculationMessagingDataMapper {
                 .sellingObservationId(candidate.sellingObservationId().value())
                 .buyingPrice(candidate.buyingPrice().amount())
                 .sellingPrice(candidate.sellingPrice().amount())
-                .gradeLevel(request.payload().grade().level())
+                .gradeLevel(candidate.grade().level())
                 .build();
     }
 

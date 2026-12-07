@@ -1,9 +1,11 @@
 package demo.member.dataaccess.adapter;
 
-import demo.member.application.outbox.model.product.CalculationRequest;
+import demo.member.application.outbox.model.product.ProductOutboxMessage;
 import demo.member.application.ports.input.message.listener.NotificationMessageListener.CreationRequest;
+import demo.member.application.outbox.model.product.ProductEventPayload;
 import demo.member.application.ports.output.repository.ProductOutboxRepository;
 import demo.member.dataaccess.adapter.MemberMemoryTransaction.CandidateKey;
+import demo.member.dataaccess.mapper.ProductOutboxDataAccessMapper;
 import demo.outbox.OutboxStatus;
 import demo.saga.SagaStatus;
 import java.util.List;
@@ -14,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class ProductOutboxRepositoryImpl implements ProductOutboxRepository {
     private final MemberMemoryTransaction transaction;
+    private final ProductOutboxDataAccessMapper mapper = new ProductOutboxDataAccessMapper();
 
     @Override
     public boolean hasStarted(final CreationRequest request) {
@@ -23,34 +26,39 @@ public final class ProductOutboxRepositoryImpl implements ProductOutboxRepositor
     }
 
     @Override
-    public void start(final CalculationRequest request) {
+    public void start(final ProductOutboxMessage request) {
         synchronized (transaction) {
-            final CreationRequest candidate = request.payload().candidate();
+            final ProductEventPayload candidate = request.payload();
             transaction.state().candidateSagas().put(new CandidateKey(candidate.memberId(), candidate.profitId(), candidate.flowId()), request.sagaId());
-            transaction.state().calculations().put(request.sagaId(), request);
-            transaction.state().pendingCalculations().save(request.messageId(), request);
+            transaction.state().pendingCalculations().save(request.messageId(), mapper.toSnapshot(request));
         }
     }
 
     @Override
-    public Optional<CalculationRequest> findBySagaIdAndSagaStatus(final UUID sagaId, final SagaStatus status) {
+    public Optional<ProductOutboxMessage> findBySagaIdAndSagaStatus(final UUID sagaId, final SagaStatus status) {
         synchronized (transaction) {
-            return Optional.ofNullable(transaction.state().calculations().get(sagaId))
-                    .filter(calculation -> calculation.sagaStatus() == status);
+            return transaction.state().pendingCalculations().findAll().stream()
+                    .filter(snapshot -> snapshot.type().equals(ProductOutboxMessage.MEMBER_PROFIT_CALCULATION_SAGA_NAME))
+                    .filter(snapshot -> snapshot.sagaId().equals(sagaId) && snapshot.sagaStatus() == status)
+                    .map(mapper::toDomain)
+                    .findFirst();
         }
     }
 
     @Override
-    public void saveSaga(final CalculationRequest calculation) {
+    public void saveSaga(final ProductOutboxMessage calculation) {
         synchronized (transaction) {
-            transaction.state().calculations().put(calculation.sagaId(), calculation);
+            transaction.state().pendingCalculations().replaceMessage(calculation.messageId(), mapper.toSnapshot(calculation));
         }
     }
 
     @Override
-    public List<CalculationRequest> findCalculationsByOutboxStatus(final OutboxStatus status) {
+    public List<ProductOutboxMessage> findCalculationsByOutboxStatus(final OutboxStatus status) {
         synchronized (transaction) {
-            return transaction.state().pendingCalculations().findByStatus(status);
+            return transaction.state().pendingCalculations().findByStatus(status).stream()
+                    .filter(snapshot -> snapshot.type().equals(ProductOutboxMessage.MEMBER_PROFIT_CALCULATION_SAGA_NAME))
+                    .map(mapper::toDomain)
+                    .toList();
         }
     }
 

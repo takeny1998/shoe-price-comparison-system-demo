@@ -5,11 +5,11 @@ import demo.member.application.MemberSagaHelper;
 import demo.member.application.mapper.NotificationDataMapper;
 import demo.member.application.outbox.model.delivery.DiscordDeliveryPayload;
 import demo.member.application.outbox.model.opportunity.OpportunityPayload;
-import demo.member.application.outbox.model.product.CalculationRequest;
+import demo.member.application.outbox.model.product.ProductOutboxMessage;
 import demo.member.application.outbox.scheduler.delivery.DeliveryOutboxHelper;
 import demo.member.application.outbox.scheduler.opportunity.OpportunityOutboxHelper;
 import demo.member.application.outbox.scheduler.product.ProductOutboxHelper;
-import demo.member.application.ports.input.message.listener.NotificationMessageListener.CreationRequest;
+import demo.member.application.outbox.model.product.ProductEventPayload;
 import demo.member.application.ports.input.message.listener.NotificationMessageListener.ProfitCalculationResponse;
 import demo.member.application.ports.output.repository.DeliveryTargetRepository;
 import demo.member.application.ports.output.repository.MemberRepository;
@@ -60,14 +60,14 @@ public final class MemberProfitCalculationSaga implements SagaStep<ProfitCalcula
             throw new ConstraintViolationException(violations);
         }
         transaction.execute(() -> {
-            final Optional<CalculationRequest> started = calculations.findStarted(response.sagaId())
-                    .filter(request -> request.payload().candidate().memberId().equals(response.memberId())
-                            && request.payload().candidate().profitId().equals(response.profitId()));
+            final Optional<ProductOutboxMessage> started = calculations.findStarted(response.sagaId())
+                    .filter(request -> request.payload().memberId().equals(response.memberId())
+                            && request.payload().profitId().equals(response.profitId()));
             if (started.isEmpty()) {
                 return;
             }
-            final CalculationRequest calculation = started.get();
-            final CreationRequest candidate = calculation.payload().candidate();
+            final ProductOutboxMessage calculation = started.get();
+            final ProductEventPayload candidate = calculation.payload();
             final Optional<Member> member = members.findById(candidate.memberId());
             final boolean hasTarget = member.isPresent() && response.status() == ProfitCalculationStatus.COMPLETED && targets.exists(candidate.memberId());
             final Notification.Draft draft = mapper.toNotification(candidate);

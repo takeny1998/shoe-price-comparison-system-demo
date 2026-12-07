@@ -6,7 +6,7 @@ import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ObservationId;
 import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.ProfitCalculationStatus;
-import demo.member.application.outbox.model.product.CalculationRequest;
+import demo.member.application.outbox.model.product.ProductOutboxMessage;
 import demo.member.application.outbox.scheduler.delivery.DeliveryOutboxHelper;
 import demo.member.application.outbox.scheduler.opportunity.OpportunityOutboxHelper;
 import demo.member.application.outbox.scheduler.product.ProductOutboxHelper;
@@ -113,13 +113,13 @@ final class MemberProfitCalculationSagaTest {
         listener.createNotification(first);
         listener.createNotification(first);
         listener.createNotification(candidate(b, profit, flow));
-        final ArgumentCaptor<CalculationRequest> requests = ArgumentCaptor.forClass(CalculationRequest.class);
+        final ArgumentCaptor<ProductOutboxMessage> requests = ArgumentCaptor.forClass(ProductOutboxMessage.class);
         verify(calculations, times(2)).start(requests.capture());
-        final CalculationRequest aRequest = requests.getAllValues().getFirst();
-        final CalculationRequest bRequest = requests.getAllValues().getLast();
+        final ProductOutboxMessage aRequest = requests.getAllValues().getFirst();
+        final ProductOutboxMessage bRequest = requests.getAllValues().getLast();
         assertNotEquals(aRequest.sagaId(), bRequest.sagaId());
-        assertEquals(a, aRequest.payload().candidate().memberId());
-        assertEquals(b, bRequest.payload().candidate().memberId());
+        assertEquals(a, aRequest.payload().memberId());
+        assertEquals(b, bRequest.payload().memberId());
         when(calculations.findBySagaIdAndSagaStatus(aRequest.sagaId(), SagaStatus.STARTED)).thenReturn(Optional.of(aRequest));
         when(calculations.findBySagaIdAndSagaStatus(bRequest.sagaId(), SagaStatus.STARTED)).thenReturn(Optional.of(bRequest), Optional.empty());
 
@@ -132,11 +132,11 @@ final class MemberProfitCalculationSagaTest {
         completion.verify(notifications).save(argThat(n -> n.memberId().equals(a)
                 && n.status() == NotificationStatus.FAILED && n.failures().equals(List.of("모의 견적 실패"))));
         completion.verify(receipts).saveReceipt(argThat(r -> r.payload().memberId().equals(a) && r.flowId().equals(flow)));
-        completion.verify(calculations).saveSaga(new CalculationRequest(aRequest.messageId(), aRequest.sagaId(), aRequest.payload(), SagaStatus.FAILED));
+        completion.verify(calculations).saveSaga(new ProductOutboxMessage(aRequest.messageId(), aRequest.sagaId(), aRequest.payload(), SagaStatus.FAILED));
         completion.verify(notifications).save(argThat(n -> n.memberId().equals(b) && n.status() == NotificationStatus.SATISFIED));
         completion.verify(deliveries).saveDelivery(argThat(d -> d.payload().memberId().equals(b)));
         completion.verify(receipts).saveReceipt(argThat(r -> r.payload().memberId().equals(b) && r.sagaId().equals(bRequest.sagaId())));
-        completion.verify(calculations).saveSaga(new CalculationRequest(bRequest.messageId(), bRequest.sagaId(), bRequest.payload(), SagaStatus.SUCCEEDED));
+        completion.verify(calculations).saveSaga(new ProductOutboxMessage(bRequest.messageId(), bRequest.sagaId(), bRequest.payload(), SagaStatus.SUCCEEDED));
         verify(deliveries, times(1)).saveDelivery(org.mockito.ArgumentMatchers.any());
     }
 

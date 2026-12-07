@@ -6,10 +6,15 @@ import demo.member.application.outbox.model.opportunity.OpportunityPayload;
 import demo.member.application.outbox.model.product.ProductEventPayload;
 import demo.member.application.ports.input.message.listener.NotificationMessageListener.CreationRequest;
 import demo.member.domain.entity.Notification;
+import demo.member.application.ports.input.handler.query.NotificationQueryHandler.NotificationResult;
 import demo.member.domain.event.NotificationCalculatedEvent;
 
 public final class NotificationDataMapper {
-    public Notification.Draft toNotification(final CreationRequest candidate) {
+    public NotificationResult toNotificationResult(final Notification notification) {
+        return new NotificationResult(notification.status(), notification.profit(), notification.failures());
+    }
+
+    public Notification.Draft toNotification(final ProductEventPayload candidate) {
         return Notification.Draft.builder()
                 .memberId(candidate.memberId())
                 .profitId(candidate.profitId())
@@ -18,12 +23,20 @@ public final class NotificationDataMapper {
 
     public ProductEventPayload toProductPayload(final CreationRequest candidate, final MembershipGrade grade) {
         return ProductEventPayload.builder()
-                .candidate(candidate)
+                .flowId(candidate.flowId())
+                .profitId(candidate.profitId())
+                .memberId(candidate.memberId())
+                .buyingProductId(candidate.buyingProductId())
+                .buyingObservationId(candidate.buyingObservationId())
+                .sellingProductId(candidate.sellingProductId())
+                .sellingObservationId(candidate.sellingObservationId())
+                .buyingPrice(candidate.buyingPrice())
+                .sellingPrice(candidate.sellingPrice())
                 .grade(grade)
                 .build();
     }
 
-    public OpportunityPayload toOpportunityPayload(final CreationRequest candidate, final Notification notification) {
+    public OpportunityPayload toOpportunityPayload(final ProductEventPayload candidate, final Notification notification) {
         return OpportunityPayload.builder()
                 .profitId(candidate.profitId())
                 .memberId(candidate.memberId())

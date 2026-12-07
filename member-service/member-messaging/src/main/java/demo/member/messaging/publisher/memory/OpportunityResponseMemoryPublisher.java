@@ -1,7 +1,7 @@
 package demo.member.messaging.publisher.memory;
 
 import demo.common.messaging.MemoryPublication;
-import demo.member.application.outbox.model.opportunity.Receipt;
+import demo.member.application.outbox.model.opportunity.OpportunityOutboxMessage;
 import demo.member.application.ports.output.message.publisher.OpportunityResponseMessagePublisher;
 import demo.outbox.OutboxStatus;
 import java.util.function.BiConsumer;
@@ -10,10 +10,10 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class OpportunityResponseMemoryPublisher implements OpportunityResponseMessagePublisher {
-    private final Consumer<Receipt> transport;
+    private final Consumer<OpportunityOutboxMessage> transport;
 
     @Override
-    public void publish(final Receipt receipt, final BiConsumer<Receipt, OutboxStatus> callback) {
+    public void publish(final OpportunityOutboxMessage receipt, final BiConsumer<OpportunityOutboxMessage, OutboxStatus> callback) {
         MemoryPublication.send(receipt, callback, () -> {
             transport.accept(receipt);
         });

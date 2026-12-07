@@ -1,9 +1,9 @@
 package demo.member.dataaccess.adapter;
 
 import demo.common.domain.valueobject.MemberId;
-import demo.member.application.outbox.model.delivery.Delivery;
-import demo.member.application.outbox.model.opportunity.Receipt;
-import demo.member.application.outbox.model.product.CalculationRequest;
+import demo.member.dataaccess.mapper.DeliveryOutboxDataAccessMapper;
+import demo.member.dataaccess.mapper.OpportunityOutboxDataAccessMapper;
+import demo.member.dataaccess.mapper.ProductOutboxDataAccessMapper;
 import demo.member.application.ports.output.transaction.MemberNotificationTransaction;
 import demo.member.dataaccess.mapper.NotificationDataAccessMapper.NotificationSnapshot;
 import demo.outbox.memory.MemoryOutbox;
@@ -27,17 +27,17 @@ public final class MemberMemoryTransaction extends MemoryTransaction<MemberMemor
         return currentState();
     }
 
-    record State(Map<CandidateKey, UUID> candidateSagas, Map<UUID, CalculationRequest> calculations,
-                         MemoryOutbox<CalculationRequest> pendingCalculations, Map<CandidateKey, Receipt> receipts,
-                         MemoryOutbox<Receipt> pendingReceipts, Map<NotificationKey, NotificationSnapshot> notifications,
-                         MemoryOutbox<Delivery> pendingDeliveries) {
+    record State(Map<CandidateKey, UUID> candidateSagas,
+                         MemoryOutbox<ProductOutboxDataAccessMapper.Snapshot> pendingCalculations, Map<CandidateKey, OpportunityOutboxDataAccessMapper.Snapshot> receipts,
+                         MemoryOutbox<OpportunityOutboxDataAccessMapper.Snapshot> pendingReceipts, Map<NotificationKey, NotificationSnapshot> notifications,
+                         MemoryOutbox<DeliveryOutboxDataAccessMapper.Snapshot> pendingDeliveries) {
         private State() {
-            this(new HashMap<>(), new HashMap<>(), new MemoryOutbox<>(), new HashMap<>(),
+            this(new HashMap<>(), new MemoryOutbox<>(), new HashMap<>(),
                     new MemoryOutbox<>(), new HashMap<>(), new MemoryOutbox<>());
         }
 
         private State copy() {
-            return new State(new HashMap<>(candidateSagas), new HashMap<>(calculations), pendingCalculations.copy(),
+            return new State(new HashMap<>(candidateSagas), pendingCalculations.copy(),
                     new HashMap<>(receipts), pendingReceipts.copy(), new HashMap<>(notifications),
                     pendingDeliveries.copy());
         }

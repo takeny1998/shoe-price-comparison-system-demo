@@ -1,6 +1,7 @@
 package demo.member.application;
 
 import demo.common.domain.valueobject.MemberId;
+import demo.member.application.mapper.NotificationDataMapper;
 import demo.member.application.ports.input.handler.query.NotificationQueryHandler;
 import demo.member.application.ports.output.repository.NotificationRepository;
 import java.util.Optional;
@@ -10,10 +11,11 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class NotificationQueryService implements NotificationQueryHandler {
     private final NotificationRepository notifications;
+    private final NotificationDataMapper mapper = new NotificationDataMapper();
 
     @Override
     public Optional<NotificationResult> findNotification(final MemberId memberId, final UUID profitId) {
         return notifications.findNotification(memberId, profitId)
-                .map(notification -> new NotificationResult(notification.status(), notification.profit(), notification.failures()));
+                .map(mapper::toNotificationResult);
     }
 }

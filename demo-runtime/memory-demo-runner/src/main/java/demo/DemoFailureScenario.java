@@ -1,8 +1,9 @@
 package demo;
 
-import demo.DemoRuntime.Outcome;
 import demo.catalog.application.ports.input.service.CatalogApplicationService.RegisterCommand;
 import demo.common.domain.valueobject.BindingText;
+import demo.integration.application.ports.input.service.IntegrationApplicationService.IntegrationResult;
+import demo.member.application.ports.input.handler.query.NotificationQueryHandler.NotificationResult;
 import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.MemberId;
 import demo.common.domain.valueobject.Money;
@@ -51,7 +52,8 @@ final class DemoFailureScenario {
                         now.minusSeconds(1), now, expires)));
         demo.drainMessages();
         final IntegrationId stale = demo.integrations().findByFlowId(staleFlow).orElseThrow();
-        print("기여 실패", demo.integrationOutcome(stale).orElseThrow());
+        final IntegrationResult integration = demo.integrations().findById(stale).orElseThrow();
+        print("기여 실패", integration.status().name(), integration.failures());
 
         final MemberId member = demo.members().register(new RegisterMemberCommand(true, 0, new Money(BigDecimal.ONE))).memberId();
         final ProfitNotice unavailableQuote = new ProfitNotice(UUID.randomUUID(), entry, collected.productId().value(),
@@ -59,7 +61,8 @@ final class DemoFailureScenario {
         demo.bus().enqueue(new MessageEnvelope<>(UUID.randomUUID(), UUID.randomUUID(), null,
                 new NotificationCandidate(member.value(), unavailableQuote)));
         demo.drainMessages();
-        print("회원 견적 실패", demo.notificationOutcome(member, unavailableQuote.profitId()).orElseThrow());
+        final NotificationResult notification = demo.notifications().findNotification(member, unavailableQuote.profitId()).orElseThrow();
+        print("회원 견적 실패", notification.status().name(), notification.failures());
 
         demo.bus().dispatch(new MessageEnvelope<>(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
                 ContributionCommand.pending(new ContributionRequest(UUID.randomUUID(), collected.productId().value(), collected.observationId().value(),
@@ -71,7 +74,7 @@ final class DemoFailureScenario {
         System.out.println("입력 거절: 매도 가격이나 매수 가격이 필요합니다.");
     }
 
-    private static void print(final String heading, final Outcome outcome) {
-        System.out.printf("업무 실패 - %s (%s): %s%n", heading, outcome.status(), String.join(", ", outcome.failureMessages()));
+    private static void print(final String heading, final String status, final List<String> failures) {
+        System.out.printf("업무 실패 - %s (%s): %s%n", heading, status, String.join(", ", failures));
     }
 }

@@ -3,7 +3,6 @@ package demo;
 import demo.catalog.application.ports.input.service.CatalogApplicationService;
 import demo.catalog.application.ports.input.service.CatalogApplicationService.InterpretationCommand;
 import demo.common.domain.valueobject.BindingText;
-import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.MemberId;
 import demo.common.messaging.MemoryMessageBus;
 import demo.integration.application.ports.input.service.IntegrationApplicationService;
@@ -20,7 +19,6 @@ import demo.product.application.ports.input.service.ProductApplicationService.Co
 import demo.product.application.ports.input.service.ProductApplicationService.CollectionReceipt;
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 
@@ -32,22 +30,6 @@ public record DemoRuntime(CatalogApplicationService catalog, ProductApplicationS
                           OutboxScheduler delivery, List<OutboxScheduler> publishers) {
     public DemoRuntime {
         publishers = List.copyOf(publishers);
-    }
-
-    public Optional<Outcome> integrationOutcome(final IntegrationId integrationId) {
-        return integrations.findById(integrationId)
-                .map(integration -> new Outcome(integration.status().name(), integration.failures()));
-    }
-
-    public Optional<Outcome> notificationOutcome(final MemberId memberId, final UUID profitId) {
-        return notifications.findNotification(memberId, profitId)
-                .map(notification -> new Outcome(notification.status().name(), notification.failures()));
-    }
-
-    public record Outcome(String status, List<String> failureMessages) {
-        public Outcome {
-            failureMessages = List.copyOf(failureMessages);
-        }
     }
 
     public void routeMember(final MemberId memberId, final boolean deliveryTargetAvailable) {

@@ -127,9 +127,8 @@ final class DemoFlowAcceptanceTest {
 
         final IntegrationId sellId = demo.integrations().findByFlowId(selling.flowId()).orElseThrow();
         assertEquals(IntegrationStatus.CANCELLED, demo.integrations().findById(sellId).orElseThrow().status());
-        assertEquals(new DemoRuntime.Outcome("CANCELLED", List.of(
-                        "요청한 관측이 현재 관측이 아닙니다.", "관측 해석 Revision이 일치하지 않습니다.")),
-                demo.integrationOutcome(sellId).orElseThrow());
+        assertEquals(List.of("요청한 관측이 현재 관측이 아닙니다.", "관측 해석 Revision이 일치하지 않습니다."),
+                demo.integrations().findById(sellId).orElseThrow().failures());
         assertEquals(ContributionStatus.CANCELLED, demo.contributions().findStatus(sellId).orElseThrow());
         assertEquals(IntegrationStatus.APPROVED, demo.integrations().findById(
                 demo.integrations().findByFlowId(buying.flowId()).orElseThrow()).orElseThrow().status());
@@ -197,8 +196,7 @@ final class DemoFlowAcceptanceTest {
         final UUID profit = demo.profits().find(new ProfitQuery(entry)).getFirst().id().value();
         assertEquals(profit, calculation.profitId());
         assertEquals(NotificationStatus.FAILED, demo.notifications().findNotification(a, profit).orElseThrow().status());
-        assertEquals(new DemoRuntime.Outcome("FAILED", List.of("합성 실패")),
-                demo.notificationOutcome(a, profit).orElseThrow());
+        assertEquals(List.of("합성 실패"), demo.notifications().findNotification(a, profit).orElseThrow().failures());
         assertEquals(NotificationStatus.SATISFIED, demo.notifications().findNotification(b, profit).orElseThrow().status());
         assertEquals(b, demo.deliveryOutbox().findDeliveriesByOutboxStatus(OutboxStatus.STARTED).getFirst().payload().memberId());
         assertTrue(demo.bus().failed().isEmpty());

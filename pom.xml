@@ -121,6 +121,6 @@
         <module>integration-service/integration-container</module>
         <module>opportunity-service/opportunity-container</module>
         <module>member-service/member-container</module>
-        <module>demo-container</module>
+        <module>demo-runtime/memory-demo-runner</module>
     </modules>
 </project>

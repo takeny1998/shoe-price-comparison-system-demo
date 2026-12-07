@@ -51,10 +51,10 @@ flowchart LR
 
 | 명제 | 검증 코드 |
 | --- | --- |
-| 구매 시장만 적용한 상태에서는 수익이 보이지 않고, 두 시장 공개 후 회원별 적격과 기준 미달이 나뉩니다. | [DemoFlowAcceptanceTest](../demo-container/src/test/java/demo/DemoFlowAcceptanceTest.java#L49) |
-| 새 관측이 도착한 뒤 과거 관측 ID와 일치하지 않는 Revision으로 승인을 요청하면 두 불일치가 실패 사유에 남고 공개 전에 보상합니다. | [DemoFlowAcceptanceTest](../demo-container/src/test/java/demo/DemoFlowAcceptanceTest.java#L101) |
-| 바인딩 이전은 동일 관측의 Revision을 높여 새 회차를 만들고, 통합 생성 요청 재전달은 처음의 완료 응답을 다시 보냅니다. | [이전 후 재해석](../demo-container/src/test/java/demo/DemoFlowAcceptanceTest.java#L232) · [완료 응답 재전달](../demo-container/src/test/java/demo/DemoFlowAcceptanceTest.java#L208) |
+| 구매 시장만 적용한 상태에서는 수익이 보이지 않고, 두 시장 공개 후 회원별 적격과 기준 미달이 나뉩니다. | [DemoFlowAcceptanceTest](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L49) |
+| 새 관측이 도착한 뒤 과거 관측 ID와 일치하지 않는 Revision으로 승인을 요청하면 두 불일치가 실패 사유에 남고 공개 전에 보상합니다. | [DemoFlowAcceptanceTest](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L101) |
+| 바인딩 이전은 동일 관측의 Revision을 높여 새 회차를 만들고, 통합 생성 요청 재전달은 처음의 완료 응답을 다시 보냅니다. | [이전 후 재해석](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L232) · [완료 응답 재전달](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L208) |
 | 최신 상태를 보호하고 유효한 이력은 복원하며, 두 회차를 연속 취소해도 선행 기여가 되살아나지 않습니다. | [ContributionDomainServiceTest](../opportunity-service/opportunity-domain/opportunity-domain-core/src/test/java/demo/opportunity/domain/ContributionDomainServiceTest.java#L52) |
 | 공개 저장 중 오류가 나면 공개 시각, 수익, 알림 후보가 모두 이전 상태로 남습니다. | [OpportunityReleaseApplicationTest](../opportunity-service/opportunity-data-access/src/test/java/demo/opportunity/dataaccess/OpportunityReleaseApplicationTest.java#L49) |
 | Publisher가 콜백을 호출할 때까지 Outbox는 `STARTED`이며, 이전 사가 상태에 속한 기여 요청은 발행되지 않습니다. | [콜백 지연 검증](../product-service/product-messaging/src/test/java/demo/product/messaging/ProductOutboxSchedulerTest.java) · [사가 발행 적격 검증](../integration-service/integration-domain/integration-application-service/src/test/java/demo/integration/application/IntegrationSagaTest.java) |
-| 한 회원의 계산 또는 전달 실패에도 다른 회원의 결과가 유지됩니다. | [계산 실패 격리](../demo-container/src/test/java/demo/DemoFlowAcceptanceTest.java#L172) · [전달 실패 격리](../demo-container/src/test/java/demo/DemoFlowAcceptanceTest.java#L141) |
+| 한 회원의 계산 또는 전달 실패에도 다른 회원의 결과가 유지됩니다. | [계산 실패 격리](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L172) · [전달 실패 격리](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L141) |

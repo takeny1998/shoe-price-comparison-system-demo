@@ -17,10 +17,10 @@ git clone https://github.com/takeny1998/shoe-price-comparison-system-demo.git
 cd shoe-price-comparison-system-demo
 java -version
 ./mvnw -B -ntp clean install
-java -jar demo-container/target/demo-container-1.0.0-SNAPSHOT.jar
+java -jar demo-runtime/memory-demo-runner/target/memory-demo-runner-1.0.0-SNAPSHOT.jar
 ```
 
-Windows에서는 Maven 명령을 `mvnw.cmd -B -ntp clean install`로 실행합니다. 소스에서 시작하려면 [DemoApplication](demo-container/src/main/java/demo/DemoApplication.java)의 `main`을 실행하면 됩니다.
+Windows에서는 Maven 명령을 `mvnw.cmd -B -ntp clean install`로 실행합니다. 소스에서 시작하려면 [DemoApplication](demo-runtime/memory-demo-runner/src/main/java/demo/DemoApplication.java)의 `main`을 실행하면 됩니다.
 
 정상 시나리오는 가상 구매가 100,000원과 판매가 150,000원을 한 시장씩 반영합니다. 회원 A의 등급 2 할인은 5,000원이며 최소 수익은 50,000원입니다. 회원 B는 등급 0이며 최소 수익은 60,000원입니다.
 
@@ -35,7 +35,7 @@ Windows에서는 Maven 명령을 `mvnw.cmd -B -ntp clean install`로 실행합�
 실패 시나리오는 오래된 기여, 견적 근거 관측 부재, 기여 가격 입력 누락을 각각 실행합니다.
 
 ```sh
-java -jar demo-container/target/demo-container-1.0.0-SNAPSHOT.jar --failure-demo
+java -jar demo-runtime/memory-demo-runner/target/memory-demo-runner-1.0.0-SNAPSHOT.jar --failure-demo
 ```
 
 ```text
@@ -63,7 +63,7 @@ java -jar demo-container/target/demo-container-1.0.0-SNAPSHOT.jar --failure-demo
 
 ## 4. 코드 읽는 순서
 
-[DemoConfiguration](demo-container/src/main/java/demo/DemoConfiguration.java)에서 실제 포트 구현, 메시지 구독과 발행 순서를 확인할 수 있습니다.
+[DemoConfiguration](demo-runtime/memory-demo-runner/src/main/java/demo/DemoConfiguration.java)에서 실제 포트 구현, 메시지 구독과 발행 순서를 확인할 수 있습니다.
 
 | 업무 영역 | 읽기 시작점 |
 | --- | --- |
@@ -75,6 +75,6 @@ java -jar demo-container/target/demo-container-1.0.0-SNAPSHOT.jar --failure-demo
 
 ## 5. 검증
 
-전체 Maven 빌드는 생산 코드의 모듈 간 null 계약과 JUnit 검증을 실행합니다. [종단 간 테스트](demo-container/src/test/java/demo/DemoFlowAcceptanceTest.java)는 정상 공개와 회원별 계산, 바인딩 이전과 관측 재해석, 승인 실패와 보상, 동일 완료 응답의 재발행, 회원별 계산·전달 실패 격리를 검증합니다.
+전체 Maven 빌드는 생산 코드의 모듈 간 null 계약과 JUnit 검증을 실행합니다. [종단 간 테스트](demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java)는 정상 공개와 회원별 계산, 바인딩 이전과 관측 재해석, 승인 실패와 보상, 동일 완료 응답의 재발행, 회원별 계산·전달 실패 격리를 검증합니다.
 
 데모의 수익과 실패 사례는 합성 입력으로 재현합니다. 운영에서 사용한 처리량, 잠금 경합, 실제 배포와 실수익은 이 저장소의 검증 범위 밖입니다. [공개 데모 검증 워크플로](.github/workflows/verify.yml)

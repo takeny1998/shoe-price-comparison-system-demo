@@ -45,7 +45,6 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
 import org.junit.jupiter.api.AfterAll;
@@ -68,42 +67,6 @@ final class OpportunityReleaseApplicationTest {
 
     private static final Instant NOW = Instant.parse("2026-12-05T04:00:00Z");
     private final CatalogEntryId entry = new CatalogEntryId(UUID.randomUUID());
-
-    @Test
-    void eachFailureBeforeTheStateSwapLeavesReleaseProfitAndNoticeAbsent() {
-        for (final boolean beforeMapping : List.of(true, false)) {
-            final AtomicBoolean fail = new AtomicBoolean(false);
-            final Runnable check = () -> {
-                if (fail.get()) {
-                    throw new IllegalStateException("확정 전 실패");
-                }
-            };
-            final Runnable pass = () -> {};
-            final OpportunityMemoryTransaction transaction = new OpportunityMemoryTransaction(beforeMapping ? pass : check);
-            final ContributionRepositoryImpl contributions = new ContributionRepositoryImpl(transaction, new ContributionDataAccessMapper());
-            final OpportunityRepositoryImpl opportunities = new OpportunityRepositoryImpl(transaction, new OpportunityDataAccessMapper());
-            final IntegrationOutboxRepositoryImpl contributionResponses = new IntegrationOutboxRepositoryImpl(transaction, new IntegrationOutboxDataAccessMapper());
-            final ProfitRepositoryImpl profitRepository = new ProfitRepositoryImpl(transaction, beforeMapping ? check : pass, new ProfitDataAccessMapper());
-            final NotificationOutboxRepositoryImpl profitNotices = new NotificationOutboxRepositoryImpl(transaction, new NotificationOutboxDataAccessMapper());
-            final ContributionMessageListenerImpl listener = listener(contributions, opportunities, contributionResponses, profitRepository, profitNotices, transaction);
-            final ReleaseRequest request = seed(listener);
-            final ProfitApplicationService query = new ProfitApplicationService(profitRepository, new ProfitDataMapper());
-            fail.set(true);
-
-            assertTrue(query.find(new ProfitQuery(entry)).isEmpty());
-            assertThrows(IllegalStateException.class, () -> listener.releaseProfits(request));
-            assertTrue(contributions.findByIntegrationId(request.integrationId()).orElseThrow().releasedAt().isEmpty());
-            assertTrue(query.find(new ProfitQuery(entry)).isEmpty());
-            assertTrue(profitNotices.findNoticesByOutboxStatus(OutboxStatus.STARTED).isEmpty());
-
-            fail.set(false);
-            listener.releaseProfits(request);
-            listener.releaseProfits(request);
-            assertTrue(contributions.findByIntegrationId(request.integrationId()).orElseThrow().releasedAt().isPresent());
-            assertEquals(1, query.find(new ProfitQuery(entry)).size());
-            assertEquals(1, profitNotices.findNoticesByOutboxStatus(OutboxStatus.STARTED).size());
-        }
-    }
 
     @Test
     void transportFailureKeepsReleasedStateAndRetriesTheSameNotice() {

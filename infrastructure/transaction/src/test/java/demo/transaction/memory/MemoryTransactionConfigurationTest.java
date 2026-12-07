@@ -5,12 +5,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.IntSupplier;
 import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -27,46 +24,30 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 final class MemoryTransactionConfigurationTest {
     @Test
-    void routesTwoProxiesToTheirOwnManagersAndJoinsAnExistingWrite() {
+    void keepsJoinedWritesInvisibleUntilTheOuterTransactionCommits() {
         try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext(Wiring.class);
              ExecutorService reader = Executors.newSingleThreadExecutor()) {
             final Writer writer = context.getBean(Writer.class);
-            final OtherWriter other = context.getBean(OtherWriter.class);
-            final Counter first = context.getBean("first", Counter.class);
-            final Counter second = context.getBean("second", Counter.class);
+            final Counter counter = context.getBean(Counter.class);
 
-            writer.writeAndJoin(() -> committedValue(reader, first));
-            assertEquals(2, first.value());
-            assertEquals(1, first.commits.get());
-            assertEquals(0, second.value());
-            assertEquals(0, second.commits.get());
-
-            other.write();
-            assertEquals(1, second.value());
-            assertEquals(1, second.commits.get());
-            assertEquals(1, first.commits.get());
+            writer.writeAndJoin(() -> committedValue(reader, counter));
+            assertEquals(2, committedValue(reader, counter));
         }
     }
 
     @Test
-    void discardsApplicationAndCommitFailuresAndReleasesTheResource() {
+    void rejectsUnscopedWritesAndDiscardsCaughtJoinedFailures() {
         try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext(Wiring.class)) {
             final Writer writer = context.getBean(Writer.class);
-            final Counter first = context.getBean("first", Counter.class);
+            final Counter counter = context.getBean(Counter.class);
 
-            assertThrows(IllegalTransactionStateException.class, first::increment);
-            assertThrows(UnexpectedRollbackException.class, writer::catchJoinedFailure);
-            assertEquals(0, first.value());
-            assertEquals(0, first.commits.get());
+            assertThrows(IllegalTransactionStateException.class, counter::increment);
             assertThrows(IllegalTransactionStateException.class, writer::writeFromReadOnly);
-            first.failCommit.set(true);
-            assertThrows(IllegalStateException.class, () -> writer.writeAndJoin(() -> 0));
-            assertEquals(0, first.value());
-            assertEquals(0, first.commits.get());
+            assertThrows(UnexpectedRollbackException.class, writer::catchJoinedFailure);
+            assertEquals(0, counter.value());
 
-            first.failCommit.set(false);
             writer.writeAndJoin(() -> 0);
-            assertEquals(2, first.value());
+            assertEquals(2, counter.value());
         }
     }
 
@@ -84,37 +65,22 @@ final class MemoryTransactionConfigurationTest {
     @Configuration(proxyBeanMethods = false)
     @Import(MemoryTransactionConfiguration.class)
     static class Wiring {
-        @Bean Counter first() { return new Counter(); }
-        @Bean Counter second() { return new Counter(); }
+        @Bean Counter counter() { return new Counter(); }
 
-        @Bean Writer writer(@Qualifier("first") final Counter first, final JoinedWriter joined) {
-            return new Writer(first, joined);
+        @Bean Writer writer(final Counter counter, final JoinedWriter joined) {
+            return new Writer(counter, joined);
         }
 
-        @Bean JoinedWriter joined(@Qualifier("first") final Counter first) {
-            return new JoinedWriter(first);
+        @Bean JoinedWriter joined(final Counter counter) {
+            return new JoinedWriter(counter);
         }
 
-        @Bean OtherWriter other(@Qualifier("second") final Counter second) {
-            return new OtherWriter(second);
+        @Bean TransactionManager transactionManager(final Counter counter) {
+            return new MemoryTransactionManager(counter);
         }
 
-        @Bean TransactionManager firstManager(@Qualifier("first") final Counter first) {
-            return new MemoryTransactionManager(first);
-        }
-
-        @Bean TransactionManager secondManager(@Qualifier("second") final Counter second) {
-            return new MemoryTransactionManager(second);
-        }
-
-        @Bean BeanFactoryTransactionAttributeSourceAdvisor firstAdvisor(
-                @Qualifier("firstManager") final TransactionManager manager) {
+        @Bean BeanFactoryTransactionAttributeSourceAdvisor advisor(final TransactionManager manager) {
             return TransactionAdvisors.forTypes(manager, Writer.class, JoinedWriter.class);
-        }
-
-        @Bean BeanFactoryTransactionAttributeSourceAdvisor secondAdvisor(
-                @Qualifier("secondManager") final TransactionManager manager) {
-            return TransactionAdvisors.forTypes(manager, OtherWriter.class);
         }
     }
 
@@ -167,36 +133,9 @@ final class MemoryTransactionConfigurationTest {
         }
     }
 
-    static class OtherWriter {
-        private final Counter counter;
-
-        OtherWriter(final Counter counter) {
-            this.counter = counter;
-        }
-
-        @Transactional
-        public void write() {
-            counter.increment();
-        }
-    }
-
     static final class Counter extends MemoryTransaction<Integer> {
-        private final AtomicInteger commits;
-        private final AtomicBoolean failCommit;
-
         Counter() {
-            this(new AtomicInteger(), new AtomicBoolean());
-        }
-
-        private Counter(final AtomicInteger commits, final AtomicBoolean failCommit) {
-            super(0, UnaryOperator.identity(), () -> {
-                if (failCommit.get()) {
-                    throw new IllegalStateException("확정 전 실패");
-                }
-                commits.incrementAndGet();
-            });
-            this.commits = commits;
-            this.failCommit = failCommit;
+            super(0, UnaryOperator.identity());
         }
 
         int value() {

@@ -10,12 +10,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class ProfitRepositoryImpl implements ProfitRepository {
     private final OpportunityMemoryTransaction transaction;
-    private final Runnable beforeProfitSnapshots;
     private final ProfitDataAccessMapper profitMapper;
-
-    public ProfitRepositoryImpl(final OpportunityMemoryTransaction transaction, final ProfitDataAccessMapper profitMapper) {
-        this(transaction, () -> {}, profitMapper);
-    }
 
     @Override
     public List<Profit> findAll(final CatalogEntryId entryId) {
@@ -26,7 +21,6 @@ public final class ProfitRepositoryImpl implements ProfitRepository {
     @Override
     public void saveProfits(final List<Profit> profits) {
         final OpportunityMemoryTransaction.State state = transaction.writableState();
-        beforeProfitSnapshots.run();
         for (final Profit profit : profits) {
             state.profits().put(profit.id(), profitMapper.toSnapshot(profit));
         }

@@ -7,20 +7,13 @@ import org.springframework.transaction.IllegalTransactionStateException;
 
 public abstract class MemoryTransaction<S> {
     private final UnaryOperator<S> prepare;
-    private final Runnable beforeCommit;
     private final ReentrantLock writeLock = new ReentrantLock();
     private final ThreadLocal<@Nullable Work<S>> current = new ThreadLocal<>();
     private volatile S committed;
 
     protected MemoryTransaction(final S initialState, final UnaryOperator<S> prepare) {
-        this(initialState, prepare, () -> {});
-    }
-
-    protected MemoryTransaction(final S initialState, final UnaryOperator<S> prepare,
-                                final Runnable beforeCommit) {
         this.committed = initialState;
         this.prepare = prepare;
-        this.beforeCommit = beforeCommit;
     }
 
     protected final S currentState() {
@@ -65,7 +58,6 @@ public abstract class MemoryTransaction<S> {
     final void commit() {
         final Work<S> work = work();
         if (!work.readOnly) {
-            beforeCommit.run();
             committed = work.state;
         }
     }

@@ -12,11 +12,7 @@ import java.util.UUID;
 
 public final class IntegrationMemoryTransaction extends MemoryTransaction<IntegrationMemoryTransaction.State> {
     public IntegrationMemoryTransaction() {
-        this(() -> {});
-    }
-
-    public IntegrationMemoryTransaction(final Runnable beforeCommit) {
-        super(new State(), State::copy, beforeCommit);
+        super(new State(), State::copy);
     }
 
     State state() {

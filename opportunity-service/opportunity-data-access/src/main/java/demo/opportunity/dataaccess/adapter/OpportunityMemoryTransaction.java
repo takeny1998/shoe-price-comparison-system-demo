@@ -16,11 +16,7 @@ import java.util.UUID;
 
 public final class OpportunityMemoryTransaction extends MemoryTransaction<OpportunityMemoryTransaction.State> {
     public OpportunityMemoryTransaction() {
-        this(() -> {});
-    }
-
-    public OpportunityMemoryTransaction(final Runnable beforeCommit) {
-        super(new State(), State::copy, beforeCommit);
+        super(new State(), State::copy);
     }
 
     State state() {

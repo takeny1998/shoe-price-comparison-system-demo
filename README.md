@@ -6,7 +6,7 @@
 
 구매시장과 판매시장의 데이터는 서로 다른 시각에 도착합니다. 동일 상품을 가리키는 식별 기준도 나중에 바뀔 수 있습니다. 시장 반영과 수익 공개 사이에 관측이나 해석이 바뀌면, 이미 반영한 상태를 조건에 따라 복원해야 합니다. 한 번 공개한 수익의 회원별 계산과 전달은 별도 작업으로 이어집니다.
 
-데모는 Java 21 단일 프로세스에서 입력 포트, 도메인, 저장소, Outbox와 수신·발행 어댑터를 연결합니다. 실제 상품·사이즈 매칭, 쿠폰·적립·결제 정책, 외부 수집, 운영 DB·브로커, 인증·인가와 Discord 전송은 공개 범위에서 제외했습니다.
+메모리 실행기는 Java 21 단일 프로세스에서 다섯 업무의 Spring 빈을 시작합니다. 빈으로 등록한 입력 포트, 도메인 서비스, 저장소, Outbox 및 수신·발행 어댑터가 시나리오를 처리합니다. 실제 상품·사이즈 매칭, 쿠폰·적립·결제 정책, 외부 수집, 운영 DB·브로커, 인증·인가와 Discord 전송은 공개 범위에서 제외했습니다.
 
 ## 2. 실행 방법
 
@@ -54,7 +54,7 @@ java -jar demo-runtime/memory-demo-runner/target/memory-demo-runner-1.0.0-SNAPSH
 
 | 단계 | 현재 데모에서 확인할 동작 |
 | --- | --- |
-| 기여 · Contribution | 회차의 시장 데이터를 적용하고 변경 전 상태를 이력으로 남깁니다. 이미 더 최신 상태가 있으면 실패를 응답합니다. |
+| 기여 · Contribution | ID와 시각을 먼저 초기화합니다. 기존 시장보다 오래된 기여에는 실패 이벤트를 반환합니다. 통과한 기여만 이전 상태를 기록하고 시장에 적용한 뒤 완료 상태로 바꿉니다. |
 | 승인 · Approval | Product가 현재 `ObservationId`와 `Revision`을 함께 확인합니다. 불일치하면 Integration이 보상을 요청합니다. 최신 회차의 상태를 보존하고, 이미 취소된 선행 기여는 복원하지 않습니다. |
 | 공개 · Release | 승인된 회차의 영향을 받는 상품에서 현재 유효한 구매·판매 가격을 비교합니다. 공개 수익·알림 Outbox·회차의 공개 시각을 한 메모리 트랜잭션에서 확정합니다. |
 | 회원별 계산과 전달 | Member가 회원별 견적을 요청하고, Product가 등급별 합성 할인으로 계산합니다. Member가 최소 수익에 도달한 회원의 전달 의무만 기록합니다. |
@@ -63,7 +63,7 @@ java -jar demo-runtime/memory-demo-runner/target/memory-demo-runner-1.0.0-SNAPSH
 
 ## 4. 코드 읽는 순서
 
-[메모리 실행기](demo-runtime/memory-demo-runner/src/main/java/demo/DemoConfiguration.java)는 다섯 업무 컨테이너를 호출해 한 JVM에서 시나리오를 실행합니다. 각 컨테이너에서 자기 업무의 포트·저장 어댑터·메시지 수신기와 발행기를 조립합니다.
+[메모리 실행기](demo-runtime/memory-demo-runner/src/main/java/demo/DemoConfiguration.java)는 다섯 업무 컨테이너의 설정을 한 JVM에서 시작하고 실행을 마치면 닫습니다. 각 컨테이너는 자기 업무의 포트·매퍼·저장 어댑터·수신기·발행기를 빈으로 등록합니다.
 
 | 업무 영역 | 컨테이너 조립 | 읽기 시작점 |
 | --- | --- | --- |
@@ -75,6 +75,6 @@ java -jar demo-runtime/memory-demo-runner/target/memory-demo-runner-1.0.0-SNAPSH
 
 ## 5. 검증
 
-전체 Maven 빌드는 생산 코드의 모듈 간 null 계약과 JUnit 검증을 실행합니다. [종단 간 테스트](demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java)는 정상 공개와 회원별 계산, 바인딩 이전과 관측 재해석, 승인 실패와 보상, 동일 완료 응답의 재발행, 회원별 계산·전달 실패 격리를 검증합니다.
+전체 Maven 빌드는 생산 코드의 모듈 간 null 계약과 JUnit 검증을 실행합니다. [종단 간 테스트](demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java)는 정상 공개와 회원별 계산, 바인딩 이전과 관측 재해석, 승인 실패와 보상, 동일 완료 응답의 재발행, 회원별 계산·전달 실패 격리를 실제 Spring 컨텍스트에서 검증합니다. 별도 검증에서 Product 승인 취소 메시지를 수신기에 직접 전달하고, 두 실행 컨텍스트의 저장 상태와 종료를 확인합니다.
 
 데모의 수익과 실패 사례는 합성 입력으로 재현합니다. 운영에서 사용한 처리량, 잠금 경합, 실제 배포와 실수익은 이 저장소의 검증 범위 밖입니다. [공개 데모 검증 워크플로](.github/workflows/verify.yml)

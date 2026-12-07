@@ -37,6 +37,22 @@ flowchart LR
 
 [회원별 견적 사가](../member-service/member-domain/member-application-service/src/main/java/demo/member/application/saga/MemberProfitCalculationSaga.java)는 Product 계산 결과를 받아 해당 회원의 알림을 평가합니다. 견적 실패는 `FAILED`, 계산에 성공했으나 기준 미달이면 `CALCULATED`, 기준을 충족하면 `SATISFIED`입니다. 적격 알림에는 별도 전달 의무가 기록됩니다. [전달 스케줄러](../member-service/member-domain/member-application-service/src/main/java/demo/member/application/outbox/scheduler/delivery/DiscordDeliveryOutboxScheduler.java)는 전송이 실패한 의무를 동일 ID로 보존하며 다음 회원의 전송을 계속합니다.
 
+## 초기화와 업무 상태 확정
+
+응용 매퍼는 생성에 필요한 값으로 실제 엔티티를 조립합니다. 생성 시각과 업무에 따라 최초 ID는 해당 엔티티의 초기화에서 확정합니다. Repository는 저장된 ID·상태·자식을 Builder에 전달해 복원합니다. 응용은 도메인 이벤트를 받아 저장·발행 자료로 바꿉니다. 구체 이벤트는 Builder로 생성합니다.
+
+| 업무 | 초기화, 판정, 저장 순서 |
+| --- | --- |
+| Catalog | 입력의 중복과 소유권 충돌을 확인한 뒤 신규 부모를 초기화합니다. 후보별로 기존 텍스트를 비교하고 실제 추가할 자식에만 ID를 부여합니다. [CatalogDomainServiceImpl](../catalog-service/catalog-domain/catalog-domain-core/src/main/java/demo/catalog/domain/CatalogDomainServiceImpl.java#L18) |
+| Product | 응용이 신규 상품을 준비합니다. 수집 도메인은 관측 소속과 최신성을 검사한 뒤 관측 초기화와 현재 참조 변경을 수행합니다. 데모의 관측 ID는 이미 입력에서 확정되며 재수신에 사용됩니다. [ProductDomainServiceImpl](../product-service/product-domain/product-domain-core/src/main/java/demo/product/domain/ProductDomainServiceImpl.java#L30) |
+| Integration | 가격을 확인하고 회차를 조립합니다. 초기화에서 회차 ID와 시각 및 `PENDING`을 설정한 뒤 소유 행을 초기화합니다. 완성된 생성 이벤트를 받은 후 응용이 회차·사가·Outbox를 기록합니다. [Integration](../integration-service/integration-domain/integration-domain-core/src/main/java/demo/integration/domain/entity/Integration.java#L66) · [IntegrationCreateHelper](../integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/IntegrationCreateHelper.java#L23) |
+| Opportunity | 기여 초기화에서는 ID와 시각을 채우고 결과 상태를 비워 둡니다. 현재성 실패는 `FAILED`와 실패 이벤트로 반환합니다. 시장 적용을 시작할 때도 상태는 미결정이며, 이력 캡처와 시장 적용이 끝난 뒤 `COMPLETED`를 확정합니다. [ContributionDomainServiceImpl](../opportunity-service/opportunity-domain/opportunity-domain-core/src/main/java/demo/opportunity/domain/ContributionDomainServiceImpl.java#L30) |
+| Member | 최초 등록인지 판단한 뒤 회원 ID를 부여합니다. 알림은 초기화 전제를 확인하고 견적 상태를 받습니다. 실패 견적은 사유를 먼저 검사해 `FAILED`로 초기화합니다. 완료 견적은 `PENDING`에서 회원별 조건을 평가하고 최종 이벤트가 만들어진 뒤에만 저장합니다. [MemberDomainServiceImpl](../member-service/member-domain/member-domain-core/src/main/java/demo/member/domain/MemberDomainServiceImpl.java#L17) · [NotificationDomainServiceImpl](../member-service/member-domain/member-domain-core/src/main/java/demo/member/domain/NotificationDomainServiceImpl.java#L24) |
+
+운영 대조 기준은 `a49bc682c46ff678a1160fac9c7c9ff466ff04ad`입니다. 특히 운영의 `ContributionDomainServiceImpl.createContribution`과 `NotificationDomainServiceImpl.createNotification`에서 초기화와 최종 상태의 시점을 대조했습니다. 관측의 입력 ID와 메모리 전송은 데모의 실행 계약입니다.
+
+승인·기여·견적의 업무 실패는 사유를 담은 도메인 결과로 전달합니다. 입력 검증 위반, 수집 전제 위반, 이미 등록된 회원의 재등록, 공개된 기여의 취소 시도는 각 경계에서 예외로 거절합니다. 수신 실패의 분류와 기술 재시도는 [메모리 수신 큐](../common/common-messaging/src/main/java/demo/common/messaging/MemoryMessageBus.java#L45)에서 확인할 수 있습니다.
+
 ## 저장과 전송의 완료 경계
 
 업무 데이터를 확정할 때 Application Mapper는 도메인 결과를 발행용 자료로 바꿉니다. OutboxHelper는 메시지 ID와 흐름·사가 정보를 붙이고, 업무 저장과 같은 메모리 트랜잭션에서 Outbox를 `STARTED`로 저장합니다. Messaging Mapper는 Publisher의 메모리 전송 자료로 변환합니다. [공개 결과 매퍼](../opportunity-service/opportunity-domain/opportunity-application-service/src/main/java/demo/opportunity/application/mapper/ProfitDataMapper.java) · [알림 OutboxHelper](../opportunity-service/opportunity-domain/opportunity-application-service/src/main/java/demo/opportunity/application/outbox/scheduler/notification/NotificationOutboxHelper.java)
@@ -45,7 +61,7 @@ flowchart LR
 
 사가의 상태는 업무 응답을 받은 `SagaStep.process` 또는 `SagaStep.rollback`에서 바뀝니다. Integration은 발행 상태와 사가 상태를 함께 확인해 기여·승인·취소 요청을 선별합니다. Member는 견적 요청의 발행 완료와 회원 계산의 성공·실패를 각각 기록합니다. 메모리 큐의 수신 재시도는 명시적 일시 실패에서만 같은 봉투를 다시 넣습니다. [사가 계약](../infrastructure/saga/src/main/java/demo/saga/SagaStep.java) · [기여 발행 스케줄러](../integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/outbox/scheduler/contribution/IntegrationContributionOutboxScheduler.java) · [관측 발행 스케줄러](../integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/outbox/scheduler/observation/ObservationOutboxScheduler.java) · [수신 큐](../common/common-messaging/src/main/java/demo/common/messaging/MemoryMessageBus.java)
 
-메모리 실행기는 스케줄러를 순서대로 호출합니다. 각 저장소는 같은 종류의 준비된 메시지를 대기 순서대로 반환하며, 여러 종류를 담는 Outbox는 종류별로 조회합니다. 전송 성공은 메모리 전송 함수의 반환을 뜻합니다. 운영 브로커의 확인 응답, 주기 실행, Outbox 보존 기간과 정리 작업, 프로세스 간 내구성은 별도 운영 범위입니다.
+[메모리 실행 설정](../demo-runtime/memory-demo-runner/src/main/java/demo/DemoConfiguration.java#L42)이 업무별 Spring 빈을 연결하고, 실행기는 스케줄러를 순서대로 호출합니다. 각 컨텍스트의 검증기와 버스 및 저장 상태는 실행 단위로 생성됩니다. 각 저장소는 같은 종류의 준비된 메시지를 대기 순서대로 반환하며, 여러 종류를 담는 Outbox는 종류별로 조회합니다. 전송 성공은 메모리 전송 함수의 반환을 뜻합니다. 운영 브로커의 확인 응답, 주기 실행, Outbox 보존 기간과 정리 작업, 프로세스 간 내구성은 별도 운영 범위입니다.
 
 ## 업무별 Outbox 저장 단위
 
@@ -65,10 +81,22 @@ flowchart LR
 
 | 명제 | 검증 코드 |
 | --- | --- |
-| 구매 시장만 적용한 상태에서는 수익이 보이지 않고, 두 시장 공개 후 회원별 적격과 기준 미달이 나뉩니다. | [DemoFlowAcceptanceTest](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L49) |
-| 새 관측이 도착한 뒤 과거 관측 ID와 일치하지 않는 Revision으로 승인을 요청하면 두 불일치가 실패 사유에 남고 공개 전에 보상합니다. | [DemoFlowAcceptanceTest](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L101) |
-| 바인딩 이전은 동일 관측의 Revision을 높여 새 회차를 만들고, 통합 생성 요청 재전달은 처음의 완료 응답을 다시 보냅니다. | [이전 후 재해석](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L232) · [완료 응답 재전달](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L208) |
-| 최신 상태를 보호하고 유효한 이력은 복원하며, 두 회차를 연속 취소해도 선행 기여가 되살아나지 않습니다. | [ContributionDomainServiceTest](../opportunity-service/opportunity-domain/opportunity-domain-core/src/test/java/demo/opportunity/domain/ContributionDomainServiceTest.java#L52) |
-| 공개 저장 중 오류가 나면 공개 시각, 수익, 알림 후보가 모두 이전 상태로 남습니다. | [OpportunityReleaseApplicationTest](../opportunity-service/opportunity-data-access/src/test/java/demo/opportunity/dataaccess/OpportunityReleaseApplicationTest.java#L49) |
+| 구매 시장만 적용한 상태에서는 수익이 보이지 않고, 두 시장 공개 후 회원별 적격과 기준 미달이 나뉩니다. | [DemoFlowAcceptanceTest](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L71) |
+| 새 관측이 도착한 뒤 과거 관측 ID와 일치하지 않는 Revision으로 승인을 요청하면 두 불일치가 실패 사유에 남고 공개 전에 보상합니다. | [DemoFlowAcceptanceTest](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L124) |
+| 바인딩 이전은 동일 관측의 Revision을 높여 새 회차를 만들고, 통합 생성 요청 재전달은 처음의 완료 응답을 다시 보냅니다. | [이전 후 재해석](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L281) · [완료 응답 재전달](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L256) |
+| 최신 상태를 보호하고 유효한 이력은 복원하며, 두 회차를 연속 취소해도 선행 기여가 되살아나지 않습니다. | [ContributionDomainServiceTest](../opportunity-service/opportunity-domain/opportunity-domain-core/src/test/java/demo/opportunity/domain/ContributionDomainServiceTest.java#L53) |
+| 공개 저장 중 오류가 나면 공개 시각, 수익, 알림 후보가 모두 이전 상태로 남습니다. | [OpportunityReleaseApplicationTest](../opportunity-service/opportunity-data-access/src/test/java/demo/opportunity/dataaccess/OpportunityReleaseApplicationTest.java#L69) |
 | Publisher가 콜백을 호출할 때까지 Outbox는 `STARTED`이며, 이전 사가 상태에 속한 기여 요청은 발행되지 않습니다. | [콜백 지연 검증](../product-service/product-messaging/src/test/java/demo/product/messaging/ProductOutboxSchedulerTest.java) · [사가 발행 적격 검증](../integration-service/integration-domain/integration-application-service/src/test/java/demo/integration/application/IntegrationSagaTest.java) |
-| 한 회원의 계산 또는 전달 실패에도 다른 회원의 결과가 유지됩니다. | [계산 실패 격리](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L172) · [전달 실패 격리](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L141) |
+| 한 회원의 계산 또는 전달 실패에도 다른 회원의 결과가 유지됩니다. | [계산 실패 격리](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L220) · [전달 실패 격리](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L188) |
+| 기여는 시장 적용에 들어올 때도 결과 상태가 비어 있으며, 오래된 기여는 시장 반영 없이 실패합니다. | [기여 전이 경계](../opportunity-service/opportunity-domain/opportunity-domain-core/src/test/java/demo/opportunity/domain/ContributionDomainServiceTest.java#L151) |
+| 잘못된 견적 상태와 실패 사유는 알림 ID와 상태를 쓰기 전에 거절됩니다. | [알림 초기화 경계](../member-service/member-domain/member-domain-core/src/test/java/demo/member/domain/NotificationDomainServiceTest.java#L59) |
+| 실행별 저장 상태는 분리되고, 한 실행을 닫아도 다른 문맥은 활성 상태를 유지합니다. | [Spring 실행 수명](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L53) |
+
+## 로컬 검증 기록
+
+코드 커밋 `83205037382861770a2052997ae34b25f852f4e3`에서 Java 21.0.12와 Maven 3.9.11로 전체 Maven 빌드와 기존 실행물의 정상·실패 모드를 검증했습니다. 로컬 Maven 저장소를 지정하고 오프라인 캐시로 `clean install`을 실행했습니다.
+
+- 32개 Reactor 모듈, 테스트 57건, 실패 0건, 오류 0건, 건너뜀 0건.
+- 실행부 검증 8건은 기존 종단 간 6건과 Product 승인 취소 수신 및 Spring 실행 수명 검증을 포함합니다.
+- 정상 실행에서 공개 차액 50,000원, 회원 A 55,000원과 전달 적격, 회원 B 50,000원과 기준 미달, 모의 전달 1건을 확인했습니다.
+- 실패 실행에서는 기여 취소, 견적 근거 부재, 가격 입력 거절을 각각 확인했습니다.

@@ -18,11 +18,9 @@ public final class ProductOutboxRepositoryImpl implements ProductOutboxRepositor
 
     @Override
     public void saveInterpretation(final ProductOutboxMessage request) {
-        transaction.write(() -> {
-            final MemoryOutbox<Snapshot> pending = transaction.state().pending().copy();
-            pending.save(request.messageId(), mapper.toSnapshot(request));
-            transaction.updateState(new State(transaction.state().entries(), transaction.state().references(), pending));
-        });
+        final MemoryOutbox<Snapshot> pending = transaction.state().pending().copy();
+        pending.save(request.messageId(), mapper.toSnapshot(request));
+        transaction.updateState(new State(transaction.state().entries(), transaction.state().references(), pending));
     }
 
     @Override
@@ -35,10 +33,8 @@ public final class ProductOutboxRepositoryImpl implements ProductOutboxRepositor
 
     @Override
     public void updateInterpretationStatus(final UUID messageId, final OutboxStatus status) {
-        transaction.write(() -> {
-            final MemoryOutbox<Snapshot> pending = transaction.state().pending().copy();
-            pending.updateStatus(messageId, status);
-            transaction.updateState(new State(transaction.state().entries(), transaction.state().references(), pending));
-        });
+        final MemoryOutbox<Snapshot> pending = transaction.state().pending().copy();
+        pending.updateStatus(messageId, status);
+        transaction.updateState(new State(transaction.state().entries(), transaction.state().references(), pending));
     }
 }

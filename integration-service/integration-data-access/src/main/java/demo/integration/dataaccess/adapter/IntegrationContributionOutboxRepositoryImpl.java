@@ -26,21 +26,17 @@ public final class IntegrationContributionOutboxRepositoryImpl implements Integr
 
     @Override
     public void saveContributionSaga(final ContributionSaga saga) {
-        transaction.write(() -> {
-            final MemoryOutbox<IntegrationContributionOutboxDataAccessMapper.Snapshot> outbox = transaction.state().contributions();
-            outbox.findAll().stream()
-                    .filter(snapshot -> snapshot.type().equals(IntegrationContributionOutboxMessage.INTEGRATION_SAGA_NAME))
-                    .filter(snapshot -> snapshot.saga().sagaId().equals(saga.sagaId()))
-                    .forEach(snapshot -> outbox.replaceMessage(snapshot.messageId(),
-                            mapper.toSnapshot(mapper.toDomain(snapshot).withSaga(saga))));
-        });
+        final MemoryOutbox<IntegrationContributionOutboxDataAccessMapper.Snapshot> outbox = transaction.writableState().contributions();
+        outbox.findAll().stream()
+                .filter(snapshot -> snapshot.type().equals(IntegrationContributionOutboxMessage.INTEGRATION_SAGA_NAME))
+                .filter(snapshot -> snapshot.saga().sagaId().equals(saga.sagaId()))
+                .forEach(snapshot -> outbox.replaceMessage(snapshot.messageId(),
+                        mapper.toSnapshot(mapper.toDomain(snapshot).withSaga(saga))));
     }
 
     @Override
     public void saveContributionRequest(final IntegrationContributionOutboxMessage message) {
-        transaction.write(() -> {
-            transaction.state().contributions().queue(message.messageId(), mapper.toSnapshot(message));
-        });
+        transaction.writableState().contributions().queue(message.messageId(), mapper.toSnapshot(message));
     }
 
     @Override
@@ -52,8 +48,6 @@ public final class IntegrationContributionOutboxRepositoryImpl implements Integr
 
     @Override
     public void updateContributionRequestStatus(final UUID messageId, final OutboxStatus status) {
-        transaction.write(() -> {
-            transaction.state().contributions().updateStatus(messageId, status);
-        });
+        transaction.writableState().contributions().updateStatus(messageId, status);
     }
 }

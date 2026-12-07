@@ -51,6 +51,7 @@ import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.aop.framework.ProxyFactory;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -115,9 +116,12 @@ final class OpportunityReleaseApplicationTest {
         final ContributionMessageListenerImpl listener = listener(contributions, opportunities, contributionResponses, profitRepository, profitNotices, transaction);
         final ReleaseRequest request = seed(listener);
         listener.releaseProfits(request);
-        contributionResponses.findResponsesByOutboxStatus(OutboxStatus.STARTED).forEach(response -> contributionResponses.updateResponseStatus(response, OutboxStatus.COMPLETED));
+        final MemoryTransactionManager manager = new MemoryTransactionManager(transaction);
+        final TransactionTemplate boundary = new TransactionTemplate(manager);
+        boundary.executeWithoutResult(status -> contributionResponses.findResponsesByOutboxStatus(OutboxStatus.STARTED)
+                .forEach(response -> contributionResponses.updateResponseStatus(response, OutboxStatus.COMPLETED)));
         final UUID noticeId = profitNotices.findNoticesByOutboxStatus(OutboxStatus.STARTED).getFirst().messageId();
-        final NotificationOutboxScheduler failed = publisher(profitNotices, message -> {
+        final NotificationOutboxScheduler failed = publisher(manager, profitNotices, message -> {
             throw new IllegalStateException("전달 실패");
         });
         failed.processOutboxMessage();
@@ -128,10 +132,10 @@ final class OpportunityReleaseApplicationTest {
         assertEquals(1, new ProfitApplicationService(profitRepository, new ProfitDataMapper()).find(new ProfitQuery(entry)).size());
 
         final List<MessageEnvelope<?>> published = new ArrayList<>();
-        final NotificationOutboxScheduler recovery = publisher(profitNotices, published::add);
+        final NotificationOutboxScheduler recovery = publisher(manager, profitNotices, published::add);
         recovery.processOutboxMessage();
         assertTrue(published.isEmpty());
-        profitNotices.saveNotice(failedNotice);
+        boundary.executeWithoutResult(status -> profitNotices.saveNotice(failedNotice));
         recovery.processOutboxMessage();
         assertEquals(noticeId, published.getFirst().messageId());
         assertTrue(profitNotices.findNoticesByOutboxStatus(OutboxStatus.STARTED).isEmpty());
@@ -145,11 +149,7 @@ final class OpportunityReleaseApplicationTest {
                 contributions, opportunities, new IntegrationOutboxHelper(contributionResponses), domain,
                 profitRepository, new NotificationOutboxHelper(profitNotices), VALIDATION.getValidator(),
                 new ContributionDataMapper(), new ProfitDataMapper());
-        final ProxyFactory proxy = new ProxyFactory(listener);
-        proxy.setProxyTargetClass(true);
-        proxy.addAdvisor(TransactionAdvisors.forTypes(new MemoryTransactionManager(transaction),
-                ContributionMessageListenerImpl.class));
-        return (ContributionMessageListenerImpl) proxy.getProxy();
+        return transactional(listener, ContributionMessageListenerImpl.class, new MemoryTransactionManager(transaction));
     }
 
     private ReleaseRequest seed(final ContributionMessageListenerImpl listener) {
@@ -168,8 +168,15 @@ final class OpportunityReleaseApplicationTest {
                 NOW.minusSeconds(30), NOW.minusSeconds(10), NOW.plusSeconds(90));
     }
 
-    private NotificationOutboxScheduler publisher(final NotificationOutboxRepositoryImpl notices,
+    private NotificationOutboxScheduler publisher(final MemoryTransactionManager manager, final NotificationOutboxRepositoryImpl notices,
                                                  final Consumer<MessageEnvelope<?>> transport) {
-        return new NotificationOutboxScheduler(new NotificationOutboxHelper(notices), new ProfitNotificationMemoryPublisher(transport, new OpportunityMessagingDataMapper()));
+        return new NotificationOutboxScheduler(transactional(new NotificationOutboxHelper(notices), NotificationOutboxHelper.class, manager), new ProfitNotificationMemoryPublisher(transport, new OpportunityMessagingDataMapper()));
+    }
+
+    private static <T> T transactional(final T target, final Class<T> type, final MemoryTransactionManager manager) {
+        final ProxyFactory proxy = new ProxyFactory(target);
+        proxy.setProxyTargetClass(true);
+        proxy.addAdvisor(TransactionAdvisors.forTypes(manager, type));
+        return type.cast(proxy.getProxy());
     }
 }

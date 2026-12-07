@@ -56,6 +56,7 @@ final class ProductObservationTest {
     @Test
     void snapshotKeepsTheFirstObservationWhenTheCurrentReferenceChanges() {
         final ProductMemoryTransaction transaction = new ProductMemoryTransaction();
+        final TransactionTemplate boundary = new TransactionTemplate(new MemoryTransactionManager(transaction));
         final ProductRepositoryImpl products = new ProductRepositoryImpl(transaction, new ProductDataAccessMapper());
         final ObservationRepositoryImpl observations = new ObservationRepositoryImpl(transaction, new ObservationDataAccessMapper());
         final ProductApplicationServiceImpl application = new ProductApplicationServiceImpl(
@@ -64,8 +65,8 @@ final class ProductObservationTest {
                 TradeType.BUYING, PRICE, TIME, TIME.plusSeconds(100));
         final CollectionCommand next = new CollectionCommand(UUID.randomUUID(), new ObservationId(UUID.randomUUID()), MARKET,
                 TradeType.BUYING, PRICE, TIME.plusSeconds(10), TIME.plusSeconds(100));
-        final CollectionReceipt firstReceipt = application.collect(first);
-        application.collect(next);
+        final CollectionReceipt firstReceipt = boundary.execute(status -> application.collect(first));
+        boundary.executeWithoutResult(status -> application.collect(next));
         assertEquals(Optional.of(next.observationId()), products.findById(firstReceipt.productId()).orElseThrow().currentObservationId());
         assertEquals(PRICE, application.findObservation(first.observationId()).orElseThrow().price());
     }
@@ -73,6 +74,7 @@ final class ProductObservationTest {
     @Test
     void restoresObservationRevisionAndIntegrationOutboxTogetherOnFailure() {
         final ProductMemoryTransaction transaction = new ProductMemoryTransaction();
+        final TransactionTemplate boundary = new TransactionTemplate(new MemoryTransactionManager(transaction));
         final ProductRepositoryImpl products = new ProductRepositoryImpl(transaction, new ProductDataAccessMapper());
         final ObservationRepositoryImpl observations = new ObservationRepositoryImpl(transaction, new ObservationDataAccessMapper());
         final IntegrationOutboxRepositoryImpl productIntegrationOutbox = new IntegrationOutboxRepositoryImpl(transaction, new IntegrationOutboxDataAccessMapper());
@@ -80,13 +82,12 @@ final class ProductObservationTest {
                 products, observations, domain, new ProductDataMapper(), VALIDATION.getValidator());
         final CollectionCommand command = new CollectionCommand(UUID.randomUUID(), new ObservationId(UUID.randomUUID()),
                 MARKET, TradeType.BUYING, PRICE, TIME, TIME.plusSeconds(100));
-        final CollectionReceipt receipt = application.collect(command);
+        final CollectionReceipt receipt = boundary.execute(status -> application.collect(command));
         final ReintegrationRequest request = new ReintegrationRequest(UUID.randomUUID(), UUID.randomUUID(),
                 receipt.productId(), receipt.observationId(), new CatalogEntryId(UUID.randomUUID()), TIME);
         final ResolutionMessageListenerImpl resolution = new ResolutionMessageListenerImpl(
                 observations, products, new ProductDataMapper(), new IntegrationOutboxHelper(productIntegrationOutbox));
 
-        final TransactionTemplate boundary = new TransactionTemplate(new MemoryTransactionManager(transaction));
         assertThrows(IllegalStateException.class, () -> boundary.executeWithoutResult(status -> {
             resolution.onReintegrationRequest(request);
             assertEquals(1, productIntegrationOutbox.findByTypeAndStatus(Type.OBSERVATION_FLOW_NAME, OutboxStatus.STARTED).size());
@@ -95,7 +96,7 @@ final class ProductObservationTest {
         assertEquals(0, application.findObservation(receipt.observationId()).orElseThrow().revision());
         assertTrue(productIntegrationOutbox.findByTypeAndStatus(Type.OBSERVATION_FLOW_NAME, OutboxStatus.STARTED).isEmpty());
 
-        resolution.onReintegrationRequest(request);
+        boundary.executeWithoutResult(status -> resolution.onReintegrationRequest(request));
         assertEquals(1, application.findObservation(receipt.observationId()).orElseThrow().revision());
         assertEquals(1, productIntegrationOutbox.findByTypeAndStatus(Type.OBSERVATION_FLOW_NAME, OutboxStatus.STARTED).size());
     }

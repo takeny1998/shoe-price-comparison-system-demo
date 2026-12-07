@@ -28,27 +28,20 @@ public abstract class MemoryTransaction<S> {
         return work == null || work.readOnly ? committed : work.state;
     }
 
-    protected final void replaceState(final S nextState) {
-        work().state = nextState;
+    protected final S currentWritableState() {
+        return writableWork().state;
     }
 
-    public final void write(final Runnable operation) {
-        final Work<S> existing = current.get();
-        if (existing != null) {
-            if (existing.readOnly) {
-                throw new IllegalTransactionStateException("읽기 전용 트랜잭션에서 저장할 수 없습니다.");
-            }
-            operation.run();
-            return;
+    protected final void replaceState(final S nextState) {
+        writableWork().state = nextState;
+    }
+
+    private Work<S> writableWork() {
+        final Work<S> work = work();
+        if (work.readOnly) {
+            throw new IllegalTransactionStateException("읽기 전용 트랜잭션에서 저장할 수 없습니다.");
         }
-        // 단독 Repository 호출은 해당 쓰기 한 건만 확정한다.
-        begin(false);
-        try {
-            operation.run();
-            commit();
-        } finally {
-            end();
-        }
+        return work;
     }
 
     final boolean active() {

@@ -27,18 +27,15 @@ public final class IntegrationOutboxRepositoryImpl implements IntegrationOutboxR
 
     @Override
     public void queueResponse(final IntegrationOutboxMessage response) {
-        transaction.write(() -> {
-            transaction.state().pendingResponses().queue(response.messageId(), mapper.toSnapshot(response));
-        });
+        transaction.writableState().pendingResponses().queue(response.messageId(), mapper.toSnapshot(response));
     }
 
     @Override
     public void saveResponse(final IntegrationOutboxMessage response) {
-        transaction.write(() -> {
-            final ResponseKey key = new ResponseKey(response.sagaId(), response.payload().status() == ContributionStatus.CANCELLED);
-            transaction.state().responses().put(key, mapper.toSnapshot(response));
-            transaction.state().pendingResponses().save(response.messageId(), mapper.toSnapshot(response));
-        });
+        final OpportunityMemoryTransaction.State state = transaction.writableState();
+        final ResponseKey key = new ResponseKey(response.sagaId(), response.payload().status() == ContributionStatus.CANCELLED);
+        state.responses().put(key, mapper.toSnapshot(response));
+        state.pendingResponses().save(response.messageId(), mapper.toSnapshot(response));
     }
 
     @Override
@@ -51,8 +48,6 @@ public final class IntegrationOutboxRepositoryImpl implements IntegrationOutboxR
 
     @Override
     public void updateResponseStatus(final IntegrationOutboxMessage response, final OutboxStatus status) {
-        transaction.write(() -> {
-            transaction.state().pendingResponses().updateStatus(response.messageId(), status);
-        });
+        transaction.writableState().pendingResponses().updateStatus(response.messageId(), status);
     }
 }

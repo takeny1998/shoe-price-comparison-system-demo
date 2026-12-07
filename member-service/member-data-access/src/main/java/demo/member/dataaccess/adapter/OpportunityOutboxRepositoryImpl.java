@@ -25,17 +25,14 @@ public final class OpportunityOutboxRepositoryImpl implements OpportunityOutboxR
 
     @Override
     public void saveReceipt(final OpportunityOutboxMessage receipt) {
-        transaction.write(() -> {
-            transaction.state().receipts().put(new CandidateKey(receipt.payload().memberId(), receipt.payload().profitId(), receipt.flowId()), mapper.toSnapshot(receipt));
-            transaction.state().pendingReceipts().save(receipt.messageId(), mapper.toSnapshot(receipt));
-        });
+        final MemberMemoryTransaction.State state = transaction.writableState();
+        state.receipts().put(new CandidateKey(receipt.payload().memberId(), receipt.payload().profitId(), receipt.flowId()), mapper.toSnapshot(receipt));
+        state.pendingReceipts().save(receipt.messageId(), mapper.toSnapshot(receipt));
     }
 
     @Override
     public void queueReceipt(final OpportunityOutboxMessage receipt) {
-        transaction.write(() -> {
-            transaction.state().pendingReceipts().queue(receipt.messageId(), mapper.toSnapshot(receipt));
-        });
+        transaction.writableState().pendingReceipts().queue(receipt.messageId(), mapper.toSnapshot(receipt));
     }
 
     @Override
@@ -48,8 +45,6 @@ public final class OpportunityOutboxRepositoryImpl implements OpportunityOutboxR
 
     @Override
     public void updateReceiptStatus(final UUID messageId, final OutboxStatus status) {
-        transaction.write(() -> {
-            transaction.state().pendingReceipts().updateStatus(messageId, status);
-        });
+        transaction.writableState().pendingReceipts().updateStatus(messageId, status);
     }
 }

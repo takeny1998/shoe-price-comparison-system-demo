@@ -16,9 +16,8 @@ public final class NotificationRepositoryImpl implements NotificationRepository 
 
     @Override
     public void save(final Notification notification) {
-        transaction.write(() -> {
-            transaction.state().notifications().put(new NotificationKey(notification.memberId(), notification.profitId()), mapper.toSnapshot(notification));
-        });
+        final NotificationKey key = new NotificationKey(notification.memberId(), notification.profitId());
+        transaction.writableState().notifications().put(key, mapper.toSnapshot(notification));
     }
 
     @Override

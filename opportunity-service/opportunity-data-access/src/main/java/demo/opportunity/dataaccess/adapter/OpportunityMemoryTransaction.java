@@ -27,6 +27,10 @@ public final class OpportunityMemoryTransaction extends MemoryTransaction<Opport
         return currentState();
     }
 
+    State writableState() {
+        return currentWritableState();
+    }
+
     record ResponseKey(UUID sagaId, boolean cancellation) {}
 
     record State(Map<IntegrationId, ContributionSnapshot> contributions,

@@ -25,11 +25,10 @@ public final class ProductOutboxRepositoryImpl implements ProductOutboxRepositor
 
     @Override
     public void start(final ProductOutboxMessage request) {
-        transaction.write(() -> {
-            final ProductEventPayload candidate = request.payload();
-            transaction.state().candidateSagas().put(new CandidateKey(candidate.memberId(), candidate.profitId(), candidate.flowId()), request.sagaId());
-            transaction.state().pendingCalculations().save(request.messageId(), mapper.toSnapshot(request));
-        });
+        final MemberMemoryTransaction.State state = transaction.writableState();
+        final ProductEventPayload candidate = request.payload();
+        state.candidateSagas().put(new CandidateKey(candidate.memberId(), candidate.profitId(), candidate.flowId()), request.sagaId());
+        state.pendingCalculations().save(request.messageId(), mapper.toSnapshot(request));
     }
 
     @Override
@@ -43,9 +42,7 @@ public final class ProductOutboxRepositoryImpl implements ProductOutboxRepositor
 
     @Override
     public void saveSaga(final ProductOutboxMessage calculation) {
-        transaction.write(() -> {
-            transaction.state().pendingCalculations().replaceMessage(calculation.messageId(), mapper.toSnapshot(calculation));
-        });
+        transaction.writableState().pendingCalculations().replaceMessage(calculation.messageId(), mapper.toSnapshot(calculation));
     }
 
     @Override
@@ -58,8 +55,6 @@ public final class ProductOutboxRepositoryImpl implements ProductOutboxRepositor
 
     @Override
     public void updateCalculationStatus(final UUID messageId, final OutboxStatus status) {
-        transaction.write(() -> {
-            transaction.state().pendingCalculations().updateStatus(messageId, status);
-        });
+        transaction.writableState().pendingCalculations().updateStatus(messageId, status);
     }
 }

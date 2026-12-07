@@ -19,9 +19,7 @@ public final class IntegrationOutboxRepositoryImpl implements IntegrationOutboxR
 
     @Override
     public void saveIntegrationRequest(final IntegrationOutboxMessage<IntegrationRequest> transmission) {
-        transaction.write(() -> {
-            queue(transmission);
-        });
+        queue(transmission);
     }
 
     @Override
@@ -31,17 +29,13 @@ public final class IntegrationOutboxRepositoryImpl implements IntegrationOutboxR
 
     @Override
     public void saveApprovalResponse(final IntegrationOutboxMessage<ApprovalResponse> transmission) {
-        transaction.write(() -> {
-            transaction.state().approvalResponses().put(new ApprovalKey(transmission.payload().sagaId(), transmission.payload().cancellation()), mapper.toSnapshot(transmission));
-            queue(transmission);
-        });
+        transaction.writableState().approvalResponses().put(new ApprovalKey(transmission.payload().sagaId(), transmission.payload().cancellation()), mapper.toSnapshot(transmission));
+        queue(transmission);
     }
 
     @Override
     public void queue(final IntegrationOutboxMessage<?> transmission) {
-        transaction.write(() -> {
-            transaction.state().integrationPending().queue(transmission.messageId(), mapper.toSnapshot(transmission));
-        });
+        transaction.writableState().integrationPending().queue(transmission.messageId(), mapper.toSnapshot(transmission));
     }
 
     @Override
@@ -54,8 +48,6 @@ public final class IntegrationOutboxRepositoryImpl implements IntegrationOutboxR
 
     @Override
     public void updateOutboxStatus(final UUID messageId, final OutboxStatus status) {
-        transaction.write(() -> {
-            transaction.state().integrationPending().updateStatus(messageId, status);
-        });
+        transaction.writableState().integrationPending().updateStatus(messageId, status);
     }
 }

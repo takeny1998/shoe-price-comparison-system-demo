@@ -23,6 +23,10 @@ public final class IntegrationMemoryTransaction extends MemoryTransaction<Integr
         return currentState();
     }
 
+    State writableState() {
+        return currentWritableState();
+    }
+
     record State(Map<IntegrationId, IntegrationSnapshot> integrations, Map<UUID, IntegrationId> flowIds,
                  MemoryOutbox<IntegrationContributionOutboxDataAccessMapper.Snapshot> contributions,
                  MemoryOutbox<ObservationOutboxDataAccessMapper.Snapshot> observations) {

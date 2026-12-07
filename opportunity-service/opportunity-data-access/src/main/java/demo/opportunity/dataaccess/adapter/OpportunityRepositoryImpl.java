@@ -34,10 +34,8 @@ public final class OpportunityRepositoryImpl implements OpportunityRepository {
 
     @Override
     public void saveOpportunities(final List<Opportunity> opportunities) {
-        transaction.write(() -> {
-            for (final Opportunity opportunity : opportunities) {
-                transaction.state().opportunities().put(opportunity.id(), opportunityMapper.toSnapshot(opportunity));
-            }
-        });
+        for (final Opportunity opportunity : opportunities) {
+            transaction.writableState().opportunities().put(opportunity.id(), opportunityMapper.toSnapshot(opportunity));
+        }
     }
 }

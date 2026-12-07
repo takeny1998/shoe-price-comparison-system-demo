@@ -21,6 +21,6 @@ public final class MemberRepositoryImpl implements MemberRepository {
     @Override
     public void save(final Member member) {
         final MemberSnapshot snapshot = mapper.toSnapshot(member);
-        transaction.write(() -> transaction.state().members().put(snapshot.id(), snapshot));
+        transaction.writableState().members().put(snapshot.id(), snapshot);
     }
 }

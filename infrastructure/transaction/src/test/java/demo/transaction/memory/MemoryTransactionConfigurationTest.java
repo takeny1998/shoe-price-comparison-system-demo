@@ -54,6 +54,7 @@ final class MemoryTransactionConfigurationTest {
             final Writer writer = context.getBean(Writer.class);
             final Counter first = context.getBean("first", Counter.class);
 
+            assertThrows(IllegalTransactionStateException.class, first::increment);
             assertThrows(UnexpectedRollbackException.class, writer::catchJoinedFailure);
             assertEquals(0, first.value());
             assertEquals(0, first.commits.get());
@@ -203,7 +204,7 @@ final class MemoryTransactionConfigurationTest {
         }
 
         void increment() {
-            write(() -> replaceState(value() + 1));
+            replaceState(value() + 1);
         }
     }
 }

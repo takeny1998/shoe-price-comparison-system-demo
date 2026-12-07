@@ -23,6 +23,10 @@ public final class ProductMemoryTransaction extends MemoryTransaction<ProductMem
         return currentState();
     }
 
+    State writableState() {
+        return currentWritableState();
+    }
+
     record ApprovalKey(UUID sagaId, boolean cancellation) {}
 
     record State(Map<ProductId, ProductSnapshot> products, Map<ObservationId, ObservationSnapshot> observations,

@@ -25,11 +25,10 @@ public final class ProfitRepositoryImpl implements ProfitRepository {
 
     @Override
     public void saveProfits(final List<Profit> profits) {
-        transaction.write(() -> {
-            beforeProfitSnapshots.run();
-            for (final Profit profit : profits) {
-                transaction.state().profits().put(profit.id(), profitMapper.toSnapshot(profit));
-            }
-        });
+        final OpportunityMemoryTransaction.State state = transaction.writableState();
+        beforeProfitSnapshots.run();
+        for (final Profit profit : profits) {
+            state.profits().put(profit.id(), profitMapper.toSnapshot(profit));
+        }
     }
 }

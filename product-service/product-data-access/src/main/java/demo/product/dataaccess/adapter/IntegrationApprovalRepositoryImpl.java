@@ -19,8 +19,6 @@ public final class IntegrationApprovalRepositoryImpl implements IntegrationAppro
 
     @Override
     public void save(final IntegrationApproval approval) {
-        transaction.write(() -> {
-            transaction.state().approvals().put(approval.integrationId(), mapper.toSnapshot(approval));
-        });
+        transaction.writableState().approvals().put(approval.integrationId(), mapper.toSnapshot(approval));
     }
 }

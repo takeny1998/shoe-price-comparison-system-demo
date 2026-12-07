@@ -40,13 +40,11 @@ public final class CatalogEntryRepositoryImpl implements CatalogEntryRepository 
 
     @Override
     public void saveAll(final List<CatalogEntry> changed) {
-        transaction.write(() -> {
-            final Map<CatalogEntryId, CatalogEntrySnapshot> entries = new HashMap<>(transaction.state().entries());
-            for (final CatalogEntry entry : changed) {
-                final CatalogEntrySnapshot snapshot = mapper.toSnapshot(entry);
-                entries.put(snapshot.id(), snapshot);
-            }
-            transaction.updateState(new State(Map.copyOf(entries), transaction.state().references(), transaction.state().pending()));
-        });
+        final Map<CatalogEntryId, CatalogEntrySnapshot> entries = new HashMap<>(transaction.state().entries());
+        for (final CatalogEntry entry : changed) {
+            final CatalogEntrySnapshot snapshot = mapper.toSnapshot(entry);
+            entries.put(snapshot.id(), snapshot);
+        }
+        transaction.updateState(new State(Map.copyOf(entries), transaction.state().references(), transaction.state().pending()));
     }
 }

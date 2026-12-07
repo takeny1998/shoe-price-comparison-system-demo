@@ -23,10 +23,8 @@ public final class CatalogBindingReferenceRepositoryImpl implements CatalogBindi
 
     @Override
     public void saveReference(final BindingReference reference) {
-        transaction.write(() -> {
-            final Map<ObservationId, BindingReference> references = new HashMap<>(transaction.state().references());
-            references.put(reference.observationId(), reference);
-            transaction.updateState(new State(transaction.state().entries(), Map.copyOf(references), transaction.state().pending()));
-        });
+        final Map<ObservationId, BindingReference> references = new HashMap<>(transaction.state().references());
+        references.put(reference.observationId(), reference);
+        transaction.updateState(new State(transaction.state().entries(), Map.copyOf(references), transaction.state().pending()));
     }
 }

@@ -1,6 +1,7 @@
 package demo.catalog.dataaccess;
 
 import demo.transaction.memory.MemoryTransactionManager;
+import demo.transaction.memory.TransactionAdvisors;
 import demo.catalog.application.CatalogApplicationServiceImpl;
 import demo.catalog.application.mapper.CatalogEntryDataMapper;
 import demo.catalog.application.outbox.scheduler.product.ProductOutboxHelper;
@@ -33,6 +34,7 @@ import java.util.UUID;
 import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
+import org.springframework.aop.framework.ProxyFactory;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -49,9 +51,20 @@ final class CatalogOwnershipTest {
     }
     private final CatalogMemoryTransaction transaction = new CatalogMemoryTransaction();
     private final ProductOutboxRepositoryImpl outbox = new ProductOutboxRepositoryImpl(transaction, new ProductOutboxDataAccessMapper());
-    private final CatalogApplicationService catalog = new CatalogApplicationServiceImpl(
+    private final MemoryTransactionManager manager = new MemoryTransactionManager(transaction);
+    private final TransactionTemplate boundary = new TransactionTemplate(manager);
+
+    private final CatalogApplicationService catalog = catalogProxy();
+
+    private CatalogApplicationService catalogProxy() {
+        final CatalogApplicationServiceImpl application = new CatalogApplicationServiceImpl(
             new CatalogEntryRepositoryImpl(transaction, new CatalogEntryDataAccessMapper()), new CatalogBindingReferenceRepositoryImpl(transaction), new ProductOutboxHelper(outbox), new CatalogDomainServiceImpl(Clock.systemUTC()),
             new CatalogEntryDataMapper(), VALIDATION.getValidator());
+        final ProxyFactory proxy = new ProxyFactory(application);
+        proxy.setProxyTargetClass(true);
+        proxy.addAdvisor(TransactionAdvisors.forTypes(manager, CatalogApplicationServiceImpl.class));
+        return (CatalogApplicationService) proxy.getProxy();
+    }
 
     @Test
     void rejectsInvalidRegistrationAndTransferBeforeStoringChanges() {
@@ -73,9 +86,10 @@ final class CatalogOwnershipTest {
         final CatalogEntryResult target = catalog.registerEntry(new RegisterCommand(List.of(new BindingText("BUY-A:002")))).entry();
         catalog.interpretObservation(new InterpretationCommand(UUID.randomUUID(), new ProductId(UUID.randomUUID()),
                 new ObservationId(UUID.randomUUID()), binding, Instant.EPOCH));
-        outbox.findByTypeAndStatus(ProductOutboxMessage.PRODUCT_REINTEGRATION_FLOW_NAME, OutboxStatus.STARTED).forEach(message -> outbox.updateInterpretationStatus(message.messageId(), OutboxStatus.COMPLETED));
+        boundary.executeWithoutResult(status -> outbox.findByTypeAndStatus(
+                ProductOutboxMessage.PRODUCT_REINTEGRATION_FLOW_NAME, OutboxStatus.STARTED)
+                .forEach(message -> outbox.updateInterpretationStatus(message.messageId(), OutboxStatus.COMPLETED)));
 
-        final TransactionTemplate boundary = new TransactionTemplate(new MemoryTransactionManager(transaction));
         assertThrows(IllegalStateException.class, () -> boundary.executeWithoutResult(status -> {
             catalog.transferBindings(new TransferBindingsCommand(source.id(), target.id()));
             assertEquals(1, outbox.findByTypeAndStatus(ProductOutboxMessage.PRODUCT_REINTEGRATION_FLOW_NAME, OutboxStatus.STARTED).size());

@@ -15,9 +15,7 @@ public final class NotificationOutboxRepositoryImpl implements NotificationOutbo
 
     @Override
     public void saveNotice(final NotificationOutboxMessage message) {
-        transaction.write(() -> {
-            transaction.state().notices().save(message.messageId(), mapper.toSnapshot(message));
-        });
+        transaction.writableState().notices().save(message.messageId(), mapper.toSnapshot(message));
     }
 
     @Override
@@ -30,8 +28,6 @@ public final class NotificationOutboxRepositoryImpl implements NotificationOutbo
 
     @Override
     public void updateNoticeStatus(final UUID messageId, final OutboxStatus status) {
-        transaction.write(() -> {
-            transaction.state().notices().updateStatus(messageId, status);
-        });
+        transaction.writableState().notices().updateStatus(messageId, status);
     }
 }

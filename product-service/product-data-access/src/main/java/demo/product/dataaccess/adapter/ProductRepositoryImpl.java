@@ -30,9 +30,7 @@ public final class ProductRepositoryImpl implements ProductRepository {
 
     @Override
     public void save(final Product product) {
-        transaction.write(() -> {
-            final ProductSnapshot snapshot = productMapper.toSnapshot(product);
-            transaction.state().products().put(snapshot.id(), snapshot);
-        });
+        final ProductSnapshot snapshot = productMapper.toSnapshot(product);
+        transaction.writableState().products().put(snapshot.id(), snapshot);
     }
 }

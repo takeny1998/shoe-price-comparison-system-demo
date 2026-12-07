@@ -21,17 +21,13 @@ public final class MemberOutboxRepositoryImpl implements MemberOutboxRepository 
 
     @Override
     public void saveProfitResponse(final MemberOutboxMessage transmission) {
-        transaction.write(() -> {
-            transaction.state().profitResponses().put(transmission.payload().sagaId(), mapper.toSnapshot(transmission));
-            queue(transmission);
-        });
+        transaction.writableState().profitResponses().put(transmission.payload().sagaId(), mapper.toSnapshot(transmission));
+        queue(transmission);
     }
 
     @Override
     public void queue(final MemberOutboxMessage transmission) {
-        transaction.write(() -> {
-            transaction.state().memberPending().queue(transmission.messageId(), mapper.toSnapshot(transmission));
-        });
+        transaction.writableState().memberPending().queue(transmission.messageId(), mapper.toSnapshot(transmission));
     }
 
     @Override
@@ -44,8 +40,6 @@ public final class MemberOutboxRepositoryImpl implements MemberOutboxRepository 
 
     @Override
     public void updateOutboxStatus(final UUID messageId, final OutboxStatus status) {
-        transaction.write(() -> {
-            transaction.state().memberPending().updateStatus(messageId, status);
-        });
+        transaction.writableState().memberPending().updateStatus(messageId, status);
     }
 }

@@ -27,21 +27,17 @@ public final class ObservationOutboxRepositoryImpl implements ObservationOutboxR
 
     @Override
     public void saveApprovalSaga(final ApprovalSaga saga) {
-        transaction.write(() -> {
-            final MemoryOutbox<ObservationOutboxDataAccessMapper.Snapshot> outbox = transaction.state().observations();
-            outbox.findAll().stream()
-                    .filter(message -> message.type() == Type.INTEGRATION_SAGA_NAME)
-                    .filter(message -> message.saga().filter(previous -> previous.sagaId().equals(saga.sagaId())).isPresent())
-                    .forEach(snapshot -> outbox.replaceMessage(snapshot.messageId(),
-                            mapper.toSnapshot(mapper.toDomain(snapshot).withSaga(saga))));
-        });
+        final MemoryOutbox<ObservationOutboxDataAccessMapper.Snapshot> outbox = transaction.writableState().observations();
+        outbox.findAll().stream()
+                .filter(message -> message.type() == Type.INTEGRATION_SAGA_NAME)
+                .filter(message -> message.saga().filter(previous -> previous.sagaId().equals(saga.sagaId())).isPresent())
+                .forEach(snapshot -> outbox.replaceMessage(snapshot.messageId(),
+                        mapper.toSnapshot(mapper.toDomain(snapshot).withSaga(saga))));
     }
 
     @Override
     public void saveObservationMessage(final ObservationOutboxMessage<?> message) {
-        transaction.write(() -> {
-            transaction.state().observations().queue(message.messageId(), mapper.toSnapshot(message));
-        });
+        transaction.writableState().observations().queue(message.messageId(), mapper.toSnapshot(message));
     }
 
     @Override
@@ -60,8 +56,6 @@ public final class ObservationOutboxRepositoryImpl implements ObservationOutboxR
 
     @Override
     public void updateObservationMessageStatus(final UUID messageId, final OutboxStatus status) {
-        transaction.write(() -> {
-            transaction.state().observations().updateStatus(messageId, status);
-        });
+        transaction.writableState().observations().updateStatus(messageId, status);
     }
 }

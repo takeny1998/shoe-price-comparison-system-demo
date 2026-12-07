@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.IllegalTransactionStateException;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -43,6 +44,7 @@ final class MemberNotificationStorageTest {
     @Test
     void preservesTheDeliveryAndReceiptIdentitiesAcrossCompletionAndReplay() {
         final MemberMemoryTransaction transaction = new MemberMemoryTransaction();
+        final TransactionTemplate boundary = new TransactionTemplate(new MemoryTransactionManager(transaction));
         final NotificationRepositoryImpl notificationRepository = new NotificationRepositoryImpl(transaction, new NotificationDataAccessMapper());
         final ProductOutboxRepositoryImpl memberCalculations = new ProductOutboxRepositoryImpl(transaction, new ProductOutboxDataAccessMapper());
         final OpportunityOutboxRepositoryImpl memberReceipts = new OpportunityOutboxRepositoryImpl(transaction, new OpportunityOutboxDataAccessMapper());
@@ -57,8 +59,10 @@ final class MemberNotificationStorageTest {
         final OpportunityOutboxMessage receipt = new OpportunityOutboxMessage(UUID.randomUUID(), candidate.flowId(), calculation.sagaId(), new OpportunityPayload(profit, member,
                 notification.id().value(), notification.status()));
         final DeliveryOutboxMessage delivery = new DeliveryOutboxMessage(UUID.randomUUID(), new DiscordDeliveryPayload(notification.id().value(), member, notification.profit().orElseThrow()));
-        memberCalculations.start(calculation);
-        memberCalculations.updateCalculationStatus(calculation.messageId(), OutboxStatus.COMPLETED);
+        boundary.executeWithoutResult(status -> {
+            memberCalculations.start(calculation);
+            memberCalculations.updateCalculationStatus(calculation.messageId(), OutboxStatus.COMPLETED);
+        });
         assertEquals(List.of(calculation), memberCalculations.findCalculationsByOutboxStatus(OutboxStatus.COMPLETED));
         final ProductOutboxMessage succeeded = new ProductOutboxMessage(calculation.messageId(), calculation.sagaId(), calculation.payload(),
                 SagaStatus.SUCCEEDED);
@@ -68,7 +72,8 @@ final class MemberNotificationStorageTest {
             memberReceipts.saveReceipt(receipt);
             memberCalculations.saveSaga(succeeded);
         };
-        final TransactionTemplate boundary = new TransactionTemplate(new MemoryTransactionManager(transaction));
+        assertThrows(IllegalTransactionStateException.class, () -> notificationRepository.save(notification));
+        assertTrue(notificationRepository.findNotification(member, profit).isEmpty());
         assertThrows(IllegalStateException.class, () -> boundary.executeWithoutResult(status -> {
             writes.run();
             throw new IllegalStateException("확정 전 실패");
@@ -84,12 +89,12 @@ final class MemberNotificationStorageTest {
         assertTrue(memberCalculations.findBySagaIdAndSagaStatus(calculation.sagaId(), SagaStatus.STARTED).isEmpty());
         assertEquals(Optional.of(succeeded), memberCalculations.findBySagaIdAndSagaStatus(calculation.sagaId(), SagaStatus.SUCCEEDED));
         assertEquals(List.of(delivery), memberDeliveries.findDeliveriesByOutboxStatus(OutboxStatus.STARTED));
-        memberDeliveries.updateDeliveryStatus(delivery.messageId(), OutboxStatus.COMPLETED);
-        memberDeliveries.updateDeliveryStatus(delivery.messageId(), OutboxStatus.COMPLETED);
+        boundary.executeWithoutResult(status -> memberDeliveries.updateDeliveryStatus(delivery.messageId(), OutboxStatus.COMPLETED));
+        boundary.executeWithoutResult(status -> memberDeliveries.updateDeliveryStatus(delivery.messageId(), OutboxStatus.COMPLETED));
         assertTrue(memberDeliveries.deliveryCompleted(delivery.messageId()));
         assertTrue(memberDeliveries.findDeliveriesByOutboxStatus(OutboxStatus.STARTED).isEmpty());
-        memberReceipts.updateReceiptStatus(receipt.messageId(), OutboxStatus.COMPLETED);
-        memberReceipts.queueReceipt(memberReceipts.findReceipt(candidate).orElseThrow());
+        boundary.executeWithoutResult(status -> memberReceipts.updateReceiptStatus(receipt.messageId(), OutboxStatus.COMPLETED));
+        boundary.executeWithoutResult(status -> memberReceipts.queueReceipt(memberReceipts.findReceipt(candidate).orElseThrow()));
         assertEquals(List.of(receipt), memberReceipts.findReceiptsByOutboxStatus(OutboxStatus.STARTED));
     }
 

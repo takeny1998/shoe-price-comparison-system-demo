@@ -16,19 +16,16 @@ public final class IntegrationRepositoryImpl implements IntegrationRepository {
 
     @Override
     public void saveCreated(final Integration integration, final UUID flowId) {
-        transaction.write(() -> {
-            final IntegrationSnapshot snapshot = mapper.toSnapshot(integration);
-            transaction.state().integrations().put(snapshot.id(), snapshot);
-            transaction.state().flowIds().put(flowId, snapshot.id());
-        });
+        final IntegrationMemoryTransaction.State state = transaction.writableState();
+        final IntegrationSnapshot snapshot = mapper.toSnapshot(integration);
+        state.integrations().put(snapshot.id(), snapshot);
+        state.flowIds().put(flowId, snapshot.id());
     }
 
     @Override
     public void save(final Integration integration) {
-        transaction.write(() -> {
-            final IntegrationSnapshot snapshot = mapper.toSnapshot(integration);
-            transaction.state().integrations().put(snapshot.id(), snapshot);
-        });
+        final IntegrationSnapshot snapshot = mapper.toSnapshot(integration);
+        transaction.writableState().integrations().put(snapshot.id(), snapshot);
     }
 
     @Override

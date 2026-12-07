@@ -15,9 +15,7 @@ public final class DeliveryOutboxRepositoryImpl implements DeliveryOutboxReposit
 
     @Override
     public void saveDelivery(final DeliveryOutboxMessage delivery) {
-        transaction.write(() -> {
-            transaction.state().pendingDeliveries().save(delivery.messageId(), mapper.toSnapshot(delivery));
-        });
+        transaction.writableState().pendingDeliveries().save(delivery.messageId(), mapper.toSnapshot(delivery));
     }
 
     @Override
@@ -30,9 +28,7 @@ public final class DeliveryOutboxRepositoryImpl implements DeliveryOutboxReposit
 
     @Override
     public void updateDeliveryStatus(final UUID messageId, final OutboxStatus status) {
-        transaction.write(() -> {
-            transaction.state().pendingDeliveries().updateStatus(messageId, status);
-        });
+        transaction.writableState().pendingDeliveries().updateStatus(messageId, status);
     }
 
     @Override

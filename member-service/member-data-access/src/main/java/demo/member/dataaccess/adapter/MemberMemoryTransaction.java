@@ -21,6 +21,10 @@ public final class MemberMemoryTransaction extends MemoryTransaction<MemberMemor
         return currentState();
     }
 
+    State writableState() {
+        return currentWritableState();
+    }
+
     record State(Map<MemberId, MemberSnapshot> members, Map<CandidateKey, UUID> candidateSagas,
                          MemoryOutbox<ProductOutboxDataAccessMapper.Snapshot> pendingCalculations, Map<CandidateKey, OpportunityOutboxDataAccessMapper.Snapshot> receipts,
                          MemoryOutbox<OpportunityOutboxDataAccessMapper.Snapshot> pendingReceipts, Map<NotificationKey, NotificationSnapshot> notifications,

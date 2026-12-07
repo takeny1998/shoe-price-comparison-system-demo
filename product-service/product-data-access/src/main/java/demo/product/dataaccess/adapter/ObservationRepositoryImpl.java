@@ -19,8 +19,6 @@ public final class ObservationRepositoryImpl implements ObservationRepository {
 
     @Override
     public void save(final Observation observation) {
-        transaction.write(() -> {
-            transaction.state().observations().put(observation.id(), observationMapper.toSnapshot(observation));
-        });
+        transaction.writableState().observations().put(observation.id(), observationMapper.toSnapshot(observation));
     }
 }

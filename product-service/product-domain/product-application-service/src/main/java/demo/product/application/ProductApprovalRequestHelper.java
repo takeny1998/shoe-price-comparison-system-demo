@@ -9,7 +9,6 @@ import demo.product.application.ports.output.repository.ObservationRepository;
 import demo.product.application.ports.output.repository.ProductRepository;
 import demo.product.application.ports.output.transaction.ProductTransaction;
 import demo.product.domain.ProductDomainService;
-import demo.product.domain.ProductDomainService.IncomingIntegration;
 import demo.product.domain.entity.Observation;
 import demo.product.domain.entity.Product;
 import demo.product.domain.event.IntegrationApprovalEvent;
@@ -43,7 +42,7 @@ public final class ProductApprovalRequestHelper {
             final Product product = products.findById(observation.productId()).orElseThrow(
                     () -> new ProductNotFoundException("관측의 상품을 찾을 수 없습니다. ID=" + observation.productId()));
             final IntegrationApprovalEvent result = domain.acceptIntegration(product, observation,
-                    new IncomingIntegration(request.integrationId(), request.observationId(), request.revision()));
+                    mapper.toIncomingIntegration(request));
             approvals.save(result.approval());
             outbox.saveResponseOutboxMessage(mapper.toApprovalResponse(request, result.approval().status(), false, result.failureMessages()));
         });

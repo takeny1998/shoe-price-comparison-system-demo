@@ -36,7 +36,7 @@ public final class ProductApplicationServiceImpl implements ProductApplicationSe
         return transaction.execute(() -> {
             final Optional<Observation> repeated = observations.findById(command.observationId());
             if (repeated.isPresent()) {
-                return new CollectionReceipt(repeated.get().productId(), repeated.get().id());
+                return mapper.toCollectionReceipt(repeated.get());
             }
             final Product product = products.findByMarket(command.market(), command.tradeType())
                     .orElseGet(() -> mapper.toProduct(command).initialize());
@@ -46,7 +46,7 @@ public final class ProductApplicationServiceImpl implements ProductApplicationSe
                     .observation();
             observations.save(created);
             products.save(product);
-            return new CollectionReceipt(product.id(), created.id());
+            return mapper.toCollectionReceipt(created);
         });
     }
 

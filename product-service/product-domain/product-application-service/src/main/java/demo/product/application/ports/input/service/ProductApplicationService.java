@@ -30,6 +30,7 @@ public interface ProductApplicationService {
         }
     }
 
+    @Builder
     record CollectionReceipt(ProductId productId, ObservationId observationId) {}
 
     @Builder

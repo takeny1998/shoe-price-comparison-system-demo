@@ -1,5 +1,6 @@
 package demo.product.domain;
 
+import lombok.Builder;
 import java.util.Optional;
 import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.MembershipGrade;
@@ -22,6 +23,7 @@ public interface ProductDomainService {
 
     Money calculateBuyingPrice(Money basePrice, MembershipGrade grade);
 
+    @Builder
     record IncomingIntegration(IntegrationId integrationId, ObservationId observationId, long revision) {}
 
 }

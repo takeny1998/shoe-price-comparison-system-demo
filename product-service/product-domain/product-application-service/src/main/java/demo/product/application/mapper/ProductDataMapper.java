@@ -13,11 +13,29 @@ import demo.product.application.ports.input.message.listener.ProfitCalculationRe
 import demo.product.application.ports.input.service.ProductApplicationService.CollectionCommand;
 import demo.product.application.ports.input.service.ProductApplicationService.ObservationFindResult;
 import demo.product.domain.entity.Observation;
+import demo.product.domain.ProductDomainService.IncomingIntegration;
+import demo.product.application.ports.input.message.listener.ProductMessageListener.ApprovalRequest;
+import demo.product.application.ports.input.service.ProductApplicationService.CollectionReceipt;
 import demo.product.domain.entity.Product;
 import java.util.List;
 import java.util.Optional;
 
 public final class ProductDataMapper {
+    public CollectionReceipt toCollectionReceipt(final Observation observation) {
+        return CollectionReceipt.builder()
+                .productId(observation.productId())
+                .observationId(observation.id())
+                .build();
+    }
+
+    public IncomingIntegration toIncomingIntegration(final ApprovalRequest request) {
+        return IncomingIntegration.builder()
+                .integrationId(request.integrationId())
+                .observationId(request.observationId())
+                .revision(request.revision())
+                .build();
+    }
+
     public Product.Draft toProduct(final CollectionCommand command) {
         return Product.Draft.builder()
                 .market(command.market())

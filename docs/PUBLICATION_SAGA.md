@@ -43,9 +43,23 @@ flowchart LR
 
 [스케줄러 계약](../infrastructure/outbox/src/main/java/demo/outbox/OutboxScheduler.java)에 따라 대기 메시지를 읽고, Publisher에 메시지와 Helper의 콜백을 함께 넘깁니다. 메모리 전송 큐에 넣으면 콜백이 `COMPLETED`를 기록하고, 일반 발행 호출이 실패하면 `FAILED`를 기록합니다. 일반 스케줄러는 `STARTED`만 읽습니다. 기존 응답을 재발행할 때는 같은 식별자를 다시 `STARTED`로 등록합니다. Discord 모의 전달 실패는 완료 콜백을 호출하지 않으므로 다음 전달 차례에 다시 처리할 수 있습니다. [메모리 발행](../common/common-messaging/src/main/java/demo/common/messaging/MemoryPublication.java) · [모의 전달](../member-service/member-messaging/src/main/java/demo/member/messaging/publisher/memory/DiscordDeliveryMemoryPublisher.java)
 
-사가의 상태는 업무 응답을 받은 `SagaStep.process` 또는 `SagaStep.rollback`에서 바뀝니다. Integration은 발행 상태와 사가 상태를 함께 확인해 기여·승인·취소 요청을 선별합니다. Member는 견적 요청의 발행 완료와 회원 계산의 성공·실패를 각각 기록합니다. 메모리 큐의 수신 재시도는 명시적 일시 실패에서만 같은 봉투를 다시 넣습니다. [사가 계약](../infrastructure/saga/src/main/java/demo/saga/SagaStep.java) · [통합 발행 스케줄러](../integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/outbox/scheduler/IntegrationOutboxScheduler.java) · [수신 큐](../common/common-messaging/src/main/java/demo/common/messaging/MemoryMessageBus.java)
+사가의 상태는 업무 응답을 받은 `SagaStep.process` 또는 `SagaStep.rollback`에서 바뀝니다. Integration은 발행 상태와 사가 상태를 함께 확인해 기여·승인·취소 요청을 선별합니다. Member는 견적 요청의 발행 완료와 회원 계산의 성공·실패를 각각 기록합니다. 메모리 큐의 수신 재시도는 명시적 일시 실패에서만 같은 봉투를 다시 넣습니다. [사가 계약](../infrastructure/saga/src/main/java/demo/saga/SagaStep.java) · [기여 발행 스케줄러](../integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/outbox/scheduler/contribution/IntegrationContributionOutboxScheduler.java) · [관측 발행 스케줄러](../integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/outbox/scheduler/observation/ObservationOutboxScheduler.java) · [수신 큐](../common/common-messaging/src/main/java/demo/common/messaging/MemoryMessageBus.java)
 
-이 데모는 같은 업무 영역에서 이미 큐에 등록한 순서를 보존하며 한 번의 실행 주기에서 스케줄러를 호출합니다. 전송 성공은 메모리 전송 함수의 반환을 뜻합니다. 운영 브로커의 확인 응답, 주기 실행, Outbox 보존 기간과 정리 작업, 프로세스 간 내구성은 별도 운영 범위입니다.
+메모리 실행기는 스케줄러를 순서대로 호출합니다. 각 저장소는 같은 종류의 준비된 메시지를 대기 순서대로 반환하며, 여러 종류를 담는 Outbox는 종류별로 조회합니다. 전송 성공은 메모리 전송 함수의 반환을 뜻합니다. 운영 브로커의 확인 응답, 주기 실행, Outbox 보존 기간과 정리 작업, 프로세스 간 내구성은 별도 운영 범위입니다.
+
+## 업무별 Outbox 저장 단위
+
+| 소유 업무 | 데모에서 저장하고 발행하는 단위 |
+| --- | --- |
+| Catalog | Product 재해석 요청 전용 Outbox |
+| Product | Integration 통합 생성 요청·승인 응답은 하나의 저장소에서 두 `type`으로 읽습니다. Member 견적 응답은 전용 저장소와 스케줄러가 맡습니다. |
+| Integration | 기여·취소는 하나의 기여 Outbox와 전송 계약을 사용하며 요청 상태로 구분합니다. 관측 Outbox는 승인 요청·생성 응답·공개 요청을 세 `type`으로 읽습니다. |
+| Opportunity | Integration 기여 응답과 수익 공개 알림을 각각 저장합니다. 기여 응답의 재전달 조회에는 사가 ID와 기여 상태를 사용합니다. |
+| Member | Product 견적 요청, Opportunity 확인 응답, 전달 의무를 별도로 저장합니다. Product 행에서는 견적 사가 상태와 발행 상태가 함께 유지됩니다. |
+
+각 저장 어댑터는 Outbox 자료를 자기 스냅샷으로 왕복합니다. [공통 메모리 트랜잭션](../infrastructure/transaction/src/main/java/demo/transaction/memory/MemoryTransaction.java)은 응용이 정한 저장 범위 안에서 상태를 준비하고 실패하면 이전 상태로 되돌립니다. 전송 콜백은 원래 Outbox 행의 발행 상태를 기록합니다.
+
+운영 Product의 Catalog 해석 요청·수집 생성 응답과 Member의 구독 채널 등록 응답은 공개 범위에서 생략했습니다. 통합 생성 응답의 재요청은 입력을 먼저 확인하고 보관한 응답을 동일 ID로 다시 대기시킵니다. 운영은 완료 행을 찾아 즉시 재발행합니다. [데모 재요청 구현](../integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/IntegrationMessageListenerImpl.java) · [운영 재요청 구현](https://github.com/takeny1998/shoes-reselling-system/blob/a49bc682c46ff678a1160fac9c7c9ff466ff04ad/integration-service/integration-domain/integration-application-service/src/main/java/kr/system/reselling/shoes/service/integration/domain/IntegrationMessageListenerImpl.java#L39-L47)
 
 ## 재현할 수 있는 반례
 

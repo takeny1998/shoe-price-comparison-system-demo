@@ -18,6 +18,7 @@ import demo.catalog.domain.CatalogDomainServiceImpl;
 import demo.common.domain.valueobject.BindingText;
 import demo.common.domain.valueobject.ObservationId;
 import demo.common.domain.valueobject.ProductId;
+import demo.catalog.application.outbox.model.product.ProductOutboxMessage;
 import demo.outbox.OutboxStatus;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
@@ -68,15 +69,15 @@ final class CatalogOwnershipTest {
         final CatalogEntryResult target = catalog.registerEntry(new RegisterCommand(List.of(new BindingText("BUY-A:002")))).entry();
         catalog.interpretObservation(new InterpretationCommand(UUID.randomUUID(), new ProductId(UUID.randomUUID()),
                 new ObservationId(UUID.randomUUID()), binding, Instant.EPOCH));
-        outbox.findInterpretationsByOutboxStatus(OutboxStatus.STARTED).forEach(message -> outbox.updateInterpretationStatus(message.messageId(), OutboxStatus.COMPLETED));
+        outbox.findByTypeAndStatus(ProductOutboxMessage.PRODUCT_REINTEGRATION_FLOW_NAME, OutboxStatus.STARTED).forEach(message -> outbox.updateInterpretationStatus(message.messageId(), OutboxStatus.COMPLETED));
 
         assertThrows(IllegalStateException.class, () -> transaction.execute((Runnable) () -> {
             catalog.transferBindings(new TransferBindingsCommand(source.id(), target.id()));
-            assertEquals(1, outbox.findInterpretationsByOutboxStatus(OutboxStatus.STARTED).size());
+            assertEquals(1, outbox.findByTypeAndStatus(ProductOutboxMessage.PRODUCT_REINTEGRATION_FLOW_NAME, OutboxStatus.STARTED).size());
             throw new IllegalStateException("확정 전 실패");
         }));
         assertEquals(source.id(), catalog.findBindingOwner(binding).orElseThrow().id());
-        assertTrue(outbox.findInterpretationsByOutboxStatus(OutboxStatus.STARTED).isEmpty());
+        assertTrue(outbox.findByTypeAndStatus(ProductOutboxMessage.PRODUCT_REINTEGRATION_FLOW_NAME, OutboxStatus.STARTED).isEmpty());
     }
 
     @Test

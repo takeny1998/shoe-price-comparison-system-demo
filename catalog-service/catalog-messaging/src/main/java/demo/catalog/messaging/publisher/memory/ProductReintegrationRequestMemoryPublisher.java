@@ -1,6 +1,6 @@
 package demo.catalog.messaging.publisher.memory;
 
-import demo.catalog.application.outbox.model.product.InterpretationRequest;
+import demo.catalog.application.outbox.model.product.ProductOutboxMessage;
 import demo.catalog.application.ports.output.message.publisher.ProductReintegrationRequestPublisher;
 import demo.catalog.messaging.mapper.ProductReintegrationRequestMessagingDataMapper;
 import demo.common.messaging.MemoryPublication;
@@ -17,7 +17,7 @@ public final class ProductReintegrationRequestMemoryPublisher implements Product
     private final ProductReintegrationRequestMessagingDataMapper mapper = new ProductReintegrationRequestMessagingDataMapper();
 
     @Override
-    public void publish(final InterpretationRequest message, final BiConsumer<InterpretationRequest, OutboxStatus> callback) {
+    public void publish(final ProductOutboxMessage message, final BiConsumer<ProductOutboxMessage, OutboxStatus> callback) {
         MemoryPublication.send(message, callback, () -> {
             final CatalogInterpretation payload = mapper.toCatalogInterpretation(message);
             transport.accept(new MessageEnvelope<>(message.messageId(), message.flowId(), null, payload));

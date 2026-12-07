@@ -1,6 +1,6 @@
 package demo.catalog.dataaccess.adapter;
 
-import demo.catalog.application.outbox.model.product.InterpretationRequest;
+import demo.catalog.dataaccess.mapper.ProductOutboxDataAccessMapper.Snapshot;
 import demo.catalog.application.ports.output.repository.CatalogBindingReferenceRepository.BindingReference;
 import demo.catalog.application.ports.output.transaction.CatalogTransaction;
 import demo.catalog.dataaccess.mapper.CatalogEntrySnapshot;
@@ -34,5 +34,5 @@ public final class CatalogMemoryTransaction extends MemoryTransaction<CatalogMem
 
     record State(Map<CatalogEntryId, CatalogEntrySnapshot> entries,
                          Map<ObservationId, BindingReference> references,
-                         MemoryOutbox<InterpretationRequest> pending) {}
+                         MemoryOutbox<Snapshot> pending) {}
 }

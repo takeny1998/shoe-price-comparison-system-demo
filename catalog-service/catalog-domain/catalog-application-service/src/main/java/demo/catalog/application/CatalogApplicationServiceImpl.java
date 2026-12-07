@@ -77,7 +77,7 @@ public final class CatalogApplicationServiceImpl implements CatalogApplicationSe
             final CatalogBinding binding = owner.bindings().stream()
                     .filter(candidate -> candidate.text().equals(command.binding()))
                     .findFirst().orElseThrow(() -> new CatalogNotFoundException("조회한 상품에 해석할 바인딩이 없습니다. ID=" + owner.id()));
-            final BindingReference reference = new BindingReference(binding.id(), command.productId(), command.observationId());
+            final BindingReference reference = mapper.toBindingReference(binding, command);
             references.saveReference(reference);
             interpretations.saveRequestOutboxMessage(command.flowId(),
                     mapper.toInterpretationPayload(reference, owner.id(), command.changedAt()));

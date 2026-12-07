@@ -32,7 +32,7 @@ public final class ContributionDataAccessMapper {
                         .build())
                 .toList();
         return ContributionSnapshot.builder()
-                .id(contribution.id())
+                .id(contribution.contributionId())
                 .integrationId(contribution.integrationId())
                 .productId(contribution.productId())
                 .observationId(contribution.observationId())
@@ -43,7 +43,7 @@ public final class ContributionDataAccessMapper {
                 .validUntil(contribution.validUntil())
                 .line(contribution.line())
                 .histories(histories)
-                .status(contribution.status())
+                .status(contribution.resolvedStatus())
                 .releasedAt(contribution.releasedAt())
                 .createdAt(contribution.createdAt())
                 .build();

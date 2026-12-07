@@ -19,9 +19,11 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import lombok.Builder;
+import org.jspecify.annotations.Nullable;
+import demo.opportunity.domain.exception.OpportunityDomainException;
 
 @Accessors(fluent = true)
-public final class Contribution extends AggregateRoot<ContributionId> {
+public final class Contribution extends AggregateRoot<@Nullable ContributionId> {
     @Getter
     private final IntegrationId integrationId;
     @Getter
@@ -43,18 +45,18 @@ public final class Contribution extends AggregateRoot<ContributionId> {
     @Getter
     private List<OpportunityHistory> histories;
     @Getter
-    private ContributionStatus status;
+    private @Nullable ContributionStatus status;
     @Getter
     private Optional<Instant> releasedAt;
-    @Getter
-    private final Instant createdAt;
+    private @Nullable Instant createdAt;
 
     @Builder
-    public Contribution(final ContributionId id, final IntegrationId integrationId, final ProductId productId,
+    public Contribution(final @Nullable ContributionId id, final IntegrationId integrationId, final ProductId productId,
                         final ObservationId observationId, final long revision, final ProductMarketId marketId,
                         final Instant authorityAt, final Instant integratedAt, final Instant validUntil,
                         final ContributionLine line, final List<OpportunityHistory> histories,
-                        final ContributionStatus status, final Optional<Instant> releasedAt, final Instant createdAt) {
+                        final @Nullable ContributionStatus status, final Optional<Instant> releasedAt,
+                        final @Nullable Instant createdAt) {
         super(id);
         this.integrationId = integrationId;
         this.productId = productId;
@@ -71,14 +73,24 @@ public final class Contribution extends AggregateRoot<ContributionId> {
         this.createdAt = createdAt;
     }
 
-    @Builder
-    public record Draft(IntegrationId integrationId, ObservationId observationId, long revision,
-                        ProductMarketId marketId, Instant integratedAt, ContributionLine line) {
-        public Contribution initialize(final ContributionStatus status, final Instant now) {
-            return new Contribution(new ContributionId(UUID.randomUUID()), integrationId, line.productId(),
-                    observationId, revision, marketId, line.authorityAt(), integratedAt, line.validUntil(), line,
-                    List.of(), status, Optional.empty(), now);
-        }
+    public void initialize(final Instant createdAt) {
+        setId(new ContributionId(UUID.randomUUID()));
+        this.createdAt = createdAt;
+    }
+
+    public ContributionId contributionId() {
+        return Optional.ofNullable(id()).orElseThrow(
+                () -> new OpportunityDomainException("초기화된 기여의 ID가 필요합니다."));
+    }
+
+    public Instant createdAt() {
+        return Optional.ofNullable(createdAt).orElseThrow(
+                () -> new OpportunityDomainException("기여의 생성 시각이 확정되지 않았습니다."));
+    }
+
+    public ContributionStatus resolvedStatus() {
+        return Optional.ofNullable(status).orElseThrow(
+                () -> new OpportunityDomainException("기여 결과가 확정되지 않았습니다."));
     }
 
     public void bindHistories(final List<OpportunityHistory> captured) {

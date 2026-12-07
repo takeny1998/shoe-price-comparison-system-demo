@@ -24,7 +24,7 @@ public final class OpportunityDomainServiceImpl implements OpportunityDomainServ
                 .filter(opportunity -> opportunity.entryId().equals(line.catalogEntryId()) || opportunity.isActive())
                 .toList();
         contribution.bindHistories(changed.stream()
-                .map(opportunity -> OpportunityHistory.capture(opportunity, contribution.id(), createdAt)).toList());
+                .map(opportunity -> OpportunityHistory.capture(opportunity, contribution.contributionId(), createdAt)).toList());
         for (final Opportunity opportunity : changed) {
             if (opportunity.entryId().equals(line.catalogEntryId())) {
                 opportunity.apply(contribution.integrationId(), line.productId(), contribution.observationId(),

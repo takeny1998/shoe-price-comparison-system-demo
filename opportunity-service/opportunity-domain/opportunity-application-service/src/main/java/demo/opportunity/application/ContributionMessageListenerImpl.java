@@ -14,7 +14,6 @@ import demo.opportunity.application.ports.output.repository.ProfitRepository;
 import demo.opportunity.application.ports.output.transaction.OpportunityTransaction;
 import demo.opportunity.domain.ContributionDomainService;
 import demo.opportunity.domain.entity.Contribution;
-import demo.opportunity.domain.entity.Contribution.Draft;
 import demo.opportunity.domain.entity.Opportunity;
 import demo.opportunity.domain.entity.OpportunityHistory;
 import demo.opportunity.domain.entity.Profit;
@@ -56,13 +55,13 @@ public final class ContributionMessageListenerImpl implements OpportunityMessage
             if (responses.replayResponse(request.sagaId(), false)) {
                 return;
             }
-            final Draft draft = mapper.toDraft(request);
+            final Contribution contribution = mapper.toContribution(request);
             final List<Opportunity> candidates = new ArrayList<>(opportunities.findAllByMarket(request.marketId()));
-            final CatalogEntryId entryId = draft.line().catalogEntryId();
+            final CatalogEntryId entryId = contribution.line().catalogEntryId();
             if (candidates.stream().noneMatch(opportunity -> opportunity.entryId().equals(entryId))) {
-                candidates.add(Opportunity.create(draft.marketId(), entryId));
+                candidates.add(Opportunity.create(contribution.marketId(), entryId));
             }
-            final ContributionEvent event = domain.createContribution(draft, candidates);
+            final ContributionEvent event = domain.createContribution(contribution, candidates);
             contributions.save(event.contribution());
             opportunities.saveOpportunities(event.changed());
             responses.saveResponseOutboxMessage(request.flowId(), request.sagaId(), mapper.toResponsePayload(event));
@@ -83,7 +82,7 @@ public final class ContributionMessageListenerImpl implements OpportunityMessage
                     .distinct()
                     .collect(Collectors.toMap(Function.identity(),
                             id -> contributions.findByIntegrationId(id).orElseThrow(() ->
-                                    new OpportunityNotFoundException("이력의 선행 기여를 찾을 수 없습니다. 통합 ID=" + id)).status()));
+                                    new OpportunityNotFoundException("이력의 선행 기여를 찾을 수 없습니다. 통합 ID=" + id)).resolvedStatus()));
             final ContributionEvent event = domain.cancelContribution(contribution,
                     opportunities.findAllByIds(contribution.histories().stream().map(OpportunityHistory::opportunityId).toList()),
                     predecessorStatuses);

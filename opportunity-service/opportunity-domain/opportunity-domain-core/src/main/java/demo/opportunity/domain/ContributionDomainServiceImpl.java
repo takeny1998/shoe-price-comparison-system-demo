@@ -2,7 +2,6 @@ package demo.opportunity.domain;
 
 import demo.opportunity.domain.exception.OpportunityDomainException;
 import java.util.Optional;
-import demo.opportunity.domain.entity.Contribution.Draft;
 import lombok.RequiredArgsConstructor;
 
 import demo.common.domain.valueobject.CatalogEntryId;
@@ -28,29 +27,40 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
     private final OpportunityDomainService opportunities;
 
     @Override
-    public ContributionEvent createContribution(final Draft draft, final List<Opportunity> current) {
+    public ContributionEvent createContribution(final Contribution contribution, final List<Opportunity> current) {
         final Instant now = clock.instant();
-        final Instant authorityAt = draft.line().authorityAt();
-        final boolean stale = current.stream()
-                .filter(opportunity -> opportunity.marketId().equals(draft.marketId()))
-                .flatMap(opportunity -> opportunity.state().stream())
-                .anyMatch(state -> state.authorityAt().isAfter(authorityAt)
-                        || (state.authorityAt().equals(authorityAt) && state.integratedAt().isAfter(draft.integratedAt())));
-        if (stale) {
-            final Contribution rejected = draft.initialize(ContributionStatus.FAILED, now);
+        contribution.initialize(now);
+        final List<String> failureMessages = new ArrayList<>();
+        validateCurrentProjection(contribution, current, failureMessages);
+        if (!failureMessages.isEmpty()) {
+            contribution.updateStatus(ContributionStatus.FAILED);
             return ContributionFailedEvent.builder()
-                    .contribution(rejected)
-                    .failureMessages(List.of("현재 시장 상태보다 오래된 기여입니다."))
+                    .contribution(contribution)
+                    .failureMessages(failureMessages)
                     .createdAt(now)
                     .build();
         }
-        final Contribution contribution = draft.initialize(ContributionStatus.COMPLETED, now);
         final List<Opportunity> changed = opportunities.applyContribution(contribution, current, now);
+        contribution.updateStatus(ContributionStatus.COMPLETED);
         return ContributionCompletedEvent.builder()
                 .contribution(contribution)
                 .changed(changed)
                 .createdAt(now)
                 .build();
+    }
+
+    private void validateCurrentProjection(final Contribution contribution, final List<Opportunity> current,
+                                           final List<String> failureMessages) {
+        final Instant authorityAt = contribution.authorityAt();
+        final boolean stale = current.stream()
+                .filter(opportunity -> opportunity.marketId().equals(contribution.marketId()))
+                .flatMap(opportunity -> opportunity.state().stream())
+                .anyMatch(state -> state.authorityAt().isAfter(authorityAt)
+                        || (state.authorityAt().equals(authorityAt)
+                        && state.integratedAt().isAfter(contribution.integratedAt())));
+        if (stale) {
+            failureMessages.add("현재 시장 상태보다 오래된 기여입니다.");
+        }
     }
 
     @Override
@@ -90,6 +100,8 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
                 }
                 changed.add(opportunity);
             }
+        } else if (contribution.status() != ContributionStatus.FAILED) {
+            throw new OpportunityDomainException("결과가 확정된 기여만 취소할 수 있습니다.");
         }
         contribution.updateStatus(ContributionStatus.CANCELLED);
         return ContributionCancelledEvent.builder()

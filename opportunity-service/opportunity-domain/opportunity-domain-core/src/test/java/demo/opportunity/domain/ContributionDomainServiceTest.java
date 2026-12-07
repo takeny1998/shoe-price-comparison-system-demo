@@ -4,7 +4,6 @@ import demo.opportunity.domain.exception.OpportunityDomainException;
 import java.util.Optional;
 import demo.opportunity.domain.event.ContributionEvent;
 import demo.opportunity.domain.event.ContributionFailedEvent;
-import demo.opportunity.domain.entity.Contribution.Draft;
 import demo.common.domain.valueobject.CatalogEntryId;
 import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.Money;
@@ -29,6 +28,8 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -39,7 +40,7 @@ final class ContributionDomainServiceTest {
     private final ContributionDomainService domain = new ContributionDomainServiceImpl(
             Clock.fixed(NOW, ZoneOffset.UTC), new OpportunityDomainServiceImpl());
 
-    private ContributionEvent createContribution(final Draft draft, final List<Opportunity> current) {
+    private ContributionEvent createContribution(final Contribution draft, final List<Opportunity> current) {
         final List<Opportunity> candidates = new ArrayList<>(current);
         if (candidates.stream().noneMatch(opportunity -> opportunity.marketId().equals(draft.marketId())
                 && opportunity.entryId().equals(draft.line().catalogEntryId()))) {
@@ -58,7 +59,7 @@ final class ContributionDomainServiceTest {
                 contribution(buyingMarket, entry, false, 11, NOW, NOW.plusSeconds(60)), List.of(current)).contribution();
         assertEquals(first.observationId(), second.histories().getFirst().previous().orElseThrow().observationId());
 
-        final Draft stale = contribution(buyingMarket, entry, false, 12, NOW.minusSeconds(1), NOW.plusSeconds(60));
+        final Contribution stale = contribution(buyingMarket, entry, false, 12, NOW.minusSeconds(1), NOW.plusSeconds(60));
         final ContributionFailedEvent failure = assertInstanceOf(ContributionFailedEvent.class,
                 createContribution(stale, List.of(current)));
         final Contribution rejected = failure.contribution();
@@ -126,11 +127,11 @@ final class ContributionDomainServiceTest {
 
     @Test
     void releaseComparesCurrentMarketsAndIgnoresExpiredAndUnrelatedObservations() {
-        final Draft selling = contribution(new ProductMarketId("SELL-B", "001"), entry, true, 18,
+        final Contribution selling = contribution(new ProductMarketId("SELL-B", "001"), entry, true, 18,
                 NOW, NOW.plusSeconds(60));
-        final Draft buying = contribution(buyingMarket, entry, false, 10, NOW, NOW.plusSeconds(60));
-        final Draft expired = contribution(new ProductMarketId("BUY-C", "001"), entry, false, 3, NOW, NOW);
-        final Draft unrelated = contribution(new ProductMarketId("BUY-D", "002"),
+        final Contribution buying = contribution(buyingMarket, entry, false, 10, NOW, NOW.plusSeconds(60));
+        final Contribution expired = contribution(new ProductMarketId("BUY-C", "001"), entry, false, 3, NOW, NOW);
+        final Contribution unrelated = contribution(new ProductMarketId("BUY-D", "002"),
                 new CatalogEntryId(UUID.randomUUID()), false, 5, NOW, NOW.plusSeconds(60));
         final ContributionEvent sold = createContribution(selling, List.of());
         final List<Opportunity> market = List.of(
@@ -146,12 +147,52 @@ final class ContributionDomainServiceTest {
         assertThrows(OpportunityDomainException.class, () -> domain.cancelContribution(sold.contribution(), market, Map.of()));
     }
 
-    private Draft contribution(final ProductMarketId market, final CatalogEntryId catalogEntry,
+    @Test
+    void decidesStatusOnlyAfterApplyingAnEligibleContribution() {
+        final Opportunity market = Opportunity.create(buyingMarket, entry);
+        final OpportunityDomainService delegate = new OpportunityDomainServiceImpl();
+        final OpportunityDomainService observed = new OpportunityDomainService() {
+            @Override
+            public List<Opportunity> applyContribution(final Contribution contribution, final List<Opportunity> current,
+                                                       final Instant createdAt) {
+                assertNotNull(contribution.id());
+                assertEquals(NOW, contribution.createdAt());
+                assertNull(contribution.status());
+                return delegate.applyContribution(contribution, current, createdAt);
+            }
+
+            @Override
+            public ContributionReleasedEvent releaseProfits(final Contribution contribution,
+                    final List<CatalogEntryId> affectedEntries, final List<Opportunity> current,
+                    final Instant evaluatedAt) {
+                return delegate.releaseProfits(contribution, affectedEntries, current, evaluatedAt);
+            }
+        };
+        final ContributionDomainService service =
+                new ContributionDomainServiceImpl(Clock.fixed(NOW, ZoneOffset.UTC), observed);
+        final Contribution current = contribution(buyingMarket, entry, false, 10, NOW, NOW.plusSeconds(60));
+
+        service.createContribution(current, List.of(market));
+        assertEquals(ContributionStatus.COMPLETED, current.status());
+
+        final Contribution stale = contribution(buyingMarket, entry, false, 9,
+                NOW.minusSeconds(1), NOW.plusSeconds(60));
+        final ContributionFailedEvent rejected = assertInstanceOf(ContributionFailedEvent.class,
+                service.createContribution(stale, List.of(market)));
+        assertEquals(ContributionStatus.FAILED, rejected.contribution().status());
+        assertTrue(stale.histories().isEmpty());
+        assertEquals(current.integrationId(), market.state().orElseThrow().integrationId());
+    }
+
+    private Contribution contribution(final ProductMarketId market, final CatalogEntryId catalogEntry,
                                       final boolean selling, final long price, final Instant time, final Instant expiry) {
         final Money money = new Money(BigDecimal.valueOf(price));
         final ProductId productId = new ProductId(UUID.randomUUID());
         final ContributionLine line = new ContributionLine(productId, catalogEntry, selling ? Optional.of(money) : Optional.empty(),
                 selling ? Optional.empty() : Optional.of(money), time, expiry);
-        return new Draft(new IntegrationId(UUID.randomUUID()), new ObservationId(UUID.randomUUID()), 1, market, time, line);
+        return Contribution.builder().integrationId(new IntegrationId(UUID.randomUUID()))
+                .observationId(new ObservationId(UUID.randomUUID())).revision(1).marketId(market)
+                .productId(productId).authorityAt(time).integratedAt(time).validUntil(expiry)
+                .line(line).histories(List.of()).releasedAt(Optional.empty()).build();
     }
 }

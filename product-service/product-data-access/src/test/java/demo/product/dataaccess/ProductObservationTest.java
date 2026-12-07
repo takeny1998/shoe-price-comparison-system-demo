@@ -1,5 +1,6 @@
 package demo.product.dataaccess;
 
+import demo.transaction.memory.MemoryTransactionManager;
 import demo.common.domain.valueobject.CatalogEntryId;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ObservationId;
@@ -33,6 +34,7 @@ import java.util.UUID;
 import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -57,7 +59,7 @@ final class ProductObservationTest {
         final ProductRepositoryImpl products = new ProductRepositoryImpl(transaction, new ProductDataAccessMapper());
         final ObservationRepositoryImpl observations = new ObservationRepositoryImpl(transaction, new ObservationDataAccessMapper());
         final ProductApplicationServiceImpl application = new ProductApplicationServiceImpl(
-                products, observations, domain, new ProductDataMapper(), VALIDATION.getValidator(), transaction);
+                products, observations, domain, new ProductDataMapper(), VALIDATION.getValidator());
         final CollectionCommand first = new CollectionCommand(UUID.randomUUID(), new ObservationId(UUID.randomUUID()), MARKET,
                 TradeType.BUYING, PRICE, TIME, TIME.plusSeconds(100));
         final CollectionCommand next = new CollectionCommand(UUID.randomUUID(), new ObservationId(UUID.randomUUID()), MARKET,
@@ -75,16 +77,17 @@ final class ProductObservationTest {
         final ObservationRepositoryImpl observations = new ObservationRepositoryImpl(transaction, new ObservationDataAccessMapper());
         final IntegrationOutboxRepositoryImpl productIntegrationOutbox = new IntegrationOutboxRepositoryImpl(transaction, new IntegrationOutboxDataAccessMapper());
         final ProductApplicationServiceImpl application = new ProductApplicationServiceImpl(
-                products, observations, domain, new ProductDataMapper(), VALIDATION.getValidator(), transaction);
+                products, observations, domain, new ProductDataMapper(), VALIDATION.getValidator());
         final CollectionCommand command = new CollectionCommand(UUID.randomUUID(), new ObservationId(UUID.randomUUID()),
                 MARKET, TradeType.BUYING, PRICE, TIME, TIME.plusSeconds(100));
         final CollectionReceipt receipt = application.collect(command);
         final ReintegrationRequest request = new ReintegrationRequest(UUID.randomUUID(), UUID.randomUUID(),
                 receipt.productId(), receipt.observationId(), new CatalogEntryId(UUID.randomUUID()), TIME);
         final ResolutionMessageListenerImpl resolution = new ResolutionMessageListenerImpl(
-                observations, products, new ProductDataMapper(), new IntegrationOutboxHelper(productIntegrationOutbox), transaction);
+                observations, products, new ProductDataMapper(), new IntegrationOutboxHelper(productIntegrationOutbox));
 
-        assertThrows(IllegalStateException.class, () -> transaction.execute((Runnable) () -> {
+        final TransactionTemplate boundary = new TransactionTemplate(new MemoryTransactionManager(transaction));
+        assertThrows(IllegalStateException.class, () -> boundary.executeWithoutResult(status -> {
             resolution.onReintegrationRequest(request);
             assertEquals(1, productIntegrationOutbox.findByTypeAndStatus(Type.OBSERVATION_FLOW_NAME, OutboxStatus.STARTED).size());
             throw new IllegalStateException("확정 전 실패");

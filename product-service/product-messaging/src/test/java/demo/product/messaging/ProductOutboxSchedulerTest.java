@@ -59,8 +59,8 @@ final class ProductOutboxSchedulerTest {
         final IntegrationOutboxRepositoryImpl productIntegrationOutbox = new IntegrationOutboxRepositoryImpl(transaction, new IntegrationOutboxDataAccessMapper());
         final MemberOutboxRepositoryImpl productMemberOutbox = new MemberOutboxRepositoryImpl(transaction, new MemberOutboxDataAccessMapper());
         final ProductDomainServiceImpl domain = new ProductDomainServiceImpl(Clock.systemUTC());
-        final ProductApprovalRequestHelper approval = new ProductApprovalRequestHelper(products, observations, approvals, domain, new IntegrationOutboxHelper(productIntegrationOutbox), transaction, new ProductDataMapper());
-        final ProductProfitCalculationRequestHelper profit = new ProductProfitCalculationRequestHelper(observations, domain, new MemberOutboxHelper(productMemberOutbox), transaction, new ProductDataMapper());
+        final ProductApprovalRequestHelper approval = new ProductApprovalRequestHelper(products, observations, approvals, domain, new IntegrationOutboxHelper(productIntegrationOutbox), new ProductDataMapper());
+        final ProductProfitCalculationRequestHelper profit = new ProductProfitCalculationRequestHelper(observations, domain, new MemberOutboxHelper(productMemberOutbox), new ProductDataMapper());
         final ApprovalRequest approvalRequest = new ApprovalRequest(UUID.randomUUID(), UUID.randomUUID(),
                 new IntegrationId(UUID.randomUUID()), new ObservationId(UUID.randomUUID()), 1);
         final Money amount = new Money(BigDecimal.TEN);

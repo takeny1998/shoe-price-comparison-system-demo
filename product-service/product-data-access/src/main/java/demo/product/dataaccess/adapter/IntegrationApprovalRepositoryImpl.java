@@ -14,15 +14,13 @@ public final class IntegrationApprovalRepositoryImpl implements IntegrationAppro
 
     @Override
     public Optional<IntegrationApproval> findByIntegrationId(final IntegrationId id) {
-        synchronized (transaction) {
-            return Optional.ofNullable(transaction.state().approvals().get(id)).map(mapper::toDomain);
-        }
+        return Optional.ofNullable(transaction.state().approvals().get(id)).map(mapper::toDomain);
     }
 
     @Override
     public void save(final IntegrationApproval approval) {
-        synchronized (transaction) {
+        transaction.write(() -> {
             transaction.state().approvals().put(approval.integrationId(), mapper.toSnapshot(approval));
-        }
+        });
     }
 }

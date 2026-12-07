@@ -1,5 +1,8 @@
 package demo.product.container;
 
+import demo.transaction.memory.MemoryTransactionConfiguration;
+import demo.transaction.memory.MemoryTransactionManager;
+import demo.transaction.memory.TransactionAdvisors;
 import demo.common.messaging.MessageBus;
 import demo.common.messaging.ProductMessages;
 import demo.product.application.ProductApplicationServiceImpl;
@@ -37,9 +40,31 @@ import java.time.Clock;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.annotation.Import;
+import org.springframework.transaction.TransactionManager;
+import org.springframework.transaction.interceptor.BeanFactoryTransactionAttributeSourceAdvisor;
 
 @Configuration(proxyBeanMethods = false)
+@Import(MemoryTransactionConfiguration.class)
 public class ProductConfiguration {
+
+    @Bean
+    TransactionManager productTransactionManager(final ProductMemoryTransaction productTransaction) {
+        return new MemoryTransactionManager(productTransaction);
+    }
+
+    @Bean
+    BeanFactoryTransactionAttributeSourceAdvisor productTransactionAdvisor(
+            @Qualifier("productTransactionManager") final TransactionManager manager) {
+        return TransactionAdvisors.forTypes(manager,
+                IntegrationOutboxHelper.class,
+                MemberOutboxHelper.class,
+                ProductApplicationServiceImpl.class,
+                ProductApprovalRequestHelper.class,
+                ProductProfitCalculationRequestHelper.class,
+                ResolutionMessageListenerImpl.class);
+    }
 
     @Bean
     ProductMemoryTransaction productTransaction() {
@@ -145,10 +170,9 @@ public class ProductConfiguration {
             final ObservationRepositoryImpl observations,
             final ProductDomainServiceImpl productDomain,
             final ProductDataMapper productMapper,
-            final Validator validator,
-            final ProductMemoryTransaction productTransaction) {
+            final Validator validator) {
         return new ProductApplicationServiceImpl(
-                products, observations, productDomain, productMapper, validator, productTransaction);
+                products, observations, productDomain, productMapper, validator);
     }
 
     @Bean
@@ -158,10 +182,9 @@ public class ProductConfiguration {
             final IntegrationApprovalRepositoryImpl approvals,
             final ProductDomainServiceImpl productDomain,
             final IntegrationOutboxHelper productIntegrationHelper,
-            final ProductMemoryTransaction productTransaction,
             final ProductDataMapper productDataMapper) {
         return new ProductApprovalRequestHelper(
-                products, observations, approvals, productDomain, productIntegrationHelper, productTransaction, productDataMapper);
+                products, observations, approvals, productDomain, productIntegrationHelper, productDataMapper);
     }
 
     @Bean
@@ -169,10 +192,9 @@ public class ProductConfiguration {
             final ObservationRepositoryImpl observations,
             final ProductDomainServiceImpl productDomain,
             final MemberOutboxHelper productMemberHelper,
-            final ProductMemoryTransaction productTransaction,
             final ProductDataMapper productDataMapper) {
         return new ProductProfitCalculationRequestHelper(
-                observations, productDomain, productMemberHelper, productTransaction, productDataMapper);
+                observations, productDomain, productMemberHelper, productDataMapper);
     }
 
     @Bean
@@ -180,10 +202,9 @@ public class ProductConfiguration {
             final ObservationRepositoryImpl observations,
             final ProductRepositoryImpl products,
             final ProductDataMapper productMapper,
-            final IntegrationOutboxHelper productIntegrationHelper,
-            final ProductMemoryTransaction productTransaction) {
+            final IntegrationOutboxHelper productIntegrationHelper) {
         return new ResolutionMessageListenerImpl(
-                observations, products, productMapper, productIntegrationHelper, productTransaction);
+                observations, products, productMapper, productIntegrationHelper);
     }
 
     @Bean

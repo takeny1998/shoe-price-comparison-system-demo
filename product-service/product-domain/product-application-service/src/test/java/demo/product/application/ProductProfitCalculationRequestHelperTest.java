@@ -34,7 +34,7 @@ final class ProductProfitCalculationRequestHelperTest {
     private final ProductDomainService domain = mock(ProductDomainService.class);
     private final MemberOutboxRepository outbox = mock(MemberOutboxRepository.class);
     private final ProductProfitCalculationRequestHelper helper =
-            new ProductProfitCalculationRequestHelper(observations, domain, new MemberOutboxHelper(outbox), new DirectProductTransaction(), new ProductDataMapper());
+            new ProductProfitCalculationRequestHelper(observations, domain, new MemberOutboxHelper(outbox), new ProductDataMapper());
     private final Money price = new Money(BigDecimal.TEN);
     private final ProfitCalculationRequest request = new ProfitCalculationRequest(
             UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), new MemberId(UUID.randomUUID()),

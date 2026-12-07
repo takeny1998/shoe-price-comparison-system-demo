@@ -7,24 +7,16 @@ import demo.outbox.memory.MemoryOutbox;
 import demo.transaction.memory.MemoryTransaction;
 import demo.product.dataaccess.mapper.IntegrationOutboxDataAccessMapper;
 import demo.product.dataaccess.mapper.MemberOutboxDataAccessMapper;
-import demo.product.application.ports.output.transaction.ProductTransaction;
 import demo.product.dataaccess.mapper.IntegrationApprovalDataAccessMapper.IntegrationApprovalSnapshot;
 import demo.product.dataaccess.mapper.ObservationDataAccessMapper.ObservationSnapshot;
 import demo.product.dataaccess.mapper.ProductDataAccessMapper.ProductSnapshot;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Supplier;
 
-public final class ProductMemoryTransaction extends MemoryTransaction<ProductMemoryTransaction.State>
-        implements ProductTransaction {
+public final class ProductMemoryTransaction extends MemoryTransaction<ProductMemoryTransaction.State> {
     public ProductMemoryTransaction() {
         super(new State(), State::copy);
-    }
-
-    @Override
-    public <T> T execute(final Supplier<T> operation) {
-        return executeTransaction(operation);
     }
 
     State state() {

@@ -16,40 +16,36 @@ public final class MemberOutboxRepositoryImpl implements MemberOutboxRepository 
 
     @Override
     public Optional<MemberOutboxMessage> findProfitResponse(final UUID sagaId) {
-        synchronized (transaction) {
-            return Optional.ofNullable(transaction.state().profitResponses().get(sagaId)).map(mapper::toDomain);
-        }
+        return Optional.ofNullable(transaction.state().profitResponses().get(sagaId)).map(mapper::toDomain);
     }
 
     @Override
     public void saveProfitResponse(final MemberOutboxMessage transmission) {
-        synchronized (transaction) {
+        transaction.write(() -> {
             transaction.state().profitResponses().put(transmission.payload().sagaId(), mapper.toSnapshot(transmission));
             queue(transmission);
-        }
+        });
     }
 
     @Override
     public void queue(final MemberOutboxMessage transmission) {
-        synchronized (transaction) {
+        transaction.write(() -> {
             transaction.state().memberPending().queue(transmission.messageId(), mapper.toSnapshot(transmission));
-        }
+        });
     }
 
     @Override
     public List<MemberOutboxMessage> findByStatus(final OutboxStatus status) {
-        synchronized (transaction) {
-            return transaction.state().memberPending().findByStatus(status).stream()
-                    .filter(snapshot -> snapshot.type().equals(MemberOutboxMessage.MEMBER_PROFIT_CALCULATION_SAGA_NAME))
-                    .map(mapper::toDomain)
-                    .toList();
-        }
+        return transaction.state().memberPending().findByStatus(status).stream()
+                .filter(snapshot -> snapshot.type().equals(MemberOutboxMessage.MEMBER_PROFIT_CALCULATION_SAGA_NAME))
+                .map(mapper::toDomain)
+                .toList();
     }
 
     @Override
     public void updateOutboxStatus(final UUID messageId, final OutboxStatus status) {
-        synchronized (transaction) {
+        transaction.write(() -> {
             transaction.state().memberPending().updateStatus(messageId, status);
-        }
+        });
     }
 }

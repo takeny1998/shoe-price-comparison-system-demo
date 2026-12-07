@@ -11,20 +11,22 @@ import demo.integration.domain.entity.Integration;
 import demo.integration.domain.entity.IntegrationLine;
 import demo.integration.domain.event.IntegrationCreatedEvent;
 import java.util.Optional;
+import java.util.List;
 
 public final class IntegrationDataMapper {
     public IntegrationResult toFindResult(final Integration integration) {
-        return new IntegrationResult(integration.id(), integration.status(), integration.failures());
+        return new IntegrationResult(integration.integrationId(), integration.status(), integration.failures());
     }
 
-    public Integration.Draft toIntegration(final CreationRequest request) {
-        final IntegrationLine.Draft line = IntegrationLine.Draft.builder()
+    public Integration toIntegration(final CreationRequest request) {
+        final IntegrationLine line = IntegrationLine.builder()
                 .productId(request.productId())
                 .entryId(request.entryId())
                 .sellingPrice(request.tradeType() == TradeType.SELLING ? Optional.of(request.price()) : Optional.empty())
                 .buyingPrice(request.tradeType() == TradeType.BUYING ? Optional.of(request.price()) : Optional.empty())
                 .build();
-        return Integration.Draft.builder()
+        return Integration.builder()
+                .failures(List.of())
                 .productId(request.productId())
                 .observationId(request.observationId())
                 .revision(request.revision())
@@ -39,7 +41,7 @@ public final class IntegrationDataMapper {
     public Contribution toContribution(final IntegrationCreatedEvent event) {
         final Integration integration = event.integration();
         return Contribution.builder()
-                .integrationId(integration.id())
+                .integrationId(integration.integrationId())
                 .productId(integration.line().productId())
                 .observationId(integration.observationId())
                 .revision(integration.revision())
@@ -48,7 +50,7 @@ public final class IntegrationDataMapper {
                 .sellingPrice(integration.line().sellingPrice())
                 .buyingPrice(integration.line().buyingPrice())
                 .observedAt(integration.observedAt())
-                .integratedAt(integration.createdAt())
+                .integratedAt(event.createdAt())
                 .validUntil(integration.validUntil())
                 .build();
     }
@@ -56,7 +58,7 @@ public final class IntegrationDataMapper {
     public IntegrationCreatedPayload toCreationResponsePayload(final IntegrationCreatedEvent event) {
         final Integration integration = event.integration();
         return IntegrationCreatedPayload.builder()
-                .integrationId(integration.id())
+                .integrationId(integration.integrationId())
                 .observationId(integration.observationId())
                 .revision(integration.revision())
                 .status(integration.status())
@@ -65,12 +67,12 @@ public final class IntegrationDataMapper {
     }
 
     public Cancellation toCancellation(final Integration integration) {
-        return new Cancellation(integration.id());
+        return new Cancellation(integration.integrationId());
     }
 
     public Approval toApproval(final Integration integration) {
         return Approval.builder()
-                .integrationId(integration.id())
+                .integrationId(integration.integrationId())
                 .observationId(integration.observationId())
                 .revision(integration.revision())
                 .build();

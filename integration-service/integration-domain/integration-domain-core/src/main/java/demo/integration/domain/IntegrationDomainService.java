@@ -5,7 +5,7 @@ import demo.integration.domain.entity.Integration;
 import java.util.List;
 
 public interface IntegrationDomainService {
-    IntegrationCreatedEvent createIntegration(Integration.Draft draft);
+    IntegrationCreatedEvent createIntegration(Integration integration);
 
     void approveIntegration(Integration integration);
 

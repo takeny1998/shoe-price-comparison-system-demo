@@ -16,9 +16,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import lombok.Builder;
+import java.util.Optional;
+import org.jspecify.annotations.Nullable;
+import demo.integration.domain.exception.IntegrationDomainException;
 
 @Accessors(fluent = true)
-public final class Integration extends AggregateRoot<IntegrationId> {
+public final class Integration extends AggregateRoot<@Nullable IntegrationId> {
     @Getter
     private final ProductId productId;
     @Getter
@@ -35,17 +38,15 @@ public final class Integration extends AggregateRoot<IntegrationId> {
     private final Instant observedAt;
     @Getter
     private final Instant validUntil;
-    @Getter
-    private final Instant createdAt;
-    @Getter
-    private IntegrationStatus status;
+    private @Nullable Instant createdAt;
+    private @Nullable IntegrationStatus status;
     private final List<String> failures;
 
     @Builder
-    public Integration(final IntegrationId id, final ProductId productId, final ObservationId observationId,
+    public Integration(final @Nullable IntegrationId id, final ProductId productId, final ObservationId observationId,
                        final long revision, final ProductMarketId market, final TradeType tradeType,
                        final IntegrationLine line, final Instant observedAt, final Instant validUntil,
-                       final Instant createdAt, final IntegrationStatus status, final List<String> failures) {
+                       final @Nullable Instant createdAt, final @Nullable IntegrationStatus status, final List<String> failures) {
         super(id);
         this.productId = productId;
         this.observationId = observationId;
@@ -62,14 +63,26 @@ public final class Integration extends AggregateRoot<IntegrationId> {
 
     public List<String> failures() { return List.copyOf(failures); }
 
-    @Builder
-    public record Draft(ProductId productId, ObservationId observationId, long revision,
-                        ProductMarketId market, TradeType tradeType, IntegrationLine.Draft line,
-                        Instant observedAt, Instant validUntil) {
-        public Integration initialize(final Instant now) {
-            return new Integration(new IntegrationId(UUID.randomUUID()), productId, observationId, revision,
-                    market, tradeType, line.initialize(), observedAt, validUntil, now, IntegrationStatus.PENDING, List.of());
-        }
+    public void initialize(final Instant createdAt) {
+        setId(new IntegrationId(UUID.randomUUID()));
+        status = IntegrationStatus.PENDING;
+        this.createdAt = createdAt;
+        line.initialize();
+    }
+
+    public IntegrationId integrationId() {
+        return Optional.ofNullable(id()).orElseThrow(
+                () -> new IntegrationDomainException("초기화된 통합 회차의 ID가 필요합니다."));
+    }
+
+    public Instant createdAt() {
+        return Optional.ofNullable(createdAt).orElseThrow(
+                () -> new IntegrationDomainException("통합 회차의 생성 시각이 확정되지 않았습니다."));
+    }
+
+    public IntegrationStatus status() {
+        return Optional.ofNullable(status).orElseThrow(
+                () -> new IntegrationDomainException("통합 회차의 상태가 초기화되지 않았습니다."));
     }
 
     public void contribute() {

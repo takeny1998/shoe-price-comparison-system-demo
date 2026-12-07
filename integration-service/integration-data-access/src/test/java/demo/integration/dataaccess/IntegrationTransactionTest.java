@@ -32,6 +32,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 final class IntegrationTransactionTest {
@@ -44,11 +45,16 @@ final class IntegrationTransactionTest {
         final UUID flowId = UUID.randomUUID();
         final UUID sagaId = UUID.randomUUID();
         final ProductId productId = new ProductId(UUID.randomUUID());
-        final IntegrationLine.Draft line = new IntegrationLine.Draft(productId, new CatalogEntryId(UUID.randomUUID()),
-                Optional.empty(), Optional.of(new Money(BigDecimal.TEN)));
-        final Integration integration = new Integration.Draft(productId, new ObservationId(UUID.randomUUID()), 1L,
-                new ProductMarketId("BUY-A", "001"), TradeType.BUYING, line, Instant.EPOCH, Instant.EPOCH.plusSeconds(60))
-                .initialize(Instant.EPOCH);
+        final IntegrationLine line = IntegrationLine.builder().productId(productId)
+                .entryId(new CatalogEntryId(UUID.randomUUID())).sellingPrice(Optional.empty())
+                .buyingPrice(Optional.of(new Money(BigDecimal.TEN))).build();
+        final Integration integration = Integration.builder().productId(productId)
+                .observationId(new ObservationId(UUID.randomUUID())).revision(1L)
+                .market(new ProductMarketId("BUY-A", "001")).tradeType(TradeType.BUYING).line(line)
+                .observedAt(Instant.EPOCH).validUntil(Instant.EPOCH.plusSeconds(60)).failures(List.of()).build();
+        integration.initialize(Instant.EPOCH);
+        assertEquals(IntegrationStatus.PENDING, integration.status());
+        assertNotNull(line.id());
         final UUID contributionId = UUID.randomUUID();
         final ContributionSaga contributed = new ContributionSaga(sagaId, flowId, integration.id(),
                 Optional.of(contributionId), SagaStatus.SUCCEEDED, IntegrationStatus.CONTRIBUTED);
@@ -86,7 +92,10 @@ final class IntegrationTransactionTest {
             throw new IllegalStateException("확정 전 실패");
         }));
 
-        assertEquals(IntegrationStatus.CONTRIBUTED, integrations.findById(integration.id()).orElseThrow().status());
+        final Integration restored = integrations.findById(integration.integrationId()).orElseThrow();
+        assertEquals(integration.integrationId(), restored.id());
+        assertEquals(line.lineId(), restored.line().id());
+        assertEquals(IntegrationStatus.CONTRIBUTED, restored.status());
         assertEquals(Optional.of(contributed), integrationContributions.findContributionSaga(sagaId));
         assertEquals(Optional.of(processing), integrationObservations.findApprovalSaga(sagaId));
         assertEquals(List.of(approval), integrationObservations.findByTypeAndStatus(Type.INTEGRATION_SAGA_NAME, OutboxStatus.STARTED));

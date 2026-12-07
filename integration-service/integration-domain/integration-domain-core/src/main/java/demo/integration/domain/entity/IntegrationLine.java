@@ -12,17 +12,19 @@ import java.util.UUID;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 import lombok.Builder;
+import org.jspecify.annotations.Nullable;
+import demo.integration.domain.exception.IntegrationDomainException;
 
 @Getter
 @Accessors(fluent = true)
-public final class IntegrationLine extends BaseEntity<IntegrationLineId> {
+public final class IntegrationLine extends BaseEntity<@Nullable IntegrationLineId> {
     private final ProductId productId;
     private final CatalogEntryId entryId;
     private final Optional<Money> sellingPrice;
     private final Optional<Money> buyingPrice;
 
     @Builder
-    public IntegrationLine(final IntegrationLineId id, final ProductId productId, final CatalogEntryId entryId,
+    public IntegrationLine(final @Nullable IntegrationLineId id, final ProductId productId, final CatalogEntryId entryId,
                            final Optional<Money> sellingPrice, final Optional<Money> buyingPrice) {
         super(id);
         this.productId = productId;
@@ -31,11 +33,12 @@ public final class IntegrationLine extends BaseEntity<IntegrationLineId> {
         this.buyingPrice = buyingPrice;
     }
 
-    @Builder
-    public record Draft(ProductId productId, CatalogEntryId entryId,
-                        Optional<Money> sellingPrice, Optional<Money> buyingPrice) {
-        public IntegrationLine initialize() {
-            return new IntegrationLine(new IntegrationLineId(UUID.randomUUID()), productId, entryId, sellingPrice, buyingPrice);
-        }
+    public void initialize() {
+        setId(new IntegrationLineId(UUID.randomUUID()));
+    }
+
+    public IntegrationLineId lineId() {
+        return Optional.ofNullable(id()).orElseThrow(
+                () -> new IntegrationDomainException("초기화된 통합 행의 ID가 필요합니다."));
     }
 }

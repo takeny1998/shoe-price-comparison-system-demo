@@ -3,6 +3,7 @@ package demo.integration.dataaccess.adapter;
 import demo.common.domain.valueobject.IntegrationId;
 import demo.integration.application.ports.output.repository.IntegrationRepository;
 import demo.integration.dataaccess.mapper.IntegrationDataAccessMapper;
+import demo.integration.dataaccess.mapper.IntegrationDataAccessMapper.IntegrationSnapshot;
 import demo.integration.domain.entity.Integration;
 import java.util.Optional;
 import java.util.UUID;
@@ -16,15 +17,17 @@ public final class IntegrationRepositoryImpl implements IntegrationRepository {
     @Override
     public void saveCreated(final Integration integration, final UUID flowId) {
         synchronized (transaction) {
-            save(integration);
-            transaction.state().flowIds().put(flowId, integration.id());
+            final IntegrationSnapshot snapshot = mapper.toSnapshot(integration);
+            transaction.state().integrations().put(snapshot.id(), snapshot);
+            transaction.state().flowIds().put(flowId, snapshot.id());
         }
     }
 
     @Override
     public void save(final Integration integration) {
         synchronized (transaction) {
-            transaction.state().integrations().put(integration.id(), mapper.toSnapshot(integration));
+            final IntegrationSnapshot snapshot = mapper.toSnapshot(integration);
+            transaction.state().integrations().put(snapshot.id(), snapshot);
         }
     }
 

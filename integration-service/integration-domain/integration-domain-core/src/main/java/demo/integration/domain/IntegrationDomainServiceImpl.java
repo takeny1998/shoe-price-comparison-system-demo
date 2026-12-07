@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 
 import demo.integration.domain.entity.Integration;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 
 @RequiredArgsConstructor
@@ -12,11 +13,12 @@ public final class IntegrationDomainServiceImpl implements IntegrationDomainServ
     private final Clock clock;
 
     @Override
-    public IntegrationCreatedEvent createIntegration(final Integration.Draft draft) {
-        final Integration integration = draft.initialize(clock.instant());
+    public IntegrationCreatedEvent createIntegration(final Integration integration) {
+        final Instant createdAt = clock.instant();
+        integration.initialize(createdAt);
         return IntegrationCreatedEvent.builder()
                 .integration(integration)
-                .createdAt(integration.createdAt())
+                .createdAt(createdAt)
                 .build();
     }
 

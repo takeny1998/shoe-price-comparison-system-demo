@@ -20,14 +20,14 @@ public final class IntegrationDataAccessMapper {
     public IntegrationSnapshot toSnapshot(final Integration integration) {
         final IntegrationLine line = integration.line();
         final IntegrationLineSnapshot lineSnapshot = IntegrationLineSnapshot.builder()
-                .id(line.id())
+                .id(line.lineId())
                 .productId(line.productId())
                 .entryId(line.entryId())
                 .sellingPrice(line.sellingPrice())
                 .buyingPrice(line.buyingPrice())
                 .build();
         return IntegrationSnapshot.builder()
-                .id(integration.id())
+                .id(integration.integrationId())
                 .productId(integration.productId())
                 .observationId(integration.observationId())
                 .revision(integration.revision())

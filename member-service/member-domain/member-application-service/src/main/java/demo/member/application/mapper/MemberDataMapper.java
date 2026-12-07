@@ -8,14 +8,14 @@ import demo.member.domain.event.MemberRegisteredEvent;
 import demo.member.domain.valueobject.NotificationSettings;
 
 public final class MemberDataMapper {
-    public Member.Draft toMember(final RegisterMemberCommand command) {
-        return Member.Draft.builder()
+    public Member toMember(final RegisterMemberCommand command) {
+        return Member.builder()
                 .settings(new NotificationSettings(command.subscribed(),
                     MembershipGrade.fromLevel(command.gradeLevel()), command.minimumProfit()))
                 .build();
     }
 
     public MemberRegisteredResult toResult(final MemberRegisteredEvent event) {
-        return new MemberRegisteredResult(event.member().id(), event.createdAt());
+        return new MemberRegisteredResult(event.member().memberId(), event.createdAt());
     }
 }

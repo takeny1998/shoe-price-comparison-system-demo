@@ -20,7 +20,8 @@ public final class MemberRepositoryImpl implements MemberRepository {
 
     @Override
     public void save(final Member member) {
-        members.put(member.id(), mapper.toSnapshot(member));
+        final MemberSnapshot snapshot = mapper.toSnapshot(member);
+        members.put(snapshot.id(), snapshot);
     }
 
 }

@@ -8,7 +8,7 @@ import lombok.Builder;
 public final class MemberDataAccessMapper {
     public MemberSnapshot toSnapshot(final Member member) {
         return MemberSnapshot.builder()
-                .id(member.id())
+                .id(member.memberId())
                 .settings(member.settings())
                 .build();
     }

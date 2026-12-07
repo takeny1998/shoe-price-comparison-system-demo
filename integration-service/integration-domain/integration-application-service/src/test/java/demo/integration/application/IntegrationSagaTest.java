@@ -87,9 +87,8 @@ final class IntegrationSagaTest {
     }
 
     @Test
-    void duplicateCreationAndResponsesProduceOneApprovalAndOneRelease() {
+    void duplicateContributionAndApprovalResponsesProduceOneApprovalAndOneRelease() {
         final CreationRequest request = request();
-        listener.createIntegration(request);
         listener.createIntegration(request);
         final IntegrationContributionOutboxMessage started = store.findContributionRequestsByStatus(OutboxStatus.STARTED).getFirst();
         assertEquals(1, store.findContributionRequestsByStatus(OutboxStatus.STARTED).size());

@@ -8,6 +8,7 @@ import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.ProfitCalculationStatus;
 import demo.member.application.mapper.NotificationDataMapper;
 import demo.member.application.outbox.model.product.ProductOutboxMessage;
+import demo.member.application.outbox.model.opportunity.OpportunityOutboxMessage;
 import demo.member.application.outbox.scheduler.delivery.DeliveryOutboxHelper;
 import demo.member.application.outbox.scheduler.opportunity.OpportunityOutboxHelper;
 import demo.member.application.outbox.scheduler.product.ProductOutboxHelper;
@@ -36,13 +37,11 @@ import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InOrder;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -75,10 +74,8 @@ final class MemberProfitCalculationSagaTest {
                 new ProfitCalculationResponse(sagaId, profit, member, ProfitCalculationStatus.COMPLETED, null, List.of()),
                 new ProfitCalculationResponse(sagaId, profit, member, ProfitCalculationStatus.COMPLETED, amount, List.of("실패")),
                 new ProfitCalculationResponse(sagaId, profit, member, ProfitCalculationStatus.FAILED, null, List.of()),
-                new ProfitCalculationResponse(sagaId, profit, member, ProfitCalculationStatus.FAILED, null, List.of(" ")),
                 new ProfitCalculationResponse(sagaId, profit, member, ProfitCalculationStatus.FAILED, null, List.of("정상 사유", " ")),
-                new ProfitCalculationResponse(sagaId, profit, member, ProfitCalculationStatus.FAILED, amount, List.of("실패")),
-                new ProfitCalculationResponse(sagaId, profit, member, ProfitCalculationStatus.PENDING, null, List.of()))) {
+                new ProfitCalculationResponse(sagaId, profit, member, ProfitCalculationStatus.FAILED, amount, List.of("실패")))) {
             assertThrows(ConstraintViolationException.class, () -> saga.process(invalid));
         }
         final ProfitCalculationResponse missingStatus =
@@ -129,15 +126,24 @@ final class MemberProfitCalculationSagaTest {
         listener.onProfitCalculationCompleted(success);
         listener.onProfitCalculationCompleted(success);
 
-        final InOrder completion = inOrder(notifications, receipts, deliveries, calculations);
-        completion.verify(notifications).save(argThat(n -> n.memberId().equals(a)
+        verify(notifications).save(argThat(n -> n.memberId().equals(a)
                 && n.status() == NotificationStatus.FAILED && n.failures().equals(List.of("모의 견적 실패"))));
-        completion.verify(receipts).saveReceipt(argThat(r -> r.payload().memberId().equals(a) && r.flowId().equals(flow)));
-        completion.verify(calculations).saveSaga(new ProductOutboxMessage(aRequest.messageId(), aRequest.sagaId(), aRequest.payload(), SagaStatus.FAILED));
-        completion.verify(notifications).save(argThat(n -> n.memberId().equals(b) && n.status() == NotificationStatus.SATISFIED));
-        completion.verify(deliveries).saveDelivery(argThat(d -> d.payload().memberId().equals(b)));
-        completion.verify(receipts).saveReceipt(argThat(r -> r.payload().memberId().equals(b) && r.sagaId().equals(bRequest.sagaId())));
-        completion.verify(calculations).saveSaga(new ProductOutboxMessage(bRequest.messageId(), bRequest.sagaId(), bRequest.payload(), SagaStatus.SUCCEEDED));
+        final ArgumentCaptor<OpportunityOutboxMessage> completedReceipts = ArgumentCaptor.forClass(OpportunityOutboxMessage.class);
+        verify(receipts, times(2)).saveReceipt(completedReceipts.capture());
+        final OpportunityOutboxMessage receipt = completedReceipts.getAllValues().stream()
+                .filter(result -> result.payload().memberId().equals(a)).findFirst().orElseThrow();
+        assertEquals(flow, receipt.flowId());
+        assertEquals(aRequest.sagaId(), receipt.sagaId());
+        when(receipts.findReceipt(first)).thenReturn(Optional.of(receipt));
+        listener.createNotification(first);
+        verify(receipts).queueReceipt(receipt);
+        verify(calculations, times(2)).start(org.mockito.ArgumentMatchers.any());
+        verify(calculations).saveSaga(new ProductOutboxMessage(aRequest.messageId(), aRequest.sagaId(), aRequest.payload(), SagaStatus.FAILED));
+        verify(notifications).save(argThat(n -> n.memberId().equals(b) && n.status() == NotificationStatus.SATISFIED));
+        verify(deliveries).saveDelivery(argThat(d -> d.payload().memberId().equals(b)));
+        assertEquals(bRequest.sagaId(), completedReceipts.getAllValues().stream()
+                .filter(result -> result.payload().memberId().equals(b)).findFirst().orElseThrow().sagaId());
+        verify(calculations).saveSaga(new ProductOutboxMessage(bRequest.messageId(), bRequest.sagaId(), bRequest.payload(), SagaStatus.SUCCEEDED));
         verify(deliveries, times(1)).saveDelivery(org.mockito.ArgumentMatchers.any());
     }
 

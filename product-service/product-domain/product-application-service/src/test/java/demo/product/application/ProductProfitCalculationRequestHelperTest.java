@@ -5,7 +5,6 @@ import demo.common.domain.valueobject.MembershipGrade;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ObservationId;
 import demo.common.domain.valueobject.ProductId;
-import demo.common.domain.valueobject.ProfitCalculationStatus;
 import demo.product.application.exception.QuoteReferenceMismatchException;
 import demo.product.application.mapper.ProductDataMapper;
 import demo.product.application.outbox.scheduler.member.MemberOutboxHelper;
@@ -18,14 +17,11 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.List;
-import demo.product.domain.event.ProfitCalculationEvent;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -40,18 +36,6 @@ final class ProductProfitCalculationRequestHelperTest {
             UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), new MemberId(UUID.randomUUID()),
             new ProductId(UUID.randomUUID()), new ObservationId(UUID.randomUUID()),
             new ProductId(UUID.randomUUID()), new ObservationId(UUID.randomUUID()), price, price, 0);
-
-    @Test
-    void reportsMissingObservationAsBusinessFailure() {
-        final ProfitCalculationEvent failure = ProfitCalculationEvent.builder().profit(Optional.empty())
-                .failureMessages(List.of("견적 근거가 되는 관측을 찾을 수 없습니다.")).build();
-        when(domain.calculateProfit(Optional.empty(), Optional.empty(), MembershipGrade.LEVEL_0)).thenReturn(failure);
-        helper.calculateProfit(request, MembershipGrade.LEVEL_0);
-        verify(domain).calculateProfit(Optional.empty(), Optional.empty(), MembershipGrade.LEVEL_0);
-        verify(outbox).saveProfitResponse(argThat(response -> response.payload().status() == ProfitCalculationStatus.FAILED
-                && response.payload().profit().isEmpty() && !response.payload().failures().isEmpty()
-                && response.sagaId().equals(request.sagaId())));
-    }
 
     @Test
     void refusesContradictoryObservationBeforePublishingOrReplayingAnOutcome() {

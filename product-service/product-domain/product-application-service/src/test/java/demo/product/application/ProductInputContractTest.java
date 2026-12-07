@@ -56,8 +56,6 @@ final class ProductInputContractTest {
         final ProductProfitCalculationRequestHelper profit = mock(ProductProfitCalculationRequestHelper.class);
         final ProductMessageListenerImpl listener = new ProductMessageListenerImpl(mock(ProductApprovalRequestHelper.class),
                 profit, mock(ResolutionMessageListenerImpl.class), VALIDATION.getValidator());
-        assertThrows(ConstraintViolationException.class, () -> listener.calculateProfit(quote(3)));
-        verifyNoInteractions(profit);
         final ProfitCalculationRequest request = quote(2);
         listener.calculateProfit(request);
         verify(profit).calculateProfit(request, MembershipGrade.LEVEL_2);

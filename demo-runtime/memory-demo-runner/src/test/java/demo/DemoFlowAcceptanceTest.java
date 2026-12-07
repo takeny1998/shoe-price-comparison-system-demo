@@ -1,5 +1,7 @@
 package demo;
 
+import demo.catalog.application.ports.input.service.CatalogApplicationService.CatalogBindingTransferResult;
+import demo.catalog.application.ports.input.service.CatalogApplicationService.CatalogEntryResult;
 import demo.catalog.application.ports.input.service.CatalogApplicationService.RegisterCommand;
 import demo.catalog.application.ports.input.service.CatalogApplicationService.TransferBindingsCommand;
 import demo.common.domain.valueobject.BindingText;
@@ -11,7 +13,6 @@ import demo.common.domain.valueobject.MemberId;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ObservationId;
 import demo.common.domain.valueobject.ProductMarketId;
-import demo.common.domain.valueobject.ProfitCalculationStatus;
 import demo.common.domain.valueobject.TradeType;
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.OpportunityMessages;
@@ -101,8 +102,6 @@ final class DemoFlowAcceptanceTest {
             assertEquals(sellId.value(), ((OpportunityMessages.ReleaseRequest) heldRelease.payload()).integrationId());
             assertEquals(IntegrationStatus.APPROVED, demo.integrations().findById(sellId).orElseThrow().status());
             assertEquals(ContributionStatus.COMPLETED, demo.contributions().findStatus(sellId).orElseThrow());
-            assertEquals(money(100_000), demo.product().findObservation(buying.observationId()).orElseThrow().price());
-            assertEquals(money(150_000), demo.product().findObservation(selling.observationId()).orElseThrow().price());
 
             final List<ProfitFindResult> publicResults = demo.profits().find(new ProfitQuery(entry));
             assertEquals(1, publicResults.size());
@@ -243,14 +242,17 @@ final class DemoFlowAcceptanceTest {
                 }
                 demo.bus().dispatch(message);
             }
-            demo.bus().enqueue(new MessageEnvelope<>(UUID.randomUUID(), held.flowId(), held.sagaId(),
-                    new ProductMessages.ProfitCalculationResponse(calculation.profitId(), a.value(), "FAILED", null, List.of("합성 실패"))));
+            final ProductMessages.ProfitCalculationRequest missingObservation = new ProductMessages.ProfitCalculationRequest(
+                    calculation.profitId(), calculation.memberId(), calculation.buyingProductId(), UUID.randomUUID(),
+                    calculation.sellingProductId(), calculation.sellingObservationId(), calculation.buyingPrice(),
+                    calculation.sellingPrice(), calculation.gradeLevel());
+            demo.bus().dispatch(new MessageEnvelope<>(held.messageId(), held.flowId(), held.sagaId(), missingObservation));
             demo.drainMessages();
 
             final UUID profit = demo.profits().find(new ProfitQuery(entry)).getFirst().id().value();
             assertEquals(profit, calculation.profitId());
             assertEquals(NotificationStatus.FAILED, demo.notifications().findNotification(a, profit).orElseThrow().status());
-            assertEquals(List.of("합성 실패"), demo.notifications().findNotification(a, profit).orElseThrow().failures());
+            assertEquals(List.of("견적 근거가 되는 관측을 찾을 수 없습니다."), demo.notifications().findNotification(a, profit).orElseThrow().failures());
             assertEquals(NotificationStatus.SATISFIED, demo.notifications().findNotification(b, profit).orElseThrow().status());
             assertEquals(b, demo.deliveryOutbox().findDeliveriesByOutboxStatus(OutboxStatus.STARTED).getFirst().payload().memberId());
             assertTrue(demo.bus().failed().isEmpty());
@@ -285,7 +287,8 @@ final class DemoFlowAcceptanceTest {
     @Test
     void transferringBindingReinterpretsTheSameObservationInANewFlow() {
         try (final DemoRuntime demo = DemoConfiguration.start(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> true, receipt -> {})) {
-            final CatalogEntryId previous = registerCatalog(demo);
+            final CatalogEntryResult source = demo.catalog().registerEntry(new RegisterCommand(List.of(BUY, SELL))).entry();
+            final CatalogEntryId previous = source.id();
             final CatalogEntryId target = demo.catalog().registerEntry(new RegisterCommand(
                     List.of(new BindingText("BUY-A:002")))).entry().id();
             final CollectionCommand captured = new CollectionCommand(UUID.randomUUID(), new ObservationId(UUID.randomUUID()),
@@ -294,7 +297,11 @@ final class DemoFlowAcceptanceTest {
             demo.interpret(receipt, BUY, captured.flowId(), NOW);
             demo.drainMessages();
 
-            demo.catalog().transferBindings(new TransferBindingsCommand(previous, target));
+            final CatalogBindingTransferResult transfer = demo.catalog().transferBindings(new TransferBindingsCommand(previous, target));
+            assertEquals(source.bindings().stream().map(binding -> binding.id()).toList(), transfer.moved());
+            assertTrue(demo.catalog().findEntry(previous).orElseThrow().bindings().isEmpty());
+            assertEquals(target, demo.catalog().findBindingOwner(BUY).orElseThrow().id());
+            assertTrue(demo.catalog().findEntry(target).orElseThrow().bindings().containsAll(source.bindings()));
             demo.publishOutboxes();
             final demo.common.messaging.MessageEnvelope<?> reinterpretation = demo.bus().poll().orElseThrow();
             assertInstanceOf(demo.common.messaging.ProductMessages.CatalogInterpretation.class, reinterpretation.payload());

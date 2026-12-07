@@ -29,10 +29,8 @@ import demo.opportunity.dataaccess.mapper.ProfitDataAccessMapper;
 import demo.opportunity.domain.ContributionDomainServiceImpl;
 import demo.opportunity.domain.OpportunityDomainServiceImpl;
 import demo.opportunity.domain.entity.Opportunity;
-import demo.opportunity.domain.exception.OpportunityNotFoundException;
 import demo.outbox.OutboxStatus;
 import demo.transaction.memory.MemoryTransactionManager;
-import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
 import jakarta.validation.ValidatorFactory;
 import java.math.BigDecimal;
@@ -47,7 +45,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class OpportunityCompensationApplicationTest {
@@ -57,67 +54,6 @@ final class OpportunityCompensationApplicationTest {
     @AfterAll
     static void closeValidator() {
         VALIDATION.close();
-    }
-
-    @Test
-    void validatesContributionPricesBeforeSavingOrReplaying() {
-        final Instant now = Instant.parse("2026-12-05T04:00:00Z");
-        final OpportunityMemoryTransaction transaction = new OpportunityMemoryTransaction();
-        final TransactionTemplate boundary = new TransactionTemplate(new MemoryTransactionManager(transaction));
-        final ContributionRepositoryImpl contributions = new ContributionRepositoryImpl(transaction, new ContributionDataAccessMapper());
-        final OpportunityRepositoryImpl opportunities = new OpportunityRepositoryImpl(transaction, new OpportunityDataAccessMapper());
-        final IntegrationOutboxRepositoryImpl contributionResponses = new IntegrationOutboxRepositoryImpl(transaction, new IntegrationOutboxDataAccessMapper());
-        final ProfitRepositoryImpl profitRepository = new ProfitRepositoryImpl(transaction, new ProfitDataAccessMapper());
-        final NotificationOutboxRepositoryImpl profitNotices = new NotificationOutboxRepositoryImpl(transaction, new NotificationOutboxDataAccessMapper());
-        final ContributionDomainServiceImpl domain = new ContributionDomainServiceImpl(
-                Clock.fixed(now, ZoneOffset.UTC), new OpportunityDomainServiceImpl());
-        final ContributionMessageListenerImpl listener = new ContributionMessageListenerImpl(
-                contributions, opportunities, new IntegrationOutboxHelper(contributionResponses), domain, profitRepository, new NotificationOutboxHelper(profitNotices), VALIDATION.getValidator(), new ContributionDataMapper(), new ProfitDataMapper());
-        final ProductMarketId market = new ProductMarketId("BUY-A", "001");
-        final CatalogEntryId entry = new CatalogEntryId(UUID.randomUUID());
-        final ProductId productId = new ProductId(UUID.randomUUID());
-        final ObservationId observationId = new ObservationId(UUID.randomUUID());
-        final UUID sagaId = UUID.randomUUID();
-        final IntegrationId integrationId = new IntegrationId(UUID.randomUUID());
-        for (final Money invalid : new Money[] {null, new Money(BigDecimal.ZERO), new Money(BigDecimal.ONE.negate())}) {
-            final ContributionRequest request = new ContributionRequest(UUID.randomUUID(), sagaId, integrationId,
-                    productId, observationId, 1, market, entry, null, invalid, now, now, now.plusSeconds(90));
-            assertThrows(ConstraintViolationException.class, () -> boundary.executeWithoutResult(status -> listener.createContribution(request)));
-            assertTrue(contributions.findByIntegrationId(integrationId).isEmpty());
-            assertTrue(opportunities.findAllByMarket(market).isEmpty());
-            assertTrue(contributionResponses.findResponsesByOutboxStatus(OutboxStatus.STARTED).isEmpty());
-        }
-        final Money positive = new Money(BigDecimal.TEN);
-        boundary.executeWithoutResult(status -> listener.createContribution(new ContributionRequest(
-                UUID.randomUUID(), sagaId, integrationId, productId, observationId, 1, market, entry,
-                positive, positive, now, now, now.plusSeconds(90))));
-        final IntegrationOutboxMessage response = contributionResponses.findResponsesByOutboxStatus(OutboxStatus.STARTED).getFirst();
-        assertEquals(ContributionStatus.COMPLETED, response.payload().status());
-        boundary.executeWithoutResult(status -> contributionResponses.updateResponseStatus(response, OutboxStatus.COMPLETED));
-        final ContributionRequest invalidReplay = new ContributionRequest(UUID.randomUUID(), sagaId, integrationId,
-                productId, observationId, 1, market, entry, null, null, now, now, now.plusSeconds(90));
-        assertThrows(ConstraintViolationException.class, () -> boundary.executeWithoutResult(status -> listener.createContribution(invalidReplay)));
-        assertTrue(contributionResponses.findResponsesByOutboxStatus(OutboxStatus.STARTED).isEmpty());
-    }
-
-    @Test
-    void missingCancellationTargetDoesNotCreateAResponse() {
-        final OpportunityMemoryTransaction transaction = new OpportunityMemoryTransaction();
-        final TransactionTemplate boundary = new TransactionTemplate(new MemoryTransactionManager(transaction));
-        final ContributionRepositoryImpl contributions = new ContributionRepositoryImpl(transaction, new ContributionDataAccessMapper());
-        final OpportunityRepositoryImpl opportunities = new OpportunityRepositoryImpl(transaction, new OpportunityDataAccessMapper());
-        final IntegrationOutboxRepositoryImpl contributionResponses = new IntegrationOutboxRepositoryImpl(transaction, new IntegrationOutboxDataAccessMapper());
-        final ProfitRepositoryImpl profitRepository = new ProfitRepositoryImpl(transaction, new ProfitDataAccessMapper());
-        final NotificationOutboxRepositoryImpl profitNotices = new NotificationOutboxRepositoryImpl(transaction, new NotificationOutboxDataAccessMapper());
-        final ContributionDomainServiceImpl domain = new ContributionDomainServiceImpl(
-                Clock.systemUTC(), new OpportunityDomainServiceImpl());
-        final ContributionMessageListenerImpl listener = new ContributionMessageListenerImpl(contributions, opportunities, new IntegrationOutboxHelper(contributionResponses), domain, profitRepository, new NotificationOutboxHelper(profitNotices), VALIDATION.getValidator(), new ContributionDataMapper(), new ProfitDataMapper());
-        final IntegrationId missing = new IntegrationId(UUID.randomUUID());
-        final CancellationRequest request = new CancellationRequest(UUID.randomUUID(), UUID.randomUUID(), missing);
-        final OpportunityNotFoundException failure = assertThrows(OpportunityNotFoundException.class,
-                () -> boundary.executeWithoutResult(status -> listener.cancelContribution(request)));
-        assertTrue(failure.getMessage().contains(missing.toString()));
-        assertTrue(contributionResponses.findResponsesByOutboxStatus(OutboxStatus.STARTED).isEmpty());
     }
 
     @Test

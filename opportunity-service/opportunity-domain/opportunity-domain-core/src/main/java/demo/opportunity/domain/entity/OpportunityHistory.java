@@ -9,7 +9,6 @@ import demo.opportunity.domain.valueobject.ContributionId;
 import demo.opportunity.domain.valueobject.OpportunityHistoryId;
 import demo.opportunity.domain.valueobject.OpportunityId;
 import java.time.Instant;
-import java.util.UUID;
 
 import lombok.Getter;
 import lombok.experimental.Accessors;
@@ -41,11 +40,5 @@ public final class OpportunityHistory extends BaseEntity<OpportunityHistoryId> {
 
     public Optional<Opportunity.State> activePrevious() {
         return previous.filter(Opportunity.State::isActive);
-    }
-
-    public static OpportunityHistory capture(
-            final Opportunity current, final ContributionId contributionId, final Instant capturedAt) {
-        return new OpportunityHistory(new OpportunityHistoryId(UUID.randomUUID()), contributionId, current.opportunityId(),
-                current.marketId(), current.entryId(), current.state(), capturedAt);
     }
 }

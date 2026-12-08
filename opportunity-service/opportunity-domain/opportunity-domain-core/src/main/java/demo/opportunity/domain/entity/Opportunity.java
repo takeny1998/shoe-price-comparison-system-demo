@@ -1,5 +1,7 @@
 package demo.opportunity.domain.entity;
 
+import demo.opportunity.domain.valueobject.ContributionId;
+import demo.opportunity.domain.valueobject.OpportunityHistoryId;
 import demo.opportunity.domain.exception.OpportunityDomainException;
 import org.jspecify.annotations.Nullable;
 import demo.common.domain.entity.BaseEntity;
@@ -47,6 +49,19 @@ public final class Opportunity extends BaseEntity<@Nullable OpportunityId> {
     public OpportunityId opportunityId() {
         return Optional.ofNullable(id()).orElseThrow(
                 () -> new OpportunityDomainException("초기화된 Opportunity ID가 필요합니다."));
+    }
+
+    public OpportunityHistory constructHistory(
+            final ContributionId contributionId, final Instant capturedAt) {
+        return OpportunityHistory.builder()
+                .id(new OpportunityHistoryId(UUID.randomUUID()))
+                .contributionId(contributionId)
+                .opportunityId(opportunityId())
+                .marketId(marketId)
+                .entryId(entryId)
+                .previous(state)
+                .capturedAt(capturedAt)
+                .build();
     }
 
     public boolean isActive() {

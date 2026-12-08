@@ -7,7 +7,6 @@ import demo.common.domain.valueobject.Money;
 import demo.opportunity.domain.entity.Contribution;
 import demo.opportunity.domain.event.ContributionReleasedEvent;
 import demo.opportunity.domain.entity.Opportunity;
-import demo.opportunity.domain.entity.OpportunityHistory;
 import demo.opportunity.domain.entity.Profit;
 import demo.opportunity.domain.valueobject.ContributionLine;
 import java.time.Instant;
@@ -24,8 +23,7 @@ public final class OpportunityDomainServiceImpl implements OpportunityDomainServ
                 .filter(opportunity -> opportunity.entryId().equals(line.catalogEntryId()) || opportunity.isActive())
                 .toList();
         changed.forEach(Opportunity::initializeIdentityIfAbsent);
-        contribution.bindHistories(changed.stream()
-                .map(opportunity -> OpportunityHistory.capture(opportunity, contribution.contributionId(), createdAt)).toList());
+        contribution.constructHistories(changed, createdAt);
         for (final Opportunity opportunity : changed) {
             if (opportunity.entryId().equals(line.catalogEntryId())) {
                 opportunity.apply(contribution.integrationId(), line.productId(), contribution.observationId(),

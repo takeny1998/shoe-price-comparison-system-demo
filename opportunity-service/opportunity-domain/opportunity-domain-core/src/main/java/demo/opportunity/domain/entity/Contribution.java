@@ -93,8 +93,11 @@ public final class Contribution extends AggregateRoot<@Nullable ContributionId> 
                 () -> new OpportunityDomainException("기여 결과가 확정되지 않았습니다."));
     }
 
-    public void bindHistories(final List<OpportunityHistory> captured) {
-        histories = List.copyOf(captured);
+    public void constructHistories(final List<Opportunity> changed, final Instant createdAt) {
+        final ContributionId id = contributionId();
+        histories = changed.stream()
+                .map(opportunity -> opportunity.constructHistory(id, createdAt))
+                .toList();
     }
 
     public void updateStatus(final ContributionStatus next) {

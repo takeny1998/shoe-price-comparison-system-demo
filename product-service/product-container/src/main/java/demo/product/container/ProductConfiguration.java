@@ -56,8 +56,8 @@ public class ProductConfiguration {
 
     @Bean
     BeanFactoryTransactionAttributeSourceAdvisor productTransactionAdvisor(
-            @Qualifier("productTransactionManager") final TransactionManager manager) {
-        return TransactionAdvisors.forTypes(manager,
+            @Qualifier("productTransactionManager") final TransactionManager manager, final TransactionAdvisors advisors) {
+        return advisors.constructAdvisor(manager,
                 IntegrationOutboxHelper.class,
                 MemberOutboxHelper.class,
                 ProductApplicationServiceImpl.class,

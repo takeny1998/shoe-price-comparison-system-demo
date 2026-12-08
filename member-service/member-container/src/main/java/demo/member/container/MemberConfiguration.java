@@ -71,8 +71,8 @@ public class MemberConfiguration {
 
     @Bean
     BeanFactoryTransactionAttributeSourceAdvisor memberTransactionAdvisor(
-            @Qualifier("memberTransactionManager") final TransactionManager manager) {
-        return TransactionAdvisors.forTypes(manager,
+            @Qualifier("memberTransactionManager") final TransactionManager manager, final TransactionAdvisors advisors) {
+        return advisors.constructAdvisor(manager,
                 DeliveryOutboxHelper.class,
                 MemberApplicationServiceImpl.class,
                 MemberProfitCalculationSaga.class,

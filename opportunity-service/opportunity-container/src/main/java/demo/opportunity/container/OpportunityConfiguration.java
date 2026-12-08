@@ -54,8 +54,8 @@ public class OpportunityConfiguration {
 
     @Bean
     BeanFactoryTransactionAttributeSourceAdvisor opportunityTransactionAdvisor(
-            @Qualifier("opportunityTransactionManager") final TransactionManager manager) {
-        return TransactionAdvisors.forTypes(manager,
+            @Qualifier("opportunityTransactionManager") final TransactionManager manager, final TransactionAdvisors advisors) {
+        return advisors.constructAdvisor(manager,
                 ContributionMessageListenerImpl.class,
                 IntegrationOutboxHelper.class,
                 NotificationOutboxHelper.class,

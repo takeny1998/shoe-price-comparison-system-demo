@@ -7,9 +7,7 @@ import org.springframework.transaction.interceptor.BeanFactoryTransactionAttribu
 import org.springframework.transaction.interceptor.TransactionInterceptor;
 
 public final class TransactionAdvisors {
-    private TransactionAdvisors() {}
-
-    public static BeanFactoryTransactionAttributeSourceAdvisor forTypes(
+    public BeanFactoryTransactionAttributeSourceAdvisor constructAdvisor(
             final TransactionManager manager, final Class<?>... types) {
         final Set<Class<?>> targets = Set.of(types);
         final AnnotationTransactionAttributeSource attributes = new AnnotationTransactionAttributeSource();

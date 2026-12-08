@@ -37,8 +37,8 @@ public class CatalogConfiguration {
 
     @Bean
     BeanFactoryTransactionAttributeSourceAdvisor catalogTransactionAdvisor(
-            @Qualifier("catalogTransactionManager") final TransactionManager manager) {
-        return TransactionAdvisors.forTypes(manager,
+            @Qualifier("catalogTransactionManager") final TransactionManager manager, final TransactionAdvisors advisors) {
+        return advisors.constructAdvisor(manager,
                 CatalogApplicationServiceImpl.class,
                 ProductOutboxHelper.class);
     }

@@ -79,8 +79,8 @@ final class MemoryTransactionConfigurationTest {
             return new MemoryTransactionManager(counter);
         }
 
-        @Bean BeanFactoryTransactionAttributeSourceAdvisor advisor(final TransactionManager manager) {
-            return TransactionAdvisors.forTypes(manager, Writer.class, JoinedWriter.class);
+        @Bean BeanFactoryTransactionAttributeSourceAdvisor advisor(final TransactionManager manager, final TransactionAdvisors advisors) {
+            return advisors.constructAdvisor(manager, Writer.class, JoinedWriter.class);
         }
     }
 

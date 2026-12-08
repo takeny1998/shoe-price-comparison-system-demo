@@ -57,8 +57,8 @@ public class IntegrationConfiguration {
 
     @Bean
     BeanFactoryTransactionAttributeSourceAdvisor integrationTransactionAdvisor(
-            @Qualifier("integrationTransactionManager") final TransactionManager manager) {
-        return TransactionAdvisors.forTypes(manager,
+            @Qualifier("integrationTransactionManager") final TransactionManager manager, final TransactionAdvisors advisors) {
+        return advisors.constructAdvisor(manager,
                 IntegrationApplicationServiceImpl.class,
                 IntegrationApprovalSaga.class,
                 IntegrationContributionOutboxHelper.class,

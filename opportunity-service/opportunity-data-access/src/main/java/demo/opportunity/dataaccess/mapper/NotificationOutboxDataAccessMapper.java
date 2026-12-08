@@ -1,13 +1,11 @@
 package demo.opportunity.dataaccess.mapper;
 
 import demo.opportunity.application.outbox.model.notification.NotificationOutboxMessage;
-import demo.opportunity.application.outbox.model.notification.NotificationEventPayload;
-import java.util.UUID;
-import lombok.Builder;
+import demo.opportunity.dataaccess.entity.NotificationOutboxEntity;
 
 public final class NotificationOutboxDataAccessMapper {
-    public Snapshot toSnapshot(final NotificationOutboxMessage message) {
-        return Snapshot.builder()
+    public NotificationOutboxEntity toEntity(final NotificationOutboxMessage message) {
+        return NotificationOutboxEntity.builder()
                 .messageId(message.messageId())
                 .flowId(message.flowId())
                 .sagaId(message.sagaId())
@@ -16,16 +14,13 @@ public final class NotificationOutboxDataAccessMapper {
                 .build();
     }
 
-    public NotificationOutboxMessage toDomain(final Snapshot snapshot) {
+    public NotificationOutboxMessage toDomain(final NotificationOutboxEntity entity) {
         return NotificationOutboxMessage.builder()
-                .messageId(snapshot.messageId())
-                .flowId(snapshot.flowId())
-                .sagaId(snapshot.sagaId())
-                .type(snapshot.type())
-                .payload(snapshot.payload())
+                .messageId(entity.messageId())
+                .flowId(entity.flowId())
+                .sagaId(entity.sagaId())
+                .type(entity.type())
+                .payload(entity.payload())
                 .build();
     }
-
-    @Builder
-    public record Snapshot(UUID messageId, UUID flowId, UUID sagaId, String type, NotificationEventPayload payload) {}
 }

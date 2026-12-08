@@ -19,29 +19,29 @@ public final class IntegrationOutboxRepositoryImpl implements IntegrationOutboxR
     @Override
     public Optional<IntegrationOutboxMessage> findResponse(final UUID sagaId, final List<ContributionStatus> contributionStatuses) {
         return transaction.state().responses().values().stream()
-                .filter(snapshot -> snapshot.type().equals(IntegrationOutboxMessage.INTEGRATION_SAGA_NAME))
-                .filter(snapshot -> snapshot.sagaId().equals(sagaId) && contributionStatuses.contains(snapshot.payload().status()))
+                .filter(entity -> entity.type().equals(IntegrationOutboxMessage.INTEGRATION_SAGA_NAME))
+                .filter(entity -> entity.sagaId().equals(sagaId) && contributionStatuses.contains(entity.payload().status()))
                 .findFirst()
                 .map(mapper::toDomain);
     }
 
     @Override
     public void queueResponse(final IntegrationOutboxMessage response) {
-        transaction.writableState().pendingResponses().queue(response.messageId(), mapper.toSnapshot(response));
+        transaction.writableState().pendingResponses().queue(response.messageId(), mapper.toEntity(response));
     }
 
     @Override
     public void saveResponse(final IntegrationOutboxMessage response) {
         final OpportunityMemoryTransaction.State state = transaction.writableState();
         final ResponseKey key = new ResponseKey(response.sagaId(), response.payload().status() == ContributionStatus.CANCELLED);
-        state.responses().put(key, mapper.toSnapshot(response));
-        state.pendingResponses().save(response.messageId(), mapper.toSnapshot(response));
+        state.responses().put(key, mapper.toEntity(response));
+        state.pendingResponses().save(response.messageId(), mapper.toEntity(response));
     }
 
     @Override
     public List<IntegrationOutboxMessage> findResponsesByOutboxStatus(final OutboxStatus status) {
         return transaction.state().pendingResponses().findByStatus(status).stream()
-                .filter(snapshot -> snapshot.type().equals(IntegrationOutboxMessage.INTEGRATION_SAGA_NAME))
+                .filter(entity -> entity.type().equals(IntegrationOutboxMessage.INTEGRATION_SAGA_NAME))
                 .map(mapper::toDomain)
                 .toList();
     }

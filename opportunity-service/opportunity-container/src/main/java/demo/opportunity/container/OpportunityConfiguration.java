@@ -207,8 +207,9 @@ public class OpportunityConfiguration {
     }
 
     @Bean
-    ContributionDataAccessMapper opportunityContributionDataAccessMapper() {
-        return new ContributionDataAccessMapper();
+    ContributionDataAccessMapper opportunityContributionDataAccessMapper(
+            final OpportunityDataAccessMapper opportunityDataAccessMapper) {
+        return new ContributionDataAccessMapper(opportunityDataAccessMapper);
     }
 
     @Bean

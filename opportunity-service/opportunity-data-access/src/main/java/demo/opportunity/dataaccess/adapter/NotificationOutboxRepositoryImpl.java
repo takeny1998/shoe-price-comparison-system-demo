@@ -15,13 +15,13 @@ public final class NotificationOutboxRepositoryImpl implements NotificationOutbo
 
     @Override
     public void saveNotice(final NotificationOutboxMessage message) {
-        transaction.writableState().notices().save(message.messageId(), mapper.toSnapshot(message));
+        transaction.writableState().notices().save(message.messageId(), mapper.toEntity(message));
     }
 
     @Override
     public List<NotificationOutboxMessage> findNoticesByOutboxStatus(final OutboxStatus status) {
         return transaction.state().notices().findByStatus(status).stream()
-                .filter(snapshot -> snapshot.type().equals(NotificationOutboxMessage.PROFITABILITY_NOTIFICATION_FLOW_NAME))
+                .filter(entity -> entity.type().equals(NotificationOutboxMessage.PROFITABILITY_NOTIFICATION_FLOW_NAME))
                 .map(mapper::toDomain)
                 .toList();
     }

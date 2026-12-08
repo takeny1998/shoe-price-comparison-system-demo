@@ -1,11 +1,11 @@
 package demo.opportunity.dataaccess.adapter;
 
 import demo.common.domain.valueobject.IntegrationId;
-import demo.opportunity.dataaccess.mapper.IntegrationOutboxDataAccessMapper;
-import demo.opportunity.dataaccess.mapper.NotificationOutboxDataAccessMapper;
-import demo.opportunity.dataaccess.mapper.ContributionDataAccessMapper.ContributionSnapshot;
-import demo.opportunity.dataaccess.mapper.OpportunityDataAccessMapper.OpportunitySnapshot;
-import demo.opportunity.dataaccess.mapper.ProfitDataAccessMapper.ProfitSnapshot;
+import demo.opportunity.dataaccess.entity.ContributionEntity;
+import demo.opportunity.dataaccess.entity.IntegrationOutboxEntity;
+import demo.opportunity.dataaccess.entity.NotificationOutboxEntity;
+import demo.opportunity.dataaccess.entity.OpportunityEntity;
+import demo.opportunity.dataaccess.entity.ProfitEntity;
 import demo.opportunity.domain.valueobject.OpportunityId;
 import demo.opportunity.domain.valueobject.ProfitId;
 import demo.outbox.memory.MemoryOutbox;
@@ -29,10 +29,10 @@ public final class OpportunityMemoryTransaction extends MemoryTransaction<Opport
 
     record ResponseKey(UUID sagaId, boolean cancellation) {}
 
-    record State(Map<IntegrationId, ContributionSnapshot> contributions,
-                         Map<OpportunityId, OpportunitySnapshot> opportunities, Map<ProfitId, ProfitSnapshot> profits,
-                         Map<ResponseKey, IntegrationOutboxDataAccessMapper.Snapshot> responses, MemoryOutbox<IntegrationOutboxDataAccessMapper.Snapshot> pendingResponses,
-                         MemoryOutbox<NotificationOutboxDataAccessMapper.Snapshot> notices) {
+    record State(Map<IntegrationId, ContributionEntity> contributions,
+                         Map<OpportunityId, OpportunityEntity> opportunities, Map<ProfitId, ProfitEntity> profits,
+                         Map<ResponseKey, IntegrationOutboxEntity> responses, MemoryOutbox<IntegrationOutboxEntity> pendingResponses,
+                         MemoryOutbox<NotificationOutboxEntity> notices) {
         private State() {
             this(new HashMap<>(), new HashMap<>(), new HashMap<>(), new HashMap<>(), new MemoryOutbox<>(), new MemoryOutbox<>());
         }

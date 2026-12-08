@@ -19,6 +19,6 @@ public final class ContributionRepositoryImpl implements ContributionRepository 
 
     @Override
     public void save(final Contribution contribution) {
-        transaction.writableState().contributions().put(contribution.integrationId(), contributionMapper.toSnapshot(contribution));
+        transaction.writableState().contributions().put(contribution.integrationId(), contributionMapper.toEntity(contribution));
     }
 }

@@ -93,6 +93,7 @@ public final class Opportunity extends BaseEntity<@Nullable OpportunityId> {
         state = history.previous().or(() -> state.map(applied -> applied.withInvalidatedAt(compensatedAt)));
     }
 
+    @Builder
     public record State(IntegrationId integrationId, ProductId productId, ObservationId observationId,
                         Optional<Money> sellingPrice, Optional<Money> buyingPrice, Instant authorityAt,
                         Instant integratedAt, Instant validUntil, Optional<Instant> invalidatedAt) {

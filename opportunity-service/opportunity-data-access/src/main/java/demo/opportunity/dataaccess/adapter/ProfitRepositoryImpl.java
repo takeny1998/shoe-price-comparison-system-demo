@@ -22,7 +22,7 @@ public final class ProfitRepositoryImpl implements ProfitRepository {
     public void saveProfits(final List<Profit> profits) {
         final OpportunityMemoryTransaction.State state = transaction.writableState();
         for (final Profit profit : profits) {
-            state.profits().put(profit.id(), profitMapper.toSnapshot(profit));
+            state.profits().put(profit.id(), profitMapper.toEntity(profit));
         }
     }
 }

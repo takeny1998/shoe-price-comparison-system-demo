@@ -1,13 +1,11 @@
 package demo.opportunity.dataaccess.mapper;
 
 import demo.opportunity.application.outbox.model.integration.IntegrationOutboxMessage;
-import demo.opportunity.application.outbox.model.integration.ContributionEventPayload;
-import java.util.UUID;
-import lombok.Builder;
+import demo.opportunity.dataaccess.entity.IntegrationOutboxEntity;
 
 public final class IntegrationOutboxDataAccessMapper {
-    public Snapshot toSnapshot(final IntegrationOutboxMessage message) {
-        return Snapshot.builder()
+    public IntegrationOutboxEntity toEntity(final IntegrationOutboxMessage message) {
+        return IntegrationOutboxEntity.builder()
                 .messageId(message.messageId())
                 .flowId(message.flowId())
                 .sagaId(message.sagaId())
@@ -16,16 +14,13 @@ public final class IntegrationOutboxDataAccessMapper {
                 .build();
     }
 
-    public IntegrationOutboxMessage toDomain(final Snapshot snapshot) {
+    public IntegrationOutboxMessage toDomain(final IntegrationOutboxEntity entity) {
         return IntegrationOutboxMessage.builder()
-                .messageId(snapshot.messageId())
-                .flowId(snapshot.flowId())
-                .sagaId(snapshot.sagaId())
-                .type(snapshot.type())
-                .payload(snapshot.payload())
+                .messageId(entity.messageId())
+                .flowId(entity.flowId())
+                .sagaId(entity.sagaId())
+                .type(entity.type())
+                .payload(entity.payload())
                 .build();
     }
-
-    @Builder
-    public record Snapshot(UUID messageId, UUID flowId, UUID sagaId, String type, ContributionEventPayload payload) {}
 }

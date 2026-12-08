@@ -1,5 +1,10 @@
 package demo.product.domain.entity;
 
+import java.time.Instant;
+import demo.product.domain.valueobject.IntegrationAcceptanceId;
+import demo.product.domain.entity.IntegrationApproval;
+import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.IntegrationApprovalStatus;
 import demo.common.domain.entity.AggregateRoot;
 
 import java.util.Optional;
@@ -31,6 +36,20 @@ public final class Product extends AggregateRoot<@Nullable ProductId> {
         this.market = market;
         this.tradeType = tradeType;
         this.currentObservationId = currentObservationId;
+    }
+
+    public IntegrationApproval constructApproval(
+            final Observation observation, final IntegrationId integrationId, final long revision,
+            final IntegrationApprovalStatus status, final Instant createdAt) {
+        return IntegrationApproval.builder()
+                .id(new IntegrationAcceptanceId(UUID.randomUUID()))
+                .integrationId(integrationId)
+                .productId(productId())
+                .observationId(observation.id())
+                .revision(revision)
+                .status(status)
+                .createdAt(createdAt)
+                .build();
     }
 
     public void initialize() {

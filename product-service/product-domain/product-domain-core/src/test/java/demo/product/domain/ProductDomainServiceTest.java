@@ -1,5 +1,7 @@
 package demo.product.domain;
 
+import demo.product.domain.event.IntegrationAcceptedEvent;
+import demo.product.domain.event.IntegrationFailedEvent;
 import demo.product.domain.exception.ProductDomainException;
 import java.util.Optional;
 import demo.common.domain.valueobject.CatalogEntryId;
@@ -24,6 +26,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -56,8 +59,13 @@ final class ProductDomainServiceTest {
         final IntegrationId integrationId = new IntegrationId(UUID.randomUUID());
         final IncomingIntegration correct = new IncomingIntegration(integrationId, observation.id(), 1);
         final IncomingIntegration wrongRevision = new IncomingIntegration(integrationId, observation.id(), 0);
-        assertEquals(IntegrationApprovalStatus.APPROVED, domain.acceptIntegration(product, observation, correct).approval().status());
-        assertEquals(1, domain.acceptIntegration(product, observation, wrongRevision).failureMessages().size());
+        final IntegrationAcceptedEvent accepted = assertInstanceOf(IntegrationAcceptedEvent.class,
+                domain.acceptIntegration(product, observation, correct));
+        assertEquals(IntegrationApprovalStatus.APPROVED, accepted.approval().status());
+        final IntegrationFailedEvent rejected = assertInstanceOf(IntegrationFailedEvent.class,
+                domain.acceptIntegration(product, observation, wrongRevision));
+        assertEquals(IntegrationApprovalStatus.FAILED, rejected.approval().status());
+        assertEquals(1, rejected.failureMessages().size());
 
         domain.acceptCollection(product, observationFor(product, TIME.plusSeconds(10)), Optional.of(observation));
         assertEquals(1, domain.acceptIntegration(product, observation, correct).failureMessages().size());

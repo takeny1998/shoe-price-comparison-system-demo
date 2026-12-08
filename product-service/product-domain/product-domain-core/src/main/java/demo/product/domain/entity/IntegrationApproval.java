@@ -12,7 +12,6 @@ import demo.common.domain.valueobject.ObservationId;
 import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.IntegrationApprovalStatus;
 import java.time.Instant;
-import java.util.UUID;
 import lombok.Builder;
 
 @Accessors(fluent = true)
@@ -41,13 +40,6 @@ public final class IntegrationApproval extends AggregateRoot<IntegrationAcceptan
         this.revision = revision;
         this.status = status;
         this.createdAt = createdAt;
-    }
-
-    public static IntegrationApproval create(final IntegrationId integrationId, final ProductId productId,
-                                             final ObservationId observationId, final long revision,
-                                             final IntegrationApprovalStatus status, final Instant now) {
-        return new IntegrationApproval(new IntegrationAcceptanceId(UUID.randomUUID()), integrationId, productId, observationId,
-                revision, status, now);
     }
 
     public void updateStatus(final IntegrationApprovalStatus next) {

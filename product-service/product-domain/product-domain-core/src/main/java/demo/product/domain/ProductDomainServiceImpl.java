@@ -54,20 +54,20 @@ public final class ProductDomainServiceImpl implements ProductDomainService {
         if (observation.revision() != incoming.revision()) {
             failures.add("관측 해석 Revision이 일치하지 않습니다.");
         }
-        final IntegrationApprovalStatus status = failures.isEmpty()
-                ? IntegrationApprovalStatus.APPROVED : IntegrationApprovalStatus.FAILED;
         final Instant createdAt = clock.instant();
-        final IntegrationApproval approval = IntegrationApproval.create(incoming.integrationId(), product.productId(),
-                observation.id(), incoming.revision(), status, createdAt);
         if (!failures.isEmpty()) {
+            final IntegrationApproval rejected = product.constructApproval(
+                    observation, incoming.integrationId(), incoming.revision(), IntegrationApprovalStatus.FAILED, createdAt);
             return IntegrationFailedEvent.builder()
-                    .approval(approval)
-                    .createdAt(createdAt)
+                    .approval(rejected)
                     .failureMessages(failures)
+                    .createdAt(createdAt)
                     .build();
         }
+        final IntegrationApproval approved = product.constructApproval(
+                observation, incoming.integrationId(), incoming.revision(), IntegrationApprovalStatus.APPROVED, createdAt);
         return IntegrationAcceptedEvent.builder()
-                .approval(approval)
+                .approval(approved)
                 .createdAt(createdAt)
                 .build();
     }

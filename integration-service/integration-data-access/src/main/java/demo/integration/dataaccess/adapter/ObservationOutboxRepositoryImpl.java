@@ -4,6 +4,7 @@ import demo.integration.application.outbox.model.observation.ApprovalSaga;
 import demo.integration.application.outbox.model.observation.ObservationOutboxMessage;
 import demo.integration.application.outbox.model.observation.ObservationOutboxMessage.Type;
 import demo.integration.application.ports.output.repository.ObservationOutboxRepository;
+import demo.integration.dataaccess.entity.ObservationOutboxEntity;
 import demo.integration.dataaccess.mapper.ObservationOutboxDataAccessMapper;
 import demo.outbox.OutboxStatus;
 import demo.outbox.memory.MemoryOutbox;
@@ -22,22 +23,23 @@ public final class ObservationOutboxRepositoryImpl implements ObservationOutboxR
         return transaction.state().observations().findAll().stream()
                 .filter(message -> message.type() == Type.INTEGRATION_SAGA_NAME)
                 .flatMap(message -> message.saga().stream())
-                .filter(saga -> saga.sagaId().equals(sagaId)).findFirst();
+                .filter(saga -> saga.sagaId().equals(sagaId))
+                .map(mapper::toSaga).findFirst();
     }
 
     @Override
     public void saveApprovalSaga(final ApprovalSaga saga) {
-        final MemoryOutbox<ObservationOutboxDataAccessMapper.Snapshot> outbox = transaction.writableState().observations();
+        final MemoryOutbox<ObservationOutboxEntity> outbox = transaction.writableState().observations();
         outbox.findAll().stream()
                 .filter(message -> message.type() == Type.INTEGRATION_SAGA_NAME)
                 .filter(message -> message.saga().filter(previous -> previous.sagaId().equals(saga.sagaId())).isPresent())
-                .forEach(snapshot -> outbox.replaceMessage(snapshot.messageId(),
-                        mapper.toSnapshot(mapper.toDomain(snapshot).withSaga(saga))));
+                .forEach(entity -> outbox.replaceMessage(entity.messageId(),
+                        mapper.toEntity(mapper.toDomain(entity).withSaga(saga))));
     }
 
     @Override
     public void saveObservationMessage(final ObservationOutboxMessage<?> message) {
-        transaction.writableState().observations().queue(message.messageId(), mapper.toSnapshot(message));
+        transaction.writableState().observations().queue(message.messageId(), mapper.toEntity(message));
     }
 
     @Override

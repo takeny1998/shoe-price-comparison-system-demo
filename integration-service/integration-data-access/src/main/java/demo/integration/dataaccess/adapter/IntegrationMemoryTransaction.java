@@ -1,10 +1,10 @@
 package demo.integration.dataaccess.adapter;
 
 import demo.common.domain.valueobject.IntegrationId;
-import demo.integration.dataaccess.mapper.IntegrationDataAccessMapper.IntegrationSnapshot;
+import demo.integration.dataaccess.entity.IntegrationContributionOutboxEntity;
+import demo.integration.dataaccess.entity.IntegrationEntity;
+import demo.integration.dataaccess.entity.ObservationOutboxEntity;
 import demo.outbox.memory.MemoryOutbox;
-import demo.integration.dataaccess.mapper.IntegrationContributionOutboxDataAccessMapper;
-import demo.integration.dataaccess.mapper.ObservationOutboxDataAccessMapper;
 import demo.transaction.memory.MemoryTransaction;
 import java.util.HashMap;
 import java.util.Map;
@@ -23,9 +23,9 @@ public final class IntegrationMemoryTransaction extends MemoryTransaction<Integr
         return currentWritableState();
     }
 
-    record State(Map<IntegrationId, IntegrationSnapshot> integrations, Map<UUID, IntegrationId> flowIds,
-                 MemoryOutbox<IntegrationContributionOutboxDataAccessMapper.Snapshot> contributions,
-                 MemoryOutbox<ObservationOutboxDataAccessMapper.Snapshot> observations) {
+    record State(Map<IntegrationId, IntegrationEntity> integrations, Map<UUID, IntegrationId> flowIds,
+                 MemoryOutbox<IntegrationContributionOutboxEntity> contributions,
+                 MemoryOutbox<ObservationOutboxEntity> observations) {
         private State() {
             this(new HashMap<>(), new HashMap<>(), new MemoryOutbox<>(), new MemoryOutbox<>());
         }

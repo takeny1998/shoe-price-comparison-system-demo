@@ -3,6 +3,7 @@ package demo.integration.dataaccess.adapter;
 import demo.integration.application.outbox.model.contribution.ContributionSaga;
 import demo.integration.application.outbox.model.contribution.IntegrationContributionOutboxMessage;
 import demo.integration.application.ports.output.repository.IntegrationContributionOutboxRepository;
+import demo.integration.dataaccess.entity.IntegrationContributionOutboxEntity;
 import demo.integration.dataaccess.mapper.IntegrationContributionOutboxDataAccessMapper;
 import demo.outbox.OutboxStatus;
 import demo.outbox.memory.MemoryOutbox;
@@ -20,23 +21,23 @@ public final class IntegrationContributionOutboxRepositoryImpl implements Integr
     public Optional<ContributionSaga> findContributionSaga(final UUID sagaId) {
         return transaction.state().contributions().findAll().stream()
                 .filter(message -> message.type().equals(IntegrationContributionOutboxMessage.INTEGRATION_SAGA_NAME))
-                .map(IntegrationContributionOutboxDataAccessMapper.Snapshot::saga)
-                .filter(saga -> saga.sagaId().equals(sagaId)).findFirst();
+                .filter(entity -> entity.sagaId().equals(sagaId))
+                .map(mapper::toSaga).findFirst();
     }
 
     @Override
     public void saveContributionSaga(final ContributionSaga saga) {
-        final MemoryOutbox<IntegrationContributionOutboxDataAccessMapper.Snapshot> outbox = transaction.writableState().contributions();
+        final MemoryOutbox<IntegrationContributionOutboxEntity> outbox = transaction.writableState().contributions();
         outbox.findAll().stream()
-                .filter(snapshot -> snapshot.type().equals(IntegrationContributionOutboxMessage.INTEGRATION_SAGA_NAME))
-                .filter(snapshot -> snapshot.saga().sagaId().equals(saga.sagaId()))
-                .forEach(snapshot -> outbox.replaceMessage(snapshot.messageId(),
-                        mapper.toSnapshot(mapper.toDomain(snapshot).withSaga(saga))));
+                .filter(entity -> entity.type().equals(IntegrationContributionOutboxMessage.INTEGRATION_SAGA_NAME))
+                .filter(entity -> entity.sagaId().equals(saga.sagaId()))
+                .forEach(entity -> outbox.replaceMessage(entity.messageId(),
+                        mapper.toEntity(mapper.toDomain(entity).withSaga(saga))));
     }
 
     @Override
     public void saveContributionRequest(final IntegrationContributionOutboxMessage message) {
-        transaction.writableState().contributions().queue(message.messageId(), mapper.toSnapshot(message));
+        transaction.writableState().contributions().queue(message.messageId(), mapper.toEntity(message));
     }
 
     @Override

@@ -1,5 +1,8 @@
 package demo.opportunity.application.mapper;
 
+import demo.opportunity.domain.entity.Opportunity;
+import demo.common.domain.valueobject.CatalogEntryId;
+import demo.common.domain.valueobject.ProductMarketId;
 import demo.opportunity.application.outbox.model.integration.ContributionEventPayload;
 import demo.opportunity.application.ports.input.message.listener.OpportunityMessageListener.ContributionRequest;
 import demo.opportunity.domain.entity.Contribution;
@@ -16,6 +19,14 @@ public final class ContributionDataMapper {
                 .contributionId(contribution.contributionId())
                 .status(contribution.resolvedStatus())
                 .failures(event.failureMessages())
+                .build();
+    }
+
+    public Opportunity toOpportunityCandidate(final ProductMarketId marketId, final CatalogEntryId entryId) {
+        return Opportunity.builder()
+                .marketId(marketId)
+                .entryId(entryId)
+                .state(Optional.empty())
                 .build();
     }
 

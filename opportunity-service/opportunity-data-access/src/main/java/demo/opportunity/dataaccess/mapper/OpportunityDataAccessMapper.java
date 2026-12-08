@@ -10,7 +10,7 @@ import lombok.Builder;
 public final class OpportunityDataAccessMapper {
     public OpportunitySnapshot toSnapshot(final Opportunity opportunity) {
         return OpportunitySnapshot.builder()
-                .id(opportunity.id())
+                .id(opportunity.opportunityId())
                 .marketId(opportunity.marketId())
                 .entryId(opportunity.entryId())
                 .state(opportunity.state())

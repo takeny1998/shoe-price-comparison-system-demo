@@ -83,7 +83,7 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
             cancelledAt = compensatedAt;
             for (final OpportunityHistory history : contribution.histories()) {
                 final Optional<Opportunity> match = current.stream()
-                        .filter(candidate -> candidate.id().equals(history.opportunityId()))
+                        .filter(candidate -> candidate.opportunityId().equals(history.opportunityId()))
                         .filter(candidate -> candidate.state()
                                 .filter(applied -> contribution.integrationId().equals(applied.integrationId())).isPresent())
                         .findFirst();

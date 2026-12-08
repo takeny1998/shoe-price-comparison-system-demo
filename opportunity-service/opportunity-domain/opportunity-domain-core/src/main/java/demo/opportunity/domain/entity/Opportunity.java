@@ -1,5 +1,7 @@
 package demo.opportunity.domain.entity;
 
+import demo.opportunity.domain.exception.OpportunityDomainException;
+import org.jspecify.annotations.Nullable;
 import demo.common.domain.entity.BaseEntity;
 
 import java.util.Optional;
@@ -19,7 +21,7 @@ import java.util.UUID;
 import lombok.Builder;
 
 @Accessors(fluent = true)
-public final class Opportunity extends BaseEntity<OpportunityId> {
+public final class Opportunity extends BaseEntity<@Nullable OpportunityId> {
     @Getter
     private final ProductMarketId marketId;
     @Getter
@@ -28,7 +30,7 @@ public final class Opportunity extends BaseEntity<OpportunityId> {
     private Optional<State> state;
 
     @Builder
-    public Opportunity(final OpportunityId id, final ProductMarketId marketId, final CatalogEntryId entryId,
+    public Opportunity(final @Nullable OpportunityId id, final ProductMarketId marketId, final CatalogEntryId entryId,
                        final Optional<State> state) {
         super(id);
         this.marketId = marketId;
@@ -36,8 +38,15 @@ public final class Opportunity extends BaseEntity<OpportunityId> {
         this.state = state;
     }
 
-    public static Opportunity create(final ProductMarketId marketId, final CatalogEntryId entryId) {
-        return new Opportunity(new OpportunityId(UUID.randomUUID()), marketId, entryId, Optional.empty());
+    public void initializeIdentityIfAbsent() {
+        if (id() == null) {
+            setId(new OpportunityId(UUID.randomUUID()));
+        }
+    }
+
+    public OpportunityId opportunityId() {
+        return Optional.ofNullable(id()).orElseThrow(
+                () -> new OpportunityDomainException("초기화된 Opportunity ID가 필요합니다."));
     }
 
     public boolean isActive() {

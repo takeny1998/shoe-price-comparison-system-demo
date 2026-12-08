@@ -44,7 +44,8 @@ final class ContributionDomainServiceTest {
         final List<Opportunity> candidates = new ArrayList<>(current);
         if (candidates.stream().noneMatch(opportunity -> opportunity.marketId().equals(draft.marketId())
                 && opportunity.entryId().equals(draft.line().catalogEntryId()))) {
-            candidates.add(Opportunity.create(draft.marketId(), draft.line().catalogEntryId()));
+            candidates.add(Opportunity.builder().marketId(draft.marketId())
+                    .entryId(draft.line().catalogEntryId()).state(Optional.empty()).build());
         }
         return domain.createContribution(draft, candidates);
     }
@@ -132,7 +133,8 @@ final class ContributionDomainServiceTest {
 
     @Test
     void decidesStatusOnlyAfterApplyingAnEligibleContribution() {
-        final Opportunity market = Opportunity.create(buyingMarket, entry);
+        final Opportunity market = Opportunity.builder().marketId(buyingMarket)
+                .entryId(entry).state(Optional.empty()).build();
         final OpportunityDomainService delegate = new OpportunityDomainServiceImpl();
         final OpportunityDomainService observed = new OpportunityDomainService() {
             @Override
@@ -141,7 +143,11 @@ final class ContributionDomainServiceTest {
                 assertNotNull(contribution.id());
                 assertEquals(NOW, contribution.createdAt());
                 assertNull(contribution.status());
-                return delegate.applyContribution(contribution, current, createdAt);
+                assertNull(market.id());
+                final List<Opportunity> applied = delegate.applyContribution(contribution, current, createdAt);
+                assertNotNull(market.id());
+                assertEquals(market.id(), contribution.histories().getFirst().opportunityId());
+                return applied;
             }
 
             @Override

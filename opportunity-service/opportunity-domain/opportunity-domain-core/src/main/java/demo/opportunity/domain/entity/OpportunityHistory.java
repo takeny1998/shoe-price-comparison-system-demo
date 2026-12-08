@@ -45,7 +45,7 @@ public final class OpportunityHistory extends BaseEntity<OpportunityHistoryId> {
 
     public static OpportunityHistory capture(
             final Opportunity current, final ContributionId contributionId, final Instant capturedAt) {
-        return new OpportunityHistory(new OpportunityHistoryId(UUID.randomUUID()), contributionId, current.id(),
+        return new OpportunityHistory(new OpportunityHistoryId(UUID.randomUUID()), contributionId, current.opportunityId(),
                 current.marketId(), current.entryId(), current.state(), capturedAt);
     }
 }

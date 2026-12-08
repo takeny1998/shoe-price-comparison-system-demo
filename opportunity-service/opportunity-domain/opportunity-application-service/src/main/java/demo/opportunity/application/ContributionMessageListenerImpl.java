@@ -59,7 +59,7 @@ public class ContributionMessageListenerImpl implements OpportunityMessageListen
         final List<Opportunity> candidates = new ArrayList<>(opportunities.findAllByMarket(request.marketId()));
         final CatalogEntryId entryId = contribution.line().catalogEntryId();
         if (candidates.stream().noneMatch(opportunity -> opportunity.entryId().equals(entryId))) {
-            candidates.add(Opportunity.create(contribution.marketId(), entryId));
+            candidates.add(mapper.toOpportunityCandidate(contribution.marketId(), entryId));
         }
         final ContributionEvent event = domain.createContribution(contribution, candidates);
         contributions.save(event.contribution());

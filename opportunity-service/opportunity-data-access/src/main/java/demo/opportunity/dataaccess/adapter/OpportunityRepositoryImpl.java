@@ -1,5 +1,6 @@
 package demo.opportunity.dataaccess.adapter;
 
+import demo.opportunity.dataaccess.mapper.OpportunityDataAccessMapper.OpportunitySnapshot;
 import demo.common.domain.valueobject.CatalogEntryId;
 import demo.common.domain.valueobject.ProductMarketId;
 import demo.opportunity.application.ports.output.repository.OpportunityRepository;
@@ -35,7 +36,8 @@ public final class OpportunityRepositoryImpl implements OpportunityRepository {
     @Override
     public void saveOpportunities(final List<Opportunity> opportunities) {
         for (final Opportunity opportunity : opportunities) {
-            transaction.writableState().opportunities().put(opportunity.id(), opportunityMapper.toSnapshot(opportunity));
+            final OpportunitySnapshot snapshot = opportunityMapper.toSnapshot(opportunity);
+            transaction.writableState().opportunities().put(snapshot.id(), snapshot);
         }
     }
 }

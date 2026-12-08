@@ -5,9 +5,9 @@
     <modelVersion>4.0.0</modelVersion>
     <parent>
         <groupId>demo.srs</groupId>
-        <artifactId>srs-public-demo</artifactId>
+        <artifactId>product-service</artifactId>
         <version>1.0.0-SNAPSHOT</version>
-        <relativePath>../../pom.xml</relativePath>
+        <relativePath>../pom.xml</relativePath>
     </parent>
     <artifactId>product-data-access</artifactId>
     <dependencies>

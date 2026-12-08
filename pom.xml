@@ -107,36 +107,13 @@
     </build>
 
     <modules>
-        <module>infrastructure/saga</module>
-        <module>infrastructure/outbox</module>
-        <module>infrastructure/transaction</module>
-        <module>common/common-domain</module>
-        <module>catalog-service/catalog-domain/catalog-domain-core</module>
-        <module>catalog-service/catalog-domain/catalog-application-service</module>
-        <module>catalog-service/catalog-data-access</module>
-        <module>common/common-messaging</module>
-        <module>product-service/product-domain/product-domain-core</module>
-        <module>product-service/product-domain/product-application-service</module>
-        <module>product-service/product-data-access</module>
-        <module>product-service/product-messaging</module>
-        <module>catalog-service/catalog-messaging</module>
-        <module>opportunity-service/opportunity-domain/opportunity-domain-core</module>
-        <module>opportunity-service/opportunity-domain/opportunity-application-service</module>
-        <module>opportunity-service/opportunity-data-access</module>
-        <module>opportunity-service/opportunity-messaging</module>
-        <module>integration-service/integration-domain/integration-domain-core</module>
-        <module>integration-service/integration-domain/integration-application-service</module>
-        <module>integration-service/integration-data-access</module>
-        <module>integration-service/integration-messaging</module>
-        <module>member-service/member-domain/member-domain-core</module>
-        <module>member-service/member-domain/member-application-service</module>
-        <module>member-service/member-data-access</module>
-        <module>member-service/member-messaging</module>
-        <module>catalog-service/catalog-container</module>
-        <module>product-service/product-container</module>
-        <module>integration-service/integration-container</module>
-        <module>opportunity-service/opportunity-container</module>
-        <module>member-service/member-container</module>
+        <module>infrastructure</module>
+        <module>common</module>
+        <module>catalog-service</module>
+        <module>product-service</module>
+        <module>integration-service</module>
+        <module>opportunity-service</module>
+        <module>member-service</module>
         <module>demo-runtime/memory-demo-runner</module>
     </modules>
 </project>

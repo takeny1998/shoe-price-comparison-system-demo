@@ -1,5 +1,7 @@
 package demo.integration.messaging.mapper;
 
+import java.util.Optional;
+import demo.common.messaging.OpportunityMessages.ContributionAction;
 import demo.common.domain.valueobject.CatalogEntryId;
 import demo.common.domain.valueobject.ContributionStatus;
 import demo.common.domain.valueobject.IntegrationApprovalStatus;
@@ -25,8 +27,16 @@ import java.util.UUID;
 public final class IntegrationMessagingDataMapper {
     public OpportunityMessages.ContributionCommand toContributionCommand(final Payload payload) {
         return switch (payload) {
-            case Contribution contribution -> OpportunityMessages.ContributionCommand.pending(toContributionRequest(contribution));
-            case Cancellation cancellation -> OpportunityMessages.ContributionCommand.cancelling(cancellation.integrationId().value());
+            case Contribution contribution -> OpportunityMessages.ContributionCommand.builder()
+                    .integrationId(contribution.integrationId().value())
+                    .action(ContributionAction.PENDING)
+                    .contribution(Optional.of(toContributionRequest(contribution)))
+                    .build();
+            case Cancellation cancellation -> OpportunityMessages.ContributionCommand.builder()
+                    .integrationId(cancellation.integrationId().value())
+                    .action(ContributionAction.CANCELLING)
+                    .contribution(Optional.empty())
+                    .build();
         };
     }
 

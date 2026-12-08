@@ -1,5 +1,7 @@
 package demo;
 
+import java.util.Optional;
+import demo.common.messaging.OpportunityMessages.ContributionAction;
 import demo.catalog.application.ports.input.service.CatalogApplicationService.RegisterCommand;
 import demo.common.domain.valueobject.BindingText;
 import demo.integration.application.ports.input.service.IntegrationApplicationService.IntegrationResult;
@@ -64,9 +66,15 @@ final class DemoFailureScenario {
             final NotificationResult notification = demo.notifications().findNotification(member, unavailableQuote.profitId()).orElseThrow();
             print("회원 견적 실패", notification.status().name(), notification.failures());
 
+            final UUID staleIntegrationId = UUID.randomUUID();
+            final ContributionRequest staleRequest = new ContributionRequest(staleIntegrationId, collected.productId().value(), collected.observationId().value(),
+                            1, market.marketCode(), market.marketProductCode(), entry, null, null, now, now, expires);
             demo.bus().dispatch(new MessageEnvelope<>(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
-                    ContributionCommand.pending(new ContributionRequest(UUID.randomUUID(), collected.productId().value(), collected.observationId().value(),
-                            1, market.marketCode(), market.marketProductCode(), entry, null, null, now, now, expires))));
+                    ContributionCommand.builder()
+                            .integrationId(staleIntegrationId)
+                            .action(ContributionAction.PENDING)
+                            .contribution(Optional.of(staleRequest))
+                            .build()));
             final FailureKind rejected = demo.bus().failed().getLast().kind();
             if (rejected != FailureKind.INPUT_REJECTED) {
                 throw new IllegalStateException("기여 입력 거절을 확인할 수 없습니다.");

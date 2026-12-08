@@ -1,5 +1,7 @@
 package demo.opportunity.domain.entity;
 
+import demo.common.domain.valueobject.Money;
+import demo.opportunity.domain.valueobject.ProfitId;
 import demo.common.domain.entity.AggregateRoot;
 
 import demo.opportunity.domain.event.ContributionReleasedEvent;
@@ -102,6 +104,26 @@ public final class Contribution extends AggregateRoot<@Nullable ContributionId> 
 
     public void updateStatus(final ContributionStatus next) {
         status = next;
+    }
+
+    public Profit constructProfit(final Opportunity selling, final Opportunity buying,
+                                 final Opportunity.State sellingState, final Opportunity.State buyingState,
+                                 final Money sellingPrice, final Money buyingPrice,
+                                 final Money amount, final Instant createdAt) {
+        return Profit.builder()
+                .id(new ProfitId(UUID.randomUUID()))
+                .entryId(selling.entryId())
+                .sellingMarketId(selling.marketId())
+                .buyingMarketId(buying.marketId())
+                .sellingProductId(sellingState.productId())
+                .buyingProductId(buyingState.productId())
+                .sellingObservationId(sellingState.observationId())
+                .buyingObservationId(buyingState.observationId())
+                .sellingPrice(sellingPrice)
+                .buyingPrice(buyingPrice)
+                .amount(amount)
+                .createdAt(createdAt)
+                .build();
     }
 
     public ContributionReleasedEvent releaseProfits(final List<Profit> profits, final Instant evaluatedAt) {

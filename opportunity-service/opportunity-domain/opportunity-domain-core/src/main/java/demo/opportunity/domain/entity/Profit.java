@@ -9,7 +9,6 @@ import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.ProductMarketId;
 import demo.opportunity.domain.valueobject.ProfitId;
 import java.time.Instant;
-import java.util.UUID;
 
 import lombok.Getter;
 import lombok.experimental.Accessors;
@@ -50,13 +49,4 @@ public final class Profit extends BaseEntity<ProfitId> {
         this.createdAt = createdAt;
     }
 
-    public static Profit create(final Opportunity selling, final Opportunity buying,
-                                final Opportunity.State sellingState, final Opportunity.State buyingState,
-                                final Money sellingPrice, final Money buyingPrice,
-                                final Money amount, final Instant createdAt) {
-        return new Profit(new ProfitId(UUID.randomUUID()), selling.entryId(), selling.marketId(), buying.marketId(),
-                sellingState.productId(), buyingState.productId(),
-                sellingState.observationId(), buyingState.observationId(),
-                sellingPrice, buyingPrice, amount, createdAt);
-    }
 }

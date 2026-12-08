@@ -58,7 +58,7 @@ public final class OpportunityDomainServiceImpl implements OpportunityDomainServ
                 }
                 final Money amount = sellingPrice.get().subtract(buyingPrice.get());
                 if (amount.isPositive()) {
-                    profits.add(Profit.create(selling.opportunity(), buying.opportunity(), selling.state(), buying.state(),
+                    profits.add(contribution.constructProfit(selling.opportunity(), buying.opportunity(), selling.state(), buying.state(),
                             sellingPrice.get(), buyingPrice.get(), amount, evaluatedAt));
                 }
             }

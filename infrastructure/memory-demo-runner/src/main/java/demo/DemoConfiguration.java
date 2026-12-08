@@ -39,12 +39,12 @@ import org.springframework.context.annotation.Import;
 @Import({CatalogConfiguration.class, ProductConfiguration.class, IntegrationConfiguration.class,
         OpportunityConfiguration.class, MemberConfiguration.class})
 public class DemoConfiguration {
-    public static DemoRuntime start(final Clock clock, final Predicate<DiscordDeliveryMessage> send,
+    public DemoRuntime start(final Clock clock, final Predicate<DiscordDeliveryMessage> send,
                                     final Consumer<OpportunityReceiptMessage> receipts) {
         return start(clock, send, receipts, ignored -> {});
     }
 
-    public static DemoRuntime start(final Clock clock, final Predicate<DiscordDeliveryMessage> send,
+    public DemoRuntime start(final Clock clock, final Predicate<DiscordDeliveryMessage> send,
                                     final Consumer<OpportunityReceiptMessage> receipts,
                                     final Consumer<CreationResponseMessage> integrationResponses) {
         final AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();

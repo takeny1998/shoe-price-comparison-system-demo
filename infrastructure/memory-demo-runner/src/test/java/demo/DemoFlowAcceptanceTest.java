@@ -52,10 +52,10 @@ final class DemoFlowAcceptanceTest {
     @Test
     void isolatesRuntimeStateAndClosesOnlyTheOwnedContext() {
         final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
-        try (final DemoRuntime first = DemoConfiguration.start(clock, delivery -> true, receipt -> {})) {
+        try (final DemoRuntime first = new DemoConfiguration().start(clock, delivery -> true, receipt -> {})) {
             final CatalogEntryId entry = registerCatalog(first);
             final ConfigurableApplicationContext secondContext;
-            try (final DemoRuntime second = DemoConfiguration.start(clock, delivery -> true, receipt -> {})) {
+            try (final DemoRuntime second = new DemoConfiguration().start(clock, delivery -> true, receipt -> {})) {
                 secondContext = second.context();
                 assertNotSame(first.bus(), second.bus());
                 assertTrue(first.catalog().findEntry(entry).isPresent());
@@ -68,7 +68,7 @@ final class DemoFlowAcceptanceTest {
 
     @Test
     void connectsFiveContextsThroughSeparateMarketRoundsAndTwoMemberCalculations() {
-        try (final DemoRuntime demo = DemoConfiguration.start(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> true, receipt -> {})) {
+        try (final DemoRuntime demo = new DemoConfiguration().start(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> true, receipt -> {})) {
             final CatalogEntryId entry = registerCatalog(demo);
             final MemberId a = registerMember(demo, 2, 50_000);
             final MemberId b = registerMember(demo, 0, 60_000);
@@ -119,7 +119,7 @@ final class DemoFlowAcceptanceTest {
 
     @Test
     void staleApprovalThroughTheBusCancelsBeforeProfitCanBePublished() {
-        try (final DemoRuntime demo = DemoConfiguration.start(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> true, receipt -> {})) {
+        try (final DemoRuntime demo = new DemoConfiguration().start(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> true, receipt -> {})) {
             final CatalogEntryId entry = registerCatalog(demo);
             final CollectionCommand buying = collectAndInterpret(demo, BUY, TradeType.BUYING, 100_000);
             demo.drainMessages();
@@ -166,7 +166,7 @@ final class DemoFlowAcceptanceTest {
     void oneDeliveryFailureKeepsItsOriginalObligationAndDoesNotDelayAnotherMember() {
         final HashSet<MemberId> blocked = new HashSet<MemberId>();
         final HashSet<UUID> attempted = new HashSet<UUID>();
-        try (final DemoRuntime demo = DemoConfiguration.start(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> {
+        try (final DemoRuntime demo = new DemoConfiguration().start(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> {
             attempted.add(delivery.messageId());
             return blocked.stream().noneMatch(member -> member.value().equals(delivery.memberId()));
         }, receipt -> {})) {
@@ -196,7 +196,7 @@ final class DemoFlowAcceptanceTest {
 
     @Test
     void oneFailedCalculationResponsePreservesTheOtherMembersSuccess() {
-        try (final DemoRuntime demo = DemoConfiguration.start(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> true, receipt -> {})) {
+        try (final DemoRuntime demo = new DemoConfiguration().start(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> true, receipt -> {})) {
             final CatalogEntryId entry = registerCatalog(demo);
             final MemberId a = registerMember(demo, 2, 40_000);
             final MemberId b = registerMember(demo, 0, 40_000);
@@ -237,7 +237,7 @@ final class DemoFlowAcceptanceTest {
     void resendsTheSameIntegrationCreationResponseWithoutStartingAnotherContribution() {
         final List<demo.integration.messaging.message.CreationResponseMessage> responses =
                 new java.util.ArrayList<>();
-        try (final DemoRuntime demo = DemoConfiguration.start(Clock.fixed(NOW, ZoneOffset.UTC),
+        try (final DemoRuntime demo = new DemoConfiguration().start(Clock.fixed(NOW, ZoneOffset.UTC),
                 delivery -> true, receipt -> {}, responses::add)) {
             final CatalogEntryId entry = registerCatalog(demo);
             final CollectionCommand command = collectAndInterpret(demo, BUY, TradeType.BUYING, 100_000);
@@ -260,7 +260,7 @@ final class DemoFlowAcceptanceTest {
 
     @Test
     void transferringBindingReinterpretsTheSameObservationInANewFlow() {
-        try (final DemoRuntime demo = DemoConfiguration.start(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> true, receipt -> {})) {
+        try (final DemoRuntime demo = new DemoConfiguration().start(Clock.fixed(NOW, ZoneOffset.UTC), delivery -> true, receipt -> {})) {
             final CatalogEntryResult source = demo.catalog().registerEntry(new RegisterCommand(List.of(BUY, SELL))).entry();
             final CatalogEntryId previous = source.id();
             final CatalogEntryId target = demo.catalog().registerEntry(new RegisterCommand(

@@ -34,7 +34,7 @@ public final class DemoApplication {
         final Instant observedAt = Instant.parse("2026-12-05T00:00:00Z");
         final Instant validUntil = observedAt.plus(Duration.ofDays(1));
         final Instant processedAt = observedAt.plusSeconds(60);
-        try (final DemoRuntime demo = DemoConfiguration.start(Clock.fixed(processedAt, ZoneOffset.UTC), delivery -> true,
+        try (final DemoRuntime demo = new DemoConfiguration().start(Clock.fixed(processedAt, ZoneOffset.UTC), delivery -> true,
                 receipt -> {})) {
             final BindingText buyKey = new BindingText("BUY-A:001");
             final BindingText sellKey = new BindingText("SELL-B:001");

@@ -35,7 +35,7 @@ final class DemoTransactionWiringTest {
                         "productApprovalRequestHelper", "productProfitCalculationRequestHelper",
                         "productResolutionMessageListenerImpl"));
 
-        try (DemoRuntime runtime = DemoConfiguration.start(Clock.systemUTC(), delivery -> true, receipt -> {})) {
+        try (DemoRuntime runtime = new DemoConfiguration().start(Clock.systemUTC(), delivery -> true, receipt -> {})) {
             final Map<String, TransactionManager> managers = runtime.context().getBeansOfType(TransactionManager.class);
             assertEquals(targets.keySet(), managers.keySet());
 

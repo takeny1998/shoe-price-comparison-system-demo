@@ -36,7 +36,7 @@ final class DemoFailureScenario {
     static void run() {
         final Instant now = Instant.parse("2026-12-05T00:00:00Z");
         final Instant expires = now.plusSeconds(300);
-        try (final DemoRuntime demo = DemoConfiguration.start(Clock.fixed(now, ZoneOffset.UTC), delivery -> true, receipt -> {})) {
+        try (final DemoRuntime demo = new DemoConfiguration().start(Clock.fixed(now, ZoneOffset.UTC), delivery -> true, receipt -> {})) {
             final BindingText binding = new BindingText("BUY-A:001");
             final UUID entry = demo.catalog().registerEntry(new RegisterCommand(List.of(binding))).entry().id().value();
             final ProductMarketId market = new ProductMarketId("BUY-A", "001");

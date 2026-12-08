@@ -2,8 +2,8 @@ package demo.catalog.dataaccess.adapter;
 
 import demo.catalog.application.ports.output.repository.CatalogEntryRepository;
 import demo.catalog.dataaccess.adapter.CatalogMemoryTransaction.State;
+import demo.catalog.dataaccess.entity.CatalogEntryEntity;
 import demo.catalog.dataaccess.mapper.CatalogEntryDataAccessMapper;
-import demo.catalog.dataaccess.mapper.CatalogEntrySnapshot;
 import demo.catalog.domain.entity.CatalogEntry;
 import demo.common.domain.valueobject.BindingText;
 import demo.common.domain.valueobject.CatalogEntryId;
@@ -40,10 +40,10 @@ public final class CatalogEntryRepositoryImpl implements CatalogEntryRepository 
 
     @Override
     public void saveAll(final List<CatalogEntry> changed) {
-        final Map<CatalogEntryId, CatalogEntrySnapshot> entries = new HashMap<>(transaction.state().entries());
+        final Map<CatalogEntryId, CatalogEntryEntity> entries = new HashMap<>(transaction.state().entries());
         for (final CatalogEntry entry : changed) {
-            final CatalogEntrySnapshot snapshot = mapper.toSnapshot(entry);
-            entries.put(snapshot.id(), snapshot);
+            final CatalogEntryEntity entity = mapper.toEntity(entry);
+            entries.put(entity.id(), entity);
         }
         transaction.updateState(new State(Map.copyOf(entries), transaction.state().references(), transaction.state().pending()));
     }

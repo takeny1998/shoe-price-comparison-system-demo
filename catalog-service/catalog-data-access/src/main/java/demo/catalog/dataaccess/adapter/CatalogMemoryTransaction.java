@@ -1,8 +1,8 @@
 package demo.catalog.dataaccess.adapter;
 
-import demo.catalog.dataaccess.mapper.ProductOutboxDataAccessMapper.Snapshot;
 import demo.catalog.application.ports.output.repository.CatalogBindingReferenceRepository.BindingReference;
-import demo.catalog.dataaccess.mapper.CatalogEntrySnapshot;
+import demo.catalog.dataaccess.entity.CatalogEntryEntity;
+import demo.catalog.dataaccess.entity.ProductOutboxEntity;
 import demo.common.domain.valueobject.CatalogEntryId;
 import demo.common.domain.valueobject.ObservationId;
 import demo.outbox.memory.MemoryOutbox;
@@ -24,7 +24,7 @@ public final class CatalogMemoryTransaction extends MemoryTransaction<CatalogMem
         replaceState(nextState);
     }
 
-    record State(Map<CatalogEntryId, CatalogEntrySnapshot> entries,
+    record State(Map<CatalogEntryId, CatalogEntryEntity> entries,
                          Map<ObservationId, BindingReference> references,
-                         MemoryOutbox<Snapshot> pending) {}
+                         MemoryOutbox<ProductOutboxEntity> pending) {}
 }

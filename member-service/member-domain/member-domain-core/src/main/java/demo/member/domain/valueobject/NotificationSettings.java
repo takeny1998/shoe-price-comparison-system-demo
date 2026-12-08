@@ -2,7 +2,9 @@ package demo.member.domain.valueobject;
 
 import demo.common.domain.valueobject.MembershipGrade;
 import demo.common.domain.valueobject.Money;
+import lombok.Builder;
 
+@Builder
 public record NotificationSettings(boolean subscribed, MembershipGrade grade, Money minimumProfit) {
     public NotificationSettings {
         if (minimumProfit.amount().signum() < 0) {

@@ -19,26 +19,26 @@ public final class OpportunityOutboxRepositoryImpl implements OpportunityOutboxR
     @Override
     public Optional<OpportunityOutboxMessage> findReceipt(final CreationRequest request) {
         return Optional.ofNullable(transaction.state().receipts().get(new CandidateKey(request.memberId(), request.profitId(), request.flowId())))
-                .filter(snapshot -> snapshot.type().equals(OpportunityOutboxMessage.PROFITABILITY_NOTIFICATION_FLOW_NAME))
+                .filter(entity -> entity.type().equals(OpportunityOutboxMessage.PROFITABILITY_NOTIFICATION_FLOW_NAME))
                 .map(mapper::toDomain);
     }
 
     @Override
     public void saveReceipt(final OpportunityOutboxMessage receipt) {
         final MemberMemoryTransaction.State state = transaction.writableState();
-        state.receipts().put(new CandidateKey(receipt.payload().memberId(), receipt.payload().profitId(), receipt.flowId()), mapper.toSnapshot(receipt));
-        state.pendingReceipts().save(receipt.messageId(), mapper.toSnapshot(receipt));
+        state.receipts().put(new CandidateKey(receipt.payload().memberId(), receipt.payload().profitId(), receipt.flowId()), mapper.toEntity(receipt));
+        state.pendingReceipts().save(receipt.messageId(), mapper.toEntity(receipt));
     }
 
     @Override
     public void queueReceipt(final OpportunityOutboxMessage receipt) {
-        transaction.writableState().pendingReceipts().queue(receipt.messageId(), mapper.toSnapshot(receipt));
+        transaction.writableState().pendingReceipts().queue(receipt.messageId(), mapper.toEntity(receipt));
     }
 
     @Override
     public List<OpportunityOutboxMessage> findReceiptsByOutboxStatus(final OutboxStatus status) {
         return transaction.state().pendingReceipts().findByStatus(status).stream()
-                .filter(snapshot -> snapshot.type().equals(OpportunityOutboxMessage.PROFITABILITY_NOTIFICATION_FLOW_NAME))
+                .filter(entity -> entity.type().equals(OpportunityOutboxMessage.PROFITABILITY_NOTIFICATION_FLOW_NAME))
                 .map(mapper::toDomain)
                 .toList();
     }

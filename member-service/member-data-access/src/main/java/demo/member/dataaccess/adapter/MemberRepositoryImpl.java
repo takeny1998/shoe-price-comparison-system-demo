@@ -2,8 +2,8 @@ package demo.member.dataaccess.adapter;
 
 import demo.common.domain.valueobject.MemberId;
 import demo.member.application.ports.output.repository.MemberRepository;
+import demo.member.dataaccess.entity.MemberEntity;
 import demo.member.dataaccess.mapper.MemberDataAccessMapper;
-import demo.member.dataaccess.mapper.MemberDataAccessMapper.MemberSnapshot;
 import demo.member.domain.entity.Member;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -20,7 +20,7 @@ public final class MemberRepositoryImpl implements MemberRepository {
 
     @Override
     public void save(final Member member) {
-        final MemberSnapshot snapshot = mapper.toSnapshot(member);
-        transaction.writableState().members().put(snapshot.id(), snapshot);
+        final MemberEntity entity = mapper.toEntity(member);
+        transaction.writableState().members().put(entity.id(), entity);
     }
 }

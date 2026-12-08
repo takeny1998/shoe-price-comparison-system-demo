@@ -1,11 +1,11 @@
 package demo.member.dataaccess.adapter;
 
 import demo.common.domain.valueobject.MemberId;
-import demo.member.dataaccess.mapper.DeliveryOutboxDataAccessMapper;
-import demo.member.dataaccess.mapper.MemberDataAccessMapper.MemberSnapshot;
-import demo.member.dataaccess.mapper.OpportunityOutboxDataAccessMapper;
-import demo.member.dataaccess.mapper.ProductOutboxDataAccessMapper;
-import demo.member.dataaccess.mapper.NotificationDataAccessMapper.NotificationSnapshot;
+import demo.member.dataaccess.entity.DeliveryOutboxEntity;
+import demo.member.dataaccess.entity.MemberEntity;
+import demo.member.dataaccess.entity.NotificationEntity;
+import demo.member.dataaccess.entity.OpportunityOutboxEntity;
+import demo.member.dataaccess.entity.ProductOutboxEntity;
 import demo.outbox.memory.MemoryOutbox;
 import demo.transaction.memory.MemoryTransaction;
 import java.util.HashMap;
@@ -25,10 +25,10 @@ public final class MemberMemoryTransaction extends MemoryTransaction<MemberMemor
         return currentWritableState();
     }
 
-    record State(Map<MemberId, MemberSnapshot> members, Map<CandidateKey, UUID> candidateSagas,
-                         MemoryOutbox<ProductOutboxDataAccessMapper.Snapshot> pendingCalculations, Map<CandidateKey, OpportunityOutboxDataAccessMapper.Snapshot> receipts,
-                         MemoryOutbox<OpportunityOutboxDataAccessMapper.Snapshot> pendingReceipts, Map<NotificationKey, NotificationSnapshot> notifications,
-                         MemoryOutbox<DeliveryOutboxDataAccessMapper.Snapshot> pendingDeliveries) {
+    record State(Map<MemberId, MemberEntity> members, Map<CandidateKey, UUID> candidateSagas,
+                         MemoryOutbox<ProductOutboxEntity> pendingCalculations, Map<CandidateKey, OpportunityOutboxEntity> receipts,
+                         MemoryOutbox<OpportunityOutboxEntity> pendingReceipts, Map<NotificationKey, NotificationEntity> notifications,
+                         MemoryOutbox<DeliveryOutboxEntity> pendingDeliveries) {
         private State() {
             this(new HashMap<>(), new HashMap<>(), new MemoryOutbox<>(), new HashMap<>(),
                     new MemoryOutbox<>(), new HashMap<>(), new MemoryOutbox<>());

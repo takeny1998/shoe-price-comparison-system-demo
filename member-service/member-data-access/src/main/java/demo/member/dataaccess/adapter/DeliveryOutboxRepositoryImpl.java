@@ -15,13 +15,13 @@ public final class DeliveryOutboxRepositoryImpl implements DeliveryOutboxReposit
 
     @Override
     public void saveDelivery(final DeliveryOutboxMessage delivery) {
-        transaction.writableState().pendingDeliveries().save(delivery.messageId(), mapper.toSnapshot(delivery));
+        transaction.writableState().pendingDeliveries().save(delivery.messageId(), mapper.toEntity(delivery));
     }
 
     @Override
     public List<DeliveryOutboxMessage> findDeliveriesByOutboxStatus(final OutboxStatus status) {
         return transaction.state().pendingDeliveries().findByStatus(status).stream()
-                .filter(snapshot -> snapshot.type().equals(DeliveryOutboxMessage.PROFITABILITY_NOTIFICATION_FLOW_NAME))
+                .filter(entity -> entity.type().equals(DeliveryOutboxMessage.PROFITABILITY_NOTIFICATION_FLOW_NAME))
                 .map(mapper::toDomain)
                 .toList();
     }

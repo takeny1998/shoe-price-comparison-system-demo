@@ -1,14 +1,11 @@
 package demo.member.dataaccess.mapper;
 
 import demo.member.application.outbox.model.product.ProductOutboxMessage;
-import demo.member.application.outbox.model.product.ProductEventPayload;
-import demo.saga.SagaStatus;
-import java.util.UUID;
-import lombok.Builder;
+import demo.member.dataaccess.entity.ProductOutboxEntity;
 
 public final class ProductOutboxDataAccessMapper {
-    public Snapshot toSnapshot(final ProductOutboxMessage message) {
-        return Snapshot.builder()
+    public ProductOutboxEntity toEntity(final ProductOutboxMessage message) {
+        return ProductOutboxEntity.builder()
                 .type(message.type())
                 .messageId(message.messageId())
                 .sagaId(message.sagaId())
@@ -17,15 +14,12 @@ public final class ProductOutboxDataAccessMapper {
                 .build();
     }
 
-    public ProductOutboxMessage toDomain(final Snapshot snapshot) {
+    public ProductOutboxMessage toDomain(final ProductOutboxEntity entity) {
         return ProductOutboxMessage.builder()
-                .messageId(snapshot.messageId())
-                .sagaId(snapshot.sagaId())
-                .payload(snapshot.payload())
-                .sagaStatus(snapshot.sagaStatus())
+                .messageId(entity.messageId())
+                .sagaId(entity.sagaId())
+                .payload(entity.payload())
+                .sagaStatus(entity.sagaStatus())
                 .build();
     }
-
-    @Builder
-    public record Snapshot(String type, UUID messageId, UUID sagaId, ProductEventPayload payload, SagaStatus sagaStatus) {}
 }

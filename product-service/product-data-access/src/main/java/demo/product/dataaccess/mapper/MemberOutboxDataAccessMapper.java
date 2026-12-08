@@ -1,12 +1,11 @@
 package demo.product.dataaccess.mapper;
 
 import demo.product.application.outbox.model.member.MemberOutboxMessage;
-import java.util.UUID;
-import lombok.Builder;
+import demo.product.dataaccess.entity.MemberOutboxEntity;
 
 public final class MemberOutboxDataAccessMapper {
-    public Snapshot toSnapshot(final MemberOutboxMessage message) {
-        return Snapshot.builder()
+    public MemberOutboxEntity toEntity(final MemberOutboxMessage message) {
+        return MemberOutboxEntity.builder()
                 .messageId(message.messageId())
                 .flowId(message.flowId())
                 .sagaId(message.sagaId())
@@ -15,16 +14,13 @@ public final class MemberOutboxDataAccessMapper {
                 .build();
     }
 
-    public MemberOutboxMessage toDomain(final Snapshot snapshot) {
+    public MemberOutboxMessage toDomain(final MemberOutboxEntity entity) {
         return MemberOutboxMessage.builder()
-                .messageId(snapshot.messageId())
-                .flowId(snapshot.flowId())
-                .sagaId(snapshot.sagaId())
-                .type(snapshot.type())
-                .payload(snapshot.payload())
+                .messageId(entity.messageId())
+                .flowId(entity.flowId())
+                .sagaId(entity.sagaId())
+                .type(entity.type())
+                .payload(entity.payload())
                 .build();
     }
-
-    @Builder
-    public record Snapshot(UUID messageId, UUID flowId, UUID sagaId, String type, MemberOutboxMessage.ProfitResponse payload) {}
 }

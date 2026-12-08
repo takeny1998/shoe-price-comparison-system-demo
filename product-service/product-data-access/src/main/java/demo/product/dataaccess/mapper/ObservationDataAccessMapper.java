@@ -1,18 +1,13 @@
 package demo.product.dataaccess.mapper;
 
-import demo.common.domain.valueobject.CatalogEntryId;
-import demo.common.domain.valueobject.Money;
-import demo.common.domain.valueobject.ObservationId;
-import demo.common.domain.valueobject.ProductId;
+import demo.product.dataaccess.entity.ObservationEntity;
 import demo.product.domain.entity.Observation;
 import demo.product.domain.exception.ProductDomainException;
-import java.time.Instant;
 import java.util.Optional;
-import lombok.Builder;
 
 public final class ObservationDataAccessMapper {
-    public ObservationSnapshot toSnapshot(final Observation observation) {
-        return ObservationSnapshot.builder()
+    public ObservationEntity toEntity(final Observation observation) {
+        return ObservationEntity.builder()
                 .id(observation.id())
                 .productId(observation.productId())
                 .price(observation.observedPrice())
@@ -25,20 +20,16 @@ public final class ObservationDataAccessMapper {
                 .build();
     }
 
-    public Observation toDomain(final ObservationSnapshot snapshot) {
+    public Observation toDomain(final ObservationEntity entity) {
         return Observation.builder()
-                .id(snapshot.id())
-                .productId(snapshot.productId())
-                .observedPrice(snapshot.price())
-                .observedAt(snapshot.observedAt())
-                .validUntil(snapshot.validUntil())
-                .createdAt(snapshot.createdAt())
-                .revision(snapshot.revision())
-                .catalogEntryId(snapshot.catalogEntryId())
+                .id(entity.id())
+                .productId(entity.productId())
+                .observedPrice(entity.price())
+                .observedAt(entity.observedAt())
+                .validUntil(entity.validUntil())
+                .createdAt(entity.createdAt())
+                .revision(entity.revision())
+                .catalogEntryId(entity.catalogEntryId())
                 .build();
     }
-
-    @Builder
-    public record ObservationSnapshot(ObservationId id, ProductId productId, Money price, Instant observedAt,
-                               Instant validUntil, Instant createdAt, long revision, Optional<CatalogEntryId> catalogEntryId) {}
 }

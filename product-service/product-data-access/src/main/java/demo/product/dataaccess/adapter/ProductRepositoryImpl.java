@@ -4,8 +4,8 @@ import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.ProductMarketId;
 import demo.common.domain.valueobject.TradeType;
 import demo.product.application.ports.output.repository.ProductRepository;
+import demo.product.dataaccess.entity.ProductEntity;
 import demo.product.dataaccess.mapper.ProductDataAccessMapper;
-import demo.product.dataaccess.mapper.ProductDataAccessMapper.ProductSnapshot;
 import demo.product.domain.entity.Product;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -23,14 +23,14 @@ public final class ProductRepositoryImpl implements ProductRepository {
     @Override
     public Optional<Product> findByMarket(final ProductMarketId market, final TradeType tradeType) {
         return transaction.state().products().values().stream()
-                .filter(snapshot -> snapshot.market().equals(market) && snapshot.tradeType() == tradeType)
+                .filter(entity -> entity.market().equals(market) && entity.tradeType() == tradeType)
                 .findFirst()
                 .map(productMapper::toDomain);
     }
 
     @Override
     public void save(final Product product) {
-        final ProductSnapshot snapshot = productMapper.toSnapshot(product);
-        transaction.writableState().products().put(snapshot.id(), snapshot);
+        final ProductEntity entity = productMapper.toEntity(product);
+        transaction.writableState().products().put(entity.id(), entity);
     }
 }

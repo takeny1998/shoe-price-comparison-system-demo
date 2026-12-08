@@ -29,19 +29,19 @@ public final class IntegrationOutboxRepositoryImpl implements IntegrationOutboxR
 
     @Override
     public void saveApprovalResponse(final IntegrationOutboxMessage<ApprovalResponse> transmission) {
-        transaction.writableState().approvalResponses().put(new ApprovalKey(transmission.payload().sagaId(), transmission.payload().cancellation()), mapper.toSnapshot(transmission));
+        transaction.writableState().approvalResponses().put(new ApprovalKey(transmission.payload().sagaId(), transmission.payload().cancellation()), mapper.toEntity(transmission));
         queue(transmission);
     }
 
     @Override
     public void queue(final IntegrationOutboxMessage<?> transmission) {
-        transaction.writableState().integrationPending().queue(transmission.messageId(), mapper.toSnapshot(transmission));
+        transaction.writableState().integrationPending().queue(transmission.messageId(), mapper.toEntity(transmission));
     }
 
     @Override
     public List<IntegrationOutboxMessage<?>> findByTypeAndStatus(final IntegrationOutboxMessage.Type type, final OutboxStatus status) {
         return transaction.state().integrationPending().findByStatus(status).stream()
-                .filter(snapshot -> snapshot.type().equals(type))
+                .filter(entity -> entity.type().equals(type))
                 .map(mapper::toDomain)
                 .toList();
     }

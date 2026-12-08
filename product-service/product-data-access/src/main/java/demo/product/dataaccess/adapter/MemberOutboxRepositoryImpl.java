@@ -21,19 +21,19 @@ public final class MemberOutboxRepositoryImpl implements MemberOutboxRepository 
 
     @Override
     public void saveProfitResponse(final MemberOutboxMessage transmission) {
-        transaction.writableState().profitResponses().put(transmission.payload().sagaId(), mapper.toSnapshot(transmission));
+        transaction.writableState().profitResponses().put(transmission.payload().sagaId(), mapper.toEntity(transmission));
         queue(transmission);
     }
 
     @Override
     public void queue(final MemberOutboxMessage transmission) {
-        transaction.writableState().memberPending().queue(transmission.messageId(), mapper.toSnapshot(transmission));
+        transaction.writableState().memberPending().queue(transmission.messageId(), mapper.toEntity(transmission));
     }
 
     @Override
     public List<MemberOutboxMessage> findByStatus(final OutboxStatus status) {
         return transaction.state().memberPending().findByStatus(status).stream()
-                .filter(snapshot -> snapshot.type().equals(MemberOutboxMessage.MEMBER_PROFIT_CALCULATION_SAGA_NAME))
+                .filter(entity -> entity.type().equals(MemberOutboxMessage.MEMBER_PROFIT_CALCULATION_SAGA_NAME))
                 .map(mapper::toDomain)
                 .toList();
     }

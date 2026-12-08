@@ -1,16 +1,11 @@
 package demo.product.dataaccess.mapper;
 
-import demo.common.domain.valueobject.ObservationId;
-import demo.common.domain.valueobject.ProductId;
-import demo.common.domain.valueobject.ProductMarketId;
-import demo.common.domain.valueobject.TradeType;
+import demo.product.dataaccess.entity.ProductEntity;
 import demo.product.domain.entity.Product;
-import java.util.Optional;
-import lombok.Builder;
 
 public final class ProductDataAccessMapper {
-    public ProductSnapshot toSnapshot(final Product product) {
-        return ProductSnapshot.builder()
+    public ProductEntity toEntity(final Product product) {
+        return ProductEntity.builder()
                 .id(product.productId())
                 .market(product.market())
                 .tradeType(product.tradeType())
@@ -18,16 +13,12 @@ public final class ProductDataAccessMapper {
                 .build();
     }
 
-    public Product toDomain(final ProductSnapshot snapshot) {
+    public Product toDomain(final ProductEntity entity) {
         return Product.builder()
-                .id(snapshot.id())
-                .market(snapshot.market())
-                .tradeType(snapshot.tradeType())
-                .currentObservationId(snapshot.currentObservationId())
+                .id(entity.id())
+                .market(entity.market())
+                .tradeType(entity.tradeType())
+                .currentObservationId(entity.currentObservationId())
                 .build();
     }
-
-    @Builder
-    public record ProductSnapshot(ProductId id, ProductMarketId market, TradeType tradeType,
-                           Optional<ObservationId> currentObservationId) {}
 }

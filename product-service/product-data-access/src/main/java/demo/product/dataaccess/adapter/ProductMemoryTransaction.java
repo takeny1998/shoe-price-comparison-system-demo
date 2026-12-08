@@ -4,12 +4,12 @@ import demo.common.domain.valueobject.IntegrationId;
 import demo.common.domain.valueobject.ObservationId;
 import demo.common.domain.valueobject.ProductId;
 import demo.outbox.memory.MemoryOutbox;
+import demo.product.dataaccess.entity.IntegrationApprovalEntity;
+import demo.product.dataaccess.entity.IntegrationOutboxEntity;
+import demo.product.dataaccess.entity.MemberOutboxEntity;
+import demo.product.dataaccess.entity.ObservationEntity;
+import demo.product.dataaccess.entity.ProductEntity;
 import demo.transaction.memory.MemoryTransaction;
-import demo.product.dataaccess.mapper.IntegrationOutboxDataAccessMapper;
-import demo.product.dataaccess.mapper.MemberOutboxDataAccessMapper;
-import demo.product.dataaccess.mapper.IntegrationApprovalDataAccessMapper.IntegrationApprovalSnapshot;
-import demo.product.dataaccess.mapper.ObservationDataAccessMapper.ObservationSnapshot;
-import demo.product.dataaccess.mapper.ProductDataAccessMapper.ProductSnapshot;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -29,11 +29,11 @@ public final class ProductMemoryTransaction extends MemoryTransaction<ProductMem
 
     record ApprovalKey(UUID sagaId, boolean cancellation) {}
 
-    record State(Map<ProductId, ProductSnapshot> products, Map<ObservationId, ObservationSnapshot> observations,
-                         Map<IntegrationId, IntegrationApprovalSnapshot> approvals, MemoryOutbox<IntegrationOutboxDataAccessMapper.Snapshot> integrationPending,
-                         MemoryOutbox<MemberOutboxDataAccessMapper.Snapshot> memberPending,
-                         Map<ApprovalKey, IntegrationOutboxDataAccessMapper.Snapshot> approvalResponses,
-                         Map<UUID, MemberOutboxDataAccessMapper.Snapshot> profitResponses) {
+    record State(Map<ProductId, ProductEntity> products, Map<ObservationId, ObservationEntity> observations,
+                         Map<IntegrationId, IntegrationApprovalEntity> approvals, MemoryOutbox<IntegrationOutboxEntity> integrationPending,
+                         MemoryOutbox<MemberOutboxEntity> memberPending,
+                         Map<ApprovalKey, IntegrationOutboxEntity> approvalResponses,
+                         Map<UUID, MemberOutboxEntity> profitResponses) {
         private State() {
             this(new HashMap<>(), new HashMap<>(), new HashMap<>(), new MemoryOutbox<>(), new MemoryOutbox<>(), new HashMap<>(), new HashMap<>());
         }

@@ -1,17 +1,11 @@
 package demo.product.dataaccess.mapper;
 
-import demo.common.domain.valueobject.IntegrationApprovalStatus;
-import demo.common.domain.valueobject.IntegrationId;
-import demo.common.domain.valueobject.ObservationId;
-import demo.common.domain.valueobject.ProductId;
+import demo.product.dataaccess.entity.IntegrationApprovalEntity;
 import demo.product.domain.entity.IntegrationApproval;
-import demo.product.domain.valueobject.IntegrationAcceptanceId;
-import java.time.Instant;
-import lombok.Builder;
 
 public final class IntegrationApprovalDataAccessMapper {
-    public IntegrationApprovalSnapshot toSnapshot(final IntegrationApproval approval) {
-        return IntegrationApprovalSnapshot.builder()
+    public IntegrationApprovalEntity toEntity(final IntegrationApproval approval) {
+        return IntegrationApprovalEntity.builder()
                 .id(approval.id())
                 .integrationId(approval.integrationId())
                 .productId(approval.productId())
@@ -22,20 +16,15 @@ public final class IntegrationApprovalDataAccessMapper {
                 .build();
     }
 
-    public IntegrationApproval toDomain(final IntegrationApprovalSnapshot snapshot) {
+    public IntegrationApproval toDomain(final IntegrationApprovalEntity entity) {
         return IntegrationApproval.builder()
-                .id(snapshot.id())
-                .integrationId(snapshot.integrationId())
-                .productId(snapshot.productId())
-                .observationId(snapshot.observationId())
-                .revision(snapshot.revision())
-                .status(snapshot.status())
-                .createdAt(snapshot.createdAt())
+                .id(entity.id())
+                .integrationId(entity.integrationId())
+                .productId(entity.productId())
+                .observationId(entity.observationId())
+                .revision(entity.revision())
+                .status(entity.status())
+                .createdAt(entity.createdAt())
                 .build();
     }
-
-    @Builder
-    public record IntegrationApprovalSnapshot(IntegrationAcceptanceId id, IntegrationId integrationId, ProductId productId,
-                                       ObservationId observationId, long revision,
-                                       IntegrationApprovalStatus status, Instant createdAt) {}
 }

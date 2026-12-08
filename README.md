@@ -17,10 +17,10 @@ git clone https://github.com/takeny1998/shoe-price-comparison-system-demo.git
 cd shoe-price-comparison-system-demo
 java -version
 ./mvnw -B -ntp clean install
-java -jar demo-runtime/memory-demo-runner/target/memory-demo-runner-1.0.0-SNAPSHOT.jar
+java -jar infrastructure/memory-demo-runner/target/memory-demo-runner-1.0.0-SNAPSHOT.jar
 ```
 
-Windows에서는 Maven 명령을 `mvnw.cmd -B -ntp clean install`로 실행합니다. 소스에서 시작하려면 [DemoApplication](demo-runtime/memory-demo-runner/src/main/java/demo/DemoApplication.java)의 `main`을 실행하면 됩니다.
+Windows에서는 Maven 명령을 `mvnw.cmd -B -ntp clean install`로 실행합니다. 소스에서 시작하려면 [DemoApplication](infrastructure/memory-demo-runner/src/main/java/demo/DemoApplication.java)의 `main`을 실행하면 됩니다.
 
 정상 시나리오는 가상 구매가 100,000원과 판매가 150,000원을 한 시장씩 반영합니다. 회원 A의 등급 2 할인은 5,000원이며 최소 수익은 50,000원입니다. 회원 B는 등급 0이며 최소 수익은 60,000원입니다.
 
@@ -35,7 +35,7 @@ Windows에서는 Maven 명령을 `mvnw.cmd -B -ntp clean install`로 실행합�
 실패 시나리오는 오래된 기여, 견적 근거 관측 부재, 기여 가격 입력 누락을 각각 실행합니다.
 
 ```sh
-java -jar demo-runtime/memory-demo-runner/target/memory-demo-runner-1.0.0-SNAPSHOT.jar --failure-demo
+java -jar infrastructure/memory-demo-runner/target/memory-demo-runner-1.0.0-SNAPSHOT.jar --failure-demo
 ```
 
 ```text
@@ -63,7 +63,7 @@ java -jar demo-runtime/memory-demo-runner/target/memory-demo-runner-1.0.0-SNAPSH
 
 ## 4. 코드 읽는 순서
 
-[메모리 실행기](demo-runtime/memory-demo-runner/src/main/java/demo/DemoConfiguration.java)는 다섯 업무 컨테이너의 설정을 한 JVM에서 시작하고 실행을 마치면 닫습니다. 각 컨테이너는 자기 업무의 포트·매퍼·저장 어댑터·수신기·발행기를 빈으로 등록합니다.
+[메모리 실행기](infrastructure/memory-demo-runner/src/main/java/demo/DemoConfiguration.java)는 다섯 업무 컨테이너의 설정을 한 JVM에서 시작하고 실행을 마치면 닫습니다. 각 컨테이너는 자기 업무의 포트·매퍼·저장 어댑터·수신기·발행기를 빈으로 등록합니다. Maven은 각 업무 영역과 도메인을 집계 모듈로 구성하고, 메모리 실행기는 인프라 아래에서 빌드합니다.
 
 | 업무 영역 | 컨테이너 조립 | 읽기 시작점 |
 | --- | --- | --- |
@@ -75,6 +75,6 @@ java -jar demo-runtime/memory-demo-runner/target/memory-demo-runner-1.0.0-SNAPSH
 
 ## 5. 검증
 
-전체 Maven 빌드는 생산 코드의 모듈 간 null 계약과 JUnit 검증을 실행합니다. [종단 간 테스트](demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java)는 정상 공개와 회원별 계산, 바인딩 이전과 관측 재해석, 승인 실패와 보상, 동일 완료 응답의 재발행, 회원별 계산·전달 실패 격리를 실제 Spring 컨텍스트에서 검증합니다. 실행 수명 테스트는 두 컨텍스트의 저장·메시지 격리와 종료를 확인합니다. Product 승인 취소·응답 재발행은 Product 컨테이너에서, Integration 승인·보상 및 Opportunity 공개의 저장 실패는 각각의 컨테이너에서 검증합니다. [검증 경계와 테스트](docs/PUBLICATION_SAGA.md#재현할-수-있는-반례)
+전체 Maven 빌드는 생산 코드의 모듈 간 null 계약과 JUnit 검증을 실행합니다. [종단 간 테스트](infrastructure/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java)는 정상 공개와 회원별 계산, 바인딩 이전과 관측 재해석, 승인 실패와 보상, 동일 완료 응답의 재발행, 회원별 계산·전달 실패 격리를 실제 Spring 컨텍스트에서 검증합니다. 실행 수명 테스트는 두 컨텍스트의 저장·메시지 격리와 종료를 확인합니다. Product 승인 취소·응답 재발행은 Product 컨테이너에서, Integration 승인·보상 및 Opportunity 공개의 저장 실패는 각각의 컨테이너에서 검증합니다. [검증 경계와 테스트](docs/PUBLICATION_SAGA.md#재현할-수-있는-반례)
 
 데모의 수익과 실패 사례는 합성 입력으로 재현합니다. 운영에서 사용한 처리량, 잠금 경합, 실제 배포와 실수익은 이 저장소의 검증 범위 밖입니다. [공개 데모 검증 워크플로](.github/workflows/verify.yml)

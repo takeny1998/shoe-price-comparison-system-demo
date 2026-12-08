@@ -61,7 +61,7 @@ flowchart LR
 
 사가의 상태는 업무 응답을 받은 `SagaStep.process` 또는 `SagaStep.rollback`에서 바뀝니다. Integration은 발행 상태와 사가 상태를 함께 확인해 기여·승인·취소 요청을 선별합니다. Member는 견적 요청의 발행 완료와 회원 계산의 성공·실패를 각각 기록합니다. 메모리 큐의 수신 재시도는 명시적 일시 실패에서만 같은 봉투를 다시 넣습니다. [사가 계약](../infrastructure/saga/src/main/java/demo/saga/SagaStep.java) · [기여 발행 스케줄러](../integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/outbox/scheduler/contribution/IntegrationContributionOutboxScheduler.java) · [관측 발행 스케줄러](../integration-service/integration-domain/integration-application-service/src/main/java/demo/integration/application/outbox/scheduler/observation/ObservationOutboxScheduler.java) · [수신 큐](../common/common-messaging/src/main/java/demo/common/messaging/MemoryMessageBus.java)
 
-[메모리 실행 설정](../demo-runtime/memory-demo-runner/src/main/java/demo/DemoConfiguration.java#L42)이 업무별 Spring 빈을 연결하고, 실행기는 스케줄러를 순서대로 호출합니다. 각 컨텍스트의 검증기와 버스 및 저장 상태는 실행 단위로 생성됩니다. 각 저장소는 같은 종류의 준비된 메시지를 대기 순서대로 반환하며, 여러 종류를 담는 Outbox는 종류별로 조회합니다. 전송 성공은 메모리 전송 함수의 반환을 뜻합니다. 운영 브로커의 확인 응답, 주기 실행, Outbox 보존 기간과 정리 작업, 프로세스 간 내구성은 별도 운영 범위입니다.
+[메모리 실행 설정](../infrastructure/memory-demo-runner/src/main/java/demo/DemoConfiguration.java#L42)이 업무별 Spring 빈을 연결하고, 실행기는 스케줄러를 순서대로 호출합니다. 각 컨텍스트의 검증기와 버스 및 저장 상태는 실행 단위로 생성됩니다. 각 저장소는 같은 종류의 준비된 메시지를 대기 순서대로 반환하며, 여러 종류를 담는 Outbox는 종류별로 조회합니다. 전송 성공은 메모리 전송 함수의 반환을 뜻합니다. 운영 브로커의 확인 응답, 주기 실행, Outbox 보존 기간과 정리 작업, 프로세스 간 내구성은 별도 운영 범위입니다.
 
 ## 업무별 Outbox 저장 단위
 
@@ -83,17 +83,17 @@ flowchart LR
 
 | 명제 | 검증 코드 |
 | --- | --- |
-| 구매 시장만 적용한 상태에서는 수익이 보이지 않고, 두 시장 공개 후 회원별 적격과 기준 미달이 나뉩니다. | [DemoFlowAcceptanceTest](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L71) |
-| 같은 상품에 새 관측을 등록해도 과거 ID 조회는 과거의 가격·시각을 반환합니다. 과거 관측 ID와 틀린 Revision으로 승인을 요청하면 두 실패 사유와 공개 전 보상을 확인합니다. | [과거 조회와 승인 보상](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L121) |
-| 바인딩 이전은 바인딩 ID와 관측 ID를 보존하고 Revision을 높여 새 회차를 만듭니다. 완료된 통합 생성 요청을 다시 받으면 처음의 응답을 재발행합니다. | [이전 후 재해석](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L262) · [완료 응답 재발행](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L237) |
+| 구매 시장만 적용한 상태에서는 수익이 보이지 않고, 두 시장 공개 후 회원별 적격과 기준 미달이 나뉩니다. | [DemoFlowAcceptanceTest](../infrastructure/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L71) |
+| 같은 상품에 새 관측을 등록해도 과거 ID 조회는 과거의 가격·시각을 반환합니다. 과거 관측 ID와 틀린 Revision으로 승인을 요청하면 두 실패 사유와 공개 전 보상을 확인합니다. | [과거 조회와 승인 보상](../infrastructure/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L121) |
+| 바인딩 이전은 바인딩 ID와 관측 ID를 보존하고 Revision을 높여 새 회차를 만듭니다. 완료된 통합 생성 요청을 다시 받으면 처음의 응답을 재발행합니다. | [이전 후 재해석](../infrastructure/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L262) · [완료 응답 재발행](../infrastructure/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L237) |
 | 최신 상태를 보호하고 유효한 이력은 복원합니다. 두 회차를 연속 취소해도 선행 기여가 되살아나지 않습니다. 같은 관측·시각을 공유하는 회차는 IntegrationId로 구분하고 취소 응답은 같은 ID로 재발행합니다. | [조건부 복원](../opportunity-service/opportunity-domain/opportunity-domain-core/src/test/java/demo/opportunity/domain/ContributionDomainServiceTest.java) · [회차별 취소와 재발행](../opportunity-service/opportunity-container/src/test/java/demo/opportunity/container/OpportunityCompensationWiringTest.java#L39) |
 | Integration 승인·보상의 후속 요청을 저장한 뒤 실패하면 회차와 두 Outbox가 함께 복원됩니다. Opportunity가 공개 시각을 기록한 뒤 실패하면 공개 시각, 수익, 알림이 함께 복원됩니다. | [승인·보상 복원](../integration-service/integration-container/src/test/java/demo/integration/container/IntegrationTransactionWiringTest.java#L60) · [공개 복원](../opportunity-service/opportunity-container/src/test/java/demo/opportunity/container/OpportunityReleaseTransactionTest.java#L80) |
 | Product 응답은 전송 중 STARTED이며 성공 콜백 뒤 COMPLETED가 됩니다. 승인·견적 요청 재전달은 기존 봉투를 재발행합니다. Opportunity 알림 전송이 실패하면 이미 공개한 수익과 FAILED 알림 행을 유지합니다. | [Product 발행과 재발행](../product-service/product-container/src/test/java/demo/product/container/ProductMessagingWiringTest.java#L101) · [공개 이후 발행 실패](../opportunity-service/opportunity-container/src/test/java/demo/opportunity/container/OpportunityReleaseTransactionTest.java#L121) |
 | 기여 사가는 발행 상태와 현재 사가 상태를 함께 확인합니다. Product 승인 취소 수신은 실제 Product 발행 어댑터까지 연결합니다. | [사가 발행 적격](../integration-service/integration-domain/integration-application-service/src/test/java/demo/integration/application/IntegrationSagaTest.java) · [Product 취소 수신](../product-service/product-container/src/test/java/demo/product/container/ProductMessagingWiringTest.java#L67) |
-| Product가 실제로 반환한 견적 근거 부재가 Member 실패 사유로 저장되며 다른 회원의 성공이 유지됩니다. 한 회원의 전달 실패에도 다른 회원에게는 전달합니다. | [계산 실패 격리](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L198) · [전달 실패 격리](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L166) |
+| Product가 실제로 반환한 견적 근거 부재가 Member 실패 사유로 저장되며 다른 회원의 성공이 유지됩니다. 한 회원의 전달 실패에도 다른 회원에게는 전달합니다. | [계산 실패 격리](../infrastructure/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L198) · [전달 실패 격리](../infrastructure/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L166) |
 | 기여는 시장 적용에 들어올 때도 결과 상태가 비어 있으며, 오래된 기여는 시장 반영 없이 실패합니다. | [기여 전이 경계](../opportunity-service/opportunity-domain/opportunity-domain-core/src/test/java/demo/opportunity/domain/ContributionDomainServiceTest.java) |
 | 전송에 사용할 수 없는 견적 상태는 수신기에서 거절합니다. 상태와 금액·실패 사유가 모순되는 응답은 사가가 저장을 하기 전에 거절합니다. | [전송 상태 검증](../member-service/member-messaging/src/test/java/demo/member/messaging/ProfitCalculationResponseMemoryListenerTest.java#L19) · [견적 응답 검증](../member-service/member-domain/member-application-service/src/test/java/demo/member/application/MemberProfitCalculationSagaTest.java#L61) |
-| 실행별 저장 상태와 메시지는 격리되고, 한 실행을 닫아도 다른 문맥은 활성 상태를 유지합니다. | [Spring 실행 수명](../demo-runtime/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L53) |
+| 실행별 저장 상태와 메시지는 격리되고, 한 실행을 닫아도 다른 문맥은 활성 상태를 유지합니다. | [Spring 실행 수명](../infrastructure/memory-demo-runner/src/test/java/demo/DemoFlowAcceptanceTest.java#L53) |
 
 실패 주입은 테스트의 저장 포트와 전송 함수에서 수행합니다. 업무 메서드 안에서 발생한 저장 실패와 발행 콜백 실패를 검증합니다. Catalog 이전 및 Product 재해석은 성공 경로를 검증하며, 이 두 업무에서 저장 도중 실패하는 시나리오는 별도로 실행하지 않습니다.
 

@@ -114,6 +114,5 @@
         <module>integration-service</module>
         <module>opportunity-service</module>
         <module>member-service</module>
-        <module>demo-runtime/memory-demo-runner</module>
     </modules>
 </project>

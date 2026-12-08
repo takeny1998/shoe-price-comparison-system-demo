@@ -30,4 +30,4 @@ jobs:
       - name: Maven 및 JUnit 검증
         run: ./mvnw -B -ntp clean install
       - name: 공개 데모 실행
-        run: java -jar demo-runtime/memory-demo-runner/target/memory-demo-runner-1.0.0-SNAPSHOT.jar
+        run: java -jar infrastructure/memory-demo-runner/target/memory-demo-runner-1.0.0-SNAPSHOT.jar

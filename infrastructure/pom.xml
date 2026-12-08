@@ -15,5 +15,6 @@
         <module>saga</module>
         <module>outbox</module>
         <module>transaction</module>
+        <module>memory-demo-runner</module>
     </modules>
 </project>

@@ -7,6 +7,7 @@ import demo.common.messaging.MessageBus;
 import demo.market.application.ports.input.handler.query.ProfitQueryHandler;
 import demo.market.container.MarketConfiguration;
 import demo.outbox.OutboxScheduler;
+import demo.replacement.application.ports.input.service.ReplacementApplicationService;
 import demo.replacement.container.ReplacementConfiguration;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -32,6 +33,7 @@ public class DemoConfiguration {
             final AnnotationConfigApplicationContext market =
                     startContext(MarketConfiguration.class, clock, bus, contexts);
             return new DemoRuntime(collection.getBean(CollectionApplicationService.class),
+                    replacement.getBean(ReplacementApplicationService.class),
                     market.getBean(ProfitQueryHandler.class), bus,
                     List.of(collection.getBean("collectionReplacementOutbound", OutboxScheduler.class),
                             replacement.getBean("replacementMarketOutbound", OutboxScheduler.class),

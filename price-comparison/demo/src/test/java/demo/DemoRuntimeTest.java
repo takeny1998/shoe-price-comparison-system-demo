@@ -6,7 +6,10 @@ import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ProductMarketId;
 import demo.common.domain.valueobject.TradeType;
+import demo.common.messaging.CollectionMessages.ApprovalRequest;
+import demo.common.messaging.MessageEnvelope;
 import demo.market.application.ports.input.handler.query.ProfitQueryHandler;
+import demo.replacement.domain.valueobject.ReplacementStatus;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -45,6 +48,70 @@ class DemoRuntimeTest {
             assertEquals(new Money(BigDecimal.valueOf(100000)), profit.buyingPrice());
             assertEquals(new Money(BigDecimal.valueOf(150000)), profit.sellingPrice());
             assertEquals(new Money(BigDecimal.valueOf(50000)), profit.amount());
+        }
+    }
+
+    @Test
+    void lateApprovalCannotUndoTheCorrectedSize() {
+        try (var demo = new DemoConfiguration().start(clock)) {
+            var size260 = new ItemId(UUID.randomUUID());
+            var size265 = new ItemId(UUID.randomUUID());
+            var purchase = new CollectionApplicationService.CollectionCommand(UUID.randomUUID(),
+                    new CollectionId(UUID.randomUUID()), new ProductMarketId("구매", "001"), TradeType.BUYING,
+                    new Money(BigDecimal.valueOf(100000)), now.minusSeconds(10), now.plusSeconds(30));
+            demo.collection().collect(purchase);
+            demo.collection().updateItem(new CollectionApplicationService.UpdateItemCommand(
+                    purchase.flowId(), purchase.collectionId(), size260));
+
+            // 구매가가 시장에 반영된 뒤, 원천에 도착할 첫 승인 요청만 보류한다.
+            MessageEnvelope<?> delayed;
+            while (true) {
+                demo.publishPending();
+                delayed = demo.bus().poll().orElseThrow();
+                if (delayed.payload() instanceof ApprovalRequest) {
+                    break;
+                }
+                demo.bus().dispatch(delayed);
+            }
+            var first = demo.replacements().findByFlowId(purchase.flowId()).orElseThrow();
+            assertEquals(ReplacementStatus.UPDATED, demo.replacements().findById(first).orElseThrow().status());
+
+            // 새 가격을 수집하지 않고 같은 수집의 사이즈만 정정한다.
+            var correction = UUID.randomUUID();
+            demo.collection().updateItem(new CollectionApplicationService.UpdateItemCommand(
+                    correction, purchase.collectionId(), size265));
+            demo.drainMessages();
+            var second = demo.replacements().findByFlowId(correction).orElseThrow();
+            assertEquals(ReplacementStatus.APPROVED, demo.replacements().findById(second).orElseThrow().status());
+            var observation = demo.collection().findCollection(purchase.collectionId()).orElseThrow();
+            assertEquals(2, observation.revision());
+            assertEquals(size265, observation.itemId());
+            assertEquals(purchase.price(), observation.price());
+            assertEquals(purchase.collectedAt(), observation.collectedAt());
+
+            demo.bus().dispatch(delayed);
+            demo.drainMessages();
+            var cancelled = demo.replacements().findById(first).orElseThrow();
+            assertEquals(ReplacementStatus.CANCELLED, cancelled.status());
+            assertEquals(List.of("수집 식별 순서가 일치하지 않습니다."), cancelled.failures());
+
+            // 취소 뒤 두 사이즈 모두에 판매가를 넣어 실제 비교에 남은 구매가를 확인한다.
+            for (var item : List.of(size260, size265)) {
+                var sale = new CollectionApplicationService.CollectionCommand(UUID.randomUUID(),
+                        new CollectionId(UUID.randomUUID()), new ProductMarketId("판매", item.equals(size260) ? "260" : "265"),
+                        TradeType.SELLING, new Money(BigDecimal.valueOf(150000)), now, now.plusSeconds(30));
+                demo.collection().collect(sale);
+                demo.collection().updateItem(new CollectionApplicationService.UpdateItemCommand(
+                        sale.flowId(), sale.collectionId(), item));
+                demo.drainMessages();
+                var saleId = demo.replacements().findByFlowId(sale.flowId()).orElseThrow();
+                assertEquals(ReplacementStatus.APPROVED, demo.replacements().findById(saleId).orElseThrow().status());
+            }
+            assertTrue(demo.bus().failed().isEmpty());
+            assertTrue(demo.profits().find(new ProfitQueryHandler.ProfitQuery(size260)).isEmpty());
+            var results = demo.profits().find(new ProfitQueryHandler.ProfitQuery(size265));
+            assertEquals(1, results.size());
+            assertEquals(new Money(BigDecimal.valueOf(50000)), results.getFirst().amount());
         }
     }
 }

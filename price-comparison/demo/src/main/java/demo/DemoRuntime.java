@@ -1,9 +1,10 @@
 package demo;
 
+import demo.collection.application.ports.input.service.CollectionApplicationService;
 import demo.common.messaging.MemoryMessageBus;
 import demo.market.application.ports.input.handler.query.ProfitQueryHandler;
 import demo.outbox.OutboxScheduler;
-import demo.collection.application.ports.input.service.CollectionApplicationService;
+import demo.replacement.application.ports.input.service.ReplacementApplicationService;
 import java.util.List;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +16,8 @@ import org.springframework.context.ConfigurableApplicationContext;
 public final class DemoRuntime implements AutoCloseable {
     @Getter
     private final CollectionApplicationService collection;
+    @Getter
+    private final ReplacementApplicationService replacements;
     @Getter
     private final ProfitQueryHandler profits;
     @Getter
@@ -29,11 +32,15 @@ public final class DemoRuntime implements AutoCloseable {
         }
     }
 
+    void publishPending() {
+        for (final OutboxScheduler publisher : publishers) {
+            publisher.processOutboxMessage();
+        }
+    }
+
     public void drainMessages() {
         do {
-            for (final OutboxScheduler publisher : publishers) {
-                publisher.processOutboxMessage();
-            }
+            publishPending();
         } while (bus.dispatchNext());
     }
 }

@@ -10,10 +10,9 @@ import java.util.Optional;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 
-import demo.common.domain.valueobject.IntegrationId;
-import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.ReplacementId;
+import demo.common.domain.valueobject.CollectionId;
 import demo.common.domain.valueobject.ProductId;
-import demo.common.domain.valueobject.ProductMarketId;
 import demo.opportunity.domain.valueobject.ContributionId;
 import demo.opportunity.domain.valueobject.ContributionLine;
 import demo.common.domain.valueobject.ContributionStatus;
@@ -27,15 +26,15 @@ import demo.opportunity.domain.exception.OpportunityDomainException;
 @Accessors(fluent = true)
 public final class Contribution extends AggregateRoot<@Nullable ContributionId> {
     @Getter
-    private final IntegrationId integrationId;
+    private final ReplacementId integrationId;
     @Getter
     private final ProductId productId;
     @Getter
-    private final ObservationId observationId;
+    private final CollectionId observationId;
     @Getter
     private final long revision;
     @Getter
-    private final ProductMarketId marketId;
+    private final String marketCode;
     @Getter
     private final Instant authorityAt;
     @Getter
@@ -53,8 +52,8 @@ public final class Contribution extends AggregateRoot<@Nullable ContributionId> 
     private @Nullable Instant createdAt;
 
     @Builder
-    public Contribution(final @Nullable ContributionId id, final IntegrationId integrationId, final ProductId productId,
-                        final ObservationId observationId, final long revision, final ProductMarketId marketId,
+    public Contribution(final @Nullable ContributionId id, final ReplacementId integrationId, final ProductId productId,
+                        final CollectionId observationId, final long revision, final String marketCode,
                         final Instant authorityAt, final Instant integratedAt, final Instant validUntil,
                         final ContributionLine line, final List<OpportunityHistory> histories,
                         final @Nullable ContributionStatus status, final Optional<Instant> releasedAt,
@@ -64,7 +63,7 @@ public final class Contribution extends AggregateRoot<@Nullable ContributionId> 
         this.productId = productId;
         this.observationId = observationId;
         this.revision = revision;
-        this.marketId = marketId;
+        this.marketCode = marketCode;
         this.authorityAt = authorityAt;
         this.integratedAt = integratedAt;
         this.validUntil = validUntil;
@@ -113,8 +112,8 @@ public final class Contribution extends AggregateRoot<@Nullable ContributionId> 
         return Profit.builder()
                 .id(new ProfitId(UUID.randomUUID()))
                 .entryId(selling.entryId())
-                .sellingMarketId(selling.marketId())
-                .buyingMarketId(buying.marketId())
+                .sellingMarketCode(selling.marketCode())
+                .buyingMarketCode(buying.marketCode())
                 .sellingProductId(sellingState.productId())
                 .buyingProductId(buyingState.productId())
                 .sellingObservationId(sellingState.observationId())

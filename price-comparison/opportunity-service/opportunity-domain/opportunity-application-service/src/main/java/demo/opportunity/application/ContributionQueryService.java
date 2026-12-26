@@ -1,6 +1,6 @@
 package demo.opportunity.application;
 
-import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.ReplacementId;
 import demo.opportunity.application.ports.input.handler.query.ContributionQueryHandler;
 import demo.opportunity.application.ports.output.repository.ContributionRepository;
 import demo.opportunity.domain.entity.Contribution;
@@ -13,7 +13,7 @@ public final class ContributionQueryService implements ContributionQueryHandler 
     private final ContributionRepository contributions;
 
     @Override
-    public Optional<ContributionStatus> findStatus(final IntegrationId id) {
+    public Optional<ContributionStatus> findStatus(final ReplacementId id) {
         return contributions.findByIntegrationId(id).map(Contribution::status);
     }
 }

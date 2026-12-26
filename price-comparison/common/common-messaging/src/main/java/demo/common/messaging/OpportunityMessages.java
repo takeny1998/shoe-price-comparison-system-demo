@@ -16,7 +16,7 @@ public final class OpportunityMessages {
 
     @Builder
     public record ContributionRequest(UUID integrationId, UUID productId, UUID observationId, long revision,
-            String marketCode, String marketProductCode, UUID entryId, @Nullable BigDecimal sellingPrice, @Nullable BigDecimal buyingPrice,
+            String marketCode, UUID entryId, @Nullable BigDecimal sellingPrice, @Nullable BigDecimal buyingPrice,
             Instant authorityAt, Instant integratedAt, Instant validUntil) {}
 
     @Builder

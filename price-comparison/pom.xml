@@ -109,7 +109,7 @@
     <modules>
         <module>infrastructure</module>
         <module>common</module>
-        <module>product-service</module>
+        <module>collection-service</module>
         <module>integration-service</module>
         <module>opportunity-service</module>
         <module>demo</module>

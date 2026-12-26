@@ -2,7 +2,7 @@ package demo.opportunity.domain;
 
 import java.util.Optional;
 import demo.opportunity.domain.entity.Opportunity.State;
-import demo.common.domain.valueobject.CatalogEntryId;
+import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.Money;
 import demo.opportunity.domain.entity.Contribution;
 import demo.opportunity.domain.event.ContributionReleasedEvent;
@@ -19,7 +19,7 @@ public final class OpportunityDomainServiceImpl implements OpportunityDomainServ
                                                final Instant createdAt) {
         final ContributionLine line = contribution.line();
         final List<Opportunity> changed = current.stream()
-                .filter(opportunity -> opportunity.marketId().equals(contribution.marketId()))
+                .filter(opportunity -> opportunity.productId().equals(contribution.productId()))
                 .filter(opportunity -> opportunity.entryId().equals(line.catalogEntryId()) || opportunity.isActive())
                 .toList();
         changed.forEach(Opportunity::initializeIdentityIfAbsent);
@@ -38,7 +38,7 @@ public final class OpportunityDomainServiceImpl implements OpportunityDomainServ
 
     @Override
     public ContributionReleasedEvent releaseProfits(final Contribution contribution,
-            final List<CatalogEntryId> affectedEntries, final List<Opportunity> current, final Instant evaluatedAt) {
+            final List<ItemId> affectedEntries, final List<Opportunity> current, final Instant evaluatedAt) {
         final List<ActiveMarket> effective = current.stream()
                 .filter(opportunity -> affectedEntries.contains(opportunity.entryId()))
                 .flatMap(opportunity -> opportunity.activeState()

@@ -1,6 +1,6 @@
 package demo.integration.application;
 
-import demo.common.domain.valueobject.IntegrationApprovalStatus;
+import demo.common.domain.valueobject.ReplacementApprovalStatus;
 import demo.integration.application.mapper.IntegrationDataMapper;
 import demo.integration.application.outbox.model.contribution.ContributionSaga;
 import demo.integration.application.outbox.model.observation.ApprovalSaga;
@@ -46,7 +46,7 @@ public class IntegrationApprovalSaga implements SagaStep<ApprovalResponse> {
     @Override
     @Transactional
     public void rollback(final ApprovalResponse response) {
-        final boolean cancelled = response.acceptanceStatus() == IntegrationApprovalStatus.CANCELLED;
+        final boolean cancelled = response.acceptanceStatus() == ReplacementApprovalStatus.CANCELLED;
         final Optional<ApprovalSaga> current = pending(response, cancelled ? SagaStatus.COMPENSATING : SagaStatus.PROCESSING);
         if (current.isEmpty()) {
             return;

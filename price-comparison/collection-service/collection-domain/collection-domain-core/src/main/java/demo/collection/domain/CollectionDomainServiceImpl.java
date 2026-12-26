@@ -1,0 +1,114 @@
+package demo.collection.domain;
+
+import demo.collection.domain.entity.Collection;
+import demo.collection.domain.entity.Product;
+import demo.collection.domain.entity.ReplacementApproval;
+import demo.collection.domain.event.CollectionCreatedEvent;
+import demo.collection.domain.event.CollectionItemUpdatedEvent;
+import demo.collection.domain.event.ReplacementApprovalEvent;
+import demo.collection.domain.event.ReplacementApprovedEvent;
+import demo.collection.domain.event.ReplacementCancelledEvent;
+import demo.collection.domain.event.ReplacementApprovalFailedEvent;
+import demo.collection.domain.exception.CollectionDomainException;
+import demo.common.domain.valueobject.ItemId;
+import demo.common.domain.valueobject.ReplacementApprovalStatus;
+import demo.common.domain.valueobject.ReplacementId;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
+
+@RequiredArgsConstructor
+public final class CollectionDomainServiceImpl implements CollectionDomainService {
+    private final Clock clock;
+
+    @Override
+    public void createProduct(final Product product) {
+        product.initialize();
+    }
+
+    @Override
+    public CollectionCreatedEvent createCollection(final Product product, final Collection collection) {
+        if (!product.productId().equals(collection.productId())) {
+            throw new CollectionDomainException("수집이 해당 상품에 속하지 않습니다.");
+        }
+        final Instant previous = product.collectedAt();
+        if (previous != null) {
+            if (!collection.collectedAt().isAfter(previous)) {
+                throw new CollectionDomainException("현재 수집보다 최신 수집만 수용할 수 있습니다.");
+            }
+        }
+        final List<String> failures = collection.validate();
+        if (!failures.isEmpty()) {
+            throw new CollectionDomainException(String.join(", ", failures));
+        }
+        final Instant createdAt = clock.instant();
+        collection.initialize(createdAt);
+        product.updateCollection(collection.id(), collection.collectedAt());
+        return CollectionCreatedEvent.builder()
+                .collection(collection)
+                .createdAt(createdAt)
+                .build();
+    }
+
+    @Override
+    public @Nullable CollectionItemUpdatedEvent updateItem(final Product product, final Collection collection,
+                                                         final ItemId itemId) {
+        if (!collection.id().equals(product.collectionId())) {
+            return null;
+        }
+        if (itemId.equals(collection.itemId())) {
+            return null;
+        }
+        collection.updateItem(itemId, collection.revision() + 1);
+        return CollectionItemUpdatedEvent.builder()
+                .collection(collection)
+                .itemId(itemId)
+                .createdAt(clock.instant())
+                .build();
+    }
+
+    @Override
+    public ReplacementApprovalEvent approveReplacement(final Product product, final Collection collection,
+                                                       final ReplacementId replacementId, final long revision) {
+        final List<String> failures = new ArrayList<>();
+        if (!collection.id().equals(product.collectionId())) {
+            failures.add("요청한 수집이 현재 수집이 아닙니다.");
+        }
+        if (collection.revision() != revision) {
+            failures.add("수집 식별 순서가 일치하지 않습니다.");
+        }
+        final Instant createdAt = clock.instant();
+        if (!failures.isEmpty()) {
+            return ReplacementApprovalFailedEvent.builder()
+                    .approval(collection.constructApproval(replacementId, revision, ReplacementApprovalStatus.FAILED, createdAt))
+                    .createdAt(createdAt)
+                    .failureMessages(failures)
+                    .build();
+        }
+        return ReplacementApprovedEvent.builder()
+                .approval(collection.constructApproval(replacementId, revision, ReplacementApprovalStatus.APPROVED, createdAt))
+                .createdAt(createdAt)
+                .build();
+    }
+
+    @Override
+    public ReplacementApprovalEvent cancelReplacement(final ReplacementApproval approval) {
+        final Instant createdAt = clock.instant();
+        if (approval.status() != ReplacementApprovalStatus.APPROVED) {
+            approval.updateStatus(ReplacementApprovalStatus.FAILED);
+            return ReplacementApprovalFailedEvent.builder()
+                    .approval(approval)
+                    .createdAt(createdAt)
+                    .failureMessages(List.of("승인된 교체만 취소할 수 있습니다."))
+                    .build();
+        }
+        approval.updateStatus(ReplacementApprovalStatus.CANCELLED);
+        return ReplacementCancelledEvent.builder()
+                .approval(approval)
+                .createdAt(createdAt)
+                .build();
+    }
+}

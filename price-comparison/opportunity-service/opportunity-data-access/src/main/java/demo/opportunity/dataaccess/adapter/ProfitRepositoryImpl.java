@@ -1,6 +1,6 @@
 package demo.opportunity.dataaccess.adapter;
 
-import demo.common.domain.valueobject.CatalogEntryId;
+import demo.common.domain.valueobject.ItemId;
 import demo.opportunity.application.ports.output.repository.ProfitRepository;
 import demo.opportunity.dataaccess.mapper.ProfitDataAccessMapper;
 import demo.opportunity.domain.entity.Profit;
@@ -13,7 +13,7 @@ public final class ProfitRepositoryImpl implements ProfitRepository {
     private final ProfitDataAccessMapper profitMapper;
 
     @Override
-    public List<Profit> findAll(final CatalogEntryId entryId) {
+    public List<Profit> findAll(final ItemId entryId) {
         return transaction.state().profits().values().stream().filter(profit -> profit.entryId().equals(entryId))
                 .map(profitMapper::toDomain).toList();
     }

@@ -1,6 +1,6 @@
 package demo.integration.application;
 
-import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.ReplacementId;
 import demo.integration.application.ports.output.repository.IntegrationRepository;
 import demo.integration.domain.entity.Integration;
 import demo.integration.domain.exception.IntegrationNotFoundException;
@@ -14,7 +14,7 @@ public class IntegrationSagaHelper {
     private final IntegrationRepository repository;
 
     @Transactional(readOnly = true)
-    public Integration findIntegration(final IntegrationId integrationId) {
+    public Integration findIntegration(final ReplacementId integrationId) {
         return repository.findById(integrationId).orElseThrow(
                 () -> new IntegrationNotFoundException("통합 회차를 찾을 수 없습니다. ID=" + integrationId));
     }

@@ -1,7 +1,7 @@
 package demo.integration.messaging.listener.memory;
 
 import demo.common.messaging.MessageEnvelope;
-import demo.common.messaging.ProductMessages;
+import demo.common.messaging.CollectionMessages;
 import demo.integration.application.ports.input.message.listener.IntegrationMessageListener;
 import demo.integration.messaging.exception.IntegrationMessagingException;
 import demo.integration.messaging.mapper.IntegrationMessagingDataMapper;
@@ -13,7 +13,7 @@ public final class ProductApprovalResponseMemoryListener {
     private final IntegrationMessageListener listener;
     private final IntegrationMessagingDataMapper mapper;
 
-    public void receive(final MessageEnvelope<ProductMessages.ApprovalResponse> message) {
+    public void receive(final MessageEnvelope<CollectionMessages.ApprovalResponse> message) {
         final UUID sagaId = message.sagaId();
         if (sagaId == null) {
             throw new IntegrationMessagingException("사가 메시지에는 sagaId가 필요합니다.");

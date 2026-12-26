@@ -1,6 +1,6 @@
 package demo.integration.dataaccess.entity;
 
-import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.ReplacementId;
 import demo.integration.domain.valueobject.IntegrationStatus;
 import demo.saga.SagaStatus;
 import java.util.UUID;
@@ -10,7 +10,7 @@ import lombok.Builder;
 public record ApprovalSagaEmbeddable(
         UUID sagaId,
         UUID flowId,
-        IntegrationId integrationId,
+        ReplacementId integrationId,
         UUID contributionId,
         SagaStatus status,
         IntegrationStatus integrationStatus) {}

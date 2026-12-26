@@ -1,9 +1,8 @@
 package demo.integration.dataaccess.entity;
 
-import demo.common.domain.valueobject.IntegrationId;
-import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.ReplacementId;
+import demo.common.domain.valueobject.CollectionId;
 import demo.common.domain.valueobject.ProductId;
-import demo.common.domain.valueobject.ProductMarketId;
 import demo.common.domain.valueobject.TradeType;
 import demo.integration.domain.valueobject.IntegrationStatus;
 import java.time.Instant;
@@ -12,11 +11,11 @@ import lombok.Builder;
 
 @Builder
 public record IntegrationEntity(
-        IntegrationId id,
+        ReplacementId id,
         ProductId productId,
-        ObservationId observationId,
+        CollectionId observationId,
         long revision,
-        ProductMarketId market,
+        String marketCode,
         TradeType tradeType,
         IntegrationLineEntity line,
         Instant observedAt,

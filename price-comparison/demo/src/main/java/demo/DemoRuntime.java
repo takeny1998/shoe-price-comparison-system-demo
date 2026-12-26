@@ -3,8 +3,7 @@ package demo;
 import demo.common.messaging.MemoryMessageBus;
 import demo.opportunity.application.ports.input.handler.query.ProfitQueryHandler;
 import demo.outbox.OutboxScheduler;
-import demo.product.application.ports.input.message.listener.ProductMessageListener;
-import demo.product.application.ports.input.service.ProductApplicationService;
+import demo.collection.application.ports.input.service.CollectionApplicationService;
 import java.util.List;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -15,9 +14,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 @Accessors(fluent = true)
 public final class DemoRuntime implements AutoCloseable {
     @Getter
-    private final ProductApplicationService product;
-    @Getter
-    private final ProductMessageListener productMessages;
+    private final CollectionApplicationService collection;
     @Getter
     private final ProfitQueryHandler profits;
     @Getter

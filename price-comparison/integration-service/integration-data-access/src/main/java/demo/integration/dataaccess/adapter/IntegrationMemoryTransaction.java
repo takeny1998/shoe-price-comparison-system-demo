@@ -1,6 +1,6 @@
 package demo.integration.dataaccess.adapter;
 
-import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.ReplacementId;
 import demo.integration.dataaccess.entity.IntegrationContributionOutboxEntity;
 import demo.integration.dataaccess.entity.IntegrationEntity;
 import demo.integration.dataaccess.entity.ObservationOutboxEntity;
@@ -23,7 +23,7 @@ public final class IntegrationMemoryTransaction extends MemoryTransaction<Integr
         return currentWritableState();
     }
 
-    record State(Map<IntegrationId, IntegrationEntity> integrations, Map<UUID, IntegrationId> flowIds,
+    record State(Map<ReplacementId, IntegrationEntity> integrations, Map<UUID, ReplacementId> flowIds,
                  MemoryOutbox<IntegrationContributionOutboxEntity> contributions,
                  MemoryOutbox<ObservationOutboxEntity> observations) {
         private State() {

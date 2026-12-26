@@ -1,7 +1,7 @@
 package demo.opportunity.dataaccess.adapter;
 
-import demo.common.domain.valueobject.CatalogEntryId;
-import demo.common.domain.valueobject.ProductMarketId;
+import demo.common.domain.valueobject.ItemId;
+import demo.common.domain.valueobject.ProductId;
 import demo.opportunity.application.ports.output.repository.OpportunityRepository;
 import demo.opportunity.dataaccess.entity.OpportunityEntity;
 import demo.opportunity.dataaccess.mapper.OpportunityDataAccessMapper;
@@ -16,13 +16,13 @@ public final class OpportunityRepositoryImpl implements OpportunityRepository {
     private final OpportunityDataAccessMapper opportunityMapper;
 
     @Override
-    public List<Opportunity> findAllByMarket(final ProductMarketId marketId) {
-        return transaction.state().opportunities().values().stream().filter(entity -> entity.marketId().equals(marketId))
+    public List<Opportunity> findAllByProductId(final ProductId productId) {
+        return transaction.state().opportunities().values().stream().filter(entity -> entity.productId().equals(productId))
                 .map(opportunityMapper::toDomain).toList();
     }
 
     @Override
-    public List<Opportunity> findAllByCatalogEntries(final List<CatalogEntryId> entryIds) {
+    public List<Opportunity> findAllByCatalogEntries(final List<ItemId> entryIds) {
         return transaction.state().opportunities().values().stream().filter(entity -> entryIds.contains(entity.entryId()))
                 .map(opportunityMapper::toDomain).toList();
     }

@@ -1,6 +1,6 @@
 package demo.opportunity.dataaccess.adapter;
 
-import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.ReplacementId;
 import demo.opportunity.dataaccess.entity.ContributionEntity;
 import demo.opportunity.dataaccess.entity.IntegrationOutboxEntity;
 import demo.opportunity.dataaccess.entity.OpportunityEntity;
@@ -28,7 +28,7 @@ public final class OpportunityMemoryTransaction extends MemoryTransaction<Opport
 
     record ResponseKey(UUID sagaId, boolean cancellation) {}
 
-    record State(Map<IntegrationId, ContributionEntity> contributions,
+    record State(Map<ReplacementId, ContributionEntity> contributions,
                          Map<OpportunityId, OpportunityEntity> opportunities, Map<ProfitId, ProfitEntity> profits,
                          Map<ResponseKey, IntegrationOutboxEntity> responses, MemoryOutbox<IntegrationOutboxEntity> pendingResponses) {
         private State() {

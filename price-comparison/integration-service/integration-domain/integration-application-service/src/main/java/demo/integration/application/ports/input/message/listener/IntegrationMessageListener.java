@@ -1,13 +1,12 @@
 package demo.integration.application.ports.input.message.listener;
 
-import demo.common.domain.valueobject.CatalogEntryId;
+import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.ContributionStatus;
-import demo.common.domain.valueobject.IntegrationApprovalStatus;
-import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.ReplacementApprovalStatus;
+import demo.common.domain.valueobject.ReplacementId;
 import demo.common.domain.valueobject.Money;
-import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.CollectionId;
 import demo.common.domain.valueobject.ProductId;
-import demo.common.domain.valueobject.ProductMarketId;
 import demo.common.domain.valueobject.TradeType;
 import jakarta.validation.constraints.AssertTrue;
 import java.time.Instant;
@@ -31,8 +30,8 @@ public interface IntegrationMessageListener {
     void onIntegrationFailed(ApprovalResponse response);
 
     @Builder
-    record CreationRequest(UUID flowId, ProductId productId, ObservationId observationId, long revision,
-                           ProductMarketId market, TradeType tradeType, CatalogEntryId entryId,
+    record CreationRequest(UUID flowId, ProductId productId, CollectionId observationId, long revision,
+                           String marketCode, TradeType tradeType, ItemId entryId,
                            Money price, Instant observedAt, Instant validUntil) {
         @AssertTrue(message = "통합 회차의 관측 가격은 양수여야 합니다.")
         public boolean isObservedPricePositive() {
@@ -41,7 +40,7 @@ public interface IntegrationMessageListener {
     }
 
     @Builder
-    record ContributionResponse(UUID sagaId, IntegrationId integrationId, UUID contributionId,
+    record ContributionResponse(UUID sagaId, ReplacementId integrationId, UUID contributionId,
                                 ContributionStatus contributionStatus, List<String> failures) {
         public ContributionResponse {
             failures = List.copyOf(failures);
@@ -49,8 +48,8 @@ public interface IntegrationMessageListener {
     }
 
     @Builder
-    record ApprovalResponse(UUID sagaId, IntegrationId integrationId,
-                            IntegrationApprovalStatus acceptanceStatus, List<String> failures) {
+    record ApprovalResponse(UUID sagaId, ReplacementId integrationId,
+                            ReplacementApprovalStatus acceptanceStatus, List<String> failures) {
         public ApprovalResponse {
             failures = List.copyOf(failures);
         }

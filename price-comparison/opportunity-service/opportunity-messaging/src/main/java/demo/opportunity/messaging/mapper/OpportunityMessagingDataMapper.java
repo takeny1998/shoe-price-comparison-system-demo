@@ -1,6 +1,6 @@
 package demo.opportunity.messaging.mapper;
 
-import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.ReplacementId;
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.OpportunityMessages;
 import demo.common.messaging.OpportunityMessages.ContributionResponse;
@@ -22,7 +22,7 @@ public final class OpportunityMessagingDataMapper {
         return OpportunityMessageListener.ReleaseRequest.builder()
                 .flowId(message.flowId())
                 .sagaId(sagaId)
-                .integrationId(new IntegrationId(message.payload().integrationId()))
+                .integrationId(new ReplacementId(message.payload().integrationId()))
                 .build();
     }
 }

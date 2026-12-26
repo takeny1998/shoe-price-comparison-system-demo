@@ -5,7 +5,7 @@ import demo.transaction.memory.MemoryTransactionManager;
 import demo.transaction.memory.TransactionAdvisors;
 import demo.common.messaging.MessageBus;
 import demo.common.messaging.OpportunityMessages;
-import demo.common.messaging.ProductMessages;
+import demo.common.messaging.CollectionMessages;
 import demo.integration.application.IntegrationApplicationServiceImpl;
 import demo.integration.application.IntegrationApprovalSaga;
 import demo.integration.application.IntegrationContributionSaga;
@@ -251,9 +251,9 @@ public class IntegrationConfiguration {
             final ContributionResponseMemoryListener contributionResponseListener,
             final ProductApprovalResponseMemoryListener approvalResponseListener) {
         return () -> {
-            bus.subscribe(ProductMessages.IntegrationCreation.class, integrationRequestListener::receive);
+            bus.subscribe(CollectionMessages.ReplacementRequest.class, integrationRequestListener::receive);
             bus.subscribe(OpportunityMessages.ContributionResponse.class, contributionResponseListener::receive);
-            bus.subscribe(ProductMessages.ApprovalResponse.class, approvalResponseListener::receive);
+            bus.subscribe(CollectionMessages.ApprovalResponse.class, approvalResponseListener::receive);
         };
     }
 

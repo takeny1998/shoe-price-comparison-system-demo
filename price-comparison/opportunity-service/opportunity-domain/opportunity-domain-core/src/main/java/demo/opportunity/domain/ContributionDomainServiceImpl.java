@@ -4,8 +4,8 @@ import demo.opportunity.domain.exception.OpportunityDomainException;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 
-import demo.common.domain.valueobject.CatalogEntryId;
-import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.ItemId;
+import demo.common.domain.valueobject.ReplacementId;
 import demo.opportunity.domain.entity.Contribution;
 import demo.opportunity.domain.event.ContributionReleasedEvent;
 import demo.opportunity.domain.entity.Opportunity;
@@ -53,7 +53,7 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
                                            final List<String> failureMessages) {
         final Instant authorityAt = contribution.authorityAt();
         final boolean stale = current.stream()
-                .filter(opportunity -> opportunity.marketId().equals(contribution.marketId()))
+                .filter(opportunity -> opportunity.productId().equals(contribution.productId()))
                 .flatMap(opportunity -> opportunity.state().stream())
                 .anyMatch(state -> state.authorityAt().isAfter(authorityAt)
                         || (state.authorityAt().equals(authorityAt)
@@ -65,7 +65,7 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
 
     @Override
     public ContributionEvent cancelContribution(final Contribution contribution, final List<Opportunity> current,
-                                                 final Map<IntegrationId, ContributionStatus> predecessorStatuses) {
+                                                 final Map<ReplacementId, ContributionStatus> predecessorStatuses) {
         if (contribution.status() == ContributionStatus.CANCELLED) {
             return ContributionCancelledEvent.builder()
                     .contribution(contribution)
@@ -117,7 +117,7 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
     }
 
     @Override
-    public ContributionReleasedEvent releaseProfits(final Contribution contribution, final List<CatalogEntryId> affectedEntries,
+    public ContributionReleasedEvent releaseProfits(final Contribution contribution, final List<ItemId> affectedEntries,
                                                    final List<Opportunity> current) {
         return opportunities.releaseProfits(contribution, affectedEntries, current, clock.instant());
     }

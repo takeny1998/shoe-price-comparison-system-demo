@@ -1,6 +1,6 @@
 package demo.integration.dataaccess.adapter;
 
-import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.ReplacementId;
 import demo.integration.application.ports.output.repository.IntegrationRepository;
 import demo.integration.dataaccess.entity.IntegrationEntity;
 import demo.integration.dataaccess.mapper.IntegrationDataAccessMapper;
@@ -29,12 +29,12 @@ public final class IntegrationRepositoryImpl implements IntegrationRepository {
     }
 
     @Override
-    public Optional<Integration> findById(final IntegrationId id) {
+    public Optional<Integration> findById(final ReplacementId id) {
         return Optional.ofNullable(transaction.state().integrations().get(id)).map(mapper::toDomain);
     }
 
     @Override
-    public Optional<IntegrationId> findByFlowId(final UUID flowId) {
+    public Optional<ReplacementId> findByFlowId(final UUID flowId) {
         return Optional.ofNullable(transaction.state().flowIds().get(flowId));
     }
 }

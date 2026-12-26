@@ -1,8 +1,8 @@
 package demo.opportunity.application;
 
-import demo.common.domain.valueobject.CatalogEntryId;
+import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.ContributionStatus;
-import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.ReplacementId;
 import demo.opportunity.application.mapper.ContributionDataMapper;
 import demo.opportunity.application.outbox.scheduler.integration.IntegrationOutboxHelper;
 import demo.opportunity.application.ports.input.message.listener.OpportunityMessageListener;
@@ -50,10 +50,10 @@ public class ContributionMessageListenerImpl implements OpportunityMessageListen
             return;
         }
         final Contribution contribution = mapper.toContribution(request);
-        final List<Opportunity> candidates = new ArrayList<>(opportunities.findAllByMarket(request.marketId()));
-        final CatalogEntryId entryId = contribution.line().catalogEntryId();
+        final List<Opportunity> candidates = new ArrayList<>(opportunities.findAllByProductId(request.productId()));
+        final ItemId entryId = contribution.line().catalogEntryId();
         if (candidates.stream().noneMatch(opportunity -> opportunity.entryId().equals(entryId))) {
-            candidates.add(mapper.toOpportunityCandidate(contribution.marketId(), entryId));
+            candidates.add(mapper.toOpportunityCandidate(contribution.productId(), contribution.marketCode(), entryId));
         }
         final ContributionEvent event = domain.createContribution(contribution, candidates);
         contributions.save(event.contribution());
@@ -69,7 +69,7 @@ public class ContributionMessageListenerImpl implements OpportunityMessageListen
         }
         final Contribution contribution = contributions.findByIntegrationId(request.integrationId()).orElseThrow(
                 () -> new OpportunityNotFoundException("기여를 찾을 수 없습니다. 통합 ID=" + request.integrationId()));
-        final Map<IntegrationId, ContributionStatus> predecessorStatuses = contribution.histories().stream()
+        final Map<ReplacementId, ContributionStatus> predecessorStatuses = contribution.histories().stream()
                 .flatMap(history -> history.activePrevious().stream())
                 .map(Opportunity.State::integrationId)
                 .distinct()
@@ -92,12 +92,12 @@ public class ContributionMessageListenerImpl implements OpportunityMessageListen
         if (!domain.canReleaseProfits(contribution)) {
             return;
         }
-        final Set<CatalogEntryId> affected = new LinkedHashSet<>();
+        final Set<ItemId> affected = new LinkedHashSet<>();
         affected.add(contribution.line().catalogEntryId());
         for (final OpportunityHistory history : contribution.histories()) {
             affected.add(history.entryId());
         }
-        final List<CatalogEntryId> entryIds = List.copyOf(affected);
+        final List<ItemId> entryIds = List.copyOf(affected);
         final ContributionReleasedEvent event = domain.releaseProfits(
                 contribution, entryIds, opportunities.findAllByCatalogEntries(entryIds));
         profits.saveProfits(event.profits());

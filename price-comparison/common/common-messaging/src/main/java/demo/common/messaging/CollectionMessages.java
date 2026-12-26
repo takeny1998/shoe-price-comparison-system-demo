@@ -1,0 +1,26 @@
+package demo.common.messaging;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.Builder;
+import lombok.NoArgsConstructor;
+
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
+public final class CollectionMessages {
+    @Builder
+    public record ReplacementRequest(UUID productId, UUID collectionId, UUID itemId, String marketCode,
+                                     String tradeType, BigDecimal price, long revision, Instant collectedAt, Instant validUntil) {}
+
+    @Builder
+    public record ApprovalRequest(UUID replacementId, UUID collectionId, long revision, boolean cancellation) {}
+
+    @Builder
+    public record ApprovalResponse(UUID replacementId, String status, boolean cancellation, List<String> failures) {
+        public ApprovalResponse {
+            failures = List.copyOf(failures);
+        }
+    }
+}

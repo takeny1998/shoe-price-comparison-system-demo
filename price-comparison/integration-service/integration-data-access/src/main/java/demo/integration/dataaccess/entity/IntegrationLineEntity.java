@@ -1,6 +1,6 @@
 package demo.integration.dataaccess.entity;
 
-import demo.common.domain.valueobject.CatalogEntryId;
+import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ProductId;
 import demo.integration.domain.valueobject.IntegrationLineId;
@@ -11,6 +11,6 @@ import lombok.Builder;
 public record IntegrationLineEntity(
         IntegrationLineId id,
         ProductId productId,
-        CatalogEntryId entryId,
+        ItemId entryId,
         Optional<Money> sellingPrice,
         Optional<Money> buyingPrice) {}

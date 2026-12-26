@@ -1,7 +1,7 @@
 package demo.integration.application.outbox.model.observation;
 
-import demo.common.domain.valueobject.IntegrationId;
-import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.ReplacementId;
+import demo.common.domain.valueobject.CollectionId;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.Builder;
@@ -22,7 +22,7 @@ public record ObservationOutboxMessage<P extends ObservationOutboxMessage.Payloa
     public sealed interface Payload permits Approval, Release, IntegrationCreatedPayload {}
 
     @Builder
-    public record Approval(IntegrationId integrationId, ObservationId observationId, long revision) implements Payload {}
+    public record Approval(ReplacementId integrationId, CollectionId observationId, long revision) implements Payload {}
 
-    public record Release(IntegrationId integrationId) implements Payload {}
+    public record Release(ReplacementId integrationId) implements Payload {}
 }

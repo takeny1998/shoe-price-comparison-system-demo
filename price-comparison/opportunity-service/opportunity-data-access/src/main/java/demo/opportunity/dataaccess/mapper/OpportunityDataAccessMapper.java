@@ -8,7 +8,8 @@ public final class OpportunityDataAccessMapper {
     public OpportunityEntity toEntity(final Opportunity opportunity) {
         return OpportunityEntity.builder()
                 .id(opportunity.opportunityId())
-                .marketId(opportunity.marketId())
+                .productId(opportunity.productId())
+                .marketCode(opportunity.marketCode())
                 .entryId(opportunity.entryId())
                 .state(opportunity.state().map(this::toEmbeddable))
                 .build();
@@ -17,7 +18,8 @@ public final class OpportunityDataAccessMapper {
     public Opportunity toDomain(final OpportunityEntity entity) {
         return Opportunity.builder()
                 .id(entity.id())
-                .marketId(entity.marketId())
+                .productId(entity.productId())
+                .marketCode(entity.marketCode())
                 .entryId(entity.entryId())
                 .state(entity.state().map(this::toDomainState))
                 .build();

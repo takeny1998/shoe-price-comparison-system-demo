@@ -1,6 +1,6 @@
 package demo.opportunity.dataaccess.adapter;
 
-import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.ReplacementId;
 import demo.opportunity.application.ports.output.repository.ContributionRepository;
 import demo.opportunity.dataaccess.mapper.ContributionDataAccessMapper;
 import demo.opportunity.domain.entity.Contribution;
@@ -13,7 +13,7 @@ public final class ContributionRepositoryImpl implements ContributionRepository 
     private final ContributionDataAccessMapper contributionMapper;
 
     @Override
-    public Optional<Contribution> findByIntegrationId(final IntegrationId id) {
+    public Optional<Contribution> findByIntegrationId(final ReplacementId id) {
         return Optional.ofNullable(transaction.state().contributions().get(id)).map(contributionMapper::toDomain);
     }
 

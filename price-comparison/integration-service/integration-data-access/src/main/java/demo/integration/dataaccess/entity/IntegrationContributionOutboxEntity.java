@@ -1,6 +1,6 @@
 package demo.integration.dataaccess.entity;
 
-import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.ReplacementId;
 import demo.integration.application.outbox.model.contribution.IntegrationContributionOutboxMessage;
 import demo.integration.domain.valueobject.IntegrationStatus;
 import demo.saga.SagaStatus;
@@ -13,7 +13,7 @@ public record IntegrationContributionOutboxEntity(
         UUID messageId,
         UUID sagaId,
         UUID flowId,
-        IntegrationId integrationId,
+        ReplacementId integrationId,
         Optional<UUID> contributionId,
         SagaStatus sagaStatus,
         IntegrationStatus integrationStatus,

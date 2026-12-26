@@ -4,7 +4,7 @@ import demo.common.domain.entity.BaseEntity;
 
 import demo.integration.domain.valueobject.IntegrationLineId;
 
-import demo.common.domain.valueobject.CatalogEntryId;
+import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ProductId;
 import java.util.Optional;
@@ -19,12 +19,12 @@ import demo.integration.domain.exception.IntegrationDomainException;
 @Accessors(fluent = true)
 public final class IntegrationLine extends BaseEntity<@Nullable IntegrationLineId> {
     private final ProductId productId;
-    private final CatalogEntryId entryId;
+    private final ItemId entryId;
     private final Optional<Money> sellingPrice;
     private final Optional<Money> buyingPrice;
 
     @Builder
-    public IntegrationLine(final @Nullable IntegrationLineId id, final ProductId productId, final CatalogEntryId entryId,
+    public IntegrationLine(final @Nullable IntegrationLineId id, final ProductId productId, final ItemId entryId,
                            final Optional<Money> sellingPrice, final Optional<Money> buyingPrice) {
         super(id);
         this.productId = productId;

@@ -1,10 +1,9 @@
 package demo.opportunity.dataaccess.entity;
 
 import demo.common.domain.valueobject.ContributionStatus;
-import demo.common.domain.valueobject.IntegrationId;
-import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.ReplacementId;
+import demo.common.domain.valueobject.CollectionId;
 import demo.common.domain.valueobject.ProductId;
-import demo.common.domain.valueobject.ProductMarketId;
 import demo.opportunity.domain.valueobject.ContributionId;
 import java.time.Instant;
 import java.util.List;
@@ -14,11 +13,11 @@ import lombok.Builder;
 @Builder
 public record ContributionEntity(
         ContributionId id,
-        IntegrationId integrationId,
+        ReplacementId integrationId,
         ProductId productId,
-        ObservationId observationId,
+        CollectionId observationId,
         long revision,
-        ProductMarketId marketId,
+        String marketCode,
         Instant authorityAt,
         Instant integratedAt,
         Instant validUntil,

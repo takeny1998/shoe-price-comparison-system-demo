@@ -1,7 +1,7 @@
 package demo.opportunity.domain;
 
-import demo.common.domain.valueobject.CatalogEntryId;
-import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.ItemId;
+import demo.common.domain.valueobject.ReplacementId;
 import demo.opportunity.domain.entity.Contribution;
 import demo.opportunity.domain.event.ContributionReleasedEvent;
 import demo.opportunity.domain.entity.Opportunity;
@@ -14,11 +14,11 @@ public interface ContributionDomainService {
     ContributionEvent createContribution(Contribution contribution, List<Opportunity> current);
 
     ContributionEvent cancelContribution(Contribution contribution, List<Opportunity> current,
-                                         Map<IntegrationId, ContributionStatus> predecessorStatuses);
+                                         Map<ReplacementId, ContributionStatus> predecessorStatuses);
 
     boolean canReleaseProfits(Contribution contribution);
 
-    ContributionReleasedEvent releaseProfits(Contribution contribution, List<CatalogEntryId> affectedEntries,
+    ContributionReleasedEvent releaseProfits(Contribution contribution, List<ItemId> affectedEntries,
                                             List<Opportunity> current);
 
 }

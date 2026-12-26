@@ -1,11 +1,10 @@
 package demo.opportunity.messaging.mapper;
 
-import demo.common.domain.valueobject.CatalogEntryId;
-import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.ItemId;
+import demo.common.domain.valueobject.ReplacementId;
 import demo.common.domain.valueobject.Money;
-import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.CollectionId;
 import demo.common.domain.valueobject.ProductId;
-import demo.common.domain.valueobject.ProductMarketId;
 import demo.common.messaging.OpportunityMessages;
 import demo.common.messaging.OpportunityMessages.ContributionRequest;
 import demo.opportunity.application.ports.input.message.listener.OpportunityMessageListener;
@@ -16,12 +15,12 @@ public final class ContributionMessagingDataMapper {
         return OpportunityMessageListener.ContributionRequest.builder()
                 .flowId(flowId)
                 .sagaId(sagaId)
-                .integrationId(new IntegrationId(payload.integrationId()))
+                .integrationId(new ReplacementId(payload.integrationId()))
                 .productId(new ProductId(payload.productId()))
-                .observationId(new ObservationId(payload.observationId()))
+                .observationId(new CollectionId(payload.observationId()))
                 .revision(payload.revision())
-                .marketId(new ProductMarketId(payload.marketCode(), payload.marketProductCode()))
-                .entryId(new CatalogEntryId(payload.entryId()))
+                .marketCode(payload.marketCode())
+                .entryId(new ItemId(payload.entryId()))
                 .sellingPrice(payload.sellingPrice() == null ? null : new Money(payload.sellingPrice()))
                 .buyingPrice(payload.buyingPrice() == null ? null : new Money(payload.buyingPrice()))
                 .authorityAt(payload.authorityAt())
@@ -34,7 +33,7 @@ public final class ContributionMessagingDataMapper {
         return OpportunityMessageListener.CancellationRequest.builder()
                 .flowId(flowId)
                 .sagaId(sagaId)
-                .integrationId(new IntegrationId(integrationId))
+                .integrationId(new ReplacementId(integrationId))
                 .build();
     }
 }

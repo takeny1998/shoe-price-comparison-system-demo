@@ -6,9 +6,8 @@ import demo.integration.messaging.message.CreationResponseMessage;
 import demo.opportunity.application.ports.input.handler.query.ProfitQueryHandler;
 import demo.opportunity.container.OpportunityConfiguration;
 import demo.outbox.OutboxScheduler;
-import demo.product.application.ports.input.message.listener.ProductMessageListener;
-import demo.product.application.ports.input.service.ProductApplicationService;
-import demo.product.container.ProductConfiguration;
+import demo.collection.application.ports.input.service.CollectionApplicationService;
+import demo.collection.container.CollectionConfiguration;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
@@ -24,7 +23,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
 @Configuration(proxyBeanMethods = false)
-@Import({ProductConfiguration.class, IntegrationConfiguration.class, OpportunityConfiguration.class})
+@Import({CollectionConfiguration.class, IntegrationConfiguration.class, OpportunityConfiguration.class})
 public class DemoConfiguration {
 
     public DemoRuntime start(final Clock clock, final Consumer<CreationResponseMessage> integrationResponses) {
@@ -53,16 +52,15 @@ public class DemoConfiguration {
     }
 
     @Bean(destroyMethod = "")
-    DemoRuntime demoRuntime(final ProductApplicationService product,
-                            final ProductMessageListener productMessages,
+    DemoRuntime demoRuntime(final CollectionApplicationService collection,
                             final ProfitQueryHandler profits,
                             final MemoryMessageBus bus,
-                            @Qualifier("productIntegrationOutbound") final OutboxScheduler productIntegration,
+                            @Qualifier("collectionReplacementOutbound") final OutboxScheduler collectionReplacement,
                             @Qualifier("integrationOutbound") final OutboxScheduler integrationRequests,
                             @Qualifier("integrationResponsesPublisher") final OutboxScheduler integrationResponses,
                             @Qualifier("opportunityContributionOutbound") final OutboxScheduler opportunityResponses,
                             final ConfigurableApplicationContext context) {
-        return new DemoRuntime(product, productMessages, profits, bus,
-                List.of(productIntegration, integrationRequests, integrationResponses, opportunityResponses), context);
+        return new DemoRuntime(collection, profits, bus,
+                List.of(collectionReplacement, integrationRequests, integrationResponses, opportunityResponses), context);
     }
 }

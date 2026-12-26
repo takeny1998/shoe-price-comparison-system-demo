@@ -1,10 +1,9 @@
 package demo.opportunity.dataaccess.entity;
 
-import demo.common.domain.valueobject.CatalogEntryId;
+import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.Money;
-import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.CollectionId;
 import demo.common.domain.valueobject.ProductId;
-import demo.common.domain.valueobject.ProductMarketId;
 import demo.opportunity.domain.valueobject.ProfitId;
 import java.time.Instant;
 import lombok.Builder;
@@ -12,13 +11,13 @@ import lombok.Builder;
 @Builder
 public record ProfitEntity(
         ProfitId id,
-        CatalogEntryId entryId,
-        ProductMarketId sellingMarketId,
-        ProductMarketId buyingMarketId,
+        ItemId entryId,
+        String sellingMarketCode,
+        String buyingMarketCode,
         ProductId sellingProductId,
         ProductId buyingProductId,
-        ObservationId sellingObservationId,
-        ObservationId buyingObservationId,
+        CollectionId sellingObservationId,
+        CollectionId buyingObservationId,
         Money sellingPrice,
         Money buyingPrice,
         Money amount,

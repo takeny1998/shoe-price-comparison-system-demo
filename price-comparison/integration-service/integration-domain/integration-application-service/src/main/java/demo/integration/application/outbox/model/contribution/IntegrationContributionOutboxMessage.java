@@ -1,11 +1,10 @@
 package demo.integration.application.outbox.model.contribution;
 
-import demo.common.domain.valueobject.CatalogEntryId;
-import demo.common.domain.valueobject.IntegrationId;
+import demo.common.domain.valueobject.ItemId;
+import demo.common.domain.valueobject.ReplacementId;
 import demo.common.domain.valueobject.Money;
-import demo.common.domain.valueobject.ObservationId;
+import demo.common.domain.valueobject.CollectionId;
 import demo.common.domain.valueobject.ProductId;
-import demo.common.domain.valueobject.ProductMarketId;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,9 +21,9 @@ public record IntegrationContributionOutboxMessage(UUID messageId, ContributionS
     public sealed interface Payload permits Contribution, Cancellation {}
 
     @Builder
-    public record Contribution(IntegrationId integrationId, ProductId productId, ObservationId observationId,
-                        long revision, ProductMarketId market, CatalogEntryId entry, Optional<Money> sellingPrice,
+    public record Contribution(ReplacementId integrationId, ProductId productId, CollectionId observationId,
+                        long revision, String marketCode, ItemId entry, Optional<Money> sellingPrice,
                         Optional<Money> buyingPrice, Instant observedAt, Instant integratedAt, Instant validUntil) implements Payload {}
 
-    public record Cancellation(IntegrationId integrationId) implements Payload {}
+    public record Cancellation(ReplacementId integrationId) implements Payload {}
 }

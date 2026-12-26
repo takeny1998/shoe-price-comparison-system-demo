@@ -14,5 +14,6 @@
     <modules>
         <module>common-domain</module>
         <module>common-messaging</module>
+        <module>common-data-access</module>
     </modules>
 </project>

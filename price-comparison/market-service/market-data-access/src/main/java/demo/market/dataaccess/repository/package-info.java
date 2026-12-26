@@ -1,4 +1,4 @@
 @NullMarked
-package demo.transaction.memory;
+package demo.market.dataaccess.repository;
 
 import org.jspecify.annotations.NullMarked;

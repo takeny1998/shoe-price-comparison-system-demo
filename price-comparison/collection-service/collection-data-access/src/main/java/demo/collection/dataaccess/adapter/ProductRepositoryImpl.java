@@ -1,7 +1,7 @@
 package demo.collection.dataaccess.adapter;
 
 import demo.collection.application.ports.output.repository.ProductRepository;
-import demo.collection.dataaccess.entity.ProductEntity;
+import demo.collection.dataaccess.repository.ProductJpaRepository;
 import demo.collection.dataaccess.mapper.ProductDataAccessMapper;
 import demo.collection.domain.entity.Product;
 import demo.common.domain.valueobject.ProductId;
@@ -12,27 +12,21 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class ProductRepositoryImpl implements ProductRepository {
-    private final CollectionMemoryTransaction transaction;
+    private final ProductJpaRepository repository;
     private final ProductDataAccessMapper mapper;
-
     @Override
     public Optional<Product> findById(final ProductId id) {
-        return Optional.ofNullable(transaction.state().products().get(id)).map(mapper::toDomain);
+        return repository.findById(id.value()).map(mapper::toDomain);
     }
 
     @Override
     public Optional<Product> findByMarket(final ProductMarketId marketId, final TradeType tradeType) {
-        for (final ProductEntity entity : transaction.state().products().values()) {
-            if (entity.marketId().equals(marketId) && entity.tradeType() == tradeType) {
-                return Optional.of(mapper.toDomain(entity));
-            }
-        }
-        return Optional.empty();
+        return repository.findByMarketCodeAndMarketProductCodeAndTradeType(
+                marketId.marketCode(), marketId.marketProductCode(), tradeType).map(mapper::toDomain);
     }
 
     @Override
     public void save(final Product product) {
-        final ProductEntity entity = mapper.toEntity(product);
-        transaction.writableState().products().put(entity.id(), entity);
+        repository.save(mapper.toEntity(product));
     }
 }

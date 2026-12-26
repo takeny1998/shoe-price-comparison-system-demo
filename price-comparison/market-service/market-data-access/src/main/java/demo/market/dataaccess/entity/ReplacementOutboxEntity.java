@@ -1,15 +1,61 @@
 package demo.market.dataaccess.entity;
 
-import demo.outbox.OutboxStatus;
-import demo.outbox.memory.MemoryOutbox;
+import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.experimental.Accessors;
+import demo.outbox.OutboxStatus;
 
-public record ReplacementOutboxEntity(UUID messageId, UUID flowId, UUID sagaId, Instant createdAt,
-                                      String type, String payload, OutboxStatus outboxStatus)
-        implements MemoryOutbox.Entry<ReplacementOutboxEntity> {
-    @Override
-    public ReplacementOutboxEntity withOutboxStatus(final OutboxStatus status) {
-        return new ReplacementOutboxEntity(messageId, flowId, sagaId, createdAt, type, payload, status);
+@Entity
+@Getter
+@Accessors(fluent = true)
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@Table(name = "replacement_outbox")
+public class ReplacementOutboxEntity {
+    @Id
+    @Column(name = "message_id", nullable = false)
+    private UUID messageId;
+
+    @Column(name = "flow_id", nullable = false)
+    private UUID flowId;
+
+    @Column(name = "saga_id", nullable = false)
+    private UUID sagaId;
+
+    @Column(name = "created_at", nullable = false, secondPrecision = 9)
+    private Instant createdAt;
+
+    @Column(name = "type", nullable = false)
+    private String type;
+
+    @Lob
+    @Column(name = "payload", nullable = false)
+    private String payload;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "outbox_status", nullable = false)
+    private OutboxStatus outboxStatus;
+
+    public ReplacementOutboxEntity(final UUID messageId,
+            final UUID flowId,
+            final UUID sagaId,
+            final Instant createdAt,
+            final String type,
+            final String payload,
+            final OutboxStatus outboxStatus) {
+        this.messageId = messageId;
+        this.flowId = flowId;
+        this.sagaId = sagaId;
+        this.createdAt = createdAt;
+        this.type = type;
+        this.payload = payload;
+        this.outboxStatus = outboxStatus;
+    }
+
+    public ReplacementOutboxEntity withOutboxStatus(final OutboxStatus next) {
+        return new ReplacementOutboxEntity(messageId, flowId, sagaId, createdAt, type, payload, next);
     }
 }

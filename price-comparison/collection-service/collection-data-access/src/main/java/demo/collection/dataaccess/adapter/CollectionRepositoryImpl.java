@@ -1,6 +1,7 @@
 package demo.collection.dataaccess.adapter;
 
 import demo.collection.application.ports.output.repository.CollectionRepository;
+import demo.collection.dataaccess.repository.CollectionJpaRepository;
 import demo.collection.dataaccess.mapper.CollectionDataAccessMapper;
 import demo.collection.domain.entity.Collection;
 import demo.common.domain.valueobject.CollectionId;
@@ -9,16 +10,15 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class CollectionRepositoryImpl implements CollectionRepository {
-    private final CollectionMemoryTransaction transaction;
+    private final CollectionJpaRepository repository;
     private final CollectionDataAccessMapper mapper;
-
     @Override
     public Optional<Collection> findById(final CollectionId id) {
-        return Optional.ofNullable(transaction.state().collections().get(id)).map(mapper::toDomain);
+        return repository.findById(id.value()).map(mapper::toDomain);
     }
 
     @Override
-    public void save(final Collection collection) {
-        transaction.writableState().collections().put(collection.id(), mapper.toEntity(collection));
+    public void save(final Collection value) {
+        repository.save(mapper.toEntity(value));
     }
 }

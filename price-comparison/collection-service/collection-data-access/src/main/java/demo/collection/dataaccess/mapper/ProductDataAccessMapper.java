@@ -2,24 +2,32 @@ package demo.collection.dataaccess.mapper;
 
 import demo.collection.dataaccess.entity.ProductEntity;
 import demo.collection.domain.entity.Product;
+import demo.common.domain.valueobject.ProductId;
+import demo.common.domain.valueobject.CollectionId;
+import demo.common.domain.valueobject.ProductMarketId;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 public final class ProductDataAccessMapper {
-    public ProductEntity toEntity(final Product product) {
+    public ProductEntity toEntity(final Product source) {
+        final @Nullable CollectionId collectionId = source.collectionId();
         return ProductEntity.builder()
-                .id(product.productId())
-                .marketId(product.marketId())
-                .tradeType(product.tradeType())
-                .collectionId(product.collectionId())
-                .collectedAt(product.collectedAt())
+                .id(source.productId().value())
+                .marketCode(source.marketId().marketCode())
+                .marketProductCode(source.marketId().marketProductCode())
+                .tradeType(source.tradeType())
+                .collectionId(collectionId == null ? null : collectionId.value())
+                .collectedAt(source.collectedAt())
                 .build();
     }
 
     public Product toDomain(final ProductEntity entity) {
+        final @Nullable UUID collectionId = entity.collectionId();
         return Product.builder()
-                .id(entity.id())
-                .marketId(entity.marketId())
+                .id(new ProductId(entity.id()))
+                .marketId(new ProductMarketId(entity.marketCode(), entity.marketProductCode()))
                 .tradeType(entity.tradeType())
-                .collectionId(entity.collectionId())
+                .collectionId(collectionId == null ? null : new CollectionId(collectionId))
                 .collectedAt(entity.collectedAt())
                 .build();
     }

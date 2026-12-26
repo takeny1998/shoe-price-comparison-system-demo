@@ -1,8 +1,5 @@
 package demo.market.container;
 
-import demo.transaction.memory.MemoryTransactionConfiguration;
-import demo.transaction.memory.MemoryTransactionManager;
-import demo.transaction.memory.TransactionAdvisors;
 import demo.common.messaging.MessageBus;
 import demo.common.messaging.MarketMessages;
 import demo.market.application.UpdateMessageListenerImpl;
@@ -21,7 +18,6 @@ import demo.market.application.outbox.scheduler.replacement.ReplacementOutboxHel
 import demo.market.application.outbox.scheduler.replacement.ReplacementOutboxScheduler;
 import demo.market.dataaccess.adapter.UpdateRepositoryImpl;
 import demo.market.dataaccess.adapter.ReplacementOutboxRepositoryImpl;
-import demo.market.dataaccess.adapter.MarketMemoryTransaction;
 import demo.market.dataaccess.adapter.ItemRepositoryImpl;
 import demo.market.dataaccess.adapter.ProfitRepositoryImpl;
 import demo.market.dataaccess.mapper.UpdateDataAccessMapper;
@@ -36,77 +32,89 @@ import demo.market.messaging.mapper.UpdateMessagingDataMapper;
 import demo.market.messaging.mapper.MarketMessagingDataMapper;
 import demo.market.messaging.publisher.memory.UpdateResponseMemoryPublisher;
 import jakarta.validation.Validator;
+import jakarta.validation.ValidatorFactory;
 import java.time.Clock;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.context.annotation.Import;
-import org.springframework.transaction.TransactionManager;
-import org.springframework.transaction.event.TransactionalEventListenerFactory;
-import org.springframework.transaction.interceptor.BeanFactoryTransactionAttributeSourceAdvisor;
+
+import demo.market.dataaccess.repository.UpdateJpaRepository;
+import demo.market.dataaccess.repository.ItemJpaRepository;
+import demo.market.dataaccess.repository.ComparisonJpaRepository;
+import demo.market.dataaccess.repository.ReplacementOutboxJpaRepository;
+import jakarta.persistence.EntityManagerFactory;
+import java.util.Map;
+import javax.sql.DataSource;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.jdbc.datasource.embedded.EmbeddedDatabase;
+import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseBuilder;
+import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseType;
+import org.springframework.orm.jpa.JpaTransactionManager;
+import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
+import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.EnableTransactionManagement;
 
 @Configuration(proxyBeanMethods = false)
-@Import(MemoryTransactionConfiguration.class)
+@EnableTransactionManagement(proxyTargetClass = true)
+@EnableJpaRepositories(basePackageClasses = UpdateJpaRepository.class)
 public class MarketConfiguration {
-
-    @Bean
-    static TransactionalEventListenerFactory marketTransactionalEventListenerFactory() {
-        return new TransactionalEventListenerFactory();
+    @Bean(destroyMethod = "shutdown")
+    EmbeddedDatabase dataSource() {
+        return new EmbeddedDatabaseBuilder().generateUniqueName(true)
+                .setType(EmbeddedDatabaseType.H2).build();
     }
 
     @Bean
-    TransactionManager marketTransactionManager(final MarketMemoryTransaction marketTransaction) {
-        return new MemoryTransactionManager(marketTransaction);
+    LocalContainerEntityManagerFactoryBean entityManagerFactory(final DataSource dataSource,
+            final ValidatorFactory validatorFactory) {
+        final LocalContainerEntityManagerFactoryBean factory = new LocalContainerEntityManagerFactoryBean();
+        factory.setDataSource(dataSource);
+        factory.setPackagesToScan("demo.market.dataaccess.entity");
+        factory.setJpaVendorAdapter(new HibernateJpaVendorAdapter());
+        factory.setJpaPropertyMap(Map.of("hibernate.hbm2ddl.auto", "create-drop",
+                "jakarta.persistence.validation.factory", validatorFactory));
+        return factory;
     }
 
     @Bean
-    BeanFactoryTransactionAttributeSourceAdvisor marketTransactionAdvisor(
-            @Qualifier("marketTransactionManager") final TransactionManager manager, final TransactionAdvisors advisors) {
-        return advisors.constructAdvisor(manager,
-                UpdateMessageListenerImpl.class,
-                ComparisonMessageListenerImpl.class,
-                ReplacementOutboxHelper.class,
-                ProfitApplicationService.class);
+    PlatformTransactionManager transactionManager(final EntityManagerFactory factory) {
+        return new JpaTransactionManager(factory);
     }
 
-    @Bean
-    MarketMemoryTransaction marketTransaction() {
-        return new MarketMemoryTransaction();
-    }
 
     @Bean
     UpdateRepositoryImpl marketUpdates(
-            final MarketMemoryTransaction marketTransaction,
+            final UpdateJpaRepository repository,
             final UpdateDataAccessMapper updateDataAccessMapper) {
-        return new UpdateRepositoryImpl(marketTransaction, updateDataAccessMapper);
+        return new UpdateRepositoryImpl(repository, updateDataAccessMapper);
     }
 
     @Bean
     ItemRepositoryImpl marketItems(
-            final MarketMemoryTransaction marketTransaction,
+            final ItemJpaRepository repository,
             final ItemDataAccessMapper itemDataAccessMapper) {
-        return new ItemRepositoryImpl(marketTransaction, itemDataAccessMapper);
+        return new ItemRepositoryImpl(repository, itemDataAccessMapper);
     }
 
     @Bean
     ReplacementOutboxRepositoryImpl marketUpdateResponses(
-            final MarketMemoryTransaction marketTransaction,
+            final ReplacementOutboxJpaRepository repository,
             final ReplacementOutboxDataAccessMapper replacementOutboxDataAccessMapper) {
-        return new ReplacementOutboxRepositoryImpl(marketTransaction, replacementOutboxDataAccessMapper);
+        return new ReplacementOutboxRepositoryImpl(repository, replacementOutboxDataAccessMapper);
     }
 
     @Bean
     ProfitRepositoryImpl marketProfitRepository(
-            final MarketMemoryTransaction marketTransaction,
+            final ComparisonJpaRepository repository,
             final ComparisonDataAccessMapper comparisonDataAccessMapper) {
-        return new ProfitRepositoryImpl(marketTransaction, comparisonDataAccessMapper);
+        return new ProfitRepositoryImpl(repository, comparisonDataAccessMapper);
     }
 
     @Bean
     ComparisonRepositoryImpl marketComparisonRepository(
-            final MarketMemoryTransaction marketTransaction, final ComparisonDataAccessMapper mapper) {
-        return new ComparisonRepositoryImpl(marketTransaction, mapper);
+            final ComparisonJpaRepository repository, final ComparisonDataAccessMapper mapper) {
+        return new ComparisonRepositoryImpl(repository, mapper);
     }
 
     @Bean

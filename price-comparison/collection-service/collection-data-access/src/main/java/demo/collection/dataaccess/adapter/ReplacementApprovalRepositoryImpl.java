@@ -1,6 +1,7 @@
 package demo.collection.dataaccess.adapter;
 
 import demo.collection.application.ports.output.repository.ReplacementApprovalRepository;
+import demo.collection.dataaccess.repository.ReplacementApprovalJpaRepository;
 import demo.collection.dataaccess.mapper.ReplacementApprovalDataAccessMapper;
 import demo.collection.domain.entity.ReplacementApproval;
 import demo.common.domain.valueobject.ReplacementId;
@@ -9,16 +10,15 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class ReplacementApprovalRepositoryImpl implements ReplacementApprovalRepository {
-    private final CollectionMemoryTransaction transaction;
+    private final ReplacementApprovalJpaRepository repository;
     private final ReplacementApprovalDataAccessMapper mapper;
-
     @Override
     public Optional<ReplacementApproval> findById(final ReplacementId id) {
-        return Optional.ofNullable(transaction.state().approvals().get(id)).map(mapper::toDomain);
+        return repository.findById(id.value()).map(mapper::toDomain);
     }
 
     @Override
-    public void save(final ReplacementApproval approval) {
-        transaction.writableState().approvals().put(approval.id(), mapper.toEntity(approval));
+    public void save(final ReplacementApproval value) {
+        repository.save(mapper.toEntity(value));
     }
 }

@@ -2,36 +2,41 @@ package demo.replacement.dataaccess.mapper;
 
 import demo.replacement.dataaccess.entity.ReplacementEntity;
 import demo.replacement.domain.entity.Replacement;
+import demo.common.domain.valueobject.ReplacementId;
+import demo.common.domain.valueobject.ProductId;
+import demo.common.domain.valueobject.CollectionId;
+import demo.common.domain.valueobject.ItemId;
+import demo.common.domain.valueobject.Money;
 
 public final class ReplacementDataAccessMapper {
-    public ReplacementEntity toEntity(final Replacement replacement) {
+    public ReplacementEntity toEntity(final Replacement source) {
         return ReplacementEntity.builder()
-                .id(replacement.replacementId())
-                .productId(replacement.productId())
-                .collectionId(replacement.collectionId())
-                .revision(replacement.revision())
-                .marketCode(replacement.marketCode())
-                .tradeType(replacement.tradeType())
-                .itemId(replacement.itemId())
-                .price(replacement.price())
-                .collectedAt(replacement.collectedAt())
-                .validUntil(replacement.validUntil())
-                .createdAt(replacement.createdAt())
-                .status(replacement.status())
-                .failureMessages(replacement.failureMessages())
+                .id(source.replacementId().value())
+                .productId(source.productId().value())
+                .collectionId(source.collectionId().value())
+                .revision(source.revision())
+                .marketCode(source.marketCode())
+                .tradeType(source.tradeType())
+                .itemId(source.itemId().value())
+                .price(source.price().amount())
+                .collectedAt(source.collectedAt())
+                .validUntil(source.validUntil())
+                .createdAt(source.createdAt())
+                .status(source.status())
+                .failureMessages(source.failureMessages())
                 .build();
     }
 
     public Replacement toDomain(final ReplacementEntity entity) {
         return Replacement.builder()
-                .id(entity.id())
-                .productId(entity.productId())
-                .collectionId(entity.collectionId())
+                .id(new ReplacementId(entity.id()))
+                .productId(new ProductId(entity.productId()))
+                .collectionId(new CollectionId(entity.collectionId()))
                 .revision(entity.revision())
                 .marketCode(entity.marketCode())
                 .tradeType(entity.tradeType())
-                .itemId(entity.itemId())
-                .price(entity.price())
+                .itemId(new ItemId(entity.itemId()))
+                .price(new Money(entity.price()))
                 .collectedAt(entity.collectedAt())
                 .validUntil(entity.validUntil())
                 .createdAt(entity.createdAt())

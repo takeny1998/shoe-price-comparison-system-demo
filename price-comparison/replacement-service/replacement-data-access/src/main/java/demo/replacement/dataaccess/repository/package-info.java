@@ -1,4 +1,4 @@
 @NullMarked
-package demo.outbox.memory;
+package demo.replacement.dataaccess.repository;
 
 import org.jspecify.annotations.NullMarked;

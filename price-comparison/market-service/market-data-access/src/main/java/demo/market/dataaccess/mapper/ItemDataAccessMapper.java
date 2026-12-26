@@ -2,17 +2,42 @@ package demo.market.dataaccess.mapper;
 
 import demo.market.dataaccess.entity.ItemEntity;
 import demo.market.domain.entity.Item;
+import demo.market.domain.valueobject.MarketItemId;
+import demo.common.domain.valueobject.ProductId;
+import demo.common.domain.valueobject.ItemId;
+import demo.market.domain.valueobject.UpdateId;
+import demo.common.domain.valueobject.Money;
 
 public final class ItemDataAccessMapper {
-    public ItemEntity toEntity(final Item item) {
-        return ItemEntity.builder().id(item.id()).productId(item.productId()).itemId(item.itemId())
-                .marketCode(item.marketCode()).tradeType(item.tradeType()).updateId(item.updateId()).price(item.price())
-                .revision(item.revision()).collectedAt(item.collectedAt()).validUntil(item.validUntil()).active(item.active()).build();
+    public ItemEntity toEntity(final Item source) {
+        return ItemEntity.builder()
+                .id(source.id().value())
+                .productId(source.productId().value())
+                .itemId(source.itemId().value())
+                .marketCode(source.marketCode())
+                .tradeType(source.tradeType())
+                .updateId(source.updateId().value())
+                .price(source.price().amount())
+                .revision(source.revision())
+                .collectedAt(source.collectedAt())
+                .validUntil(source.validUntil())
+                .active(source.active())
+                .build();
     }
 
     public Item toDomain(final ItemEntity entity) {
-        return Item.builder().id(entity.id()).productId(entity.productId()).itemId(entity.itemId())
-                .marketCode(entity.marketCode()).tradeType(entity.tradeType()).updateId(entity.updateId()).price(entity.price())
-                .revision(entity.revision()).collectedAt(entity.collectedAt()).validUntil(entity.validUntil()).active(entity.active()).build();
+        return Item.builder()
+                .id(new MarketItemId(entity.id()))
+                .productId(new ProductId(entity.productId()))
+                .itemId(new ItemId(entity.itemId()))
+                .marketCode(entity.marketCode())
+                .tradeType(entity.tradeType())
+                .updateId(new UpdateId(entity.updateId()))
+                .price(new Money(entity.price()))
+                .revision(entity.revision())
+                .collectedAt(entity.collectedAt())
+                .validUntil(entity.validUntil())
+                .active(entity.active())
+                .build();
     }
 }

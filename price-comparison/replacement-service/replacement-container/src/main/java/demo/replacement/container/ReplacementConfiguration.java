@@ -1,8 +1,5 @@
 package demo.replacement.container;
 
-import demo.transaction.memory.MemoryTransactionConfiguration;
-import demo.transaction.memory.MemoryTransactionManager;
-import demo.transaction.memory.TransactionAdvisors;
 import demo.common.messaging.MessageBus;
 import demo.common.messaging.MarketMessages;
 import demo.common.messaging.CollectionMessages;
@@ -18,7 +15,6 @@ import demo.replacement.application.outbox.scheduler.collection.CollectionOutbox
 import demo.replacement.application.outbox.scheduler.collection.CollectionOutboxScheduler;
 import demo.replacement.dataaccess.adapter.MarketOutboxRepositoryImpl;
 import demo.replacement.dataaccess.adapter.CollectionOutboxRepositoryImpl;
-import demo.replacement.dataaccess.adapter.ReplacementMemoryTransaction;
 import demo.replacement.dataaccess.adapter.ReplacementRepositoryImpl;
 import demo.replacement.dataaccess.mapper.MarketOutboxDataAccessMapper;
 import demo.replacement.dataaccess.mapper.CollectionOutboxDataAccessMapper;
@@ -31,50 +27,70 @@ import demo.replacement.messaging.mapper.ReplacementMessagingDataMapper;
 import demo.replacement.messaging.publisher.memory.MarketRequestMemoryPublisher;
 import demo.replacement.messaging.publisher.memory.CollectionRequestMemoryPublisher;
 import jakarta.validation.Validator;
+import jakarta.validation.ValidatorFactory;
 import java.time.Clock;
 import org.springframework.beans.factory.SmartInitializingSingleton;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Import;
-import org.springframework.transaction.TransactionManager;
-import org.springframework.transaction.interceptor.BeanFactoryTransactionAttributeSourceAdvisor;
+
+import demo.replacement.dataaccess.repository.ReplacementJpaRepository;
+import demo.replacement.dataaccess.repository.ReplacementFlowJpaRepository;
+import demo.replacement.dataaccess.repository.MarketOutboxJpaRepository;
+import demo.replacement.dataaccess.repository.CollectionOutboxJpaRepository;
+import jakarta.persistence.EntityManagerFactory;
+import java.util.Map;
+import javax.sql.DataSource;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.jdbc.datasource.embedded.EmbeddedDatabase;
+import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseBuilder;
+import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseType;
+import org.springframework.orm.jpa.JpaTransactionManager;
+import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
+import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.EnableTransactionManagement;
 
 @Configuration(proxyBeanMethods = false)
-@Import(MemoryTransactionConfiguration.class)
+@EnableTransactionManagement(proxyTargetClass = true)
+@EnableJpaRepositories(basePackageClasses = ReplacementJpaRepository.class)
 public class ReplacementConfiguration {
-    @Bean
-    TransactionManager replacementTransactionManager(final ReplacementMemoryTransaction transaction) {
-        return new MemoryTransactionManager(transaction);
+    @Bean(destroyMethod = "shutdown")
+    EmbeddedDatabase dataSource() {
+        return new EmbeddedDatabaseBuilder().generateUniqueName(true)
+                .setType(EmbeddedDatabaseType.H2).build();
     }
 
     @Bean
-    BeanFactoryTransactionAttributeSourceAdvisor replacementTransactionAdvisor(
-            @Qualifier("replacementTransactionManager") final TransactionManager manager, final TransactionAdvisors advisors) {
-        return advisors.constructAdvisor(manager, ReplacementApplicationServiceImpl.class, ReplacementApprovalSaga.class,
-                ReplacementUpdateSaga.class, ReplacementMessageListenerImpl.class, ReplacementSagaHelper.class,
-                MarketOutboxHelper.class, CollectionOutboxHelper.class);
+    LocalContainerEntityManagerFactoryBean entityManagerFactory(final DataSource dataSource,
+            final ValidatorFactory validatorFactory) {
+        final LocalContainerEntityManagerFactoryBean factory = new LocalContainerEntityManagerFactoryBean();
+        factory.setDataSource(dataSource);
+        factory.setPackagesToScan("demo.replacement.dataaccess.entity");
+        factory.setJpaVendorAdapter(new HibernateJpaVendorAdapter());
+        factory.setJpaPropertyMap(Map.of("hibernate.hbm2ddl.auto", "create-drop",
+                "jakarta.persistence.validation.factory", validatorFactory));
+        return factory;
     }
 
     @Bean
-    ReplacementMemoryTransaction replacementTransaction() {
-        return new ReplacementMemoryTransaction();
+    PlatformTransactionManager transactionManager(final EntityManagerFactory factory) {
+        return new JpaTransactionManager(factory);
     }
 
     @Bean
-    ReplacementRepositoryImpl replacements(final ReplacementMemoryTransaction transaction, final ReplacementDataAccessMapper mapper) {
-        return new ReplacementRepositoryImpl(transaction, mapper);
+    ReplacementRepositoryImpl replacements(final ReplacementJpaRepository repository, final ReplacementFlowJpaRepository flows, final ReplacementDataAccessMapper mapper) {
+        return new ReplacementRepositoryImpl(repository, flows, mapper);
     }
 
     @Bean
-    MarketOutboxRepositoryImpl replacementMarketOutbox(final ReplacementMemoryTransaction transaction, final MarketOutboxDataAccessMapper mapper) {
-        return new MarketOutboxRepositoryImpl(transaction, mapper);
+    MarketOutboxRepositoryImpl replacementMarketOutbox(final MarketOutboxJpaRepository repository, final MarketOutboxDataAccessMapper mapper) {
+        return new MarketOutboxRepositoryImpl(repository, mapper);
     }
 
     @Bean
-    CollectionOutboxRepositoryImpl replacementCollectionOutbox(final ReplacementMemoryTransaction transaction,
+    CollectionOutboxRepositoryImpl replacementCollectionOutbox(final CollectionOutboxJpaRepository repository,
                                                                final CollectionOutboxDataAccessMapper mapper) {
-        return new CollectionOutboxRepositoryImpl(transaction, mapper);
+        return new CollectionOutboxRepositoryImpl(repository, mapper);
     }
 
     @Bean

@@ -20,11 +20,13 @@ public final class DemoRuntime implements AutoCloseable {
     @Getter
     private final MemoryMessageBus bus;
     private final List<OutboxScheduler> publishers;
-    private final ConfigurableApplicationContext context;
+    private final List<ConfigurableApplicationContext> contexts;
 
     @Override
     public void close() {
-        context.close();
+        for (final ConfigurableApplicationContext context : contexts.reversed()) {
+            context.close();
+        }
     }
 
     public void drainMessages() {

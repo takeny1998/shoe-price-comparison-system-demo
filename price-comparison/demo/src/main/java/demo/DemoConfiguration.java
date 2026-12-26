@@ -1,63 +1,74 @@
 package demo;
 
+import demo.collection.application.ports.input.service.CollectionApplicationService;
+import demo.collection.container.CollectionConfiguration;
 import demo.common.messaging.MemoryMessageBus;
-import demo.replacement.container.ReplacementConfiguration;
+import demo.common.messaging.MessageBus;
 import demo.market.application.ports.input.handler.query.ProfitQueryHandler;
 import demo.market.container.MarketConfiguration;
 import demo.outbox.OutboxScheduler;
-import demo.collection.application.ports.input.service.CollectionApplicationService;
-import demo.collection.container.CollectionConfiguration;
+import demo.replacement.container.ReplacementConfiguration;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
 import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Import;
 
-@Configuration(proxyBeanMethods = false)
-@Import({CollectionConfiguration.class, ReplacementConfiguration.class, MarketConfiguration.class})
 public class DemoConfiguration {
-
     public DemoRuntime start(final Clock clock) {
+        final MemoryMessageBus bus = new MemoryMessageBus();
+        final List<ConfigurableApplicationContext> contexts = new ArrayList<>();
+        try {
+            final AnnotationConfigApplicationContext collection =
+                    startContext(CollectionConfiguration.class, clock, bus, contexts);
+            final AnnotationConfigApplicationContext replacement =
+                    startContext(ReplacementConfiguration.class, clock, bus, contexts);
+            final AnnotationConfigApplicationContext market =
+                    startContext(MarketConfiguration.class, clock, bus, contexts);
+            return new DemoRuntime(collection.getBean(CollectionApplicationService.class),
+                    market.getBean(ProfitQueryHandler.class), bus,
+                    List.of(collection.getBean("collectionReplacementOutbound", OutboxScheduler.class),
+                            replacement.getBean("replacementMarketOutbound", OutboxScheduler.class),
+                            replacement.getBean("replacementCollectionOutbound", OutboxScheduler.class),
+                            market.getBean("marketUpdateOutbound", OutboxScheduler.class)),
+                    List.copyOf(contexts));
+        } catch (final RuntimeException | Error failure) {
+            for (final ConfigurableApplicationContext context : contexts.reversed()) {
+                context.close();
+            }
+            throw failure;
+        }
+    }
+
+    private static AnnotationConfigApplicationContext startContext(
+            final Class<?> configuration, final Clock clock, final MessageBus bus,
+            final List<ConfigurableApplicationContext> contexts) {
         final AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
+        contexts.add(context);
         context.registerBean(Clock.class, () -> clock);
-        context.register(DemoConfiguration.class);
+        context.registerBean(MessageBus.class, () -> bus);
+        context.register(ValidationConfiguration.class, configuration);
         context.refresh();
-        return context.getBean(DemoRuntime.class);
+        return context;
     }
 
-    @Bean(destroyMethod = "close")
-    ValidatorFactory validatorFactory() {
-        return Validation.byDefaultProvider().configure()
-                .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
-    }
+    @Configuration(proxyBeanMethods = false)
+    static class ValidationConfiguration {
+        @Bean(destroyMethod = "close")
+        ValidatorFactory validatorFactory() {
+            return Validation.byDefaultProvider().configure()
+                    .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
+        }
 
-    @Bean
-    Validator validator(final ValidatorFactory factory) {
-        return factory.getValidator();
-    }
-
-    @Bean
-    MemoryMessageBus messageBus() {
-        return new MemoryMessageBus();
-    }
-
-    @Bean(destroyMethod = "")
-    DemoRuntime demoRuntime(final CollectionApplicationService collection,
-                            final ProfitQueryHandler profits,
-                            final MemoryMessageBus bus,
-                            @Qualifier("collectionReplacementOutbound") final OutboxScheduler collectionReplacement,
-                            @Qualifier("replacementMarketOutbound") final OutboxScheduler replacementRequests,
-                            @Qualifier("replacementCollectionOutbound") final OutboxScheduler replacementResponses,
-                            @Qualifier("marketUpdateOutbound") final OutboxScheduler marketResponses,
-                            final ConfigurableApplicationContext context) {
-        return new DemoRuntime(collection, profits, bus,
-                List.of(collectionReplacement, replacementRequests, replacementResponses, marketResponses), context);
+        @Bean
+        Validator validator(final ValidatorFactory factory) {
+            return factory.getValidator();
+        }
     }
 }

@@ -1,40 +1,39 @@
 package demo.replacement.dataaccess.adapter;
 
-import demo.common.domain.valueobject.ReplacementId;
 import demo.replacement.application.ports.output.repository.ReplacementRepository;
-import demo.replacement.dataaccess.entity.ReplacementEntity;
+import demo.replacement.dataaccess.repository.ReplacementJpaRepository;
 import demo.replacement.dataaccess.mapper.ReplacementDataAccessMapper;
 import demo.replacement.domain.entity.Replacement;
+import demo.replacement.dataaccess.repository.ReplacementFlowJpaRepository;
+import demo.replacement.dataaccess.entity.ReplacementFlowEntity;
+import demo.common.domain.valueobject.ReplacementId;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class ReplacementRepositoryImpl implements ReplacementRepository {
-    private final ReplacementMemoryTransaction transaction;
+    private final ReplacementJpaRepository repository;
+    private final ReplacementFlowJpaRepository flows;
     private final ReplacementDataAccessMapper mapper;
-
     @Override
     public void saveCreated(final Replacement replacement, final UUID flowId) {
-        final ReplacementMemoryTransaction.State state = transaction.writableState();
-        final ReplacementEntity entity = mapper.toEntity(replacement);
-        state.replacements().put(entity.id(), entity);
-        state.flowIds().put(flowId, entity.id());
+        repository.save(mapper.toEntity(replacement));
+        flows.save(new ReplacementFlowEntity(flowId, replacement.replacementId().value()));
     }
 
     @Override
     public void save(final Replacement replacement) {
-        final ReplacementEntity entity = mapper.toEntity(replacement);
-        transaction.writableState().replacements().put(entity.id(), entity);
+        repository.save(mapper.toEntity(replacement));
     }
 
     @Override
     public Optional<Replacement> findById(final ReplacementId id) {
-        return Optional.ofNullable(transaction.state().replacements().get(id)).map(mapper::toDomain);
+        return repository.findById(id.value()).map(mapper::toDomain);
     }
 
     @Override
     public Optional<ReplacementId> findByFlowId(final UUID flowId) {
-        return Optional.ofNullable(transaction.state().flowIds().get(flowId));
+        return flows.findById(flowId).map(entity -> new ReplacementId(entity.replacementId()));
     }
 }

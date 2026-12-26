@@ -1,0 +1,53 @@
+package demo.opportunity.dataaccess.adapter;
+
+import demo.common.domain.valueobject.ContributionStatus;
+import demo.opportunity.application.outbox.model.integration.IntegrationOutboxMessage;
+import demo.opportunity.application.ports.output.repository.IntegrationOutboxRepository;
+import demo.opportunity.dataaccess.adapter.OpportunityMemoryTransaction.ResponseKey;
+import demo.opportunity.dataaccess.mapper.IntegrationOutboxDataAccessMapper;
+import demo.outbox.OutboxStatus;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
+public final class IntegrationOutboxRepositoryImpl implements IntegrationOutboxRepository {
+    private final OpportunityMemoryTransaction transaction;
+    private final IntegrationOutboxDataAccessMapper mapper;
+
+    @Override
+    public Optional<IntegrationOutboxMessage> findResponse(final UUID sagaId, final List<ContributionStatus> contributionStatuses) {
+        return transaction.state().responses().values().stream()
+                .filter(entity -> entity.type().equals(IntegrationOutboxMessage.INTEGRATION_SAGA_NAME))
+                .filter(entity -> entity.sagaId().equals(sagaId) && contributionStatuses.contains(entity.payload().status()))
+                .findFirst()
+                .map(mapper::toDomain);
+    }
+
+    @Override
+    public void queueResponse(final IntegrationOutboxMessage response) {
+        transaction.writableState().pendingResponses().queue(response.messageId(), mapper.toEntity(response));
+    }
+
+    @Override
+    public void saveResponse(final IntegrationOutboxMessage response) {
+        final OpportunityMemoryTransaction.State state = transaction.writableState();
+        final ResponseKey key = new ResponseKey(response.sagaId(), response.payload().status() == ContributionStatus.CANCELLED);
+        state.responses().put(key, mapper.toEntity(response));
+        state.pendingResponses().save(response.messageId(), mapper.toEntity(response));
+    }
+
+    @Override
+    public List<IntegrationOutboxMessage> findResponsesByOutboxStatus(final OutboxStatus status) {
+        return transaction.state().pendingResponses().findByStatus(status).stream()
+                .filter(entity -> entity.type().equals(IntegrationOutboxMessage.INTEGRATION_SAGA_NAME))
+                .map(mapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    public void updateResponseStatus(final IntegrationOutboxMessage response, final OutboxStatus status) {
+        transaction.writableState().pendingResponses().updateStatus(response.messageId(), status);
+    }
+}

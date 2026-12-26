@@ -33,16 +33,13 @@ public final class UpdateDomainServiceImpl implements UpdateDomainService {
         if (!invalid.isEmpty()) {
             return UpdateFailedEvent.builder().update(update).failureMessages(invalid).createdAt(now).build();
         }
+        final List<String> failures = validateFreshness(update, current);
         update.initialize(now);
-        for (final Item item : current) {
-            if (item.collectedAt().isAfter(update.collectedAt())
-                    || (item.collectedAt().equals(update.collectedAt()) && item.revision() > update.revision())) {
-                final List<String> failures = List.of("현재 시장 상태보다 오래된 변경입니다.");
-                update.updateFailures(failures);
-                update.updateStatus(UpdateStatus.FAILED);
-                return UpdateFailedEvent.builder().update(update).updateId(update.updateId())
-                        .failureMessages(failures).createdAt(now).build();
-            }
+        if (!failures.isEmpty()) {
+            update.updateFailures(failures);
+            update.updateStatus(UpdateStatus.FAILED);
+            return UpdateFailedEvent.builder().update(update).updateId(update.updateId())
+                    .failureMessages(failures).createdAt(now).build();
         }
         final UpdateItem requested = update.item();
         final List<ItemHistory> histories = new ArrayList<>();
@@ -128,5 +125,15 @@ public final class UpdateDomainServiceImpl implements UpdateDomainService {
         final Instant now = clock.instant();
         update.updateConfirmedAt(now);
         return UpdateConfirmedEvent.builder().update(update).createdAt(now).build();
+    }
+
+    private List<String> validateFreshness(final Update update, final List<Item> current) {
+        for (final Item item : current) {
+            if (item.collectedAt().isAfter(update.collectedAt())
+                    || (item.collectedAt().equals(update.collectedAt()) && item.revision() > update.revision())) {
+                return List.of("현재 시장 상태보다 오래된 변경입니다.");
+            }
+        }
+        return List.of();
     }
 }

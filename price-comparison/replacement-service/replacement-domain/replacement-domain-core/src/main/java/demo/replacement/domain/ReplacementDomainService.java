@@ -1,0 +1,21 @@
+package demo.replacement.domain;
+
+import demo.replacement.domain.entity.Replacement;
+import demo.replacement.domain.event.ReplacementEvent;
+import demo.replacement.domain.event.ReplacementUpdatedEvent;
+import demo.replacement.domain.event.ReplacementApprovedEvent;
+import demo.replacement.domain.event.ReplacementCancellationStartedEvent;
+import demo.replacement.domain.event.ReplacementCancelledEvent;
+import java.util.List;
+
+public interface ReplacementDomainService {
+    ReplacementEvent createReplacement(Replacement replacement);
+
+    ReplacementUpdatedEvent updateReplacement(Replacement replacement);
+
+    ReplacementApprovedEvent approveReplacement(Replacement replacement);
+
+    ReplacementCancellationStartedEvent startReplacementCancellation(Replacement replacement, List<String> failures);
+
+    ReplacementCancelledEvent cancelReplacement(Replacement replacement, List<String> failures);
+}

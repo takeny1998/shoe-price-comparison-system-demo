@@ -32,7 +32,7 @@
         </dependency>
         <dependency>
             <groupId>demo.pricecomparison</groupId>
-            <artifactId>integration-container</artifactId>
+            <artifactId>replacement-container</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>

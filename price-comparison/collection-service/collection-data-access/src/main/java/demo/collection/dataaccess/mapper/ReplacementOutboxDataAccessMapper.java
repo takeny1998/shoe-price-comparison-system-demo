@@ -4,25 +4,13 @@ import demo.collection.application.outbox.model.replacement.ReplacementOutboxMes
 import demo.collection.dataaccess.entity.ReplacementOutboxEntity;
 
 public final class ReplacementOutboxDataAccessMapper {
-    public ReplacementOutboxEntity toEntity(final ReplacementOutboxMessage<?> message) {
-        return ReplacementOutboxEntity.builder()
-                .messageId(message.messageId())
-                .flowId(message.flowId())
-                .sagaId(message.sagaId())
-                .createdAt(message.createdAt())
-                .type(message.type())
-                .payload(message.payload())
-                .build();
+    public ReplacementOutboxEntity toEntity(final ReplacementOutboxMessage message) {
+        return new ReplacementOutboxEntity(message.messageId(), message.flowId(), message.sagaId(), message.createdAt(),
+                message.type(), message.payload(), message.outboxStatus());
     }
 
-    public ReplacementOutboxMessage<?> toDomain(final ReplacementOutboxEntity entity) {
-        return ReplacementOutboxMessage.<ReplacementOutboxMessage.Payload>builder()
-                .messageId(entity.messageId())
-                .flowId(entity.flowId())
-                .sagaId(entity.sagaId())
-                .createdAt(entity.createdAt())
-                .type(entity.type())
-                .payload(entity.payload())
-                .build();
+    public ReplacementOutboxMessage toDomain(final ReplacementOutboxEntity entity) {
+        return new ReplacementOutboxMessage(entity.messageId(), entity.flowId(), entity.sagaId(), entity.createdAt(),
+                entity.type(), entity.payload(), entity.outboxStatus());
     }
 }

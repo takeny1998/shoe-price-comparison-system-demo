@@ -3,7 +3,8 @@ package demo.opportunity.messaging.mapper;
 import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.ReplacementId;
 import demo.common.domain.valueobject.Money;
-import demo.common.domain.valueobject.CollectionId;
+import demo.common.domain.valueobject.TradeType;
+import demo.opportunity.messaging.exception.OpportunityMessagingException;
 import demo.common.domain.valueobject.ProductId;
 import demo.common.messaging.OpportunityMessages;
 import demo.common.messaging.OpportunityMessages.ContributionRequest;
@@ -15,16 +16,18 @@ public final class ContributionMessagingDataMapper {
         return OpportunityMessageListener.ContributionRequest.builder()
                 .flowId(flowId)
                 .sagaId(sagaId)
-                .integrationId(new ReplacementId(payload.integrationId()))
+                .integrationId(new ReplacementId(payload.replacementId()))
                 .productId(new ProductId(payload.productId()))
-                .observationId(new CollectionId(payload.observationId()))
                 .revision(payload.revision())
                 .marketCode(payload.marketCode())
-                .entryId(new ItemId(payload.entryId()))
-                .sellingPrice(payload.sellingPrice() == null ? null : new Money(payload.sellingPrice()))
-                .buyingPrice(payload.buyingPrice() == null ? null : new Money(payload.buyingPrice()))
-                .authorityAt(payload.authorityAt())
-                .integratedAt(payload.integratedAt())
+                .entryId(new ItemId(payload.itemId()))
+                .tradeType(switch (payload.tradeType()) {
+                    case "BUYING" -> TradeType.BUYING;
+                    case "SELLING" -> TradeType.SELLING;
+                    case null, default -> throw new OpportunityMessagingException("알 수 없는 거래 방향입니다.");
+                })
+                .price(new Money(payload.price()))
+                .authorityAt(payload.collectedAt())
                 .validUntil(payload.validUntil())
                 .build();
     }

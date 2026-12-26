@@ -4,7 +4,7 @@ import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.ContributionStatus;
 import demo.common.domain.valueobject.ReplacementId;
 import demo.opportunity.application.mapper.ContributionDataMapper;
-import demo.opportunity.application.outbox.scheduler.integration.IntegrationOutboxHelper;
+import demo.opportunity.application.outbox.scheduler.replacement.ReplacementOutboxHelper;
 import demo.opportunity.application.ports.input.message.listener.OpportunityMessageListener;
 import demo.opportunity.application.ports.output.repository.ContributionRepository;
 import demo.opportunity.application.ports.output.repository.OpportunityRepository;
@@ -33,7 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ContributionMessageListenerImpl implements OpportunityMessageListener {
     private final ContributionRepository contributions;
     private final OpportunityRepository opportunities;
-    private final IntegrationOutboxHelper responses;
+    private final ReplacementOutboxHelper responses;
     private final ContributionDomainService domain;
     private final ProfitRepository profits;
     private final Validator validator;
@@ -58,7 +58,7 @@ public class ContributionMessageListenerImpl implements OpportunityMessageListen
         final ContributionEvent event = domain.createContribution(contribution, candidates);
         contributions.save(event.contribution());
         opportunities.saveOpportunities(event.changed());
-        responses.saveResponseOutboxMessage(request.flowId(), request.sagaId(), mapper.toResponsePayload(event));
+        responses.saveResponseOutboxMessage(request.flowId(), request.sagaId(), mapper.toResponsePayload(event), event.createdAt());
     }
 
     @Override
@@ -81,7 +81,7 @@ public class ContributionMessageListenerImpl implements OpportunityMessageListen
                 predecessorStatuses);
         opportunities.saveOpportunities(event.changed());
         contributions.save(event.contribution());
-        responses.saveResponseOutboxMessage(request.flowId(), request.sagaId(), mapper.toResponsePayload(event));
+        responses.saveResponseOutboxMessage(request.flowId(), request.sagaId(), mapper.toResponsePayload(event), event.createdAt());
     }
 
     @Override

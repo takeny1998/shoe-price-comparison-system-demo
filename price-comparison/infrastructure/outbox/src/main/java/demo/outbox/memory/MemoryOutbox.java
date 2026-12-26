@@ -6,58 +6,60 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-public final class MemoryOutbox<M> {
-    private final Map<UUID, Publication<M>> publications;
+public final class MemoryOutbox<M extends MemoryOutbox.Entry<M>> {
+    public interface Entry<E> {
+        OutboxStatus outboxStatus();
+
+        E withOutboxStatus(OutboxStatus status);
+    }
+
+    private final Map<UUID, M> messages;
 
     public MemoryOutbox() {
         this(new LinkedHashMap<>());
     }
 
-    private MemoryOutbox(final Map<UUID, Publication<M>> publications) {
-        this.publications = publications;
+    private MemoryOutbox(final Map<UUID, M> messages) {
+        this.messages = messages;
     }
 
     public MemoryOutbox<M> copy() {
-        return new MemoryOutbox<>(new LinkedHashMap<>(publications));
+        return new MemoryOutbox<>(new LinkedHashMap<>(messages));
     }
 
     public void save(final UUID id, final M message) {
-        publications.put(id, new Publication<>(message, OutboxStatus.STARTED));
+        messages.put(id, message);
     }
 
     public void queue(final UUID id, final M message) {
         if (!hasStatus(id, OutboxStatus.STARTED)) {
-            publications.remove(id);
-            save(id, message);
+            save(id, message.withOutboxStatus(OutboxStatus.STARTED));
         }
     }
 
     public List<M> findAll() {
-        return publications.values().stream().map(Publication::message).toList();
-    }
-
-    public void replaceMessage(final UUID id, final M message) {
-        publications.computeIfPresent(id, (key, publication) -> new Publication<>(message, publication.status()));
+        return List.copyOf(messages.values());
     }
 
     public List<M> findByStatus(final OutboxStatus status) {
-        return publications.values().stream()
-                .filter(publication -> publication.status() == status)
-                .map(Publication::message)
-                .toList();
+        return messages.values().stream().filter(message -> message.outboxStatus() == status).toList();
     }
 
     public boolean hasStatus(final UUID id, final OutboxStatus status) {
-        final Publication<M> publication = publications.get(id);
-        return publication != null && publication.status() == status;
+        final M message = messages.get(id);
+        if (message == null) {
+            return false;
+        }
+        return message.outboxStatus() == status;
     }
 
     public void updateStatus(final UUID id, final OutboxStatus status) {
-        final Publication<M> publication = publications.get(id);
-        if (publication != null && publication.status() == OutboxStatus.STARTED) {
-            publications.put(id, new Publication<>(publication.message(), status));
+        final M message = messages.get(id);
+        if (message == null) {
+            return;
+        }
+        if (message.outboxStatus() == OutboxStatus.STARTED) {
+            messages.put(id, message.withOutboxStatus(status));
         }
     }
-
-    private record Publication<M>(M message, OutboxStatus status) {}
 }

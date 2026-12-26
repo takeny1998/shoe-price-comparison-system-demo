@@ -57,7 +57,7 @@ public final class ContributionDomainServiceImpl implements ContributionDomainSe
                 .flatMap(opportunity -> opportunity.state().stream())
                 .anyMatch(state -> state.authorityAt().isAfter(authorityAt)
                         || (state.authorityAt().equals(authorityAt)
-                        && state.integratedAt().isAfter(contribution.integratedAt())));
+                        && state.revision() > contribution.revision()));
         if (stale) {
             failureMessages.add("현재 시장 상태보다 오래된 기여입니다.");
         }

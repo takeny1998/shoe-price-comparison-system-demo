@@ -1,14 +1,9 @@
 package demo.collection.dataaccess.adapter;
 
 import demo.collection.application.outbox.model.replacement.ReplacementOutboxMessage;
-import demo.collection.application.outbox.model.replacement.ReplacementOutboxMessage.ApprovalResponse;
-import demo.collection.application.outbox.model.replacement.ReplacementOutboxMessage.ProductReplacementEventPayload;
 import demo.collection.application.ports.output.repository.ReplacementOutboxRepository;
-import demo.collection.dataaccess.adapter.CollectionMemoryTransaction.ApprovalKey;
-import demo.collection.dataaccess.entity.ReplacementOutboxEntity;
 import demo.collection.dataaccess.mapper.ReplacementOutboxDataAccessMapper;
 import demo.outbox.OutboxStatus;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -20,36 +15,27 @@ public final class ReplacementOutboxRepositoryImpl implements ReplacementOutboxR
     private final ReplacementOutboxDataAccessMapper mapper;
 
     @Override
-    public void saveReplacementRequest(final ReplacementOutboxMessage<ProductReplacementEventPayload> transmission) {
-        queue(transmission);
+    public void save(final ReplacementOutboxMessage message) {
+        transaction.writableState().replacementPending().save(message.messageId(), mapper.toEntity(message));
     }
 
     @Override
-    public Optional<ReplacementOutboxMessage<?>> findApprovalResponse(final UUID sagaId, final boolean cancellation) {
-        return Optional.ofNullable(transaction.state().approvalResponses().get(new ApprovalKey(sagaId, cancellation))).map(mapper::toDomain);
+    public Optional<ReplacementOutboxMessage> findApprovalResponse(final UUID sagaId, final boolean cancellation) {
+        final String type = cancellation ? ReplacementOutboxMessage.CANCELLATION_RESPONSE : ReplacementOutboxMessage.APPROVAL_RESPONSE;
+        return transaction.state().replacementPending().findAll().stream()
+                .filter(entity -> type.equals(entity.type()) && sagaId.equals(entity.sagaId()))
+                .findFirst().map(mapper::toDomain);
     }
 
     @Override
-    public void saveApprovalResponse(final ReplacementOutboxMessage<ApprovalResponse> transmission) {
-        transaction.writableState().approvalResponses().put(new ApprovalKey(transmission.payload().sagaId(),
-                transmission.payload().cancellation()), mapper.toEntity(transmission));
-        queue(transmission);
+    public void queue(final ReplacementOutboxMessage message) {
+        transaction.writableState().replacementPending().queue(message.messageId(), mapper.toEntity(message));
     }
 
     @Override
-    public void queue(final ReplacementOutboxMessage<?> transmission) {
-        transaction.writableState().replacementPending().queue(transmission.messageId(), mapper.toEntity(transmission));
-    }
-
-    @Override
-    public List<ReplacementOutboxMessage<?>> findByTypeAndStatus(final ReplacementOutboxMessage.Type type, final OutboxStatus status) {
-        final List<ReplacementOutboxMessage<?>> messages = new ArrayList<>();
-        for (final ReplacementOutboxEntity entity : transaction.state().replacementPending().findByStatus(status)) {
-            if (entity.type() == type) {
-                messages.add(mapper.toDomain(entity));
-            }
-        }
-        return messages;
+    public List<ReplacementOutboxMessage> findByTypeAndStatus(final String type, final OutboxStatus status) {
+        return transaction.state().replacementPending().findByStatus(status).stream()
+                .filter(entity -> type.equals(entity.type())).map(mapper::toDomain).toList();
     }
 
     @Override

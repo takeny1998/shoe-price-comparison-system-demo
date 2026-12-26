@@ -1,8 +1,7 @@
 package demo;
 
 import demo.common.messaging.MemoryMessageBus;
-import demo.integration.container.IntegrationConfiguration;
-import demo.integration.messaging.message.CreationResponseMessage;
+import demo.replacement.container.ReplacementConfiguration;
 import demo.opportunity.application.ports.input.handler.query.ProfitQueryHandler;
 import demo.opportunity.container.OpportunityConfiguration;
 import demo.outbox.OutboxScheduler;
@@ -13,7 +12,6 @@ import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
 import java.time.Clock;
 import java.util.List;
-import java.util.function.Consumer;
 import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -23,13 +21,12 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
 @Configuration(proxyBeanMethods = false)
-@Import({CollectionConfiguration.class, IntegrationConfiguration.class, OpportunityConfiguration.class})
+@Import({CollectionConfiguration.class, ReplacementConfiguration.class, OpportunityConfiguration.class})
 public class DemoConfiguration {
 
-    public DemoRuntime start(final Clock clock, final Consumer<CreationResponseMessage> integrationResponses) {
+    public DemoRuntime start(final Clock clock) {
         final AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
         context.registerBean(Clock.class, () -> clock);
-        context.getBeanFactory().registerSingleton("integrationResponseSink", integrationResponses);
         context.register(DemoConfiguration.class);
         context.refresh();
         return context.getBean(DemoRuntime.class);
@@ -56,11 +53,11 @@ public class DemoConfiguration {
                             final ProfitQueryHandler profits,
                             final MemoryMessageBus bus,
                             @Qualifier("collectionReplacementOutbound") final OutboxScheduler collectionReplacement,
-                            @Qualifier("integrationOutbound") final OutboxScheduler integrationRequests,
-                            @Qualifier("integrationResponsesPublisher") final OutboxScheduler integrationResponses,
+                            @Qualifier("replacementMarketOutbound") final OutboxScheduler replacementRequests,
+                            @Qualifier("replacementCollectionOutbound") final OutboxScheduler replacementResponses,
                             @Qualifier("opportunityContributionOutbound") final OutboxScheduler opportunityResponses,
                             final ConfigurableApplicationContext context) {
         return new DemoRuntime(collection, profits, bus,
-                List.of(collectionReplacement, integrationRequests, integrationResponses, opportunityResponses), context);
+                List.of(collectionReplacement, replacementRequests, replacementResponses, opportunityResponses), context);
     }
 }

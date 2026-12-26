@@ -37,7 +37,7 @@ public class CollectionMessageListenerImpl implements CollectionMessageListener 
         final Optional<Collection> requested = collections.findById(request.collectionId());
         if (requested.isEmpty()) {
             outbox.saveResponseOutboxMessage(mapper.toApprovalResponse(request, ReplacementApprovalStatus.FAILED, false,
-                    List.of("수집을 찾을 수 없습니다.")), clock.instant());
+                    List.of("수집을 찾을 수 없습니다.")), request.flowId(), request.sagaId(), clock.instant());
             return;
         }
         final Collection collection = requested.get();
@@ -46,7 +46,7 @@ public class CollectionMessageListenerImpl implements CollectionMessageListener 
         final ReplacementApprovalEvent event = domain.approveReplacement(product, collection, request.replacementId(), request.revision());
         approvals.save(event.approval());
         outbox.saveResponseOutboxMessage(mapper.toApprovalResponse(request, event.approval().status(), false,
-                event.failureMessages()), event.createdAt());
+                event.failureMessages()), request.flowId(), request.sagaId(), event.createdAt());
     }
 
     @Override
@@ -60,6 +60,6 @@ public class CollectionMessageListenerImpl implements CollectionMessageListener 
                         () -> new CollectionNotFoundException("교체 승인 기록을 찾을 수 없습니다. ID=" + request.replacementId())));
         approvals.save(event.approval());
         outbox.saveResponseOutboxMessage(mapper.toApprovalResponse(request, event.approval().status(), true,
-                event.failureMessages()), event.createdAt());
+                event.failureMessages()), request.flowId(), request.sagaId(), event.createdAt());
     }
 }

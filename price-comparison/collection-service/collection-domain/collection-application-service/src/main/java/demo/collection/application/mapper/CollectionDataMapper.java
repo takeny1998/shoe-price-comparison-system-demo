@@ -1,7 +1,7 @@
 package demo.collection.application.mapper;
 
-import demo.collection.application.outbox.model.replacement.ReplacementOutboxMessage.ApprovalResponse;
-import demo.collection.application.outbox.model.replacement.ReplacementOutboxMessage.ProductReplacementEventPayload;
+import demo.collection.application.outbox.model.replacement.ApprovalResponse;
+import demo.collection.application.outbox.model.replacement.ProductReplacementEventPayload;
 import demo.collection.application.ports.input.message.listener.CollectionMessageListener.ApprovalRequest;
 import demo.collection.application.ports.input.service.CollectionApplicationService.CollectionCommand;
 import demo.collection.application.ports.input.service.CollectionApplicationService.CollectionFindResult;
@@ -68,9 +68,7 @@ public final class CollectionDataMapper {
     public ApprovalResponse toApprovalResponse(final ApprovalRequest request, final ReplacementApprovalStatus status,
                                                final boolean cancellation, final List<String> failures) {
         return ApprovalResponse.builder()
-                .flowId(request.flowId())
-                .sagaId(request.sagaId())
-                .replacementId(request.replacementId())
+                .replacementId(request.replacementId().value())
                 .status(status)
                 .cancellation(cancellation)
                 .failures(failures)

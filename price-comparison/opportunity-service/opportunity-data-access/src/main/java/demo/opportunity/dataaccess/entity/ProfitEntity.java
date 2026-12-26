@@ -2,7 +2,7 @@ package demo.opportunity.dataaccess.entity;
 
 import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.Money;
-import demo.common.domain.valueobject.CollectionId;
+import demo.common.domain.valueobject.ReplacementId;
 import demo.common.domain.valueobject.ProductId;
 import demo.opportunity.domain.valueobject.ProfitId;
 import java.time.Instant;
@@ -16,8 +16,8 @@ public record ProfitEntity(
         String buyingMarketCode,
         ProductId sellingProductId,
         ProductId buyingProductId,
-        CollectionId sellingObservationId,
-        CollectionId buyingObservationId,
+        ReplacementId sellingReplacementId,
+        ReplacementId buyingReplacementId,
         Money sellingPrice,
         Money buyingPrice,
         Money amount,

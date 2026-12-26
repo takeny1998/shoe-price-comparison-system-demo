@@ -3,7 +3,8 @@ package demo.opportunity.application.mapper;
 import demo.opportunity.domain.entity.Opportunity;
 import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.ProductId;
-import demo.opportunity.application.outbox.model.integration.ContributionEventPayload;
+import demo.common.domain.valueobject.TradeType;
+import demo.opportunity.application.outbox.model.replacement.UpdateResponseEventPayload;
 import demo.opportunity.application.ports.input.message.listener.OpportunityMessageListener.ContributionRequest;
 import demo.opportunity.domain.entity.Contribution;
 import demo.opportunity.domain.event.ContributionEvent;
@@ -12,11 +13,11 @@ import java.util.Optional;
 import java.util.List;
 
 public final class ContributionDataMapper {
-    public ContributionEventPayload toResponsePayload(final ContributionEvent event) {
+    public UpdateResponseEventPayload toResponsePayload(final ContributionEvent event) {
         final Contribution contribution = event.contribution();
-        return ContributionEventPayload.builder()
-                .integrationId(contribution.integrationId())
-                .contributionId(contribution.contributionId())
+        return UpdateResponseEventPayload.builder()
+                .replacementId(contribution.integrationId().value())
+                .updateId(contribution.contributionId().value())
                 .status(contribution.resolvedStatus())
                 .failures(event.failureMessages())
                 .build();
@@ -35,8 +36,8 @@ public final class ContributionDataMapper {
         final ContributionLine line = ContributionLine.builder()
                 .productId(request.productId())
                 .catalogEntryId(request.entryId())
-                .sellingPrice(Optional.ofNullable(request.sellingPrice()))
-                .buyingPrice(Optional.ofNullable(request.buyingPrice()))
+                .sellingPrice(request.tradeType() == TradeType.SELLING ? Optional.of(request.price()) : Optional.empty())
+                .buyingPrice(request.tradeType() == TradeType.BUYING ? Optional.of(request.price()) : Optional.empty())
                 .authorityAt(request.authorityAt())
                 .validUntil(request.validUntil())
                 .build();
@@ -47,10 +48,8 @@ public final class ContributionDataMapper {
                 .histories(List.of())
                 .releasedAt(Optional.empty())
                 .integrationId(request.integrationId())
-                .observationId(request.observationId())
                 .revision(request.revision())
                 .marketCode(request.marketCode())
-                .integratedAt(request.integratedAt())
                 .line(line)
                 .build();
     }

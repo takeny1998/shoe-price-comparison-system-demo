@@ -4,17 +4,17 @@ import demo.common.domain.valueobject.ReplacementId;
 import demo.common.messaging.MessageEnvelope;
 import demo.common.messaging.OpportunityMessages;
 import demo.common.messaging.OpportunityMessages.ContributionResponse;
-import demo.opportunity.application.outbox.model.integration.IntegrationOutboxMessage;
+import demo.opportunity.application.outbox.model.replacement.UpdateResponseEventPayload;
 import demo.opportunity.application.ports.input.message.listener.OpportunityMessageListener;
 import java.util.UUID;
 
 public final class OpportunityMessagingDataMapper {
-    public demo.common.messaging.OpportunityMessages.ContributionResponse toContributionResponse(final IntegrationOutboxMessage response) {
+    public demo.common.messaging.OpportunityMessages.ContributionResponse toContributionResponse(final UpdateResponseEventPayload payload) {
         return ContributionResponse.builder()
-                .integrationId(response.payload().integrationId().value())
-                .contributionId(response.payload().contributionId().value())
-                .status(response.payload().status().name())
-                .failures(response.payload().failures())
+                .replacementId(payload.replacementId())
+                .updateId(payload.updateId())
+                .status(payload.status().name())
+                .failures(payload.failures())
                 .build();
     }
 
@@ -22,7 +22,7 @@ public final class OpportunityMessagingDataMapper {
         return OpportunityMessageListener.ReleaseRequest.builder()
                 .flowId(message.flowId())
                 .sagaId(sagaId)
-                .integrationId(new ReplacementId(message.payload().integrationId()))
+                .integrationId(new ReplacementId(message.payload().replacementId()))
                 .build();
     }
 }

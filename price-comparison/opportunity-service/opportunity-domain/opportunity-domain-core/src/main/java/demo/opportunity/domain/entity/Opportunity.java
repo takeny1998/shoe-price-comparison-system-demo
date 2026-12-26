@@ -13,7 +13,6 @@ import lombok.experimental.Accessors;
 import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.ReplacementId;
 import demo.common.domain.valueobject.Money;
-import demo.common.domain.valueobject.CollectionId;
 import demo.common.domain.valueobject.ProductId;
 import demo.opportunity.domain.valueobject.ContributionLine;
 import demo.opportunity.domain.valueobject.OpportunityId;
@@ -74,17 +73,17 @@ public final class Opportunity extends BaseEntity<@Nullable OpportunityId> {
         return state.filter(State::isActive);
     }
 
-    public void apply(final ReplacementId integrationId, final ProductId productId, final CollectionId observationId,
-                      final Instant integratedAt, final ContributionLine line) {
-        state = Optional.of(new State(integrationId, productId, observationId, line.sellingPrice(), line.buyingPrice(),
-                line.authorityAt(), integratedAt, line.validUntil(), Optional.empty()));
+    public void apply(final ReplacementId integrationId, final ProductId productId, final long revision,
+                      final ContributionLine line) {
+        state = Optional.of(new State(integrationId, productId, revision, line.sellingPrice(), line.buyingPrice(),
+                line.authorityAt(), line.validUntil(), Optional.empty()));
     }
 
     public void deactivate(final ReplacementId integrationId, final ProductId productId,
-                           final CollectionId observationId, final Instant authorityAt, final Instant integratedAt,
+                           final long revision, final Instant authorityAt,
                            final Instant validUntil, final Instant now) {
-        state = state.map(previous -> new State(integrationId, productId, observationId, previous.sellingPrice(),
-                previous.buyingPrice(), authorityAt, integratedAt, validUntil, Optional.of(now)));
+        state = state.map(previous -> new State(integrationId, productId, revision, previous.sellingPrice(),
+                previous.buyingPrice(), authorityAt, validUntil, Optional.of(now)));
     }
 
     public void deactivate(final Instant invalidatedAt) {
@@ -96,16 +95,16 @@ public final class Opportunity extends BaseEntity<@Nullable OpportunityId> {
     }
 
     @Builder
-    public record State(ReplacementId integrationId, ProductId productId, CollectionId observationId,
+    public record State(ReplacementId integrationId, ProductId productId, long revision,
                         Optional<Money> sellingPrice, Optional<Money> buyingPrice, Instant authorityAt,
-                        Instant integratedAt, Instant validUntil, Optional<Instant> invalidatedAt) {
+                        Instant validUntil, Optional<Instant> invalidatedAt) {
         public boolean isActive() {
             return invalidatedAt.isEmpty();
         }
 
         private State withInvalidatedAt(final Instant invalidation) {
-            return new State(integrationId, productId, observationId, sellingPrice, buyingPrice,
-                    authorityAt, integratedAt, validUntil, Optional.of(invalidation));
+            return new State(integrationId, productId, revision, sellingPrice, buyingPrice,
+                    authorityAt, validUntil, Optional.of(invalidation));
         }
     }
 }

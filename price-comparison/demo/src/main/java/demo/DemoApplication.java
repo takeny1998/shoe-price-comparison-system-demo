@@ -28,8 +28,7 @@ public final class DemoApplication {
         final ItemId itemId = new ItemId(UUID.randomUUID());
 
         try (final DemoRuntime demo = new DemoConfiguration().start(
-                Clock.fixed(processedAt, ZoneOffset.UTC),
-                response -> System.out.printf("교체 생성 응답: %s%n", response.status()))) {
+                Clock.fixed(processedAt, ZoneOffset.UTC))) {
             final CollectionCommand buying = new CollectionCommand(UUID.randomUUID(),
                     new CollectionId(UUID.randomUUID()), new ProductMarketId("BUY-A", "001"),
                     TradeType.BUYING, new Money(new BigDecimal("100000")), collectedAt, validUntil);

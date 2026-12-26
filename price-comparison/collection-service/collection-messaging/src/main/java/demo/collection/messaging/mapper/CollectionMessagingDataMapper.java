@@ -1,7 +1,7 @@
 package demo.collection.messaging.mapper;
 
-import demo.collection.application.outbox.model.replacement.ReplacementOutboxMessage.ApprovalResponse;
-import demo.collection.application.outbox.model.replacement.ReplacementOutboxMessage.ProductReplacementEventPayload;
+import demo.collection.application.outbox.model.replacement.ApprovalResponse;
+import demo.collection.application.outbox.model.replacement.ProductReplacementEventPayload;
 import demo.collection.application.ports.input.message.listener.CollectionMessageListener;
 import demo.common.domain.valueobject.CollectionId;
 import demo.common.domain.valueobject.ReplacementId;
@@ -26,7 +26,7 @@ public final class CollectionMessagingDataMapper {
 
     public CollectionMessages.ApprovalResponse toApprovalResponse(final ApprovalResponse payload) {
         return CollectionMessages.ApprovalResponse.builder()
-                .replacementId(payload.replacementId().value())
+                .replacementId(payload.replacementId())
                 .status(payload.status().name())
                 .cancellation(payload.cancellation())
                 .failures(payload.failures())

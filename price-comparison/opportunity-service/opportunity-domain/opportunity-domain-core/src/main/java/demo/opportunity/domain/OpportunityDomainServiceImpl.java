@@ -26,11 +26,10 @@ public final class OpportunityDomainServiceImpl implements OpportunityDomainServ
         contribution.constructHistories(changed, createdAt);
         for (final Opportunity opportunity : changed) {
             if (opportunity.entryId().equals(line.catalogEntryId())) {
-                opportunity.apply(contribution.integrationId(), line.productId(), contribution.observationId(),
-                        contribution.integratedAt(), line);
+                opportunity.apply(contribution.integrationId(), line.productId(), contribution.revision(), line);
             } else {
-                opportunity.deactivate(contribution.integrationId(), contribution.productId(), contribution.observationId(),
-                        contribution.authorityAt(), contribution.integratedAt(), contribution.validUntil(), createdAt);
+                opportunity.deactivate(contribution.integrationId(), contribution.productId(), contribution.revision(),
+                        contribution.authorityAt(), contribution.validUntil(), createdAt);
             }
         }
         return changed;

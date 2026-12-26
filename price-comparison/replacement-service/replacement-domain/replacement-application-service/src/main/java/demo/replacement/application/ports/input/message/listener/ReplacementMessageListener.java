@@ -1,0 +1,54 @@
+package demo.replacement.application.ports.input.message.listener;
+
+import demo.common.domain.valueobject.ItemId;
+import demo.common.domain.valueobject.ContributionStatus;
+import demo.common.domain.valueobject.ReplacementApprovalStatus;
+import demo.common.domain.valueobject.ReplacementId;
+import demo.common.domain.valueobject.Money;
+import demo.common.domain.valueobject.CollectionId;
+import demo.common.domain.valueobject.ProductId;
+import demo.common.domain.valueobject.TradeType;
+import jakarta.validation.constraints.AssertTrue;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import lombok.Builder;
+import org.jspecify.annotations.Nullable;
+
+public interface ReplacementMessageListener {
+    void createReplacement(CreationRequest request);
+
+    void onUpdateCompleted(UpdateResponse response);
+
+    void onUpdateFailed(UpdateResponse response);
+
+    void onUpdateCancelled(UpdateResponse response);
+
+    void onReplacementApproved(ApprovalResponse response);
+
+    void onReplacementFailed(ApprovalResponse response);
+
+    @Builder
+    record CreationRequest(UUID flowId, ProductId productId, CollectionId collectionId, long revision,
+                           String marketCode, TradeType tradeType, ItemId itemId, Money price,
+                           Instant collectedAt, Instant validUntil) {
+        @AssertTrue(message = "교체 회차의 가격은 양수여야 합니다.")
+        public boolean isPricePositive() {
+            return price.isPositive();
+        }
+    }
+
+    record UpdateResponse(UUID sagaId, ReplacementId replacementId, @Nullable UUID updateId,
+                          ContributionStatus status, List<String> failures) {
+        public UpdateResponse {
+            failures = List.copyOf(failures);
+        }
+    }
+
+    record ApprovalResponse(UUID sagaId, ReplacementId replacementId,
+                            ReplacementApprovalStatus status, List<String> failures) {
+        public ApprovalResponse {
+            failures = List.copyOf(failures);
+        }
+    }
+}

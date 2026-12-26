@@ -10,15 +10,15 @@ import demo.opportunity.application.ContributionQueryService;
 import demo.opportunity.application.ProfitApplicationService;
 import demo.opportunity.application.mapper.ContributionDataMapper;
 import demo.opportunity.application.mapper.ProfitDataMapper;
-import demo.opportunity.application.outbox.scheduler.integration.IntegrationOutboxHelper;
-import demo.opportunity.application.outbox.scheduler.integration.IntegrationOutboxScheduler;
+import demo.opportunity.application.outbox.scheduler.replacement.ReplacementOutboxHelper;
+import demo.opportunity.application.outbox.scheduler.replacement.ReplacementOutboxScheduler;
 import demo.opportunity.dataaccess.adapter.ContributionRepositoryImpl;
-import demo.opportunity.dataaccess.adapter.IntegrationOutboxRepositoryImpl;
+import demo.opportunity.dataaccess.adapter.ReplacementOutboxRepositoryImpl;
 import demo.opportunity.dataaccess.adapter.OpportunityMemoryTransaction;
 import demo.opportunity.dataaccess.adapter.OpportunityRepositoryImpl;
 import demo.opportunity.dataaccess.adapter.ProfitRepositoryImpl;
 import demo.opportunity.dataaccess.mapper.ContributionDataAccessMapper;
-import demo.opportunity.dataaccess.mapper.IntegrationOutboxDataAccessMapper;
+import demo.opportunity.dataaccess.mapper.ReplacementOutboxDataAccessMapper;
 import demo.opportunity.dataaccess.mapper.OpportunityDataAccessMapper;
 import demo.opportunity.dataaccess.mapper.ProfitDataAccessMapper;
 import demo.opportunity.domain.ContributionDomainServiceImpl;
@@ -52,7 +52,7 @@ public class OpportunityConfiguration {
             @Qualifier("opportunityTransactionManager") final TransactionManager manager, final TransactionAdvisors advisors) {
         return advisors.constructAdvisor(manager,
                 ContributionMessageListenerImpl.class,
-                IntegrationOutboxHelper.class,
+                ReplacementOutboxHelper.class,
                 ProfitApplicationService.class);
     }
 
@@ -76,10 +76,10 @@ public class OpportunityConfiguration {
     }
 
     @Bean
-    IntegrationOutboxRepositoryImpl opportunityContributionResponses(
+    ReplacementOutboxRepositoryImpl opportunityContributionResponses(
             final OpportunityMemoryTransaction opportunityTransaction,
-            final IntegrationOutboxDataAccessMapper integrationOutboxDataAccessMapper) {
-        return new IntegrationOutboxRepositoryImpl(opportunityTransaction, integrationOutboxDataAccessMapper);
+            final ReplacementOutboxDataAccessMapper integrationOutboxDataAccessMapper) {
+        return new ReplacementOutboxRepositoryImpl(opportunityTransaction, integrationOutboxDataAccessMapper);
     }
 
     @Bean
@@ -100,9 +100,9 @@ public class OpportunityConfiguration {
     }
 
     @Bean
-    IntegrationOutboxHelper opportunityContributionOutbox(
-            final IntegrationOutboxRepositoryImpl contributionResponses) {
-        return new IntegrationOutboxHelper(
+    ReplacementOutboxHelper opportunityContributionOutbox(
+            final ReplacementOutboxRepositoryImpl contributionResponses) {
+        return new ReplacementOutboxHelper(
                 contributionResponses);
     }
 
@@ -110,7 +110,7 @@ public class OpportunityConfiguration {
     ContributionMessageListenerImpl opportunityContribution(
             final ContributionRepositoryImpl contributions,
             final OpportunityRepositoryImpl opportunities,
-            final IntegrationOutboxHelper contributionOutbox,
+            final ReplacementOutboxHelper contributionOutbox,
             final ContributionDomainServiceImpl contributionDomain,
             final ProfitRepositoryImpl profitRepository,
             final Validator validator,
@@ -142,10 +142,10 @@ public class OpportunityConfiguration {
     }
 
     @Bean
-    IntegrationOutboxScheduler opportunityContributionOutbound(
-            final IntegrationOutboxHelper contributionOutbox,
+    ReplacementOutboxScheduler opportunityContributionOutbound(
+            final ReplacementOutboxHelper contributionOutbox,
             final ContributionResponseMemoryPublisher contributionResponseMemoryPublisher) {
-        return new IntegrationOutboxScheduler(
+        return new ReplacementOutboxScheduler(
                 contributionOutbox, contributionResponseMemoryPublisher);
     }
 
@@ -167,7 +167,8 @@ public class OpportunityConfiguration {
             final ContributionRequestMemoryListener contributionRequestListener,
             final ProfitReleaseRequestMemoryListener profitReleaseListener) {
         return () -> {
-            bus.subscribe(OpportunityMessages.ContributionCommand.class, contributionRequestListener::receive);
+            bus.subscribe(OpportunityMessages.ContributionRequest.class, contributionRequestListener::receive);
+            bus.subscribe(OpportunityMessages.CancellationRequest.class, contributionRequestListener::cancel);
             bus.subscribe(OpportunityMessages.ReleaseRequest.class, profitReleaseListener::receive);
         };
     }
@@ -189,8 +190,8 @@ public class OpportunityConfiguration {
     }
 
     @Bean
-    IntegrationOutboxDataAccessMapper opportunityIntegrationOutboxDataAccessMapper() {
-        return new IntegrationOutboxDataAccessMapper();
+    ReplacementOutboxDataAccessMapper opportunityReplacementOutboxDataAccessMapper() {
+        return new ReplacementOutboxDataAccessMapper();
     }
 
     @Bean

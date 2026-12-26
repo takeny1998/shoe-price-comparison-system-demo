@@ -1,11 +1,10 @@
 package demo.opportunity.application.ports.input.message.listener;
 
 import jakarta.validation.constraints.AssertTrue;
-import org.jspecify.annotations.Nullable;
 import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.ReplacementId;
 import demo.common.domain.valueobject.Money;
-import demo.common.domain.valueobject.CollectionId;
+import demo.common.domain.valueobject.TradeType;
 import demo.common.domain.valueobject.ProductId;
 import java.time.Instant;
 import java.util.UUID;
@@ -20,18 +19,11 @@ public interface OpportunityMessageListener {
 
     @Builder
     record ContributionRequest(UUID flowId, UUID sagaId, ReplacementId integrationId, ProductId productId,
-                               CollectionId observationId, long revision, String marketCode,
-                               ItemId entryId, @Nullable Money sellingPrice, @Nullable Money buyingPrice, Instant authorityAt,
-                               Instant integratedAt, Instant validUntil) {
-        @AssertTrue(message = "매도 가격이나 매수 가격이 필요합니다.")
-        public boolean isPricePresent() {
-            return sellingPrice != null || buyingPrice != null;
-        }
-
-        @AssertTrue(message = "제공된 가격은 양수여야 합니다.")
+                               long revision, String marketCode, ItemId entryId, TradeType tradeType,
+                               Money price, Instant authorityAt, Instant validUntil) {
+        @AssertTrue(message = "가격은 양수여야 합니다.")
         public boolean isPricePositive() {
-            return (sellingPrice == null || sellingPrice.isPositive())
-                    && (buyingPrice == null || buyingPrice.isPositive());
+            return price.isPositive();
         }
     }
 

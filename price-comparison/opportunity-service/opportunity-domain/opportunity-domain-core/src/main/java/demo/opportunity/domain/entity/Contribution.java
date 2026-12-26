@@ -11,7 +11,6 @@ import lombok.Getter;
 import lombok.experimental.Accessors;
 
 import demo.common.domain.valueobject.ReplacementId;
-import demo.common.domain.valueobject.CollectionId;
 import demo.common.domain.valueobject.ProductId;
 import demo.opportunity.domain.valueobject.ContributionId;
 import demo.opportunity.domain.valueobject.ContributionLine;
@@ -30,15 +29,11 @@ public final class Contribution extends AggregateRoot<@Nullable ContributionId> 
     @Getter
     private final ProductId productId;
     @Getter
-    private final CollectionId observationId;
-    @Getter
     private final long revision;
     @Getter
     private final String marketCode;
     @Getter
     private final Instant authorityAt;
-    @Getter
-    private final Instant integratedAt;
     @Getter
     private final Instant validUntil;
     @Getter
@@ -53,19 +48,17 @@ public final class Contribution extends AggregateRoot<@Nullable ContributionId> 
 
     @Builder
     public Contribution(final @Nullable ContributionId id, final ReplacementId integrationId, final ProductId productId,
-                        final CollectionId observationId, final long revision, final String marketCode,
-                        final Instant authorityAt, final Instant integratedAt, final Instant validUntil,
+                        final long revision, final String marketCode,
+                        final Instant authorityAt, final Instant validUntil,
                         final ContributionLine line, final List<OpportunityHistory> histories,
                         final @Nullable ContributionStatus status, final Optional<Instant> releasedAt,
                         final @Nullable Instant createdAt) {
         super(id);
         this.integrationId = integrationId;
         this.productId = productId;
-        this.observationId = observationId;
         this.revision = revision;
         this.marketCode = marketCode;
         this.authorityAt = authorityAt;
-        this.integratedAt = integratedAt;
         this.validUntil = validUntil;
         this.line = line;
         this.histories = List.copyOf(histories);
@@ -116,8 +109,8 @@ public final class Contribution extends AggregateRoot<@Nullable ContributionId> 
                 .buyingMarketCode(buying.marketCode())
                 .sellingProductId(sellingState.productId())
                 .buyingProductId(buyingState.productId())
-                .sellingObservationId(sellingState.observationId())
-                .buyingObservationId(buyingState.observationId())
+                .sellingReplacementId(sellingState.integrationId())
+                .buyingReplacementId(buyingState.integrationId())
                 .sellingPrice(sellingPrice)
                 .buyingPrice(buyingPrice)
                 .amount(amount)

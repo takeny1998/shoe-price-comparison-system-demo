@@ -1,0 +1,94 @@
+package demo.market.container;
+
+import demo.common.domain.valueobject.ItemId;
+import demo.common.domain.valueobject.Money;
+import demo.common.domain.valueobject.ProductId;
+import demo.common.domain.valueobject.ReplacementId;
+import demo.common.domain.valueobject.TradeType;
+import demo.common.messaging.MemoryMessageBus;
+import demo.common.messaging.MessageBus;
+import demo.market.application.outbox.scheduler.comparison.ComparisonOutboxScheduler;
+import demo.market.application.ports.input.message.listener.MarketMessageListener;
+import demo.market.application.ports.output.repository.UpdateRepository;
+import demo.market.domain.exception.MarketNotFoundException;
+import demo.market.domain.valueobject.UpdateId;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
+import jakarta.validation.ValidatorFactory;
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.UUID;
+import javax.sql.DataSource;
+import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
+import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.dao.DataIntegrityViolationException;
+import static org.junit.jupiter.api.Assertions.*;
+
+class MarketConfigurationTest {
+    private final Instant now = Instant.parse("2026-12-05T00:01:00Z");
+    private final Clock clock = Clock.fixed(now, ZoneOffset.UTC);
+
+    @Test
+    void rollsBackBothWritesAndRecordsIndependentFailure() {
+        try (var factory = Validation.byDefaultProvider().configure()
+                .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
+             var context = new AnnotationConfigApplicationContext()) {
+            context.registerBean(Clock.class, () -> clock);
+            context.registerBean(MessageBus.class, () -> new MemoryMessageBus());
+            context.registerBean(ValidatorFactory.class, () -> factory);
+            context.registerBean(Validator.class, () -> factory.getValidator());
+            context.register(MarketConfiguration.class);
+            context.refresh();
+            var sql = new JdbcTemplate(context.getBean(DataSource.class));
+            var listener = context.getBean(MarketMessageListener.class);
+            var product = new ProductId(UUID.randomUUID());
+            var key = new ItemId(UUID.randomUUID());
+            var first = new MarketMessageListener.UpdateRequest(UUID.randomUUID(), UUID.randomUUID(),
+                    new ReplacementId(UUID.randomUUID()), product, 1, "A", key, TradeType.BUYING,
+                    new Money(BigDecimal.TEN), now, now.plusSeconds(60));
+            sql.execute("alter table replacement_outbox add constraint stop_response check (1 = 0)");
+            assertThrows(DataIntegrityViolationException.class, () -> listener.createUpdate(first));
+            assertEquals(0, sql.queryForObject("select count(*) from market_update", Integer.class));
+            assertEquals(0, sql.queryForObject("select count(*) from market_item", Integer.class));
+            sql.execute("alter table replacement_outbox drop constraint stop_response");
+            listener.createUpdate(first);
+            listener.createUpdate(first);
+            var repo = context.getBean(UpdateRepository.class);
+            var previous = repo.findByReplacementId(first.replacementId()).orElseThrow();
+            var second = new MarketMessageListener.UpdateRequest(UUID.randomUUID(), UUID.randomUUID(),
+                    new ReplacementId(UUID.randomUUID()), product, 2, "A", new ItemId(UUID.randomUUID()), TradeType.BUYING,
+                    first.price(), now, now.plusSeconds(60));
+            listener.createUpdate(second);
+            var saved = repo.findByReplacementId(second.replacementId()).orElseThrow();
+            assertEquals(1, saved.histories().size());
+            var history = saved.histories().getFirst();
+            assertEquals(previous.updateId(), history.previousUpdateId());
+            assertEquals(key, history.itemId());
+            assertEquals(history.id(), repo.getById(saved.updateId()).histories().getFirst().id());
+            assertThrows(MarketNotFoundException.class, () ->
+                    repo.getStatusesByIds(List.of(previous.updateId(), new UpdateId(UUID.randomUUID()))));
+            var confirm = new MarketMessageListener.ConfirmRequest(second.flowId(), second.sagaId(), second.replacementId());
+            sql.execute("alter table comparison_outbox add constraint stop_confirm check (1 = 0)");
+            assertThrows(DataIntegrityViolationException.class, () -> listener.confirmUpdate(confirm));
+            assertNull(repo.getById(saved.updateId()).confirmedAt());
+            sql.execute("alter table comparison_outbox drop constraint stop_confirm");
+            listener.confirmUpdate(confirm);
+            listener.confirmUpdate(confirm);
+            assertEquals(now, repo.getById(saved.updateId()).confirmedAt());
+            assertEquals("STARTED", sql.queryForObject("select outbox_status from comparison_outbox", String.class));
+            sql.execute("alter table comparison_outbox add constraint stop_complete check (outbox_status <> 'COMPLETED')");
+            var executor = context.getBean(ComparisonOutboxScheduler.class);
+            executor.processOutboxMessage();
+            assertEquals(0, sql.queryForObject("select count(*) from comparison", Integer.class));
+            assertEquals("FAILED", sql.queryForObject("select outbox_status from comparison_outbox", String.class));
+            sql.execute("alter table comparison_outbox drop constraint stop_complete");
+            executor.processOutboxMessage();
+            assertEquals(0, sql.queryForObject("select count(*) from comparison", Integer.class));
+        }
+    }
+}

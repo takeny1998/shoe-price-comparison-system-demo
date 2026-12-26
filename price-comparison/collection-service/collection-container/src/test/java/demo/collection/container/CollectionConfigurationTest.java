@@ -1,0 +1,71 @@
+package demo.collection.container;
+
+import demo.collection.application.ports.input.message.listener.CollectionMessageListener;
+import demo.collection.application.ports.input.service.CollectionApplicationService;
+import demo.common.domain.valueobject.CollectionId;
+import demo.common.domain.valueobject.ItemId;
+import demo.common.domain.valueobject.Money;
+import demo.common.domain.valueobject.ProductMarketId;
+import demo.common.domain.valueobject.ReplacementId;
+import demo.common.domain.valueobject.TradeType;
+import demo.common.messaging.MemoryMessageBus;
+import demo.common.messaging.MessageBus;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
+import jakarta.validation.ValidatorFactory;
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.UUID;
+import javax.sql.DataSource;
+import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
+import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.dao.DataIntegrityViolationException;
+import static org.junit.jupiter.api.Assertions.*;
+
+class CollectionConfigurationTest {
+    private final Instant now = Instant.parse("2026-12-05T00:01:00Z");
+    private final Clock clock = Clock.fixed(now, ZoneOffset.UTC);
+
+    @Test
+    void rollsBackIdentificationAndApprovalWhenPublicationCannotBeStored() {
+        try (var factory = Validation.byDefaultProvider().configure()
+                .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
+             var context = new AnnotationConfigApplicationContext()) {
+            context.registerBean(Clock.class, () -> clock);
+            context.registerBean(MessageBus.class, () -> new MemoryMessageBus());
+            context.registerBean(ValidatorFactory.class, () -> factory);
+            context.registerBean(Validator.class, () -> factory.getValidator());
+            context.register(CollectionConfiguration.class);
+            context.refresh();
+            var sql = new JdbcTemplate(context.getBean(DataSource.class));
+            var service = context.getBean(CollectionApplicationService.class);
+            var flow = UUID.randomUUID();
+            var id = new CollectionId(UUID.randomUUID());
+            var cmd = new CollectionApplicationService.CollectionCommand(flow, id, new ProductMarketId("A", "001"),
+                    TradeType.BUYING, new Money(BigDecimal.TEN), now, now.plusSeconds(60));
+            assertEquals(service.collect(cmd), service.collect(cmd));
+            var item = new CollectionApplicationService.UpdateItemCommand(flow, id, new ItemId(UUID.randomUUID()));
+            sql.execute("alter table replacement_outbox add constraint stop_request check (1 = 0)");
+            assertThrows(DataIntegrityViolationException.class, () -> service.updateItem(item));
+            assertEquals(0, service.findCollection(id).orElseThrow().revision());
+            sql.execute("alter table replacement_outbox drop constraint stop_request");
+            service.updateItem(item);
+            assertEquals(1, service.findCollection(id).orElseThrow().revision());
+            sql.execute("alter table replacement_outbox add constraint stop_reply check (saga_id is null)");
+            var approvals = context.getBean(CollectionMessageListener.class);
+            var request = new CollectionMessageListener.ApprovalRequest(flow, UUID.randomUUID(),
+                    new ReplacementId(UUID.randomUUID()), id, 1);
+            assertThrows(DataIntegrityViolationException.class, () -> approvals.approveReplacement(request));
+            assertEquals(0, sql.queryForObject("select count(*) from replacement_approval", Integer.class));
+            sql.execute("alter table replacement_outbox drop constraint stop_reply");
+            approvals.approveReplacement(request);
+            approvals.approveReplacement(request);
+            assertEquals(1, sql.queryForObject("select count(*) from replacement_approval", Integer.class));
+            assertEquals(2, sql.queryForObject("select count(*) from replacement_outbox", Integer.class));
+        }
+    }
+}

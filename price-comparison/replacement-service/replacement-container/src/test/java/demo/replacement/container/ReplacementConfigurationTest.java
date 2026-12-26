@@ -1,0 +1,82 @@
+package demo.replacement.container;
+
+import demo.common.domain.valueobject.CollectionId;
+import demo.common.domain.valueobject.ItemId;
+import demo.common.domain.valueobject.Money;
+import demo.common.domain.valueobject.ProductId;
+import demo.common.domain.valueobject.ReplacementApprovalStatus;
+import demo.common.domain.valueobject.TradeType;
+import demo.common.domain.valueobject.UpdateStatus;
+import demo.common.messaging.MemoryMessageBus;
+import demo.common.messaging.MessageBus;
+import demo.replacement.application.ports.input.message.listener.ReplacementMessageListener;
+import demo.replacement.application.ports.output.repository.ReplacementRepository;
+import demo.replacement.domain.valueobject.ReplacementStatus;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
+import jakarta.validation.ValidatorFactory;
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.UUID;
+import javax.sql.DataSource;
+import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
+import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.dao.DataIntegrityViolationException;
+import static org.junit.jupiter.api.Assertions.*;
+
+class ReplacementConfigurationTest {
+    private final Instant now = Instant.parse("2026-12-05T00:01:00Z");
+    private final Clock clock = Clock.fixed(now, ZoneOffset.UTC);
+
+    @Test
+    void keepsSagaAndReplacementInStepAfterFailedApprovalRequest() {
+        try (var factory = Validation.byDefaultProvider().configure()
+                .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
+             var context = new AnnotationConfigApplicationContext()) {
+            context.registerBean(Clock.class, () -> clock);
+            context.registerBean(MessageBus.class, () -> new MemoryMessageBus());
+            context.registerBean(ValidatorFactory.class, () -> factory);
+            context.registerBean(Validator.class, () -> factory.getValidator());
+            context.register(ReplacementConfiguration.class);
+            context.refresh();
+            var sql = new JdbcTemplate(context.getBean(DataSource.class));
+            var listener = context.getBean(ReplacementMessageListener.class);
+            var flow = UUID.randomUUID();
+            var request = new ReplacementMessageListener.CreationRequest(flow, new ProductId(UUID.randomUUID()),
+                    new CollectionId(UUID.randomUUID()), 1, "A", TradeType.BUYING, new ItemId(UUID.randomUUID()),
+                    new Money(BigDecimal.TEN), now, now.plusSeconds(60));
+            listener.createReplacement(request);
+            listener.createReplacement(request);
+            var repo = context.getBean(ReplacementRepository.class);
+            var id = repo.findByFlowId(flow).orElseThrow();
+            var saga = sql.queryForObject("select saga_id from market_outbox", UUID.class);
+            var result = new ReplacementMessageListener.UpdateResponse(saga, id, UUID.randomUUID(),
+                    UpdateStatus.COMPLETED, List.of());
+            sql.execute("alter table collection_outbox add constraint stop_approval check (1 = 0)");
+            assertThrows(DataIntegrityViolationException.class, () -> listener.onUpdateCompleted(result));
+            assertEquals(ReplacementStatus.PENDING, repo.findById(id).orElseThrow().status());
+            assertEquals("STARTED", sql.queryForObject("select saga_status from market_outbox", String.class));
+            sql.execute("alter table collection_outbox drop constraint stop_approval");
+            listener.onUpdateCompleted(result);
+            var refusal = new ReplacementMessageListener.ApprovalResponse(saga, id,
+                    ReplacementApprovalStatus.FAILED, List.of("이미 변경됨"));
+            listener.onReplacementFailed(refusal);
+            listener.onReplacementFailed(refusal);
+            assertEquals(ReplacementStatus.CANCELLING, repo.findById(id).orElseThrow().status());
+            assertEquals(2, sql.queryForObject("select count(*) from market_outbox", Integer.class));
+            var cancelled = new ReplacementMessageListener.UpdateResponse(saga, id, result.updateId(),
+                    UpdateStatus.CANCELLED, List.of());
+            listener.onUpdateCancelled(cancelled);
+            listener.onUpdateCancelled(cancelled);
+            assertEquals(ReplacementStatus.CANCELLED, repo.findById(id).orElseThrow().status());
+            assertEquals(2, sql.queryForObject(
+                    "select count(*) from market_outbox where saga_status='COMPENSATED'", Integer.class));
+            assertEquals("COMPENSATED", sql.queryForObject("select saga_status from collection_outbox", String.class));
+        }
+    }
+}

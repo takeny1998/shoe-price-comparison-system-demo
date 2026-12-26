@@ -68,44 +68,48 @@ public final class UpdateDomainServiceImpl implements UpdateDomainService {
     }
 
     @Override
-    public UpdateEvent cancelUpdate(final Update update, final List<Item> current,
-                                    final PreviousUpdates predecessors) {
-        if (update.status() == UpdateStatus.CANCELLED) {
+    public UpdateCancelledEvent cancelUpdate(final Update update, final List<Item> current,
+                                              final PreviousUpdates predecessors) {
+        final UpdateStatus status = update.resolvedStatus();
+        if (status == UpdateStatus.CANCELLED) {
             return UpdateCancelledEvent.builder().update(update).changedItems(List.of()).createdAt(update.createdAt()).build();
         }
-        final List<Item> changed = new ArrayList<>();
-        if (update.status() == UpdateStatus.COMPLETED) {
+        final List<Item> changed;
+        if (status == UpdateStatus.COMPLETED) {
             if (update.confirmedAt() != null) {
                 throw new MarketDomainException("확정된 변경은 보상할 수 없습니다.");
             }
-            for (final Item item : current) {
-                if (!item.updateId().equals(update.updateId())) {
-                    continue;
-                }
-                @Nullable ItemHistory previous = null;
-                for (final ItemHistory history : update.histories()) {
-                    if (history.itemId().equals(item.itemId())) {
-                        previous = history;
-                        break;
-                    }
-                }
-                if (previous == null) {
-                    if (item.itemId().equals(update.item().itemId())) {
-                        item.deactivate();
-                        changed.add(item);
-                    }
-                    continue;
-                }
-                if (predecessors.canRestore(previous)) {
-                    item.restore(previous);
-                } else {
-                    item.deactivate();
-                }
-                changed.add(item);
-            }
+            changed = compensateOwnedPrices(update, current, predecessors);
+        } else {
+            changed = List.of();
         }
         update.cancel();
         return UpdateCancelledEvent.builder().update(update).changedItems(changed).createdAt(clock.instant()).build();
+    }
+
+    private List<Item> compensateOwnedPrices(final Update update, final List<Item> current,
+                                             final PreviousUpdates predecessors) {
+        final List<Item> changed = new ArrayList<>();
+        for (final Item item : current) {
+            if (!item.updateId().equals(update.updateId())) {
+                continue;
+            }
+            final ItemHistory previous = update.histories().stream()
+                    .filter(history -> history.itemId().equals(item.itemId()))
+                    .findFirst().orElse(null);
+            if (previous == null) {
+                if (!item.itemId().equals(update.item().itemId())) {
+                    continue;
+                }
+                item.deactivate();
+            } else if (predecessors.canRestore(previous)) {
+                item.restore(previous);
+            } else {
+                item.deactivate();
+            }
+            changed.add(item);
+        }
+        return changed;
     }
 
     @Override

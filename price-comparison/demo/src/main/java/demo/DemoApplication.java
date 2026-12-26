@@ -46,7 +46,7 @@ public final class DemoApplication {
             demo.collection().updateItem(new UpdateItemCommand(selling.flowId(), collectedSelling.collectionId(), itemId));
             demo.drainMessages();
             if (!demo.bus().failed().isEmpty()) {
-                throw new IllegalStateException("합성 메시지 처리 실패", demo.bus().failed().getFirst().cause());
+                throw demo.bus().failed().getFirst().cause();
             }
             for (final ProfitFindResult profit : demo.profits().find(query)) {
                 System.out.printf("공개 차액 %s원%n", profit.amount().amount());

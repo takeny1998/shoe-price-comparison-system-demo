@@ -1,0 +1,28 @@
+package demo.market.messaging.mapper;
+
+import demo.common.domain.valueobject.ReplacementId;
+import demo.common.messaging.MessageEnvelope;
+import demo.common.messaging.MarketMessages;
+import demo.common.messaging.MarketMessages.UpdateResponse;
+import demo.market.application.outbox.model.replacement.UpdateResponseEventPayload;
+import demo.market.application.ports.input.message.listener.MarketMessageListener;
+import java.util.UUID;
+
+public final class MarketMessagingDataMapper {
+    public demo.common.messaging.MarketMessages.UpdateResponse toUpdateResponse(final UpdateResponseEventPayload payload) {
+        return UpdateResponse.builder()
+                .replacementId(payload.replacementId())
+                .updateId(payload.updateId())
+                .status(payload.status().name())
+                .failures(payload.failures())
+                .build();
+    }
+
+    public MarketMessageListener.ConfirmRequest toConfirmRequest(final MessageEnvelope<MarketMessages.ConfirmRequest> message, final UUID sagaId) {
+        return MarketMessageListener.ConfirmRequest.builder()
+                .flowId(message.flowId())
+                .sagaId(sagaId)
+                .replacementId(new ReplacementId(message.payload().replacementId()))
+                .build();
+    }
+}

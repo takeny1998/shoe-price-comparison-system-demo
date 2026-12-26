@@ -1,7 +1,7 @@
 package demo.replacement.application.ports.input.message.listener;
 
 import demo.common.domain.valueobject.ItemId;
-import demo.common.domain.valueobject.ContributionStatus;
+import demo.common.domain.valueobject.UpdateStatus;
 import demo.common.domain.valueobject.ReplacementApprovalStatus;
 import demo.common.domain.valueobject.ReplacementId;
 import demo.common.domain.valueobject.Money;
@@ -39,7 +39,7 @@ public interface ReplacementMessageListener {
     }
 
     record UpdateResponse(UUID sagaId, ReplacementId replacementId, @Nullable UUID updateId,
-                          ContributionStatus status, List<String> failures) {
+                          UpdateStatus status, List<String> failures) {
         public UpdateResponse {
             failures = List.copyOf(failures);
         }

@@ -37,7 +37,7 @@
         </dependency>
         <dependency>
             <groupId>demo.pricecomparison</groupId>
-            <artifactId>opportunity-container</artifactId>
+            <artifactId>market-container</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>

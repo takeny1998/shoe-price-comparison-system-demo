@@ -1,7 +1,7 @@
 package demo;
 
 import demo.common.messaging.MemoryMessageBus;
-import demo.opportunity.application.ports.input.handler.query.ProfitQueryHandler;
+import demo.market.application.ports.input.handler.query.ProfitQueryHandler;
 import demo.outbox.OutboxScheduler;
 import demo.collection.application.ports.input.service.CollectionApplicationService;
 import java.util.List;

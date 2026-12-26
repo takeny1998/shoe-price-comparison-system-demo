@@ -1,0 +1,31 @@
+package demo.market.messaging.listener.memory;
+
+import demo.common.messaging.MessageEnvelope;
+import demo.common.messaging.MarketMessages;
+import demo.market.application.ports.input.message.listener.MarketMessageListener;
+import demo.market.messaging.exception.MarketMessagingException;
+import demo.market.messaging.mapper.UpdateMessagingDataMapper;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
+public final class UpdateRequestMemoryListener {
+    private final MarketMessageListener listener;
+    private final UpdateMessagingDataMapper mapper;
+
+    public void receive(final MessageEnvelope<MarketMessages.UpdateRequest> message) {
+        final UUID sagaId = message.sagaId();
+        if (sagaId == null) {
+            throw new MarketMessagingException("사가 메시지에는 sagaId가 필요합니다.");
+        }
+        listener.createUpdate(mapper.toUpdateRequest(message.payload(), message.flowId(), sagaId));
+    }
+
+    public void cancel(final MessageEnvelope<MarketMessages.CancellationRequest> message) {
+        final UUID sagaId = message.sagaId();
+        if (sagaId == null) {
+            throw new MarketMessagingException("사가 메시지에는 sagaId가 필요합니다.");
+        }
+        listener.cancelUpdate(mapper.toCancellationRequest(message.payload().replacementId(), message.flowId(), sagaId));
+    }
+}

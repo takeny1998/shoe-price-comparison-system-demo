@@ -1,0 +1,216 @@
+package demo.market.container;
+
+import demo.transaction.memory.MemoryTransactionConfiguration;
+import demo.transaction.memory.MemoryTransactionManager;
+import demo.transaction.memory.TransactionAdvisors;
+import demo.common.messaging.MessageBus;
+import demo.common.messaging.MarketMessages;
+import demo.market.application.UpdateMessageListenerImpl;
+import demo.market.application.UpdateQueryService;
+import demo.market.application.ProfitApplicationService;
+import demo.market.application.mapper.UpdateDataMapper;
+import demo.market.application.mapper.ProfitDataMapper;
+import demo.market.application.outbox.scheduler.replacement.ReplacementOutboxHelper;
+import demo.market.application.outbox.scheduler.replacement.ReplacementOutboxScheduler;
+import demo.market.dataaccess.adapter.UpdateRepositoryImpl;
+import demo.market.dataaccess.adapter.ReplacementOutboxRepositoryImpl;
+import demo.market.dataaccess.adapter.MarketMemoryTransaction;
+import demo.market.dataaccess.adapter.ItemRepositoryImpl;
+import demo.market.dataaccess.adapter.ProfitRepositoryImpl;
+import demo.market.dataaccess.mapper.UpdateDataAccessMapper;
+import demo.market.dataaccess.mapper.ReplacementOutboxDataAccessMapper;
+import demo.market.dataaccess.mapper.ItemDataAccessMapper;
+import demo.market.dataaccess.mapper.ProfitDataAccessMapper;
+import demo.market.domain.UpdateDomainServiceImpl;
+import demo.market.domain.MarketDomainServiceImpl;
+import demo.market.messaging.listener.memory.UpdateRequestMemoryListener;
+import demo.market.messaging.listener.memory.UpdateConfirmMemoryListener;
+import demo.market.messaging.mapper.UpdateMessagingDataMapper;
+import demo.market.messaging.mapper.MarketMessagingDataMapper;
+import demo.market.messaging.publisher.memory.UpdateResponseMemoryPublisher;
+import jakarta.validation.Validator;
+import java.time.Clock;
+import org.springframework.beans.factory.SmartInitializingSingleton;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.annotation.Import;
+import org.springframework.transaction.TransactionManager;
+import org.springframework.transaction.interceptor.BeanFactoryTransactionAttributeSourceAdvisor;
+
+@Configuration(proxyBeanMethods = false)
+@Import(MemoryTransactionConfiguration.class)
+public class MarketConfiguration {
+
+    @Bean
+    TransactionManager marketTransactionManager(final MarketMemoryTransaction marketTransaction) {
+        return new MemoryTransactionManager(marketTransaction);
+    }
+
+    @Bean
+    BeanFactoryTransactionAttributeSourceAdvisor marketTransactionAdvisor(
+            @Qualifier("marketTransactionManager") final TransactionManager manager, final TransactionAdvisors advisors) {
+        return advisors.constructAdvisor(manager,
+                UpdateMessageListenerImpl.class,
+                ReplacementOutboxHelper.class,
+                ProfitApplicationService.class);
+    }
+
+    @Bean
+    MarketMemoryTransaction marketTransaction() {
+        return new MarketMemoryTransaction();
+    }
+
+    @Bean
+    UpdateRepositoryImpl marketUpdates(
+            final MarketMemoryTransaction marketTransaction,
+            final UpdateDataAccessMapper updateDataAccessMapper) {
+        return new UpdateRepositoryImpl(marketTransaction, updateDataAccessMapper);
+    }
+
+    @Bean
+    ItemRepositoryImpl marketItems(
+            final MarketMemoryTransaction marketTransaction,
+            final ItemDataAccessMapper itemDataAccessMapper) {
+        return new ItemRepositoryImpl(marketTransaction, itemDataAccessMapper);
+    }
+
+    @Bean
+    ReplacementOutboxRepositoryImpl marketUpdateResponses(
+            final MarketMemoryTransaction marketTransaction,
+            final ReplacementOutboxDataAccessMapper replacementOutboxDataAccessMapper) {
+        return new ReplacementOutboxRepositoryImpl(marketTransaction, replacementOutboxDataAccessMapper);
+    }
+
+    @Bean
+    ProfitRepositoryImpl marketProfitRepository(
+            final MarketMemoryTransaction marketTransaction,
+            final ProfitDataAccessMapper profitDataAccessMapper) {
+        return new ProfitRepositoryImpl(marketTransaction, profitDataAccessMapper);
+    }
+
+    @Bean
+    MarketDomainServiceImpl marketDomainServiceImpl() {
+        return new MarketDomainServiceImpl();
+    }
+
+    @Bean
+    UpdateDomainServiceImpl marketUpdateDomain(final Clock clock) {
+        return new UpdateDomainServiceImpl(clock);
+    }
+
+    @Bean
+    ReplacementOutboxHelper marketUpdateOutbox(
+            final ReplacementOutboxRepositoryImpl updateResponses) {
+        return new ReplacementOutboxHelper(
+                updateResponses);
+    }
+
+    @Bean
+    UpdateMessageListenerImpl marketUpdate(
+            final UpdateRepositoryImpl updates,
+            final ItemRepositoryImpl items,
+            final ReplacementOutboxHelper updateOutbox,
+            final UpdateDomainServiceImpl updateDomain,
+            final MarketDomainServiceImpl marketDomainServiceImpl,
+            final ProfitRepositoryImpl profitRepository,
+            final Validator validator,
+            final UpdateDataMapper updateDataMapper) {
+        return new UpdateMessageListenerImpl(
+                updates, items, updateOutbox, updateDomain, marketDomainServiceImpl, profitRepository,
+                validator, updateDataMapper);
+    }
+
+    @Bean
+    UpdateRequestMemoryListener marketUpdateRequestListener(
+            final UpdateMessageListenerImpl update,
+            final UpdateMessagingDataMapper updateMessagingDataMapper) {
+        return new UpdateRequestMemoryListener(update, updateMessagingDataMapper);
+    }
+
+    @Bean
+    UpdateConfirmMemoryListener marketUpdateConfirmListener(
+            final UpdateMessageListenerImpl update,
+            final MarketMessagingDataMapper marketMessagingDataMapper) {
+        return new UpdateConfirmMemoryListener(update, marketMessagingDataMapper);
+    }
+
+    @Bean
+    UpdateResponseMemoryPublisher marketUpdateResponseMemoryPublisher(
+            final MessageBus bus,
+            final MarketMessagingDataMapper marketMessagingDataMapper) {
+        return new UpdateResponseMemoryPublisher(bus::enqueue, marketMessagingDataMapper);
+    }
+
+    @Bean
+    ReplacementOutboxScheduler marketUpdateOutbound(
+            final ReplacementOutboxHelper updateOutbox,
+            final UpdateResponseMemoryPublisher updateResponseMemoryPublisher) {
+        return new ReplacementOutboxScheduler(
+                updateOutbox, updateResponseMemoryPublisher);
+    }
+
+    @Bean
+    ProfitApplicationService marketProfits(
+            final ProfitRepositoryImpl profitRepository,
+            final ProfitDataMapper profitDataMapper) {
+        return new ProfitApplicationService(profitRepository, profitDataMapper);
+    }
+
+    @Bean
+    UpdateQueryService marketUpdateQueries(final UpdateRepositoryImpl updates) {
+        return new UpdateQueryService(updates);
+    }
+
+    @Bean
+    SmartInitializingSingleton marketSubscriptions(
+            final MessageBus bus,
+            final UpdateRequestMemoryListener updateRequestListener,
+            final UpdateConfirmMemoryListener updateConfirmListener) {
+        return () -> {
+            bus.subscribe(MarketMessages.UpdateRequest.class, updateRequestListener::receive);
+            bus.subscribe(MarketMessages.CancellationRequest.class, updateRequestListener::cancel);
+            bus.subscribe(MarketMessages.ConfirmRequest.class, updateConfirmListener::receive);
+        };
+    }
+
+    @Bean
+    UpdateDataAccessMapper marketUpdateDataAccessMapper() {
+        return new UpdateDataAccessMapper();
+    }
+
+    @Bean
+    UpdateDataMapper marketUpdateDataMapper() {
+        return new UpdateDataMapper();
+    }
+
+    @Bean
+    UpdateMessagingDataMapper marketUpdateMessagingDataMapper() {
+        return new UpdateMessagingDataMapper();
+    }
+
+    @Bean
+    ReplacementOutboxDataAccessMapper marketReplacementOutboxDataAccessMapper() {
+        return new ReplacementOutboxDataAccessMapper();
+    }
+
+    @Bean
+    ItemDataAccessMapper itemDataAccessMapper() {
+        return new ItemDataAccessMapper();
+    }
+
+    @Bean
+    MarketMessagingDataMapper marketMessagingDataMapper() {
+        return new MarketMessagingDataMapper();
+    }
+
+    @Bean
+    ProfitDataAccessMapper marketProfitDataAccessMapper() {
+        return new ProfitDataAccessMapper();
+    }
+
+    @Bean
+    ProfitDataMapper marketProfitDataMapper() {
+        return new ProfitDataMapper();
+    }
+}

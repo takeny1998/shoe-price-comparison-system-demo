@@ -4,7 +4,7 @@ import demo.transaction.memory.MemoryTransactionConfiguration;
 import demo.transaction.memory.MemoryTransactionManager;
 import demo.transaction.memory.TransactionAdvisors;
 import demo.common.messaging.MessageBus;
-import demo.common.messaging.OpportunityMessages;
+import demo.common.messaging.MarketMessages;
 import demo.common.messaging.CollectionMessages;
 import demo.replacement.application.ReplacementApplicationServiceImpl;
 import demo.replacement.application.ReplacementApprovalSaga;
@@ -171,7 +171,7 @@ public class ReplacementConfiguration {
             final UpdateResponseMemoryListener updates, final CollectionApprovalResponseMemoryListener approvals) {
         return () -> {
             bus.subscribe(CollectionMessages.ReplacementRequest.class, requests::receive);
-            bus.subscribe(OpportunityMessages.ContributionResponse.class, updates::receive);
+            bus.subscribe(MarketMessages.UpdateResponse.class, updates::receive);
             bus.subscribe(CollectionMessages.ApprovalResponse.class, approvals::receive);
         };
     }

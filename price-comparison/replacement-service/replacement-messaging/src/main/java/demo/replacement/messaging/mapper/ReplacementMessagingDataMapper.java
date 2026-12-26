@@ -1,7 +1,7 @@
 package demo.replacement.messaging.mapper;
 
 import demo.common.domain.valueobject.ItemId;
-import demo.common.domain.valueobject.ContributionStatus;
+import demo.common.domain.valueobject.UpdateStatus;
 import demo.common.domain.valueobject.ReplacementApprovalStatus;
 import demo.common.domain.valueobject.ReplacementId;
 import demo.common.domain.valueobject.Money;
@@ -9,7 +9,7 @@ import demo.common.domain.valueobject.CollectionId;
 import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.TradeType;
 import demo.common.messaging.MessageEnvelope;
-import demo.common.messaging.OpportunityMessages;
+import demo.common.messaging.MarketMessages;
 import demo.common.messaging.CollectionMessages;
 import demo.replacement.application.outbox.model.market.UpdateEventPayload;
 import demo.replacement.application.outbox.model.market.UpdateCancellationEventPayload;
@@ -20,8 +20,8 @@ import demo.replacement.messaging.exception.ReplacementMessagingException;
 import java.util.UUID;
 
 public final class ReplacementMessagingDataMapper {
-    public OpportunityMessages.ContributionRequest toUpdateRequest(final UpdateEventPayload payload) {
-        return OpportunityMessages.ContributionRequest.builder()
+    public MarketMessages.UpdateRequest toUpdateRequest(final UpdateEventPayload payload) {
+        return MarketMessages.UpdateRequest.builder()
                 .replacementId(payload.replacementId())
                 .productId(payload.productId())
                 .itemId(payload.itemId())
@@ -34,12 +34,12 @@ public final class ReplacementMessagingDataMapper {
                 .build();
     }
 
-    public OpportunityMessages.CancellationRequest toCancellationRequest(final UpdateCancellationEventPayload payload) {
-        return new OpportunityMessages.CancellationRequest(payload.replacementId());
+    public MarketMessages.CancellationRequest toCancellationRequest(final UpdateCancellationEventPayload payload) {
+        return new MarketMessages.CancellationRequest(payload.replacementId());
     }
 
-    public OpportunityMessages.ReleaseRequest toConfirmRequest(final UpdateConfirmEventPayload payload) {
-        return new OpportunityMessages.ReleaseRequest(payload.replacementId());
+    public MarketMessages.ConfirmRequest toConfirmRequest(final UpdateConfirmEventPayload payload) {
+        return new MarketMessages.ConfirmRequest(payload.replacementId());
     }
 
     public CollectionMessages.ApprovalRequest toApprovalRequest(final ReplacementApprovalEventPayload payload) {
@@ -72,12 +72,12 @@ public final class ReplacementMessagingDataMapper {
     }
 
     public ReplacementMessageListener.UpdateResponse toUpdateResponse(
-            final MessageEnvelope<OpportunityMessages.ContributionResponse> message, final UUID sagaId) {
-        final OpportunityMessages.ContributionResponse payload = message.payload();
-        final ContributionStatus status = switch (payload.status()) {
-            case "COMPLETED" -> ContributionStatus.COMPLETED;
-            case "FAILED" -> ContributionStatus.FAILED;
-            case "CANCELLED" -> ContributionStatus.CANCELLED;
+            final MessageEnvelope<MarketMessages.UpdateResponse> message, final UUID sagaId) {
+        final MarketMessages.UpdateResponse payload = message.payload();
+        final UpdateStatus status = switch (payload.status()) {
+            case "COMPLETED" -> UpdateStatus.COMPLETED;
+            case "FAILED" -> UpdateStatus.FAILED;
+            case "CANCELLED" -> UpdateStatus.CANCELLED;
             case null, default -> throw new ReplacementMessagingException("알 수 없는 변경 응답 상태입니다.");
         };
         return new ReplacementMessageListener.UpdateResponse(sagaId, new ReplacementId(payload.replacementId()),

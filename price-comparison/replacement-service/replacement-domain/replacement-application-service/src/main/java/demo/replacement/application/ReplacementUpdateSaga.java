@@ -1,6 +1,6 @@
 package demo.replacement.application;
 
-import demo.common.domain.valueobject.ContributionStatus;
+import demo.common.domain.valueobject.UpdateStatus;
 import demo.replacement.application.mapper.ReplacementDataMapper;
 import demo.replacement.application.outbox.model.market.MarketOutboxMessage;
 import demo.replacement.application.outbox.scheduler.market.MarketOutboxHelper;
@@ -51,7 +51,7 @@ public class ReplacementUpdateSaga implements SagaStep<UpdateResponse> {
     @Override
     @Transactional
     public void rollback(final UpdateResponse response) {
-        final boolean compensation = response.status() == ContributionStatus.CANCELLED;
+        final boolean compensation = response.status() == UpdateStatus.CANCELLED;
         final SagaStatus expected = compensation ? SagaStatus.COMPENSATING : SagaStatus.STARTED;
         final Optional<MarketOutboxMessage> current = market.findSaga(response.sagaId(), MarketOutboxMessage.UPDATE, expected);
         if (current.isEmpty()) {

@@ -2,8 +2,8 @@ package demo;
 
 import demo.common.messaging.MemoryMessageBus;
 import demo.replacement.container.ReplacementConfiguration;
-import demo.opportunity.application.ports.input.handler.query.ProfitQueryHandler;
-import demo.opportunity.container.OpportunityConfiguration;
+import demo.market.application.ports.input.handler.query.ProfitQueryHandler;
+import demo.market.container.MarketConfiguration;
 import demo.outbox.OutboxScheduler;
 import demo.collection.application.ports.input.service.CollectionApplicationService;
 import demo.collection.container.CollectionConfiguration;
@@ -21,7 +21,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
 @Configuration(proxyBeanMethods = false)
-@Import({CollectionConfiguration.class, ReplacementConfiguration.class, OpportunityConfiguration.class})
+@Import({CollectionConfiguration.class, ReplacementConfiguration.class, MarketConfiguration.class})
 public class DemoConfiguration {
 
     public DemoRuntime start(final Clock clock) {
@@ -55,9 +55,9 @@ public class DemoConfiguration {
                             @Qualifier("collectionReplacementOutbound") final OutboxScheduler collectionReplacement,
                             @Qualifier("replacementMarketOutbound") final OutboxScheduler replacementRequests,
                             @Qualifier("replacementCollectionOutbound") final OutboxScheduler replacementResponses,
-                            @Qualifier("opportunityContributionOutbound") final OutboxScheduler opportunityResponses,
+                            @Qualifier("marketUpdateOutbound") final OutboxScheduler marketResponses,
                             final ConfigurableApplicationContext context) {
         return new DemoRuntime(collection, profits, bus,
-                List.of(collectionReplacement, replacementRequests, replacementResponses, opportunityResponses), context);
+                List.of(collectionReplacement, replacementRequests, replacementResponses, marketResponses), context);
     }
 }

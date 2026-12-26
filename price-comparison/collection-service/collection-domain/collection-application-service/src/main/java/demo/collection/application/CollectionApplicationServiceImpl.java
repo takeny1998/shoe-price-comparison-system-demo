@@ -11,14 +11,12 @@ import demo.collection.domain.entity.Product;
 import demo.collection.domain.event.CollectionItemUpdatedEvent;
 import demo.collection.domain.exception.CollectionNotFoundException;
 import demo.common.domain.valueobject.CollectionId;
-import jakarta.validation.ConstraintViolation;
-import jakarta.validation.ConstraintViolationException;
-import jakarta.validation.Validator;
 import java.util.Optional;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
+@Validated
 @RequiredArgsConstructor
 public class CollectionApplicationServiceImpl implements CollectionApplicationService {
     private final ProductRepository products;
@@ -26,15 +24,10 @@ public class CollectionApplicationServiceImpl implements CollectionApplicationSe
     private final CollectionDomainService domain;
     private final CollectionDataMapper mapper;
     private final ReplacementOutboxHelper outbox;
-    private final Validator validator;
 
     @Override
     @Transactional
     public CollectionReceipt collect(final CollectionCommand command) {
-        final Set<ConstraintViolation<CollectionCommand>> violations = validator.validate(command);
-        if (!violations.isEmpty()) {
-            throw new ConstraintViolationException(violations);
-        }
         final Optional<Collection> repeated = collections.findById(command.collectionId());
         if (repeated.isPresent()) {
             return mapper.toCollectionReceipt(repeated.get());

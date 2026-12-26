@@ -2,8 +2,8 @@ package demo.market.application;
 
 import demo.common.domain.valueobject.UpdateStatus;
 import demo.market.application.mapper.UpdateDataMapper;
-import demo.market.application.outbox.scheduler.replacement.ReplacementOutboxHelper;
 import demo.market.application.outbox.scheduler.comparison.ComparisonOutboxHelper;
+import demo.market.application.outbox.scheduler.replacement.ReplacementOutboxHelper;
 import demo.market.application.ports.input.message.listener.MarketMessageListener;
 import demo.market.application.ports.output.repository.ItemRepository;
 import demo.market.application.ports.output.repository.UpdateRepository;
@@ -15,16 +15,14 @@ import demo.market.domain.event.UpdateEvent;
 import demo.market.domain.event.UpdateFailedEvent;
 import demo.market.domain.exception.MarketNotFoundException;
 import demo.market.domain.valueobject.UpdateId;
-import jakarta.validation.ConstraintViolation;
-import jakarta.validation.ConstraintViolationException;
-import jakarta.validation.Validator;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
+@Validated
 @RequiredArgsConstructor
 public class UpdateMessageListenerImpl implements MarketMessageListener {
     private final UpdateRepository updates;
@@ -32,16 +30,11 @@ public class UpdateMessageListenerImpl implements MarketMessageListener {
     private final ReplacementOutboxHelper responses;
     private final UpdateDomainService domain;
     private final ComparisonOutboxHelper comparisonOutbox;
-    private final Validator validator;
     private final UpdateDataMapper mapper;
 
     @Override
     @Transactional
     public void createUpdate(final UpdateRequest request) {
-        final Set<ConstraintViolation<UpdateRequest>> violations = validator.validate(request);
-        if (!violations.isEmpty()) {
-            throw new ConstraintViolationException(violations);
-        }
         if (responses.replayResponse(request.sagaId(), false)) {
             return;
         }

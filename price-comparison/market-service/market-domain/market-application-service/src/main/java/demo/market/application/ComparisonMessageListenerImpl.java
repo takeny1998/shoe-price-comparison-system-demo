@@ -4,7 +4,6 @@ import demo.common.domain.valueobject.ItemId;
 import demo.market.application.mapper.ComparisonDataMapper;
 import demo.market.application.outbox.model.comparison.ComparisonOutboxMessage;
 import demo.market.application.outbox.scheduler.comparison.ComparisonOutboxHelper;
-import demo.outbox.OutboxStatus;
 import demo.market.application.ports.input.message.listener.ComparisonMessageListener;
 import demo.market.application.ports.output.repository.ComparisonRepository;
 import demo.market.application.ports.output.repository.ItemRepository;
@@ -15,12 +14,15 @@ import demo.market.domain.entity.ItemHistory;
 import demo.market.domain.entity.Update;
 import demo.market.domain.event.ComparisonEvent;
 import demo.market.domain.event.ComparisonFailedEvent;
+import demo.outbox.OutboxStatus;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
+@Validated
 @RequiredArgsConstructor
 public class ComparisonMessageListenerImpl implements ComparisonMessageListener {
     private static final System.Logger LOGGER = System.getLogger(ComparisonMessageListenerImpl.class.getName());

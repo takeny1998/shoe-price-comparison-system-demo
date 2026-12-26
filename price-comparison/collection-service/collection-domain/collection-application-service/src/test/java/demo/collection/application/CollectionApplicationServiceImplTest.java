@@ -24,6 +24,8 @@ import java.util.Optional;
 import java.util.UUID;
 import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
 import org.junit.jupiter.api.Test;
+import org.springframework.aop.framework.ProxyFactory;
+import org.springframework.validation.beanvalidation.MethodValidationInterceptor;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -44,8 +46,11 @@ class CollectionApplicationServiceImplTest {
         var domain = new CollectionDomainServiceImpl(clock);
         try (var factory = Validation.byDefaultProvider().configure()
                 .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory()) {
-            var service = new CollectionApplicationServiceImpl(products, collections, domain,
-                    new CollectionDataMapper(), outbox, factory.getValidator());
+            var target = new CollectionApplicationServiceImpl(products, collections, domain,
+                    new CollectionDataMapper(), outbox);
+            var proxy = new ProxyFactory(target);
+            proxy.addAdvice(new MethodValidationInterceptor(factory.getValidator()));
+            var service = (CollectionApplicationService) proxy.getProxy();
             var bad = new CollectionApplicationService.CollectionCommand(UUID.randomUUID(), collection.id(),
                     product.marketId(), product.tradeType(), new Money(BigDecimal.ZERO), now, now);
             var error = assertThrows(ConstraintViolationException.class, () -> service.collect(bad));

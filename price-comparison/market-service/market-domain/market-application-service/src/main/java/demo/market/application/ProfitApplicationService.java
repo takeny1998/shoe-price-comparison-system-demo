@@ -9,7 +9,9 @@ import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
+@Validated
 @RequiredArgsConstructor
 public class ProfitApplicationService implements ProfitQueryHandler {
     private final ProfitRepository profits;

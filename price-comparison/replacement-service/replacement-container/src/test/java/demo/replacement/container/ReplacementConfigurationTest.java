@@ -12,6 +12,7 @@ import demo.common.messaging.MessageBus;
 import demo.replacement.application.ports.input.message.listener.ReplacementMessageListener;
 import demo.replacement.application.ports.output.repository.ReplacementRepository;
 import demo.replacement.domain.valueobject.ReplacementStatus;
+import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
@@ -25,8 +26,8 @@ import javax.sql.DataSource;
 import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ReplacementConfigurationTest {
@@ -46,10 +47,15 @@ class ReplacementConfigurationTest {
             context.refresh();
             var sql = new JdbcTemplate(context.getBean(DataSource.class));
             var listener = context.getBean(ReplacementMessageListener.class);
+            assertThrows(ConstraintViolationException.class, () -> listener.createReplacement(null));
             var flow = UUID.randomUUID();
             var request = new ReplacementMessageListener.CreationRequest(flow, new ProductId(UUID.randomUUID()),
                     new CollectionId(UUID.randomUUID()), 1, "A", TradeType.BUYING, new ItemId(UUID.randomUUID()),
                     new Money(BigDecimal.TEN), now, now.plusSeconds(60));
+            var invalid = new ReplacementMessageListener.CreationRequest(flow, request.productId(),
+                    request.collectionId(), 1, "A", TradeType.BUYING, request.itemId(),
+                    new Money(BigDecimal.ZERO), now, now.plusSeconds(60));
+            assertThrows(ConstraintViolationException.class, () -> listener.createReplacement(invalid));
             listener.createReplacement(request);
             listener.createReplacement(request);
             var repo = context.getBean(ReplacementRepository.class);

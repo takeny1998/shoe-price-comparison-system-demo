@@ -10,6 +10,7 @@ import demo.common.domain.valueobject.ReplacementId;
 import demo.common.domain.valueobject.TradeType;
 import demo.common.messaging.MemoryMessageBus;
 import demo.common.messaging.MessageBus;
+import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
@@ -22,8 +23,8 @@ import javax.sql.DataSource;
 import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import static org.junit.jupiter.api.Assertions.*;
 
 class CollectionConfigurationTest {
@@ -43,10 +44,16 @@ class CollectionConfigurationTest {
             context.refresh();
             var sql = new JdbcTemplate(context.getBean(DataSource.class));
             var service = context.getBean(CollectionApplicationService.class);
+            assertThrows(ConstraintViolationException.class, () -> service.collect(null));
             var flow = UUID.randomUUID();
             var id = new CollectionId(UUID.randomUUID());
             var cmd = new CollectionApplicationService.CollectionCommand(flow, id, new ProductMarketId("A", "001"),
                     TradeType.BUYING, new Money(BigDecimal.TEN), now, now.plusSeconds(60));
+            var invalid = new CollectionApplicationService.CollectionCommand(flow, id, cmd.marketId(),
+                    TradeType.BUYING, new Money(BigDecimal.ZERO), now, now);
+            var error = assertThrows(ConstraintViolationException.class, () -> service.collect(invalid));
+            assertEquals(2, error.getConstraintViolations().size());
+            assertTrue(service.findCollection(id).isEmpty());
             assertEquals(service.collect(cmd), service.collect(cmd));
             var item = new CollectionApplicationService.UpdateItemCommand(flow, id, new ItemId(UUID.randomUUID()));
             sql.execute("alter table replacement_outbox add constraint stop_request check (1 = 0)");

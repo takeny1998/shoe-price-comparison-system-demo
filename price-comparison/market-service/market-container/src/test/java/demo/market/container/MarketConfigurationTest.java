@@ -12,6 +12,7 @@ import demo.market.application.ports.input.message.listener.MarketMessageListene
 import demo.market.application.ports.output.repository.UpdateRepository;
 import demo.market.domain.exception.MarketNotFoundException;
 import demo.market.domain.valueobject.UpdateId;
+import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
@@ -25,8 +26,8 @@ import javax.sql.DataSource;
 import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import static org.junit.jupiter.api.Assertions.*;
 
 class MarketConfigurationTest {
@@ -46,11 +47,17 @@ class MarketConfigurationTest {
             context.refresh();
             var sql = new JdbcTemplate(context.getBean(DataSource.class));
             var listener = context.getBean(MarketMessageListener.class);
+            assertThrows(ConstraintViolationException.class, () -> listener.createUpdate(null));
             var product = new ProductId(UUID.randomUUID());
             var key = new ItemId(UUID.randomUUID());
             var first = new MarketMessageListener.UpdateRequest(UUID.randomUUID(), UUID.randomUUID(),
                     new ReplacementId(UUID.randomUUID()), product, 1, "A", key, TradeType.BUYING,
                     new Money(BigDecimal.TEN), now, now.plusSeconds(60));
+            var invalid = new MarketMessageListener.UpdateRequest(first.flowId(), first.sagaId(),
+                    first.replacementId(), product, 1, " ", key, TradeType.BUYING,
+                    new Money(BigDecimal.ZERO), now, now.plusSeconds(60));
+            var error = assertThrows(ConstraintViolationException.class, () -> listener.createUpdate(invalid));
+            assertEquals(2, error.getConstraintViolations().size());
             sql.execute("alter table replacement_outbox add constraint stop_response check (1 = 0)");
             assertThrows(DataIntegrityViolationException.class, () -> listener.createUpdate(first));
             assertEquals(0, sql.queryForObject("select count(*) from market_update", Integer.class));

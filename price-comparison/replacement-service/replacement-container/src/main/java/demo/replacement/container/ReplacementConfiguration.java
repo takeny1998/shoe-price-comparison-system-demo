@@ -1,43 +1,45 @@
 package demo.replacement.container;
 
-import demo.common.messaging.MessageBus;
-import demo.common.messaging.MarketMessages;
 import demo.common.messaging.CollectionMessages;
+import demo.common.messaging.MarketMessages;
+import demo.common.messaging.MessageBus;
 import demo.replacement.application.ReplacementApplicationServiceImpl;
 import demo.replacement.application.ReplacementApprovalSaga;
-import demo.replacement.application.ReplacementUpdateSaga;
 import demo.replacement.application.ReplacementMessageListenerImpl;
-import demo.replacement.application.ports.input.message.listener.ReplacementMessageListener;
 import demo.replacement.application.ReplacementSagaHelper;
+import demo.replacement.application.ReplacementUpdateSaga;
 import demo.replacement.application.mapper.ReplacementDataMapper;
-import demo.replacement.application.outbox.scheduler.market.MarketOutboxHelper;
-import demo.replacement.application.outbox.scheduler.market.MarketOutboxScheduler;
 import demo.replacement.application.outbox.scheduler.collection.CollectionOutboxHelper;
 import demo.replacement.application.outbox.scheduler.collection.CollectionOutboxScheduler;
-import demo.replacement.dataaccess.adapter.MarketOutboxRepositoryImpl;
+import demo.replacement.application.outbox.scheduler.market.MarketOutboxHelper;
+import demo.replacement.application.outbox.scheduler.market.MarketOutboxScheduler;
+import demo.replacement.application.ports.input.message.listener.ReplacementMessageListener;
 import demo.replacement.dataaccess.adapter.CollectionOutboxRepositoryImpl;
+import demo.replacement.dataaccess.adapter.MarketOutboxRepositoryImpl;
 import demo.replacement.dataaccess.adapter.ReplacementRepositoryImpl;
-import demo.replacement.dataaccess.mapper.MarketOutboxDataAccessMapper;
 import demo.replacement.dataaccess.mapper.CollectionOutboxDataAccessMapper;
+import demo.replacement.dataaccess.mapper.MarketOutboxDataAccessMapper;
 import demo.replacement.dataaccess.mapper.ReplacementDataAccessMapper;
 import demo.replacement.domain.ReplacementDomainServiceImpl;
-import demo.replacement.messaging.listener.memory.UpdateResponseMemoryListener;
-import demo.replacement.messaging.listener.memory.ReplacementRequestMemoryListener;
 import demo.replacement.messaging.listener.memory.CollectionApprovalResponseMemoryListener;
+import demo.replacement.messaging.listener.memory.ReplacementRequestMemoryListener;
+import demo.replacement.messaging.listener.memory.UpdateResponseMemoryListener;
 import demo.replacement.messaging.mapper.ReplacementMessagingDataMapper;
-import demo.replacement.messaging.publisher.memory.MarketRequestMemoryPublisher;
 import demo.replacement.messaging.publisher.memory.CollectionRequestMemoryPublisher;
+import demo.replacement.messaging.publisher.memory.MarketRequestMemoryPublisher;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
 import java.time.Clock;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.validation.beanvalidation.MethodValidationPostProcessor;
 
-import demo.replacement.dataaccess.repository.ReplacementJpaRepository;
-import demo.replacement.dataaccess.repository.ReplacementFlowJpaRepository;
-import demo.replacement.dataaccess.repository.MarketOutboxJpaRepository;
 import demo.replacement.dataaccess.repository.CollectionOutboxJpaRepository;
+import demo.replacement.dataaccess.repository.MarketOutboxJpaRepository;
+import demo.replacement.dataaccess.repository.ReplacementFlowJpaRepository;
+import demo.replacement.dataaccess.repository.ReplacementJpaRepository;
 import jakarta.persistence.EntityManagerFactory;
 import java.util.Map;
 import javax.sql.DataSource;
@@ -55,6 +57,14 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 @EnableTransactionManagement(proxyTargetClass = true)
 @EnableJpaRepositories(basePackageClasses = ReplacementJpaRepository.class)
 public class ReplacementConfiguration {
+    @Bean
+    static MethodValidationPostProcessor methodValidation(final ObjectProvider<Validator> validator) {
+        final MethodValidationPostProcessor processor = new MethodValidationPostProcessor();
+        processor.setValidatorProvider(validator);
+        processor.setProxyTargetClass(true);
+        return processor;
+    }
+
     @Bean(destroyMethod = "shutdown")
     EmbeddedDatabase dataSource() {
         return new EmbeddedDatabaseBuilder().generateUniqueName(true)
@@ -136,8 +146,8 @@ public class ReplacementConfiguration {
     @Bean
     ReplacementMessageListenerImpl replacementListener(final ReplacementRepositoryImpl repository,
             final ReplacementDomainServiceImpl domain, final ReplacementDataMapper mapper, final MarketOutboxHelper market,
-            final ReplacementUpdateSaga update, final ReplacementApprovalSaga approval, final Validator validator) {
-        return new ReplacementMessageListenerImpl(repository, domain, mapper, market, update, approval, validator);
+            final ReplacementUpdateSaga update, final ReplacementApprovalSaga approval) {
+        return new ReplacementMessageListenerImpl(repository, domain, mapper, market, update, approval);
     }
 
     @Bean

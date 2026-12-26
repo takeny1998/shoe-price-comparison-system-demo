@@ -17,7 +17,9 @@ import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
+@Validated
 @RequiredArgsConstructor
 public class CollectionMessageListenerImpl implements CollectionMessageListener {
     private final ProductRepository products;

@@ -1,51 +1,53 @@
 package demo.market.container;
 
-import demo.common.messaging.MessageBus;
 import demo.common.messaging.MarketMessages;
-import demo.market.application.UpdateMessageListenerImpl;
-import demo.market.application.ports.input.message.listener.MarketMessageListener;
+import demo.common.messaging.MessageBus;
 import demo.market.application.ComparisonMessageListenerImpl;
-import demo.market.application.mapper.ComparisonDataMapper;
-import demo.market.dataaccess.adapter.ComparisonRepositoryImpl;
-import demo.market.dataaccess.mapper.ComparisonDataAccessMapper;
-import demo.market.application.ports.input.message.listener.ComparisonMessageListener;
-import demo.market.application.UpdateQueryService;
 import demo.market.application.ProfitApplicationService;
-import demo.market.application.mapper.UpdateDataMapper;
+import demo.market.application.UpdateMessageListenerImpl;
+import demo.market.application.UpdateQueryService;
+import demo.market.application.mapper.ComparisonDataMapper;
 import demo.market.application.mapper.ProfitDataMapper;
-import demo.market.application.outbox.scheduler.replacement.ReplacementOutboxHelper;
+import demo.market.application.mapper.UpdateDataMapper;
 import demo.market.application.outbox.scheduler.comparison.ComparisonOutboxHelper;
 import demo.market.application.outbox.scheduler.comparison.ComparisonOutboxScheduler;
-import demo.market.dataaccess.adapter.ComparisonOutboxRepositoryImpl;
-import demo.market.dataaccess.mapper.ComparisonOutboxDataAccessMapper;
-import demo.market.dataaccess.repository.ComparisonOutboxJpaRepository;
+import demo.market.application.outbox.scheduler.replacement.ReplacementOutboxHelper;
 import demo.market.application.outbox.scheduler.replacement.ReplacementOutboxScheduler;
-import demo.market.dataaccess.adapter.UpdateRepositoryImpl;
-import demo.market.dataaccess.adapter.ReplacementOutboxRepositoryImpl;
+import demo.market.application.ports.input.message.listener.ComparisonMessageListener;
+import demo.market.application.ports.input.message.listener.MarketMessageListener;
+import demo.market.dataaccess.adapter.ComparisonOutboxRepositoryImpl;
+import demo.market.dataaccess.adapter.ComparisonRepositoryImpl;
 import demo.market.dataaccess.adapter.ItemRepositoryImpl;
 import demo.market.dataaccess.adapter.ProfitRepositoryImpl;
-import demo.market.dataaccess.mapper.UpdateDataAccessMapper;
-import demo.market.dataaccess.mapper.ReplacementOutboxDataAccessMapper;
+import demo.market.dataaccess.adapter.ReplacementOutboxRepositoryImpl;
+import demo.market.dataaccess.adapter.UpdateRepositoryImpl;
+import demo.market.dataaccess.mapper.ComparisonDataAccessMapper;
+import demo.market.dataaccess.mapper.ComparisonOutboxDataAccessMapper;
 import demo.market.dataaccess.mapper.ItemDataAccessMapper;
 import demo.market.dataaccess.mapper.ProfitDataAccessMapper;
-import demo.market.domain.UpdateDomainServiceImpl;
+import demo.market.dataaccess.mapper.ReplacementOutboxDataAccessMapper;
+import demo.market.dataaccess.mapper.UpdateDataAccessMapper;
+import demo.market.dataaccess.repository.ComparisonOutboxJpaRepository;
 import demo.market.domain.ComparisonDomainServiceImpl;
-import demo.market.messaging.listener.memory.UpdateRequestMemoryListener;
+import demo.market.domain.UpdateDomainServiceImpl;
 import demo.market.messaging.listener.memory.UpdateConfirmMemoryListener;
-import demo.market.messaging.mapper.UpdateMessagingDataMapper;
+import demo.market.messaging.listener.memory.UpdateRequestMemoryListener;
 import demo.market.messaging.mapper.MarketMessagingDataMapper;
+import demo.market.messaging.mapper.UpdateMessagingDataMapper;
 import demo.market.messaging.publisher.memory.UpdateResponseMemoryPublisher;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
 import java.time.Clock;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.validation.beanvalidation.MethodValidationPostProcessor;
 
-import demo.market.dataaccess.repository.UpdateJpaRepository;
-import demo.market.dataaccess.repository.ItemJpaRepository;
 import demo.market.dataaccess.repository.ComparisonJpaRepository;
+import demo.market.dataaccess.repository.ItemJpaRepository;
 import demo.market.dataaccess.repository.ReplacementOutboxJpaRepository;
+import demo.market.dataaccess.repository.UpdateJpaRepository;
 import jakarta.persistence.EntityManagerFactory;
 import java.util.Map;
 import javax.sql.DataSource;
@@ -63,6 +65,14 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 @EnableTransactionManagement(proxyTargetClass = true)
 @EnableJpaRepositories(basePackageClasses = UpdateJpaRepository.class)
 public class MarketConfiguration {
+    @Bean
+    static MethodValidationPostProcessor methodValidation(final ObjectProvider<Validator> validator) {
+        final MethodValidationPostProcessor processor = new MethodValidationPostProcessor();
+        processor.setValidatorProvider(validator);
+        processor.setProxyTargetClass(true);
+        return processor;
+    }
+
     @Bean(destroyMethod = "shutdown")
     EmbeddedDatabase dataSource() {
         return new EmbeddedDatabaseBuilder().generateUniqueName(true)
@@ -185,11 +195,10 @@ public class MarketConfiguration {
             final ReplacementOutboxHelper updateOutbox,
             final UpdateDomainServiceImpl updateDomain,
             final ComparisonOutboxHelper comparisonOutbox,
-            final Validator validator,
             final UpdateDataMapper updateDataMapper) {
         return new UpdateMessageListenerImpl(
                 updates, items, updateOutbox, updateDomain, comparisonOutbox,
-                validator, updateDataMapper);
+                updateDataMapper);
     }
 
     @Bean

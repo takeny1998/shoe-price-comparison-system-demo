@@ -2,10 +2,10 @@ package demo.collection.container;
 
 import demo.collection.application.CollectionApplicationServiceImpl;
 import demo.collection.application.CollectionMessageListenerImpl;
-import demo.collection.application.ports.input.message.listener.CollectionMessageListener;
 import demo.collection.application.mapper.CollectionDataMapper;
 import demo.collection.application.outbox.scheduler.replacement.ReplacementOutboxHelper;
 import demo.collection.application.outbox.scheduler.replacement.ReplacementOutboxScheduler;
+import demo.collection.application.ports.input.message.listener.CollectionMessageListener;
 import demo.collection.dataaccess.adapter.CollectionRepositoryImpl;
 import demo.collection.dataaccess.adapter.ProductRepositoryImpl;
 import demo.collection.dataaccess.adapter.ReplacementApprovalRepositoryImpl;
@@ -24,12 +24,14 @@ import demo.common.messaging.MessageBus;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
 import java.time.Clock;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.validation.beanvalidation.MethodValidationPostProcessor;
 
-import demo.collection.dataaccess.repository.ProductJpaRepository;
 import demo.collection.dataaccess.repository.CollectionJpaRepository;
+import demo.collection.dataaccess.repository.ProductJpaRepository;
 import demo.collection.dataaccess.repository.ReplacementApprovalJpaRepository;
 import demo.collection.dataaccess.repository.ReplacementOutboxJpaRepository;
 import jakarta.persistence.EntityManagerFactory;
@@ -49,6 +51,14 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 @EnableTransactionManagement(proxyTargetClass = true)
 @EnableJpaRepositories(basePackageClasses = ProductJpaRepository.class)
 public class CollectionConfiguration {
+    @Bean
+    static MethodValidationPostProcessor methodValidation(final ObjectProvider<Validator> validator) {
+        final MethodValidationPostProcessor processor = new MethodValidationPostProcessor();
+        processor.setValidatorProvider(validator);
+        processor.setProxyTargetClass(true);
+        return processor;
+    }
+
     @Bean(destroyMethod = "shutdown")
     EmbeddedDatabase dataSource() {
         return new EmbeddedDatabaseBuilder().generateUniqueName(true)
@@ -125,8 +135,8 @@ public class CollectionConfiguration {
     @Bean
     CollectionApplicationServiceImpl collectionService(final ProductRepositoryImpl products,
             final CollectionRepositoryImpl collections, final CollectionDomainServiceImpl domain,
-            final CollectionDataMapper mapper, final ReplacementOutboxHelper outbox, final Validator validator) {
-        return new CollectionApplicationServiceImpl(products, collections, domain, mapper, outbox, validator);
+            final CollectionDataMapper mapper, final ReplacementOutboxHelper outbox) {
+        return new CollectionApplicationServiceImpl(products, collections, domain, mapper, outbox);
     }
 
     @Bean

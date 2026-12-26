@@ -1,14 +1,16 @@
 package demo.replacement.application.ports.input.message.listener;
 
+import demo.common.domain.valueobject.CollectionId;
 import demo.common.domain.valueobject.ItemId;
-import demo.common.domain.valueobject.UpdateStatus;
+import demo.common.domain.valueobject.Money;
+import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.ReplacementApprovalStatus;
 import demo.common.domain.valueobject.ReplacementId;
-import demo.common.domain.valueobject.Money;
-import demo.common.domain.valueobject.CollectionId;
-import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.TradeType;
+import demo.common.domain.valueobject.UpdateStatus;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -16,30 +18,30 @@ import lombok.Builder;
 import org.jspecify.annotations.Nullable;
 
 public interface ReplacementMessageListener {
-    void createReplacement(CreationRequest request);
+    void createReplacement(@NotNull @Valid CreationRequest request);
 
-    void onUpdateCompleted(UpdateResponse response);
+    void onUpdateCompleted(@NotNull @Valid UpdateResponse response);
 
-    void onUpdateFailed(UpdateResponse response);
+    void onUpdateFailed(@NotNull @Valid UpdateResponse response);
 
-    void onUpdateCancelled(UpdateResponse response);
+    void onUpdateCancelled(@NotNull @Valid UpdateResponse response);
 
-    void onReplacementApproved(ApprovalResponse response);
+    void onReplacementApproved(@NotNull @Valid ApprovalResponse response);
 
-    void onReplacementFailed(ApprovalResponse response);
+    void onReplacementFailed(@NotNull @Valid ApprovalResponse response);
 
     @Builder
-    record CreationRequest(UUID flowId, ProductId productId, CollectionId collectionId, long revision,
-                           String marketCode, TradeType tradeType, ItemId itemId, Money price,
-                           Instant collectedAt, Instant validUntil) {
+    record CreationRequest(@NotNull UUID flowId, @NotNull ProductId productId, @NotNull CollectionId collectionId, long revision,
+                           @NotNull String marketCode, @NotNull TradeType tradeType, @NotNull ItemId itemId, @NotNull Money price,
+                           @NotNull Instant collectedAt, @NotNull Instant validUntil) {
         @AssertTrue(message = "교체 회차의 가격은 양수여야 합니다.")
         public boolean isPricePositive() {
-            return price.isPositive();
+            return price == null || price.isPositive();
         }
     }
 
-    record UpdateResponse(UUID sagaId, ReplacementId replacementId, @Nullable UUID updateId,
-                          UpdateStatus status, List<String> failures) {
+    record UpdateResponse(@NotNull UUID sagaId, @NotNull ReplacementId replacementId, @Nullable UUID updateId,
+                          @NotNull UpdateStatus status, @NotNull List<String> failures) {
         public UpdateResponse {
             failures = List.copyOf(failures);
         }
@@ -50,8 +52,8 @@ public interface ReplacementMessageListener {
         }
     }
 
-    record ApprovalResponse(UUID sagaId, ReplacementId replacementId,
-                            ReplacementApprovalStatus status, List<String> failures) {
+    record ApprovalResponse(@NotNull UUID sagaId, @NotNull ReplacementId replacementId,
+                            @NotNull ReplacementApprovalStatus status, @NotNull List<String> failures) {
         public ApprovalResponse {
             failures = List.copyOf(failures);
         }

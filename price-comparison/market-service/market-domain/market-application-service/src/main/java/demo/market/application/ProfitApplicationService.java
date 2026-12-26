@@ -1,12 +1,13 @@
 package demo.market.application;
 
 import demo.market.application.mapper.ProfitDataMapper;
-
-import lombok.RequiredArgsConstructor;
-
 import demo.market.application.ports.input.handler.query.ProfitQueryHandler;
 import demo.market.application.ports.output.repository.ProfitRepository;
+import demo.market.domain.entity.Comparison;
+import demo.market.domain.entity.Profit;
+import java.util.ArrayList;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
 
 @RequiredArgsConstructor
@@ -17,6 +18,14 @@ public class ProfitApplicationService implements ProfitQueryHandler {
     @Override
     @Transactional(readOnly = true)
     public List<ProfitFindResult> find(final ProfitQuery query) {
-        return profits.findAll(query.entryId()).stream().map(mapper::toResult).toList();
+        final List<ProfitFindResult> results = new ArrayList<>();
+        for (final Comparison comparison : profits.findAll(query.itemId())) {
+            for (final Profit profit : comparison.profits()) {
+                if (profit.itemId().equals(query.itemId())) {
+                    results.add(mapper.toResult(profit, comparison.createdAt()));
+                }
+            }
+        }
+        return results;
     }
 }

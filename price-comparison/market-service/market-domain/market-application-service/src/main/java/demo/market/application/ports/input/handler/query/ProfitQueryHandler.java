@@ -9,8 +9,8 @@ import java.util.List;
 public interface ProfitQueryHandler {
     List<ProfitFindResult> find(ProfitQuery query);
 
-    record ProfitQuery(ItemId entryId) {}
+    record ProfitQuery(ItemId itemId) {}
 
-    record ProfitFindResult(ProfitId id, ItemId entryId, String sellingMarketCode, String buyingMarketCode,
-                        Money sellingPrice, Money buyingPrice, Money amount, Instant releasedAt) {}
+    record ProfitFindResult(ProfitId id, ItemId itemId, String buyingMarketCode, String sellingMarketCode,
+                            Money buyingPrice, Money sellingPrice, Money amount, Instant createdAt) {}
 }

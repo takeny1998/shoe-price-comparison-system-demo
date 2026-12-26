@@ -6,6 +6,7 @@ import demo.market.application.ports.output.repository.UpdateRepository;
 import demo.market.dataaccess.entity.UpdateEntity;
 import demo.market.dataaccess.mapper.UpdateDataAccessMapper;
 import demo.market.domain.entity.Update;
+import demo.market.domain.exception.MarketNotFoundException;
 import demo.market.domain.valueobject.UpdateId;
 import java.util.HashMap;
 import java.util.List;
@@ -21,6 +22,16 @@ public final class UpdateRepositoryImpl implements UpdateRepository {
     @Override
     public Optional<Update> findByReplacementId(final ReplacementId id) {
         return Optional.ofNullable(transaction.state().updates().get(id)).map(mapper::toDomain);
+    }
+
+    @Override
+    public Update getById(final UpdateId id) {
+        for (final UpdateEntity entity : transaction.state().updates().values()) {
+            if (entity.id().equals(id)) {
+                return mapper.toDomain(entity);
+            }
+        }
+        throw new MarketNotFoundException("변경을 찾을 수 없습니다. 변경 ID=" + id);
     }
 
     @Override

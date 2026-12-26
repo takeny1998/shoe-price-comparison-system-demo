@@ -1,14 +1,11 @@
 package demo.market.application;
 
-import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.UpdateStatus;
 import demo.market.application.mapper.UpdateDataMapper;
 import demo.market.application.outbox.scheduler.replacement.ReplacementOutboxHelper;
 import demo.market.application.ports.input.message.listener.MarketMessageListener;
 import demo.market.application.ports.output.repository.ItemRepository;
-import demo.market.application.ports.output.repository.ProfitRepository;
 import demo.market.application.ports.output.repository.UpdateRepository;
-import demo.market.domain.MarketDomainService;
 import demo.market.domain.UpdateDomainService;
 import demo.market.domain.entity.ItemHistory;
 import demo.market.domain.entity.Update;
@@ -21,11 +18,11 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 
 @RequiredArgsConstructor
@@ -34,8 +31,7 @@ public class UpdateMessageListenerImpl implements MarketMessageListener {
     private final ItemRepository items;
     private final ReplacementOutboxHelper responses;
     private final UpdateDomainService domain;
-    private final MarketDomainService marketDomain;
-    private final ProfitRepository profits;
+    private final ApplicationEventPublisher events;
     private final Validator validator;
     private final UpdateDataMapper mapper;
 
@@ -92,12 +88,7 @@ public class UpdateMessageListenerImpl implements MarketMessageListener {
         if (event == null) {
             return;
         }
-        final Set<ItemId> affected = new LinkedHashSet<>();
-        affected.add(update.item().itemId());
-        for (final ItemHistory history : update.histories()) {
-            affected.add(history.itemId());
-        }
-        profits.saveProfits(marketDomain.releaseProfits(items.findAllByItemIds(List.copyOf(affected)), event.createdAt()));
         updates.save(event.update());
+        events.publishEvent(event);
     }
 }

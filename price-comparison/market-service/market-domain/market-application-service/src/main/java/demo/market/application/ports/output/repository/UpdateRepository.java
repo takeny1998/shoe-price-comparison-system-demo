@@ -13,5 +13,7 @@ public interface UpdateRepository {
 
     Optional<Update> findByReplacementId(ReplacementId id);
 
+    Update getById(UpdateId id);
+
     Map<UpdateId, UpdateStatus> findStatusesByIds(List<UpdateId> ids);
 }

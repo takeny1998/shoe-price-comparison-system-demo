@@ -6,6 +6,13 @@ import demo.transaction.memory.TransactionAdvisors;
 import demo.common.messaging.MessageBus;
 import demo.common.messaging.MarketMessages;
 import demo.market.application.UpdateMessageListenerImpl;
+import demo.market.application.ComparisonMessageListenerImpl;
+import demo.market.application.UpdateConfirmedEventListener;
+import demo.market.application.mapper.ComparisonDataMapper;
+import demo.market.dataaccess.adapter.ComparisonRepositoryImpl;
+import demo.market.dataaccess.mapper.ComparisonDataAccessMapper;
+import demo.market.application.ports.input.message.listener.ComparisonMessageListener;
+import org.springframework.context.ApplicationEventPublisher;
 import demo.market.application.UpdateQueryService;
 import demo.market.application.ProfitApplicationService;
 import demo.market.application.mapper.UpdateDataMapper;
@@ -22,7 +29,7 @@ import demo.market.dataaccess.mapper.ReplacementOutboxDataAccessMapper;
 import demo.market.dataaccess.mapper.ItemDataAccessMapper;
 import demo.market.dataaccess.mapper.ProfitDataAccessMapper;
 import demo.market.domain.UpdateDomainServiceImpl;
-import demo.market.domain.MarketDomainServiceImpl;
+import demo.market.domain.ComparisonDomainServiceImpl;
 import demo.market.messaging.listener.memory.UpdateRequestMemoryListener;
 import demo.market.messaging.listener.memory.UpdateConfirmMemoryListener;
 import demo.market.messaging.mapper.UpdateMessagingDataMapper;
@@ -36,11 +43,17 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Import;
 import org.springframework.transaction.TransactionManager;
+import org.springframework.transaction.event.TransactionalEventListenerFactory;
 import org.springframework.transaction.interceptor.BeanFactoryTransactionAttributeSourceAdvisor;
 
 @Configuration(proxyBeanMethods = false)
 @Import(MemoryTransactionConfiguration.class)
 public class MarketConfiguration {
+
+    @Bean
+    static TransactionalEventListenerFactory marketTransactionalEventListenerFactory() {
+        return new TransactionalEventListenerFactory();
+    }
 
     @Bean
     TransactionManager marketTransactionManager(final MarketMemoryTransaction marketTransaction) {
@@ -52,6 +65,7 @@ public class MarketConfiguration {
             @Qualifier("marketTransactionManager") final TransactionManager manager, final TransactionAdvisors advisors) {
         return advisors.constructAdvisor(manager,
                 UpdateMessageListenerImpl.class,
+                ComparisonMessageListenerImpl.class,
                 ReplacementOutboxHelper.class,
                 ProfitApplicationService.class);
     }
@@ -85,13 +99,42 @@ public class MarketConfiguration {
     @Bean
     ProfitRepositoryImpl marketProfitRepository(
             final MarketMemoryTransaction marketTransaction,
-            final ProfitDataAccessMapper profitDataAccessMapper) {
-        return new ProfitRepositoryImpl(marketTransaction, profitDataAccessMapper);
+            final ComparisonDataAccessMapper comparisonDataAccessMapper) {
+        return new ProfitRepositoryImpl(marketTransaction, comparisonDataAccessMapper);
     }
 
     @Bean
-    MarketDomainServiceImpl marketDomainServiceImpl() {
-        return new MarketDomainServiceImpl();
+    ComparisonRepositoryImpl marketComparisonRepository(
+            final MarketMemoryTransaction marketTransaction, final ComparisonDataAccessMapper mapper) {
+        return new ComparisonRepositoryImpl(marketTransaction, mapper);
+    }
+
+    @Bean
+    ComparisonDomainServiceImpl marketComparisonDomain(final Clock clock) {
+        return new ComparisonDomainServiceImpl(clock);
+    }
+
+    @Bean
+    ComparisonMessageListenerImpl marketComparison(
+            final UpdateRepositoryImpl updates, final ItemRepositoryImpl items,
+            final ComparisonRepositoryImpl comparisons, final ComparisonDomainServiceImpl domain,
+            final ComparisonDataMapper mapper) {
+        return new ComparisonMessageListenerImpl(updates, items, comparisons, domain, mapper);
+    }
+
+    @Bean
+    UpdateConfirmedEventListener marketConfirmedEventListener(final ComparisonMessageListener comparisons) {
+        return new UpdateConfirmedEventListener(comparisons);
+    }
+
+    @Bean
+    ComparisonDataMapper marketComparisonDataMapper() {
+        return new ComparisonDataMapper();
+    }
+
+    @Bean
+    ComparisonDataAccessMapper marketComparisonDataAccessMapper(final ProfitDataAccessMapper mapper) {
+        return new ComparisonDataAccessMapper(mapper);
     }
 
     @Bean
@@ -112,12 +155,11 @@ public class MarketConfiguration {
             final ItemRepositoryImpl items,
             final ReplacementOutboxHelper updateOutbox,
             final UpdateDomainServiceImpl updateDomain,
-            final MarketDomainServiceImpl marketDomainServiceImpl,
-            final ProfitRepositoryImpl profitRepository,
+            final ApplicationEventPublisher events,
             final Validator validator,
             final UpdateDataMapper updateDataMapper) {
         return new UpdateMessageListenerImpl(
-                updates, items, updateOutbox, updateDomain, marketDomainServiceImpl, profitRepository,
+                updates, items, updateOutbox, updateDomain, events,
                 validator, updateDataMapper);
     }
 

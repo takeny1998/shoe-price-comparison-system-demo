@@ -2,10 +2,11 @@ package demo.market.application.mapper;
 
 import demo.market.application.ports.input.handler.query.ProfitQueryHandler.ProfitFindResult;
 import demo.market.domain.entity.Profit;
+import java.time.Instant;
 
 public final class ProfitDataMapper {
-    public ProfitFindResult toResult(final Profit profit) {
-        return new ProfitFindResult(profit.id(), profit.entryId(), profit.sellingMarketCode(), profit.buyingMarketCode(),
-                profit.sellingPrice(), profit.buyingPrice(), profit.amount(), profit.createdAt());
+    public ProfitFindResult toResult(final Profit profit, final Instant createdAt) {
+        return new ProfitFindResult(profit.id(), profit.itemId(), profit.buyingMarketCode(), profit.sellingMarketCode(),
+                profit.buyingPrice(), profit.sellingPrice(), profit.amount(), createdAt);
     }
 }

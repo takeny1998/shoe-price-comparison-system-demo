@@ -52,6 +52,10 @@ java -jar demo/target/price-comparison-demo-1.0.0-SNAPSHOT.jar
 공개 차액 50000.00원
 ```
 
+## 조회 결과 해석
+
+[조회 서비스](market-service/market-domain/market-application-service/src/main/java/demo/market/application/ProfitApplicationService.java)는 [상품이 참여한 모든 비교](market-service/market-data-access/src/main/java/demo/market/dataaccess/repository/ComparisonJpaRepository.java)에서 해당 상품의 양수 차액을 모은다. 예를 들어 구매가가 100,000원에서 160,000원으로 올라 판매가 150,000원을 넘으면 새 차액은 생기지 않는다. 이전 회차의 50,000원은 계속 조회된다. 이 결과만으로 지금 거래 가능한 가격인지 판단할 수 없다.
+
 ## 범위
 
 기본 실행은 두 시장의 정상 흐름을 보여 준다. 종료 코드는 메시지 소비 실패를 확인하지만 모든 Outbox의 성공을 검사하지 않는다. 단일 스레드에서 순차 실행하며 종료 시 데이터가 사라진다. 자동 재시도, 재시작 복구, 다중 실행기의 중복 제어, 실제 시장 연동과 운영 처리량은 범위 밖이다. 합성 차액에는 회원별 혜택이나 실결제 비용이 들어 있지 않다.

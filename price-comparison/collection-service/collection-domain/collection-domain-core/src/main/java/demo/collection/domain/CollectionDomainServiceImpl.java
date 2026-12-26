@@ -4,6 +4,8 @@ import demo.collection.domain.entity.Collection;
 import demo.collection.domain.entity.Product;
 import demo.collection.domain.entity.ReplacementApproval;
 import demo.collection.domain.event.CollectionCreatedEvent;
+import demo.collection.domain.event.CollectionEvent;
+import demo.collection.domain.event.CollectionItemUnchangedEvent;
 import demo.collection.domain.event.CollectionItemUpdatedEvent;
 import demo.collection.domain.event.ReplacementApprovalEvent;
 import demo.collection.domain.event.ReplacementApprovedEvent;
@@ -18,7 +20,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
 
 @RequiredArgsConstructor
 public final class CollectionDomainServiceImpl implements CollectionDomainService {
@@ -26,15 +27,8 @@ public final class CollectionDomainServiceImpl implements CollectionDomainServic
 
     @Override
     public CollectionCreatedEvent createCollection(final Product product, final Collection collection) {
-        if (!product.productId().equals(collection.productId())) {
-            throw new CollectionDomainException("수집이 해당 상품에 속하지 않습니다.");
-        }
-        final Instant previous = product.collectedAt();
-        if (previous != null) {
-            if (!collection.collectedAt().isAfter(previous)) {
-                throw new CollectionDomainException("현재 수집보다 최신 수집만 수용할 수 있습니다.");
-            }
-        }
+        validateProduct(product, collection);
+        validateFreshness(product, collection);
         final List<String> failures = collection.validate();
         if (!failures.isEmpty()) {
             throw new CollectionDomainException(String.join(", ", failures));
@@ -49,15 +43,15 @@ public final class CollectionDomainServiceImpl implements CollectionDomainServic
     }
 
     @Override
-    public @Nullable CollectionItemUpdatedEvent updateItem(final Product product, final Collection collection,
-                                                         final ItemId itemId) {
+    public CollectionEvent updateItem(final Product product, final Collection collection,
+                                      final ItemId itemId) {
         if (!collection.id().equals(product.collectionId())) {
             throw new CollectionDomainException("현재 수집만 식별할 수 있습니다.");
         }
         if (itemId.equals(collection.itemId())) {
-            return null;
+            return CollectionItemUnchangedEvent.builder().collection(collection).createdAt(clock.instant()).build();
         }
-        collection.updateItem(itemId, collection.revision() + 1);
+        collection.updateItem(itemId);
         return CollectionItemUpdatedEvent.builder()
                 .collection(collection)
                 .itemId(itemId)
@@ -101,6 +95,19 @@ public final class CollectionDomainServiceImpl implements CollectionDomainServic
                 .approval(approval)
                 .createdAt(createdAt)
                 .build();
+    }
+
+    private void validateProduct(final Product product, final Collection collection) {
+        if (!product.productId().equals(collection.productId())) {
+            throw new CollectionDomainException("수집이 해당 상품에 속하지 않습니다.");
+        }
+    }
+
+    private void validateFreshness(final Product product, final Collection collection) {
+        final Instant previous = product.collectedAt();
+        if (previous != null && !collection.collectedAt().isAfter(previous)) {
+            throw new CollectionDomainException("현재 수집보다 최신 수집만 수용할 수 있습니다.");
+        }
     }
 
     private void validateCurrentCollection(final Product product, final Collection collection, final List<String> failures) {

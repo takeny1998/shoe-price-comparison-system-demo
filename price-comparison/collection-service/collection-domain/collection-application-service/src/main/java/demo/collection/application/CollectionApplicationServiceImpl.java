@@ -59,12 +59,11 @@ public class CollectionApplicationServiceImpl implements CollectionApplicationSe
                 () -> new CollectionNotFoundException("수집을 찾을 수 없습니다. ID=" + command.collectionId()));
         final Product product = products.findById(collection.productId()).orElseThrow(
                 () -> new CollectionNotFoundException("수집의 상품을 찾을 수 없습니다. ID=" + collection.productId()));
-        final CollectionItemUpdatedEvent event = domain.updateItem(product, collection, command.itemId());
-        if (event == null) {
-            return;
+        if (domain.updateItem(product, collection, command.itemId()) instanceof CollectionItemUpdatedEvent event) {
+            collections.save(event.collection());
+            outbox.saveRequestOutboxMessage(mapper.toReplacementEventPayload(product, event),
+                    command.flowId(), event.createdAt());
         }
-        collections.save(event.collection());
-        outbox.saveRequestOutboxMessage(mapper.toReplacementEventPayload(product, event), command.flowId(), event.createdAt());
     }
 
     @Override

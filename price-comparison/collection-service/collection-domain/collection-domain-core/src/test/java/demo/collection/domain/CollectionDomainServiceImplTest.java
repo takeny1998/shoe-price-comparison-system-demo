@@ -2,6 +2,8 @@ package demo.collection.domain;
 
 import demo.collection.domain.entity.Collection;
 import demo.collection.domain.entity.Product;
+import demo.collection.domain.event.CollectionItemUnchangedEvent;
+import demo.collection.domain.event.CollectionItemUpdatedEvent;
 import demo.collection.domain.event.ReplacementApprovalFailedEvent;
 import demo.collection.domain.exception.CollectionDomainException;
 import demo.common.domain.valueobject.CollectionId;
@@ -37,8 +39,9 @@ class CollectionDomainServiceImplTest {
         var first = new ItemId(UUID.randomUUID());
         var second = new ItemId(UUID.randomUUID());
         service.updateItem(product, collection, first);
-        assertNull(service.updateItem(product, collection, first));
-        var event = service.updateItem(product, collection, second);
+        assertInstanceOf(CollectionItemUnchangedEvent.class, service.updateItem(product, collection, first));
+        assertEquals(1, collection.revision());
+        var event = assertInstanceOf(CollectionItemUpdatedEvent.class, service.updateItem(product, collection, second));
         assertEquals(second, event.itemId());
         assertEquals(2, collection.revision());
         assertEquals(now.minusSeconds(30), collection.collectedAt());

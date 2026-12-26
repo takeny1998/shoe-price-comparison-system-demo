@@ -72,9 +72,9 @@ public final class Collection extends AggregateRoot<CollectionId> {
         return time;
     }
 
-    public void updateItem(final ItemId next, final long nextRevision) {
+    public void updateItem(final ItemId next) {
         itemId = next;
-        revision = nextRevision;
+        revision++;
     }
 
     public ReplacementApproval constructApproval(final ReplacementId replacementId, final long requestedRevision,

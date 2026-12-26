@@ -28,10 +28,11 @@ class CollectionDataAccessMapperTest {
         var mapper = new CollectionDataAccessMapper();
         assertNull(mapper.toDomain(mapper.toEntity(collection)).itemId());
         var item = new ItemId(UUID.randomUUID());
-        collection.updateItem(item, 3);
+        collection.updateItem(new ItemId(UUID.randomUUID()));
+        collection.updateItem(item);
         var restored = mapper.toDomain(mapper.toEntity(collection));
         assertEquals(item, restored.itemId());
-        assertEquals(3, restored.revision());
+        assertEquals(2, restored.revision());
         assertEquals(collection.id(), restored.id());
         assertEquals(product.productId(), restored.productId());
         assertEquals(collection.price(), restored.price());

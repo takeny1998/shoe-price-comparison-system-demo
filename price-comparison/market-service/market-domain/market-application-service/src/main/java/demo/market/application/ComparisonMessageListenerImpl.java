@@ -2,6 +2,9 @@ package demo.market.application;
 
 import demo.common.domain.valueobject.ItemId;
 import demo.market.application.mapper.ComparisonDataMapper;
+import demo.market.application.outbox.model.comparison.ComparisonOutboxMessage;
+import demo.market.application.outbox.scheduler.comparison.ComparisonOutboxHelper;
+import demo.outbox.OutboxStatus;
 import demo.market.application.ports.input.message.listener.ComparisonMessageListener;
 import demo.market.application.ports.output.repository.ComparisonRepository;
 import demo.market.application.ports.output.repository.ItemRepository;
@@ -16,7 +19,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @RequiredArgsConstructor
@@ -27,10 +29,15 @@ public class ComparisonMessageListenerImpl implements ComparisonMessageListener 
     private final ComparisonRepository comparisons;
     private final ComparisonDomainService domain;
     private final ComparisonDataMapper mapper;
+    private final ComparisonOutboxHelper outbox;
 
     @Override
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional
     public void compare(final ComparisonRequest request) {
+        final ComparisonOutboxMessage message = outbox.getById(request.updateId());
+        if (message.outboxStatus() != OutboxStatus.STARTED) {
+            return;
+        }
         final Update update = updates.getById(request.updateId());
         final Set<ItemId> affected = new LinkedHashSet<>();
         affected.add(update.item().itemId());
@@ -41,9 +48,12 @@ public class ComparisonMessageListenerImpl implements ComparisonMessageListener 
         final Comparison comparison = mapper.toComparison(update, itemIds);
         final ComparisonEvent event = domain.compare(comparison, items.findAllByItemIds(itemIds));
         if (event instanceof ComparisonFailedEvent) {
-            LOGGER.log(System.Logger.Level.WARNING, "비교 초기화 실패: {0}", event.failureMessages());
+            LOGGER.log(System.Logger.Level.ERROR, "비교 초기화 실패. 변경 ID={0}, 실패 사유={1}",
+                    request.updateId(), event.failureMessages());
+            outbox.updateOutboxMessage(message, OutboxStatus.FAILED);
             return;
         }
         comparisons.save(event.comparison());
+        outbox.updateOutboxMessage(message, OutboxStatus.COMPLETED);
     }
 }

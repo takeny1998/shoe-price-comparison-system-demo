@@ -36,7 +36,8 @@ public class DemoConfiguration {
                     List.of(collection.getBean("collectionReplacementOutbound", OutboxScheduler.class),
                             replacement.getBean("replacementMarketOutbound", OutboxScheduler.class),
                             replacement.getBean("replacementCollectionOutbound", OutboxScheduler.class),
-                            market.getBean("marketUpdateOutbound", OutboxScheduler.class)),
+                            market.getBean("marketUpdateOutbound", OutboxScheduler.class),
+                            market.getBean("marketComparisonOutbound", OutboxScheduler.class)),
                     List.copyOf(contexts));
         } catch (final RuntimeException | Error failure) {
             for (final ConfigurableApplicationContext context : contexts.reversed()) {

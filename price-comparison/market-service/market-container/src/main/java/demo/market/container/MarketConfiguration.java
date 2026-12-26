@@ -5,17 +5,20 @@ import demo.common.messaging.MarketMessages;
 import demo.market.application.UpdateMessageListenerImpl;
 import demo.market.application.ports.input.message.listener.MarketMessageListener;
 import demo.market.application.ComparisonMessageListenerImpl;
-import demo.market.application.UpdateConfirmedEventListener;
 import demo.market.application.mapper.ComparisonDataMapper;
 import demo.market.dataaccess.adapter.ComparisonRepositoryImpl;
 import demo.market.dataaccess.mapper.ComparisonDataAccessMapper;
 import demo.market.application.ports.input.message.listener.ComparisonMessageListener;
-import org.springframework.context.ApplicationEventPublisher;
 import demo.market.application.UpdateQueryService;
 import demo.market.application.ProfitApplicationService;
 import demo.market.application.mapper.UpdateDataMapper;
 import demo.market.application.mapper.ProfitDataMapper;
 import demo.market.application.outbox.scheduler.replacement.ReplacementOutboxHelper;
+import demo.market.application.outbox.scheduler.comparison.ComparisonOutboxHelper;
+import demo.market.application.outbox.scheduler.comparison.ComparisonOutboxScheduler;
+import demo.market.dataaccess.adapter.ComparisonOutboxRepositoryImpl;
+import demo.market.dataaccess.mapper.ComparisonOutboxDataAccessMapper;
+import demo.market.dataaccess.repository.ComparisonOutboxJpaRepository;
 import demo.market.application.outbox.scheduler.replacement.ReplacementOutboxScheduler;
 import demo.market.dataaccess.adapter.UpdateRepositoryImpl;
 import demo.market.dataaccess.adapter.ReplacementOutboxRepositoryImpl;
@@ -127,13 +130,30 @@ public class MarketConfiguration {
     ComparisonMessageListenerImpl marketComparison(
             final UpdateRepositoryImpl updates, final ItemRepositoryImpl items,
             final ComparisonRepositoryImpl comparisons, final ComparisonDomainServiceImpl domain,
-            final ComparisonDataMapper mapper) {
-        return new ComparisonMessageListenerImpl(updates, items, comparisons, domain, mapper);
+            final ComparisonDataMapper mapper, final ComparisonOutboxHelper outbox) {
+        return new ComparisonMessageListenerImpl(updates, items, comparisons, domain, mapper, outbox);
     }
 
     @Bean
-    UpdateConfirmedEventListener marketConfirmedEventListener(final ComparisonMessageListener comparisons) {
-        return new UpdateConfirmedEventListener(comparisons);
+    ComparisonOutboxDataAccessMapper marketComparisonOutboxDataAccessMapper() {
+        return new ComparisonOutboxDataAccessMapper();
+    }
+
+    @Bean
+    ComparisonOutboxRepositoryImpl marketComparisonOutboxRepository(
+            final ComparisonOutboxJpaRepository repository, final ComparisonOutboxDataAccessMapper mapper) {
+        return new ComparisonOutboxRepositoryImpl(repository, mapper);
+    }
+
+    @Bean
+    ComparisonOutboxHelper marketComparisonOutbox(final ComparisonOutboxRepositoryImpl repository) {
+        return new ComparisonOutboxHelper(repository);
+    }
+
+    @Bean
+    ComparisonOutboxScheduler marketComparisonOutbound(
+            final ComparisonOutboxHelper outbox, final ComparisonMessageListener comparisons) {
+        return new ComparisonOutboxScheduler(outbox, comparisons);
     }
 
     @Bean
@@ -164,11 +184,11 @@ public class MarketConfiguration {
             final ItemRepositoryImpl items,
             final ReplacementOutboxHelper updateOutbox,
             final UpdateDomainServiceImpl updateDomain,
-            final ApplicationEventPublisher events,
+            final ComparisonOutboxHelper comparisonOutbox,
             final Validator validator,
             final UpdateDataMapper updateDataMapper) {
         return new UpdateMessageListenerImpl(
-                updates, items, updateOutbox, updateDomain, events,
+                updates, items, updateOutbox, updateDomain, comparisonOutbox,
                 validator, updateDataMapper);
     }
 

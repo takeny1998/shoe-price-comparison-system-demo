@@ -1,0 +1,32 @@
+package demo.market.dataaccess.adapter;
+
+import demo.market.application.outbox.model.comparison.ComparisonOutboxMessage;
+import demo.market.application.ports.output.repository.ComparisonOutboxRepository;
+import demo.market.dataaccess.mapper.ComparisonOutboxDataAccessMapper;
+import demo.market.dataaccess.repository.ComparisonOutboxJpaRepository;
+import demo.market.domain.valueobject.UpdateId;
+import demo.outbox.OutboxStatus;
+import java.util.List;
+import java.util.Optional;
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
+public final class ComparisonOutboxRepositoryImpl implements ComparisonOutboxRepository {
+    private final ComparisonOutboxJpaRepository repository;
+    private final ComparisonOutboxDataAccessMapper mapper;
+
+    @Override
+    public void save(final ComparisonOutboxMessage message) {
+        repository.save(mapper.toEntity(message));
+    }
+
+    @Override
+    public Optional<ComparisonOutboxMessage> findById(final UpdateId updateId) {
+        return repository.findById(updateId.value()).map(mapper::toDomain);
+    }
+
+    @Override
+    public List<ComparisonOutboxMessage> findByOutboxStatus(final OutboxStatus status) {
+        return repository.findByOutboxStatus(status).stream().map(mapper::toDomain).toList();
+    }
+}

@@ -3,6 +3,7 @@ package demo.market.application;
 import demo.common.domain.valueobject.UpdateStatus;
 import demo.market.application.mapper.UpdateDataMapper;
 import demo.market.application.outbox.scheduler.replacement.ReplacementOutboxHelper;
+import demo.market.application.outbox.scheduler.comparison.ComparisonOutboxHelper;
 import demo.market.application.ports.input.message.listener.MarketMessageListener;
 import demo.market.application.ports.output.repository.ItemRepository;
 import demo.market.application.ports.output.repository.UpdateRepository;
@@ -22,7 +23,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 
 @RequiredArgsConstructor
@@ -31,7 +31,7 @@ public class UpdateMessageListenerImpl implements MarketMessageListener {
     private final ItemRepository items;
     private final ReplacementOutboxHelper responses;
     private final UpdateDomainService domain;
-    private final ApplicationEventPublisher events;
+    private final ComparisonOutboxHelper comparisonOutbox;
     private final Validator validator;
     private final UpdateDataMapper mapper;
 
@@ -89,6 +89,6 @@ public class UpdateMessageListenerImpl implements MarketMessageListener {
             return;
         }
         updates.save(event.update());
-        events.publishEvent(event);
+        comparisonOutbox.saveComparisonOutboxMessage(event.update().updateId());
     }
 }

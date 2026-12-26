@@ -45,7 +45,7 @@ public final class Item extends BaseEntity<MarketItemId> {
         this.active = active;
     }
 
-    public void update(final UpdateId nextId, final Money nextPrice, final long nextRevision,
+    public void replacePrice(final UpdateId nextId, final Money nextPrice, final long nextRevision,
                        final Instant nextCollectedAt, final Instant nextValidUntil) {
         updateId = nextId;
         price = nextPrice;
@@ -55,7 +55,7 @@ public final class Item extends BaseEntity<MarketItemId> {
         active = true;
     }
 
-    public void updateInactive(final UpdateId nextId, final long nextRevision,
+    public void supersede(final UpdateId nextId, final long nextRevision,
                                final Instant nextCollectedAt, final Instant nextValidUntil) {
         updateId = nextId;
         revision = nextRevision;
@@ -64,11 +64,11 @@ public final class Item extends BaseEntity<MarketItemId> {
         active = false;
     }
 
-    public void updateActive(final boolean next) {
-        active = next;
+    public void deactivate() {
+        active = false;
     }
 
-    public void updateHistory(final ItemHistory history) {
+    public void restore(final ItemHistory history) {
         updateId = history.previousUpdateId();
         price = history.price();
         revision = history.revision();

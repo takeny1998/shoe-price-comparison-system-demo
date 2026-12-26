@@ -11,6 +11,7 @@ import demo.market.domain.event.UpdateAlreadyConfirmedEvent;
 import demo.market.domain.event.UpdateConfirmedEvent;
 import demo.market.domain.event.UpdateFailedEvent;
 import demo.market.domain.exception.MarketDomainException;
+import demo.market.domain.valueobject.PreviousUpdates;
 import demo.market.domain.valueobject.UpdateItem;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -29,17 +30,17 @@ class UpdateDomainServiceImplTest {
     private final ProductId product = new ProductId(UUID.randomUUID());
     private final UpdateDomainServiceImpl service = new UpdateDomainServiceImpl(clock);
 
-    private Update change(long revision, int price) {
+    private Update change(ItemId target, long revision, int price) {
         return Update.builder().productId(product).replacementId(new ReplacementId(UUID.randomUUID()))
                 .revision(revision).marketCode("구매").collectedAt(now.minusSeconds(10)).validUntil(now.plusSeconds(60))
-                .item(new UpdateItem(itemId, TradeType.BUYING, new Money(BigDecimal.valueOf(price))))
+                .item(new UpdateItem(target, TradeType.BUYING, new Money(BigDecimal.valueOf(price))))
                 .histories(List.of()).failureMessages(List.of()).build();
     }
 
     @Test
     void staleChangeHasAnIdentityButInvalidCreationDoesNotCreateAnotherRound() {
-        var current = service.createUpdate(change(2, 120), List.of()).changedItems();
-        var stale = change(1, 90);
+        var current = service.createUpdate(change(itemId, 2, 120), List.of()).changedItems();
+        var stale = change(itemId, 1, 90);
         var rejection = assertInstanceOf(UpdateFailedEvent.class, service.createUpdate(stale, current));
         assertEquals(stale.updateId(), rejection.updateId());
         assertEquals(UpdateStatus.FAILED, stale.resolvedStatus());
@@ -50,25 +51,46 @@ class UpdateDomainServiceImplTest {
     }
 
     @Test
+    void restoresBothSidesWhenReidentificationReturnsToTheFirstItem() {
+        var otherId = new ItemId(UUID.randomUUID());
+        var first = service.createUpdate(change(itemId, 1, 100), List.of()).changedItems();
+        var second = change(otherId, 2, 120);
+        var prices = service.createUpdate(second, first).changedItems();
+        var third = change(itemId, 3, 140);
+        service.createUpdate(third, prices);
+        var previous = new PreviousUpdates(Map.of(second.updateId(), second.resolvedStatus()));
+        var restored = service.cancelUpdate(third, prices, previous).changedItems();
+        assertEquals(2, restored.size());
+        var original = restored.stream().filter(item -> item.itemId().equals(itemId)).findFirst().orElseThrow();
+        var other = restored.stream().filter(item -> item.itemId().equals(otherId)).findFirst().orElseThrow();
+        assertFalse(original.active());
+        assertEquals(new Money(BigDecimal.valueOf(100)), original.price());
+        assertTrue(other.active());
+        assertEquals(new Money(BigDecimal.valueOf(120)), other.price());
+        assertEquals(second.updateId(), original.updateId());
+        assertEquals(second.updateId(), other.updateId());
+    }
+
+    @Test
     void lateCompensationCannotOverwriteNewOwnerOrReviveCancelledPrice() {
-        var first = change(1, 100);
+        var first = change(itemId, 1, 100);
         var items = service.createUpdate(first, List.of()).changedItems();
-        var next = change(2, 120);
+        var next = change(itemId, 2, 120);
         service.createUpdate(next, items);
-        assertTrue(service.cancelUpdate(first, items, Map.of()).changedItems().isEmpty());
+        assertTrue(service.cancelUpdate(first, items, new PreviousUpdates(Map.of())).changedItems().isEmpty());
         assertEquals(next.updateId(), items.getFirst().updateId());
         assertEquals(new Money(BigDecimal.valueOf(120)), items.getFirst().price());
-        service.cancelUpdate(next, items, Map.of(first.updateId(), first.resolvedStatus()));
+        service.cancelUpdate(next, items, new PreviousUpdates(Map.of(first.updateId(), first.resolvedStatus())));
         assertFalse(items.getFirst().active());
     }
 
     @Test
     void restoresEligiblePredecessorAndProtectsConfirmedPrice() {
-        var first = change(1, 100);
+        var first = change(itemId, 1, 100);
         var items = service.createUpdate(first, List.of()).changedItems();
-        var next = change(2, 110);
+        var next = change(itemId, 2, 110);
         service.createUpdate(next, items);
-        service.cancelUpdate(next, items, Map.of(first.updateId(), UpdateStatus.COMPLETED));
+        service.cancelUpdate(next, items, new PreviousUpdates(Map.of(first.updateId(), UpdateStatus.COMPLETED)));
         var item = items.getFirst();
         assertEquals(first.updateId(), item.updateId());
         assertEquals(new Money(BigDecimal.valueOf(100)), item.price());
@@ -78,17 +100,17 @@ class UpdateDomainServiceImplTest {
         var later = new UpdateDomainServiceImpl(Clock.fixed(now.plusSeconds(1), ZoneOffset.UTC));
         assertInstanceOf(UpdateAlreadyConfirmedEvent.class, later.confirmUpdate(first));
         assertEquals(confirmedAt, first.confirmedAt());
-        assertThrows(MarketDomainException.class, () -> service.cancelUpdate(first, items, Map.of()));
+        assertThrows(MarketDomainException.class, () -> service.cancelUpdate(first, items, new PreviousUpdates(Map.of())));
         assertThrows(MarketDomainException.class, () -> service.confirmUpdate(next));
     }
 
     @Test
     void removesFirstPriceWithoutInventingHistory() {
-        var first = change(1, 100);
+        var first = change(itemId, 1, 100);
         var items = service.createUpdate(first, List.of()).changedItems();
         assertTrue(first.histories().isEmpty());
-        service.cancelUpdate(first, items, Map.of());
+        service.cancelUpdate(first, items, new PreviousUpdates(Map.of()));
         assertFalse(items.getFirst().active());
-        assertTrue(service.cancelUpdate(first, items, Map.of()).changedItems().isEmpty());
+        assertTrue(service.cancelUpdate(first, items, new PreviousUpdates(Map.of())).changedItems().isEmpty());
     }
 }

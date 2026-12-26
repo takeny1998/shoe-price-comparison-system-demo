@@ -1,6 +1,5 @@
 package demo.market.application;
 
-import demo.common.domain.valueobject.UpdateStatus;
 import demo.market.application.mapper.UpdateDataMapper;
 import demo.market.application.outbox.scheduler.comparison.ComparisonOutboxHelper;
 import demo.market.application.outbox.scheduler.replacement.ReplacementOutboxHelper;
@@ -14,10 +13,9 @@ import demo.market.domain.event.UpdateConfirmedEvent;
 import demo.market.domain.event.UpdateEvent;
 import demo.market.domain.event.UpdateFailedEvent;
 import demo.market.domain.exception.MarketNotFoundException;
+import demo.market.domain.valueobject.PreviousUpdates;
 import demo.market.domain.valueobject.UpdateId;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -59,14 +57,13 @@ public class UpdateMessageListenerImpl implements MarketMessageListener {
         }
         final Update update = updates.findByReplacementId(request.replacementId()).orElseThrow(
                 () -> new MarketNotFoundException("변경을 찾을 수 없습니다. 교체 ID=" + request.replacementId()));
-        final List<UpdateId> predecessorIds = new ArrayList<>();
-        for (final ItemHistory history : update.histories()) {
-            if (history.active() && !predecessorIds.contains(history.previousUpdateId())) {
-                predecessorIds.add(history.previousUpdateId());
-            }
-        }
-        final Map<UpdateId, UpdateStatus> statuses = updates.getStatusesByIds(predecessorIds);
-        final UpdateEvent event = domain.cancelUpdate(update, items.findAllByProductId(update.productId()), statuses);
+        final List<UpdateId> predecessorIds = update.histories().stream()
+                .filter(ItemHistory::active)
+                .map(ItemHistory::previousUpdateId)
+                .distinct()
+                .toList();
+        final PreviousUpdates predecessors = updates.getStatusesByIds(predecessorIds);
+        final UpdateEvent event = domain.cancelUpdate(update, items.findAllByProductId(update.productId()), predecessors);
         items.saveAll(event.changedItems());
         updates.save(event.update());
         responses.saveResponseOutboxMessage(request.flowId(), request.sagaId(), mapper.toResponsePayload(event), event.createdAt());

@@ -1,13 +1,14 @@
 package demo.market.dataaccess.adapter;
 
-import demo.market.application.ports.output.repository.UpdateRepository;
-import demo.market.dataaccess.repository.UpdateJpaRepository;
-import demo.market.dataaccess.mapper.UpdateDataAccessMapper;
-import demo.market.domain.entity.Update;
 import demo.common.domain.valueobject.ReplacementId;
-import demo.market.domain.valueobject.UpdateId;
 import demo.common.domain.valueobject.UpdateStatus;
+import demo.market.application.ports.output.repository.UpdateRepository;
+import demo.market.dataaccess.mapper.UpdateDataAccessMapper;
+import demo.market.dataaccess.repository.UpdateJpaRepository;
+import demo.market.domain.entity.Update;
 import demo.market.domain.exception.MarketNotFoundException;
+import demo.market.domain.valueobject.PreviousUpdates;
+import demo.market.domain.valueobject.UpdateId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,9 +31,9 @@ public final class UpdateRepositoryImpl implements UpdateRepository {
     }
 
     @Override
-    public Map<UpdateId, UpdateStatus> getStatusesByIds(final List<UpdateId> ids) {
+    public PreviousUpdates getStatusesByIds(final List<UpdateId> ids) {
         if (ids.isEmpty()) {
-            return Map.of();
+            return new PreviousUpdates(Map.of());
         }
         final Map<UpdateId, UpdateStatus> statuses = new HashMap<>();
         for (final UpdateJpaRepository.StatusView row : repository.findStatusesByIds(
@@ -44,7 +45,7 @@ public final class UpdateRepositoryImpl implements UpdateRepository {
                 throw new MarketNotFoundException("이력의 선행 변경을 찾을 수 없습니다. 변경 ID=" + id);
             }
         }
-        return statuses;
+        return new PreviousUpdates(statuses);
     }
 
     @Override

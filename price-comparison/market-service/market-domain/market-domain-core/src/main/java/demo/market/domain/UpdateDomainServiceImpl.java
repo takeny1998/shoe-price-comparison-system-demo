@@ -12,13 +12,12 @@ import demo.market.domain.event.UpdateEvent;
 import demo.market.domain.event.UpdateFailedEvent;
 import demo.market.domain.exception.MarketDomainException;
 import demo.market.domain.valueobject.MarketItemId;
-import demo.market.domain.valueobject.UpdateId;
+import demo.market.domain.valueobject.PreviousUpdates;
 import demo.market.domain.valueobject.UpdateItem;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -50,7 +49,7 @@ public final class UpdateDomainServiceImpl implements UpdateDomainService {
                 target = item;
             } else if (item.active()) {
                 histories.add(item.constructHistory());
-                item.updateInactive(update.updateId(), update.revision(), update.collectedAt(), update.validUntil());
+                item.supersede(update.updateId(), update.revision(), update.collectedAt(), update.validUntil());
                 changed.add(item);
             }
         }
@@ -61,7 +60,7 @@ public final class UpdateDomainServiceImpl implements UpdateDomainService {
                     .collectedAt(update.collectedAt()).validUntil(update.validUntil()).active(true).build();
         } else {
             histories.add(target.constructHistory());
-            target.update(update.updateId(), requested.price(), update.revision(), update.collectedAt(), update.validUntil());
+            target.replacePrice(update.updateId(), requested.price(), update.revision(), update.collectedAt(), update.validUntil());
         }
         changed.add(target);
         update.complete(histories);
@@ -70,7 +69,7 @@ public final class UpdateDomainServiceImpl implements UpdateDomainService {
 
     @Override
     public UpdateEvent cancelUpdate(final Update update, final List<Item> current,
-                                    final Map<UpdateId, UpdateStatus> predecessorStatuses) {
+                                    final PreviousUpdates predecessors) {
         if (update.status() == UpdateStatus.CANCELLED) {
             return UpdateCancelledEvent.builder().update(update).changedItems(List.of()).createdAt(update.createdAt()).build();
         }
@@ -92,20 +91,16 @@ public final class UpdateDomainServiceImpl implements UpdateDomainService {
                 }
                 if (previous == null) {
                     if (item.itemId().equals(update.item().itemId())) {
-                        item.updateActive(false);
+                        item.deactivate();
                         changed.add(item);
                     }
                     continue;
                 }
-                if (previous.active()) {
-                    final UpdateStatus status = predecessorStatuses.get(previous.previousUpdateId());
-                    if (status != UpdateStatus.COMPLETED) {
-                        item.updateActive(false);
-                        changed.add(item);
-                        continue;
-                    }
+                if (predecessors.canRestore(previous)) {
+                    item.restore(previous);
+                } else {
+                    item.deactivate();
                 }
-                item.updateHistory(previous);
                 changed.add(item);
             }
         }

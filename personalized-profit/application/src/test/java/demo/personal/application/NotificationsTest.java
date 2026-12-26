@@ -1,0 +1,55 @@
+package demo.personal.application;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import demo.personal.domain.Member;
+import demo.personal.domain.NotificationDecision;
+import demo.personal.domain.Opportunity;
+import demo.personal.domain.Quote;
+import demo.personal.domain.QuoteRequest;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class NotificationsTest {
+    private final Notifications notifications = new Notifications();
+    private final Notifications.Delivery channel = mock(Notifications.Delivery.class);
+
+    @Test
+    void retriesOnlyFailedDeliveryAndNeverReopensCompletedResult() {
+        var first = new Quote.Calculated(new QuoteRequest.Key("가격", "A"), 95, 55);
+        var second = new Quote.Calculated(new QuoteRequest.Key("가격", "B"), 100, 50);
+        var a = new Member("A", true, 5, 55, true);
+        var b = new Member("B", true, 0, 40, true);
+        var saved = notifications.evaluate(first, a);
+        notifications.evaluate(second, b);
+        when(channel.send(first)).thenReturn(false, true);
+        when(channel.send(second)).thenReturn(true);
+        assertEquals(List.of(second.key()), notifications.deliverPending(channel));
+        assertEquals(List.of(first.key()), notifications.deliverPending(channel));
+        assertEquals(saved, notifications.evaluate(first, new Member("A", false, 0, 70, true)));
+        assertTrue(notifications.deliverPending(channel).isEmpty());
+        verify(channel, times(2)).send(first);
+        verify(channel).send(second);
+        assertThrows(IllegalArgumentException.class,
+                () -> notifications.evaluate(new Quote.Calculated(first.key(), 80, 70), a));
+    }
+
+    @Test
+    void separatesCalculationFailureFromOrdinaryThresholdMiss() {
+        var input = new Opportunity("가격", 100, 150);
+        var a = new Member("A", true, 105, 0, true);
+        var b = new Member("B", true, 0, 60, true);
+        var requests = new ArrayList<QuoteRequest>();
+        new QuoteRequests().request(input, List.of(a, b), requests::add);
+        assertEquals(2, requests.size());
+        var rejected = notifications.evaluate(requests.getFirst().calculate(), a);
+        var missed = notifications.evaluate(requests.getLast().calculate(), b);
+        assertEquals(NotificationDecision.QUOTE_REJECTED, rejected.decision());
+        assertEquals(NotificationDecision.BELOW_MINIMUM, missed.decision());
+        assertEquals(60, missed.minimumProfitWon());
+        assertTrue(notifications.deliverPending(channel).isEmpty());
+        verifyNoInteractions(channel);
+    }
+}

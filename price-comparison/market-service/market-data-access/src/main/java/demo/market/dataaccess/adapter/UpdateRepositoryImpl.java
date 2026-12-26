@@ -25,6 +25,11 @@ public final class UpdateRepositoryImpl implements UpdateRepository {
     }
 
     @Override
+    public Optional<UpdateStatus> findStatusByReplacementId(final ReplacementId id) {
+        return repository.findStatusByReplacementId(id.value());
+    }
+
+    @Override
     public Update getById(final UpdateId id) {
         return repository.findById(id.value()).map(mapper::toDomain)
                 .orElseThrow(() -> new MarketNotFoundException("변경을 찾을 수 없습니다. 변경 ID=" + id));

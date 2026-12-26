@@ -5,10 +5,12 @@ import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.ReplacementId;
 import demo.common.domain.valueobject.TradeType;
+import demo.common.domain.valueobject.UpdateStatus;
 import demo.common.messaging.MemoryMessageBus;
 import demo.common.messaging.MessageBus;
 import demo.market.application.outbox.scheduler.comparison.ComparisonOutboxScheduler;
 import demo.market.application.ports.input.handler.query.ProfitQueryHandler;
+import demo.market.application.ports.input.handler.query.UpdateQueryHandler;
 import demo.market.application.ports.input.message.listener.MarketMessageListener;
 import demo.market.application.ports.output.repository.UpdateRepository;
 import demo.market.dataaccess.entity.ComparisonEntity;
@@ -88,6 +90,8 @@ class MarketConfigurationTest {
             var sql = new JdbcTemplate(context.getBean(DataSource.class));
             var listener = context.getBean(MarketMessageListener.class);
             assertThrows(ConstraintViolationException.class, () -> listener.createUpdate(null));
+            var status = context.getBean(UpdateQueryHandler.class);
+            assertThrows(ConstraintViolationException.class, () -> status.findStatus(null));
             var product = new ProductId(UUID.randomUUID());
             var key = new ItemId(UUID.randomUUID());
             var first = new MarketMessageListener.UpdateRequest(UUID.randomUUID(), UUID.randomUUID(),
@@ -100,11 +104,13 @@ class MarketConfigurationTest {
             assertEquals(2, error.getConstraintViolations().size());
             sql.execute("alter table replacement_outbox add constraint stop_response check (1 = 0)");
             assertThrows(DataIntegrityViolationException.class, () -> listener.createUpdate(first));
+            assertTrue(status.findStatus(first.replacementId()).isEmpty());
             assertEquals(0, sql.queryForObject("select count(*) from market_update", Integer.class));
             assertEquals(0, sql.queryForObject("select count(*) from market_item", Integer.class));
             sql.execute("alter table replacement_outbox drop constraint stop_response");
             listener.createUpdate(first);
             listener.createUpdate(first);
+            assertEquals(UpdateStatus.COMPLETED, status.findStatus(first.replacementId()).orElseThrow());
             var repo = context.getBean(UpdateRepository.class);
             var previous = repo.findByReplacementId(first.replacementId()).orElseThrow();
             var second = new MarketMessageListener.UpdateRequest(UUID.randomUUID(), UUID.randomUUID(),

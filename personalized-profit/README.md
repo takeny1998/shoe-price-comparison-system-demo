@@ -23,7 +23,7 @@ java -jar demo/target/personalized-profit.jar
 ## 판단 순서
 
 1. 응용 계층의 [QuoteRequests](application/src/main/java/demo/personal/application/QuoteRequests.java)는 기회와 회원 조합별로 최초 요청의 할인액을 보존한다. 같은 키에 다른 가격 근거가 오면 거절한다.
-2. 도메인의 [QuoteRequest](domain/src/main/java/demo/personal/domain/QuoteRequest.java)는 판매가에서 할인 후 구매가를 뺀다. 구매가 범위를 벗어난 할인은 견적 거절로 기록한다.
+2. 도메인의 [QuoteRequest](domain/src/main/java/demo/personal/domain/QuoteRequest.java)는 판매가에서 할인 후 구매가를 뺀다. 할인액이 음수이거나 구매가를 넘으면 해당 회원의 견적만 거절하고 다른 회원의 계산을 계속한다.
 3. [NotificationDecision](domain/src/main/java/demo/personal/domain/NotificationDecision.java)은 최초 응답 평가 시점의 구독 상태, 양수 수익, 최소 수익 이상 여부, 전달 대상 유무를 확인한다.
 4. [Notifications](application/src/main/java/demo/personal/application/Notifications.java)는 적격 결과만 전달 대기열에 둔다. 같은 응답은 평가를 반복하지 않는다. 전달 함수가 false를 반환하면 다음 회원으로 넘어가고 해당 건은 다음 호출에서 재시도한다. 전달 대상 부재는 재시도하지 않는다.
 

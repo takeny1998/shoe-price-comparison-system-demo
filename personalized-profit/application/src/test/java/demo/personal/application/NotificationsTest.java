@@ -39,7 +39,7 @@ class NotificationsTest {
     @Test
     void separatesCalculationFailureFromOrdinaryThresholdMiss() {
         var input = new Opportunity("가격", 100, 150);
-        var a = new Member("A", true, 105, 0, true);
+        var a = new Member("A", true, -1, 0, true);
         var b = new Member("B", true, 0, 60, true);
         var requests = new ArrayList<QuoteRequest>();
         new QuoteRequests().request(input, List.of(a, b), requests::add);

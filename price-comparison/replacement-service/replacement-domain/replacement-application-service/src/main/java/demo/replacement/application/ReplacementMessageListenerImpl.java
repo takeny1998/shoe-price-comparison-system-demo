@@ -5,9 +5,7 @@ import demo.replacement.application.outbox.scheduler.market.MarketOutboxHelper;
 import demo.replacement.application.ports.input.message.listener.ReplacementMessageListener;
 import demo.replacement.application.ports.output.repository.ReplacementRepository;
 import demo.replacement.domain.ReplacementDomainService;
-import demo.replacement.domain.event.ReplacementEvent;
 import demo.replacement.domain.event.ReplacementCreatedEvent;
-import demo.replacement.domain.exception.ReplacementDomainException;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
@@ -36,10 +34,7 @@ public class ReplacementMessageListenerImpl implements ReplacementMessageListene
         if (repository.findByFlowId(request.flowId()).isPresent()) {
             return;
         }
-        final ReplacementEvent event = domain.createReplacement(mapper.toReplacement(request));
-        if (!(event instanceof ReplacementCreatedEvent created)) {
-            throw new ReplacementDomainException(String.join(", ", event.failureMessages()));
-        }
+        final ReplacementCreatedEvent created = domain.createReplacement(mapper.toReplacement(request));
         repository.saveCreated(created.replacement(), request.flowId());
         market.saveUpdateOutboxMessage(mapper.toUpdate(created), request.flowId(), UUID.randomUUID(), created.createdAt());
     }

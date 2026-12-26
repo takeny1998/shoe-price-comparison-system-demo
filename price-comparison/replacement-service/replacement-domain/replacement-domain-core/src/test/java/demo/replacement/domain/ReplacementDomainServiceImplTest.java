@@ -7,7 +7,6 @@ import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.TradeType;
 import demo.replacement.domain.entity.Replacement;
 import demo.replacement.domain.event.ReplacementCreatedEvent;
-import demo.replacement.domain.event.ReplacementFailedEvent;
 import demo.replacement.domain.exception.ReplacementDomainException;
 import demo.replacement.domain.valueobject.ReplacementStatus;
 import java.math.BigDecimal;
@@ -32,7 +31,9 @@ class ReplacementDomainServiceImplTest {
     void doesNotReinitializeOrReopenAnApprovedReplacement() {
         assertInstanceOf(ReplacementCreatedEvent.class, domain.createReplacement(replacement));
         var id = replacement.replacementId();
-        assertInstanceOf(ReplacementFailedEvent.class, domain.createReplacement(replacement));
+        var failure = assertThrows(ReplacementDomainException.class, () -> domain.createReplacement(replacement));
+        assertTrue(failure.getMessage().contains("초기화 전 교체 ID"));
+        assertEquals(ReplacementStatus.PENDING, replacement.status());
         assertEquals(id, replacement.replacementId());
         assertThrows(ReplacementDomainException.class, () -> domain.approveReplacement(replacement));
         domain.updateReplacement(replacement);

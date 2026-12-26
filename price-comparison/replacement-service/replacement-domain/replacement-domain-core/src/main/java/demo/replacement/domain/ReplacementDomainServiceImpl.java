@@ -1,9 +1,8 @@
 package demo.replacement.domain;
 
 import demo.replacement.domain.entity.Replacement;
-import demo.replacement.domain.event.ReplacementEvent;
 import demo.replacement.domain.event.ReplacementCreatedEvent;
-import demo.replacement.domain.event.ReplacementFailedEvent;
+import demo.replacement.domain.exception.ReplacementDomainException;
 import demo.replacement.domain.event.ReplacementUpdatedEvent;
 import demo.replacement.domain.event.ReplacementApprovedEvent;
 import demo.replacement.domain.event.ReplacementCancellationStartedEvent;
@@ -19,12 +18,12 @@ public final class ReplacementDomainServiceImpl implements ReplacementDomainServ
     private final Clock clock;
 
     @Override
-    public ReplacementEvent createReplacement(final Replacement replacement) {
-        final Instant createdAt = clock.instant();
+    public ReplacementCreatedEvent createReplacement(final Replacement replacement) {
         final List<String> failures = replacement.validate();
         if (!failures.isEmpty()) {
-            return ReplacementFailedEvent.builder().replacement(replacement).createdAt(createdAt).failureMessages(failures).build();
+            throw new ReplacementDomainException(String.join(", ", failures));
         }
+        final Instant createdAt = clock.instant();
         replacement.initialize(createdAt);
         return ReplacementCreatedEvent.builder().replacement(replacement).createdAt(createdAt).build();
     }
@@ -45,15 +44,13 @@ public final class ReplacementDomainServiceImpl implements ReplacementDomainServ
     public ReplacementCancellationStartedEvent startReplacementCancellation(final Replacement replacement, final List<String> failures) {
         replacement.updateStatus(ReplacementStatus.CANCELLING);
         replacement.updateFailures(failures);
-        return ReplacementCancellationStartedEvent.builder().replacement(replacement).createdAt(clock.instant())
-                .failureMessages(failures).build();
+        return ReplacementCancellationStartedEvent.builder().replacement(replacement).createdAt(clock.instant()).build();
     }
 
     @Override
     public ReplacementCancelledEvent cancelReplacement(final Replacement replacement, final List<String> failures) {
         replacement.updateStatus(ReplacementStatus.CANCELLED);
         replacement.updateFailures(failures);
-        return ReplacementCancelledEvent.builder().replacement(replacement).createdAt(clock.instant())
-                .failureMessages(failures).build();
+        return ReplacementCancelledEvent.builder().replacement(replacement).createdAt(clock.instant()).build();
     }
 }

@@ -23,7 +23,6 @@ public class ReplacementApprovalSaga implements SagaStep<ApprovalResponse> {
     private final CollectionOutboxHelper collection;
     private final ReplacementDomainService domain;
     private final ReplacementDataMapper mapper;
-    private final ReplacementSagaHelper sagaHelper;
 
     @Override
     @Transactional
@@ -36,7 +35,7 @@ public class ReplacementApprovalSaga implements SagaStep<ApprovalResponse> {
         if (approval.sagaStatus() != SagaStatus.PROCESSING || saga.sagaStatus() != SagaStatus.PROCESSING) {
             throw new ReplacementDomainException("기존 사가 결과와 승인 완료 응답이 일치하지 않습니다.");
         }
-        final ReplacementApprovedEvent event = domain.approveReplacement(sagaHelper.findReplacement(response.replacementId()));
+        final ReplacementApprovedEvent event = domain.approveReplacement(repository.getById(response.replacementId()));
         repository.save(event.replacement());
         market.updateSaga(saga, SagaStatus.SUCCEEDED, saga.updateId());
         collection.updateSaga(approval, SagaStatus.SUCCEEDED);
@@ -56,7 +55,7 @@ public class ReplacementApprovalSaga implements SagaStep<ApprovalResponse> {
             throw new ReplacementDomainException("기존 사가 결과와 승인 실패 응답이 일치하지 않습니다.");
         }
         final ReplacementCancellationStartedEvent event = domain.startReplacementCancellation(
-                sagaHelper.findReplacement(response.replacementId()), response.failures());
+                repository.getById(response.replacementId()), response.failures());
         repository.save(event.replacement());
         market.updateSaga(saga, SagaStatus.COMPENSATING, saga.updateId());
         collection.updateSaga(approval, SagaStatus.COMPENSATING);

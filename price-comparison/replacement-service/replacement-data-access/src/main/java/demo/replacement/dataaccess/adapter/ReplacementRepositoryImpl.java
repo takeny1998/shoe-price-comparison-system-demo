@@ -1,12 +1,13 @@
 package demo.replacement.dataaccess.adapter;
 
-import demo.replacement.application.ports.output.repository.ReplacementRepository;
-import demo.replacement.dataaccess.repository.ReplacementJpaRepository;
-import demo.replacement.dataaccess.mapper.ReplacementDataAccessMapper;
-import demo.replacement.domain.entity.Replacement;
-import demo.replacement.dataaccess.repository.ReplacementFlowJpaRepository;
-import demo.replacement.dataaccess.entity.ReplacementFlowEntity;
 import demo.common.domain.valueobject.ReplacementId;
+import demo.replacement.application.ports.output.repository.ReplacementRepository;
+import demo.replacement.dataaccess.entity.ReplacementFlowEntity;
+import demo.replacement.dataaccess.mapper.ReplacementDataAccessMapper;
+import demo.replacement.dataaccess.repository.ReplacementFlowJpaRepository;
+import demo.replacement.dataaccess.repository.ReplacementJpaRepository;
+import demo.replacement.domain.entity.Replacement;
+import demo.replacement.domain.exception.ReplacementNotFoundException;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +17,7 @@ public final class ReplacementRepositoryImpl implements ReplacementRepository {
     private final ReplacementJpaRepository repository;
     private final ReplacementFlowJpaRepository flows;
     private final ReplacementDataAccessMapper mapper;
+
     @Override
     public void saveCreated(final Replacement replacement, final UUID flowId) {
         repository.save(mapper.toEntity(replacement));
@@ -25,6 +27,12 @@ public final class ReplacementRepositoryImpl implements ReplacementRepository {
     @Override
     public void save(final Replacement replacement) {
         repository.save(mapper.toEntity(replacement));
+    }
+
+    @Override
+    public Replacement getById(final ReplacementId id) {
+        return findById(id).orElseThrow(
+                () -> new ReplacementNotFoundException("교체 회차를 찾을 수 없습니다. ID=" + id));
     }
 
     @Override

@@ -10,6 +10,8 @@ public interface ReplacementRepository {
 
     void save(Replacement replacement);
 
+    Replacement getById(ReplacementId id);
+
     Optional<Replacement> findById(ReplacementId id);
 
     Optional<ReplacementId> findByFlowId(UUID flowId);

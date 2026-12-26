@@ -24,7 +24,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
@@ -42,14 +41,14 @@ class ReplacementUpdateSagaTest {
     private final MarketOutboxHelper market = mock(MarketOutboxHelper.class);
     private final CollectionOutboxHelper collection = mock(CollectionOutboxHelper.class);
     private final ReplacementUpdateSaga saga = new ReplacementUpdateSaga(repository, market, collection,
-            domain, new ReplacementDataMapper(), new ReplacementSagaHelper(repository));
+            domain, new ReplacementDataMapper());
     private final UUID sagaId = UUID.randomUUID();
     private final UUID updateId = UUID.randomUUID();
     private final UUID flow = UUID.randomUUID();
 
     private MarketOutboxMessage original(SagaStatus status, UUID change) {
         domain.createReplacement(replacement);
-        when(repository.findById(replacement.replacementId())).thenReturn(Optional.of(replacement));
+        when(repository.getById(replacement.replacementId())).thenReturn(replacement);
         var request = new MarketOutboxMessage(UUID.randomUUID(), flow, sagaId, replacement.replacementId().value(),
                 now, MarketOutboxMessage.UPDATE, "{}", change, status, OutboxStatus.COMPLETED);
         when(market.getSaga(sagaId, MarketOutboxMessage.UPDATE)).thenReturn(request);

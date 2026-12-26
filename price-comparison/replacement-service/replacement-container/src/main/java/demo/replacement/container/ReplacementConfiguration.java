@@ -6,7 +6,6 @@ import demo.common.messaging.MessageBus;
 import demo.replacement.application.ReplacementApplicationServiceImpl;
 import demo.replacement.application.ReplacementApprovalSaga;
 import demo.replacement.application.ReplacementMessageListenerImpl;
-import demo.replacement.application.ReplacementSagaHelper;
 import demo.replacement.application.ReplacementUpdateSaga;
 import demo.replacement.application.mapper.ReplacementDataMapper;
 import demo.replacement.application.outbox.scheduler.collection.CollectionOutboxHelper;
@@ -125,22 +124,17 @@ public class ReplacementConfiguration {
     }
 
     @Bean
-    ReplacementSagaHelper replacementSagaHelper(final ReplacementRepositoryImpl repository) {
-        return new ReplacementSagaHelper(repository);
-    }
-
-    @Bean
     ReplacementUpdateSaga replacementUpdateSaga(final ReplacementRepositoryImpl repository, final MarketOutboxHelper market,
             final CollectionOutboxHelper collection, final ReplacementDomainServiceImpl domain,
-            final ReplacementDataMapper mapper, final ReplacementSagaHelper sagaHelper) {
-        return new ReplacementUpdateSaga(repository, market, collection, domain, mapper, sagaHelper);
+            final ReplacementDataMapper mapper) {
+        return new ReplacementUpdateSaga(repository, market, collection, domain, mapper);
     }
 
     @Bean
     ReplacementApprovalSaga replacementApprovalSaga(final ReplacementRepositoryImpl repository, final MarketOutboxHelper market,
             final CollectionOutboxHelper collection, final ReplacementDomainServiceImpl domain,
-            final ReplacementDataMapper mapper, final ReplacementSagaHelper sagaHelper) {
-        return new ReplacementApprovalSaga(repository, market, collection, domain, mapper, sagaHelper);
+            final ReplacementDataMapper mapper) {
+        return new ReplacementApprovalSaga(repository, market, collection, domain, mapper);
     }
 
     @Bean

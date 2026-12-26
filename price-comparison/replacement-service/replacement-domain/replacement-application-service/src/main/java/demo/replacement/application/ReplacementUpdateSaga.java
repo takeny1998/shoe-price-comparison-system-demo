@@ -25,7 +25,6 @@ public class ReplacementUpdateSaga implements SagaStep<UpdateResponse> {
     private final CollectionOutboxHelper collection;
     private final ReplacementDomainService domain;
     private final ReplacementDataMapper mapper;
-    private final ReplacementSagaHelper sagaHelper;
 
     @Override
     @Transactional
@@ -42,7 +41,7 @@ public class ReplacementUpdateSaga implements SagaStep<UpdateResponse> {
             }
             throw new ReplacementDomainException("기존 시장 사가 결과와 변경 완료 응답이 일치하지 않습니다.");
         }
-        final ReplacementUpdatedEvent event = domain.updateReplacement(sagaHelper.findReplacement(response.replacementId()));
+        final ReplacementUpdatedEvent event = domain.updateReplacement(repository.getById(response.replacementId()));
         repository.save(event.replacement());
         market.updateSaga(saga, SagaStatus.PROCESSING, response.updateId());
         collection.saveApprovalOutboxMessage(mapper.toApproval(event), saga.flowId(), saga.sagaId(), event.createdAt());
@@ -69,7 +68,7 @@ public class ReplacementUpdateSaga implements SagaStep<UpdateResponse> {
                 throw new ReplacementDomainException("시장 보상 응답을 처리할 수 있는 사가 단계가 아닙니다.");
             }
             final ReplacementCancelledEvent event = domain.cancelReplacement(
-                    sagaHelper.findReplacement(response.replacementId()), response.failures());
+                    repository.getById(response.replacementId()), response.failures());
             repository.save(event.replacement());
             market.updateSaga(saga, SagaStatus.COMPENSATED, response.updateId());
             market.updateSaga(cancellation, SagaStatus.COMPENSATED, null);
@@ -85,7 +84,7 @@ public class ReplacementUpdateSaga implements SagaStep<UpdateResponse> {
             throw new ReplacementDomainException("기존 시장 사가 결과와 변경 실패 응답이 일치하지 않습니다.");
         }
         final ReplacementCancelledEvent event = domain.cancelReplacement(
-                sagaHelper.findReplacement(response.replacementId()), response.failures());
+                repository.getById(response.replacementId()), response.failures());
         repository.save(event.replacement());
         market.updateSaga(saga, SagaStatus.COMPENSATED, response.updateId());
     }

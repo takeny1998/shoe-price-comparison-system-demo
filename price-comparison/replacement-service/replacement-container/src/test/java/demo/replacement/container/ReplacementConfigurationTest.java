@@ -5,12 +5,14 @@ import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.ReplacementApprovalStatus;
+import demo.common.domain.valueobject.ReplacementId;
 import demo.common.domain.valueobject.TradeType;
 import demo.common.domain.valueobject.UpdateStatus;
 import demo.common.messaging.MemoryMessageBus;
 import demo.common.messaging.MessageBus;
 import demo.replacement.application.ports.input.message.listener.ReplacementMessageListener;
 import demo.replacement.application.ports.output.repository.ReplacementRepository;
+import demo.replacement.domain.exception.ReplacementNotFoundException;
 import demo.replacement.domain.valueobject.ReplacementStatus;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
@@ -59,6 +61,9 @@ class ReplacementConfigurationTest {
             listener.createReplacement(request);
             listener.createReplacement(request);
             var repo = context.getBean(ReplacementRepository.class);
+            var missing = new ReplacementId(UUID.randomUUID());
+            assertTrue(repo.findById(missing).isEmpty());
+            assertThrows(ReplacementNotFoundException.class, () -> repo.getById(missing));
             var id = repo.findByFlowId(flow).orElseThrow();
             var saga = sql.queryForObject("select saga_id from market_outbox", UUID.class);
             var result = new ReplacementMessageListener.UpdateResponse(saga, id, UUID.randomUUID(),

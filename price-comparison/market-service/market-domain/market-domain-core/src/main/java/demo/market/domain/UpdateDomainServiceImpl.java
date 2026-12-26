@@ -4,6 +4,7 @@ import demo.common.domain.valueobject.UpdateStatus;
 import demo.market.domain.entity.Item;
 import demo.market.domain.entity.ItemHistory;
 import demo.market.domain.entity.Update;
+import demo.market.domain.event.UpdateAlreadyConfirmedEvent;
 import demo.market.domain.event.UpdateCancelledEvent;
 import demo.market.domain.event.UpdateCompletedEvent;
 import demo.market.domain.event.UpdateConfirmedEvent;
@@ -36,8 +37,7 @@ public final class UpdateDomainServiceImpl implements UpdateDomainService {
         final List<String> failures = validateFreshness(update, current);
         update.initialize(now);
         if (!failures.isEmpty()) {
-            update.updateFailures(failures);
-            update.updateStatus(UpdateStatus.FAILED);
+            update.fail(failures);
             return UpdateFailedEvent.builder().update(update).updateId(update.updateId())
                     .failureMessages(failures).createdAt(now).build();
         }
@@ -64,8 +64,7 @@ public final class UpdateDomainServiceImpl implements UpdateDomainService {
             target.update(update.updateId(), requested.price(), update.revision(), update.collectedAt(), update.validUntil());
         }
         changed.add(target);
-        update.updateHistories(histories);
-        update.updateStatus(UpdateStatus.COMPLETED);
+        update.complete(histories);
         return UpdateCompletedEvent.builder().update(update).changedItems(changed).createdAt(now).build();
     }
 
@@ -110,20 +109,20 @@ public final class UpdateDomainServiceImpl implements UpdateDomainService {
                 changed.add(item);
             }
         }
-        update.updateStatus(UpdateStatus.CANCELLED);
+        update.cancel();
         return UpdateCancelledEvent.builder().update(update).changedItems(changed).createdAt(clock.instant()).build();
     }
 
     @Override
-    public @Nullable UpdateConfirmedEvent confirmUpdate(final Update update) {
+    public UpdateEvent confirmUpdate(final Update update) {
         if (update.status() != UpdateStatus.COMPLETED) {
             throw new MarketDomainException("완료된 변경만 확정할 수 있습니다.");
         }
         if (update.confirmedAt() != null) {
-            return null;
+            return UpdateAlreadyConfirmedEvent.builder().update(update).createdAt(clock.instant()).build();
         }
         final Instant now = clock.instant();
-        update.updateConfirmedAt(now);
+        update.confirm(now);
         return UpdateConfirmedEvent.builder().update(update).createdAt(now).build();
     }
 

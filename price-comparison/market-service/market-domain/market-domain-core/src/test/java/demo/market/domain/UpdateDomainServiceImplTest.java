@@ -7,6 +7,8 @@ import demo.common.domain.valueobject.ReplacementId;
 import demo.common.domain.valueobject.TradeType;
 import demo.common.domain.valueobject.UpdateStatus;
 import demo.market.domain.entity.Update;
+import demo.market.domain.event.UpdateAlreadyConfirmedEvent;
+import demo.market.domain.event.UpdateConfirmedEvent;
 import demo.market.domain.event.UpdateFailedEvent;
 import demo.market.domain.exception.MarketDomainException;
 import demo.market.domain.valueobject.UpdateItem;
@@ -71,8 +73,11 @@ class UpdateDomainServiceImplTest {
         assertEquals(first.updateId(), item.updateId());
         assertEquals(new Money(BigDecimal.valueOf(100)), item.price());
         assertTrue(item.active());
-        assertNotNull(service.confirmUpdate(first));
-        assertNull(service.confirmUpdate(first));
+        assertInstanceOf(UpdateConfirmedEvent.class, service.confirmUpdate(first));
+        var confirmedAt = first.confirmedAt();
+        var later = new UpdateDomainServiceImpl(Clock.fixed(now.plusSeconds(1), ZoneOffset.UTC));
+        assertInstanceOf(UpdateAlreadyConfirmedEvent.class, later.confirmUpdate(first));
+        assertEquals(confirmedAt, first.confirmedAt());
         assertThrows(MarketDomainException.class, () -> service.cancelUpdate(first, items, Map.of()));
         assertThrows(MarketDomainException.class, () -> service.confirmUpdate(next));
     }

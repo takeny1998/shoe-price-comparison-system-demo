@@ -92,12 +92,9 @@ public final class Comparison extends AggregateRoot<@Nullable ComparisonId> {
         return current;
     }
 
-    public void updateProfits(final List<Profit> next) {
-        profits = List.copyOf(next);
-    }
-
-    public void updateStatus(final ComparisonStatus next) {
-        status = next;
+    public void complete(final List<Profit> results) {
+        profits = List.copyOf(results);
+        status = ComparisonStatus.COMPLETED;
     }
 
     public Profit constructProfit(final Item buying, final Item selling, final Money amount) {

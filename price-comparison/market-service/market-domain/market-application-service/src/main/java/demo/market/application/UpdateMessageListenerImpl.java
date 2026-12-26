@@ -84,11 +84,9 @@ public class UpdateMessageListenerImpl implements MarketMessageListener {
     public void confirmUpdate(final ConfirmRequest request) {
         final Update update = updates.findByReplacementId(request.replacementId()).orElseThrow(
                 () -> new MarketNotFoundException("변경을 찾을 수 없습니다. 교체 ID=" + request.replacementId()));
-        final UpdateConfirmedEvent event = domain.confirmUpdate(update);
-        if (event == null) {
-            return;
+        if (domain.confirmUpdate(update) instanceof UpdateConfirmedEvent event) {
+            updates.save(event.update());
+            comparisonOutbox.saveComparisonOutboxMessage(event.update().updateId());
         }
-        updates.save(event.update());
-        comparisonOutbox.saveComparisonOutboxMessage(event.update().updateId());
     }
 }

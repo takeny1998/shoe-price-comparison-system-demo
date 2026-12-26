@@ -8,7 +8,6 @@ import demo.market.domain.entity.Profit;
 import demo.market.domain.event.ComparisonCompletedEvent;
 import demo.market.domain.event.ComparisonEvent;
 import demo.market.domain.event.ComparisonFailedEvent;
-import demo.market.domain.valueobject.ComparisonStatus;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -51,8 +50,7 @@ public final class ComparisonDomainServiceImpl implements ComparisonDomainServic
                 }
             }
         }
-        comparison.updateProfits(profits);
-        comparison.updateStatus(ComparisonStatus.COMPLETED);
+        comparison.complete(profits);
         return ComparisonCompletedEvent.builder().comparison(comparison).createdAt(now).build();
     }
 }

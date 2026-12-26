@@ -104,19 +104,21 @@ public final class Update extends AggregateRoot<@Nullable UpdateId> {
         return current;
     }
 
-    public void updateHistories(final List<ItemHistory> next) {
-        histories = List.copyOf(next);
+    public void complete(final List<ItemHistory> previousItems) {
+        histories = List.copyOf(previousItems);
+        status = UpdateStatus.COMPLETED;
     }
 
-    public void updateFailures(final List<String> failures) {
+    public void fail(final List<String> failures) {
         failureMessages = List.copyOf(failures);
+        status = UpdateStatus.FAILED;
     }
 
-    public void updateStatus(final UpdateStatus next) {
-        status = next;
+    public void cancel() {
+        status = UpdateStatus.CANCELLED;
     }
 
-    public void updateConfirmedAt(final Instant now) {
+    public void confirm(final Instant now) {
         confirmedAt = now;
     }
 }

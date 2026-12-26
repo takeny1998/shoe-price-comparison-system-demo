@@ -3,6 +3,7 @@ package demo.replacement.application.outbox.scheduler.collection;
 import demo.replacement.application.outbox.model.collection.CollectionOutboxMessage;
 import demo.replacement.application.outbox.model.collection.ReplacementApprovalEventPayload;
 import demo.replacement.application.ports.output.repository.CollectionOutboxRepository;
+import demo.replacement.domain.exception.ReplacementNotFoundException;
 import demo.outbox.OutboxJson;
 import demo.outbox.OutboxStatus;
 import demo.saga.SagaStatus;
@@ -25,8 +26,14 @@ public class CollectionOutboxHelper {
     }
 
     @Transactional(readOnly = true)
-    public Optional<CollectionOutboxMessage> findSaga(final UUID sagaId, final SagaStatus status) {
-        return repository.findBySagaIdAndTypeAndSagaStatus(sagaId, CollectionOutboxMessage.APPROVAL, status);
+    public Optional<CollectionOutboxMessage> findSaga(final UUID sagaId) {
+        return repository.findBySagaIdAndType(sagaId, CollectionOutboxMessage.APPROVAL);
+    }
+
+    @Transactional(readOnly = true)
+    public CollectionOutboxMessage getSaga(final UUID sagaId) {
+        return repository.findBySagaIdAndType(sagaId, CollectionOutboxMessage.APPROVAL).orElseThrow(
+                () -> new ReplacementNotFoundException("승인 사가 기록을 찾을 수 없습니다. ID=" + sagaId));
     }
 
     @Transactional

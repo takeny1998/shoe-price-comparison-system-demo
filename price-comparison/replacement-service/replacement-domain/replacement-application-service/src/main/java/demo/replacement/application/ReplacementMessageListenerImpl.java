@@ -46,17 +46,27 @@ public class ReplacementMessageListenerImpl implements ReplacementMessageListene
 
     @Override
     public void onUpdateCompleted(final UpdateResponse response) {
+        validateUpdateResponse(response);
         update.process(response);
     }
 
     @Override
     public void onUpdateFailed(final UpdateResponse response) {
+        validateUpdateResponse(response);
         update.rollback(response);
     }
 
     @Override
     public void onUpdateCancelled(final UpdateResponse response) {
+        validateUpdateResponse(response);
         update.rollback(response);
+    }
+
+    private void validateUpdateResponse(final UpdateResponse response) {
+        final Set<ConstraintViolation<UpdateResponse>> violations = validator.validate(response);
+        if (!violations.isEmpty()) {
+            throw new ConstraintViolationException(violations);
+        }
     }
 
     @Override

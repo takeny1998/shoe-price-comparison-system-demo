@@ -30,7 +30,7 @@ public final class UpdateRepositoryImpl implements UpdateRepository {
     }
 
     @Override
-    public Map<UpdateId, UpdateStatus> findStatusesByIds(final List<UpdateId> ids) {
+    public Map<UpdateId, UpdateStatus> getStatusesByIds(final List<UpdateId> ids) {
         if (ids.isEmpty()) {
             return Map.of();
         }
@@ -38,6 +38,11 @@ public final class UpdateRepositoryImpl implements UpdateRepository {
         for (final UpdateJpaRepository.StatusView row : repository.findStatusesByIds(
                 ids.stream().map(UpdateId::value).toList())) {
             statuses.put(new UpdateId(row.getId()), row.getStatus());
+        }
+        for (final UpdateId id : ids) {
+            if (!statuses.containsKey(id)) {
+                throw new MarketNotFoundException("이력의 선행 변경을 찾을 수 없습니다. 변경 ID=" + id);
+            }
         }
         return statuses;
     }

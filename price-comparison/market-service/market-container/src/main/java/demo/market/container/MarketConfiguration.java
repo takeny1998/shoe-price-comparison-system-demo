@@ -3,6 +3,7 @@ package demo.market.container;
 import demo.common.messaging.MessageBus;
 import demo.common.messaging.MarketMessages;
 import demo.market.application.UpdateMessageListenerImpl;
+import demo.market.application.ports.input.message.listener.MarketMessageListener;
 import demo.market.application.ComparisonMessageListenerImpl;
 import demo.market.application.UpdateConfirmedEventListener;
 import demo.market.application.mapper.ComparisonDataMapper;
@@ -173,14 +174,14 @@ public class MarketConfiguration {
 
     @Bean
     UpdateRequestMemoryListener marketUpdateRequestListener(
-            final UpdateMessageListenerImpl update,
+            final MarketMessageListener update,
             final UpdateMessagingDataMapper updateMessagingDataMapper) {
         return new UpdateRequestMemoryListener(update, updateMessagingDataMapper);
     }
 
     @Bean
     UpdateConfirmMemoryListener marketUpdateConfirmListener(
-            final UpdateMessageListenerImpl update,
+            final MarketMessageListener update,
             final MarketMessagingDataMapper marketMessagingDataMapper) {
         return new UpdateConfirmMemoryListener(update, marketMessagingDataMapper);
     }

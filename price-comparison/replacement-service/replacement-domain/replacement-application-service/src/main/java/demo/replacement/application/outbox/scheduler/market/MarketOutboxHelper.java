@@ -5,12 +5,12 @@ import demo.replacement.application.outbox.model.market.UpdateEventPayload;
 import demo.replacement.application.outbox.model.market.UpdateCancellationEventPayload;
 import demo.replacement.application.outbox.model.market.UpdateConfirmEventPayload;
 import demo.replacement.application.ports.output.repository.MarketOutboxRepository;
+import demo.replacement.domain.exception.ReplacementNotFoundException;
 import demo.outbox.OutboxJson;
 import demo.outbox.OutboxStatus;
 import demo.saga.SagaStatus;
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -40,8 +40,9 @@ public class MarketOutboxHelper {
     }
 
     @Transactional(readOnly = true)
-    public Optional<MarketOutboxMessage> findSaga(final UUID sagaId, final String type, final SagaStatus status) {
-        return repository.findBySagaIdAndTypeAndSagaStatus(sagaId, type, status);
+    public MarketOutboxMessage getSaga(final UUID sagaId, final String type) {
+        return repository.findBySagaIdAndType(sagaId, type).orElseThrow(
+                () -> new ReplacementNotFoundException("시장 사가 기록을 찾을 수 없습니다. ID=" + sagaId + ", 유형=" + type));
     }
 
     @Transactional

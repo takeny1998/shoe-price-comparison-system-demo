@@ -12,7 +12,7 @@ import demo.replacement.domain.event.ReplacementApprovedEvent;
 import demo.replacement.domain.event.ReplacementCancellationStartedEvent;
 import demo.saga.SagaStatus;
 import demo.saga.SagaStep;
-import java.util.Optional;
+import demo.replacement.domain.exception.ReplacementDomainException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,21 +28,13 @@ public class ReplacementApprovalSaga implements SagaStep<ApprovalResponse> {
     @Override
     @Transactional
     public void process(final ApprovalResponse response) {
-        final Optional<CollectionOutboxMessage> current = collection.findSaga(response.sagaId(), SagaStatus.PROCESSING);
-        if (current.isEmpty()) {
+        final CollectionOutboxMessage approval = getApprovalSaga(response);
+        final MarketOutboxMessage saga = market.getSaga(response.sagaId(), MarketOutboxMessage.UPDATE);
+        if (approval.sagaStatus() == SagaStatus.SUCCEEDED && saga.sagaStatus() == SagaStatus.SUCCEEDED) {
             return;
         }
-        final CollectionOutboxMessage approval = current.get();
-        if (!approval.replacementId().equals(response.replacementId().value())) {
-            return;
-        }
-        final Optional<MarketOutboxMessage> update = market.findSaga(response.sagaId(), MarketOutboxMessage.UPDATE, SagaStatus.PROCESSING);
-        if (update.isEmpty()) {
-            return;
-        }
-        final MarketOutboxMessage saga = update.get();
-        if (!saga.replacementId().equals(response.replacementId().value())) {
-            return;
+        if (approval.sagaStatus() != SagaStatus.PROCESSING || saga.sagaStatus() != SagaStatus.PROCESSING) {
+            throw new ReplacementDomainException("기존 사가 결과와 승인 완료 응답이 일치하지 않습니다.");
         }
         final ReplacementApprovedEvent event = domain.approveReplacement(sagaHelper.findReplacement(response.replacementId()));
         repository.save(event.replacement());
@@ -54,21 +46,14 @@ public class ReplacementApprovalSaga implements SagaStep<ApprovalResponse> {
     @Override
     @Transactional
     public void rollback(final ApprovalResponse response) {
-        final Optional<CollectionOutboxMessage> current = collection.findSaga(response.sagaId(), SagaStatus.PROCESSING);
-        if (current.isEmpty()) {
+        final CollectionOutboxMessage approval = getApprovalSaga(response);
+        final MarketOutboxMessage saga = market.getSaga(response.sagaId(), MarketOutboxMessage.UPDATE);
+        if ((approval.sagaStatus() == SagaStatus.COMPENSATING && saga.sagaStatus() == SagaStatus.COMPENSATING)
+                || (approval.sagaStatus() == SagaStatus.COMPENSATED && saga.sagaStatus() == SagaStatus.COMPENSATED)) {
             return;
         }
-        final CollectionOutboxMessage approval = current.get();
-        if (!approval.replacementId().equals(response.replacementId().value())) {
-            return;
-        }
-        final Optional<MarketOutboxMessage> update = market.findSaga(response.sagaId(), MarketOutboxMessage.UPDATE, SagaStatus.PROCESSING);
-        if (update.isEmpty()) {
-            return;
-        }
-        final MarketOutboxMessage saga = update.get();
-        if (!saga.replacementId().equals(response.replacementId().value())) {
-            return;
+        if (approval.sagaStatus() != SagaStatus.PROCESSING || saga.sagaStatus() != SagaStatus.PROCESSING) {
+            throw new ReplacementDomainException("기존 사가 결과와 승인 실패 응답이 일치하지 않습니다.");
         }
         final ReplacementCancellationStartedEvent event = domain.startReplacementCancellation(
                 sagaHelper.findReplacement(response.replacementId()), response.failures());
@@ -76,5 +61,13 @@ public class ReplacementApprovalSaga implements SagaStep<ApprovalResponse> {
         market.updateSaga(saga, SagaStatus.COMPENSATING, saga.updateId());
         collection.updateSaga(approval, SagaStatus.COMPENSATING);
         market.saveCancellationOutboxMessage(mapper.toCancellation(event), saga.flowId(), saga.sagaId(), event.createdAt());
+    }
+
+    private CollectionOutboxMessage getApprovalSaga(final ApprovalResponse response) {
+        final CollectionOutboxMessage approval = collection.getSaga(response.sagaId());
+        if (!approval.replacementId().equals(response.replacementId().value())) {
+            throw new ReplacementDomainException("승인 응답의 교체 ID가 원래 요청과 일치하지 않습니다.");
+        }
+        return approval;
     }
 }

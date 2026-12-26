@@ -8,7 +8,6 @@ import demo.outbox.OutboxStatus;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import demo.saga.SagaStatus;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -21,8 +20,8 @@ public final class MarketOutboxRepositoryImpl implements MarketOutboxRepository 
     }
 
     @Override
-    public Optional<MarketOutboxMessage> findBySagaIdAndTypeAndSagaStatus(final UUID sagaId, final String type, final SagaStatus status) {
-        return repository.findFirstBySagaIdAndTypeAndSagaStatusOrderByCreatedAtAscMessageIdAsc(sagaId, type, status)
+    public Optional<MarketOutboxMessage> findBySagaIdAndType(final UUID sagaId, final String type) {
+        return repository.findFirstBySagaIdAndTypeOrderByCreatedAtAscMessageIdAsc(sagaId, type)
                 .map(mapper::toDomain);
     }
 

@@ -103,9 +103,6 @@ public final class UpdateDomainServiceImpl implements UpdateDomainService {
                 }
                 if (previous.active()) {
                     final UpdateStatus status = predecessorStatuses.get(previous.previousUpdateId());
-                    if (status == null) {
-                        throw new MarketDomainException("이력의 선행 변경을 찾을 수 없습니다. 변경 ID=" + previous.previousUpdateId());
-                    }
                     if (status != UpdateStatus.COMPLETED) {
                         item.updateActive(false);
                         changed.add(item);
@@ -115,8 +112,6 @@ public final class UpdateDomainServiceImpl implements UpdateDomainService {
                 item.updateHistory(previous);
                 changed.add(item);
             }
-        } else if (update.status() != UpdateStatus.FAILED) {
-            throw new MarketDomainException("결과가 확정된 변경만 취소할 수 있습니다.");
         }
         update.updateStatus(UpdateStatus.CANCELLED);
         return UpdateCancelledEvent.builder().update(update).changedItems(changed).createdAt(clock.instant()).build();
@@ -125,7 +120,7 @@ public final class UpdateDomainServiceImpl implements UpdateDomainService {
     @Override
     public @Nullable UpdateConfirmedEvent confirmUpdate(final Update update) {
         if (update.status() != UpdateStatus.COMPLETED) {
-            return null;
+            throw new MarketDomainException("완료된 변경만 확정할 수 있습니다.");
         }
         if (update.confirmedAt() != null) {
             return null;

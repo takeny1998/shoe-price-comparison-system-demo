@@ -114,6 +114,15 @@ public final class Replacement extends AggregateRoot<@Nullable ReplacementId> {
     }
 
     public void updateStatus(final ReplacementStatus next) {
+        final boolean allowed = switch (status()) {
+            case PENDING -> next == ReplacementStatus.UPDATED || next == ReplacementStatus.CANCELLED;
+            case UPDATED -> next == ReplacementStatus.APPROVED || next == ReplacementStatus.CANCELLING;
+            case CANCELLING -> next == ReplacementStatus.CANCELLED;
+            case APPROVED, CANCELLED -> false;
+        };
+        if (!allowed) {
+            throw new ReplacementDomainException("허용되지 않는 교체 상태 전이입니다.");
+        }
         status = next;
     }
 

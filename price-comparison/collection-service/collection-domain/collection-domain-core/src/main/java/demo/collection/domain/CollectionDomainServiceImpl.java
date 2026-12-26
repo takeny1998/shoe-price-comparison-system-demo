@@ -57,7 +57,7 @@ public final class CollectionDomainServiceImpl implements CollectionDomainServic
     public @Nullable CollectionItemUpdatedEvent updateItem(final Product product, final Collection collection,
                                                          final ItemId itemId) {
         if (!collection.id().equals(product.collectionId())) {
-            return null;
+            throw new CollectionDomainException("현재 수집만 식별할 수 있습니다.");
         }
         if (itemId.equals(collection.itemId())) {
             return null;

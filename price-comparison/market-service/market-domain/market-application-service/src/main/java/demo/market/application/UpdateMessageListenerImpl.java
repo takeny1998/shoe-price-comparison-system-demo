@@ -72,7 +72,7 @@ public class UpdateMessageListenerImpl implements MarketMessageListener {
                 predecessorIds.add(history.previousUpdateId());
             }
         }
-        final Map<UpdateId, UpdateStatus> statuses = updates.findStatusesByIds(predecessorIds);
+        final Map<UpdateId, UpdateStatus> statuses = updates.getStatusesByIds(predecessorIds);
         final UpdateEvent event = domain.cancelUpdate(update, items.findAllByProductId(update.productId()), statuses);
         items.saveAll(event.changedItems());
         updates.save(event.update());

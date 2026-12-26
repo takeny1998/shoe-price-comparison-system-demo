@@ -7,6 +7,7 @@ import demo.replacement.application.ReplacementApplicationServiceImpl;
 import demo.replacement.application.ReplacementApprovalSaga;
 import demo.replacement.application.ReplacementUpdateSaga;
 import demo.replacement.application.ReplacementMessageListenerImpl;
+import demo.replacement.application.ports.input.message.listener.ReplacementMessageListener;
 import demo.replacement.application.ReplacementSagaHelper;
 import demo.replacement.application.mapper.ReplacementDataMapper;
 import demo.replacement.application.outbox.scheduler.market.MarketOutboxHelper;
@@ -140,19 +141,19 @@ public class ReplacementConfiguration {
     }
 
     @Bean
-    ReplacementRequestMemoryListener replacementRequestListener(final ReplacementMessageListenerImpl listener,
+    ReplacementRequestMemoryListener replacementRequestListener(final ReplacementMessageListener listener,
                                                                final ReplacementMessagingDataMapper mapper) {
         return new ReplacementRequestMemoryListener(listener, mapper);
     }
 
     @Bean
-    UpdateResponseMemoryListener replacementUpdateResponseListener(final ReplacementMessageListenerImpl listener,
+    UpdateResponseMemoryListener replacementUpdateResponseListener(final ReplacementMessageListener listener,
                                                                  final ReplacementMessagingDataMapper mapper) {
         return new UpdateResponseMemoryListener(listener, mapper);
     }
 
     @Bean
-    CollectionApprovalResponseMemoryListener replacementApprovalResponseListener(final ReplacementMessageListenerImpl listener,
+    CollectionApprovalResponseMemoryListener replacementApprovalResponseListener(final ReplacementMessageListener listener,
                                                                                 final ReplacementMessagingDataMapper mapper) {
         return new CollectionApprovalResponseMemoryListener(listener, mapper);
     }

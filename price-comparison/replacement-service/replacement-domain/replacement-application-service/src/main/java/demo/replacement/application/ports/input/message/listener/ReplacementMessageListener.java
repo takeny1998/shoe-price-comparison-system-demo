@@ -43,6 +43,11 @@ public interface ReplacementMessageListener {
         public UpdateResponse {
             failures = List.copyOf(failures);
         }
+
+        @AssertTrue(message = "변경 완료 또는 취소 응답에는 변경 ID가 필요합니다.")
+        public boolean isUpdateIdentityValid() {
+            return status == UpdateStatus.FAILED || updateId != null;
+        }
     }
 
     record ApprovalResponse(UUID sagaId, ReplacementId replacementId,

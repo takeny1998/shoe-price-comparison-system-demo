@@ -2,6 +2,7 @@ package demo.collection.container;
 
 import demo.collection.application.CollectionApplicationServiceImpl;
 import demo.collection.application.CollectionMessageListenerImpl;
+import demo.collection.application.ports.input.message.listener.CollectionMessageListener;
 import demo.collection.application.mapper.CollectionDataMapper;
 import demo.collection.application.outbox.scheduler.replacement.ReplacementOutboxHelper;
 import demo.collection.application.outbox.scheduler.replacement.ReplacementOutboxScheduler;
@@ -138,7 +139,7 @@ public class CollectionConfiguration {
 
     @Bean
     CollectionApprovalRequestMemoryListener collectionApprovalListener(
-            final CollectionMessageListenerImpl listener, final CollectionMessagingDataMapper mapper) {
+            final CollectionMessageListener listener, final CollectionMessagingDataMapper mapper) {
         return new CollectionApprovalRequestMemoryListener(listener, mapper);
     }
 

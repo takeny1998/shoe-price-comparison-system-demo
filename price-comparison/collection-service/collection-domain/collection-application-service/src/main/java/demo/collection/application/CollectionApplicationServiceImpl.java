@@ -42,7 +42,7 @@ public class CollectionApplicationServiceImpl implements CollectionApplicationSe
         final Product product = products.findByMarket(command.marketId(), command.tradeType())
                 .orElseGet(() -> {
                     final Product created = mapper.toProduct(command);
-                    domain.createProduct(created);
+                    created.initialize();
                     return created;
                 });
         final Collection created = domain.createCollection(product, mapper.toCollection(command, product.productId()))

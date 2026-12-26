@@ -11,8 +11,6 @@ import demo.common.domain.valueobject.ReplacementId;
 import org.jspecify.annotations.Nullable;
 
 public interface CollectionDomainService {
-    void createProduct(Product product);
-
     CollectionCreatedEvent createCollection(Product product, Collection collection);
 
     @Nullable CollectionItemUpdatedEvent updateItem(Product product, Collection collection, ItemId itemId);

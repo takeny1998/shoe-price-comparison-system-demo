@@ -25,11 +25,6 @@ public final class CollectionDomainServiceImpl implements CollectionDomainServic
     private final Clock clock;
 
     @Override
-    public void createProduct(final Product product) {
-        product.initialize();
-    }
-
-    @Override
     public CollectionCreatedEvent createCollection(final Product product, final Collection collection) {
         if (!product.productId().equals(collection.productId())) {
             throw new CollectionDomainException("수집이 해당 상품에 속하지 않습니다.");
@@ -74,12 +69,8 @@ public final class CollectionDomainServiceImpl implements CollectionDomainServic
     public ReplacementApprovalEvent approveReplacement(final Product product, final Collection collection,
                                                        final ReplacementId replacementId, final long revision) {
         final List<String> failures = new ArrayList<>();
-        if (!collection.id().equals(product.collectionId())) {
-            failures.add("요청한 수집이 현재 수집이 아닙니다.");
-        }
-        if (collection.revision() != revision) {
-            failures.add("수집 식별 순서가 일치하지 않습니다.");
-        }
+        validateCurrentCollection(product, collection, failures);
+        validateRevision(collection, revision, failures);
         final Instant createdAt = clock.instant();
         if (!failures.isEmpty()) {
             return ReplacementApprovalFailedEvent.builder()
@@ -110,5 +101,17 @@ public final class CollectionDomainServiceImpl implements CollectionDomainServic
                 .approval(approval)
                 .createdAt(createdAt)
                 .build();
+    }
+
+    private void validateCurrentCollection(final Product product, final Collection collection, final List<String> failures) {
+        if (!collection.id().equals(product.collectionId())) {
+            failures.add("요청한 수집이 현재 수집이 아닙니다.");
+        }
+    }
+
+    private void validateRevision(final Collection collection, final long revision, final List<String> failures) {
+        if (collection.revision() != revision) {
+            failures.add("수집 식별 순서가 일치하지 않습니다.");
+        }
     }
 }

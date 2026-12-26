@@ -8,9 +8,16 @@ import demo.common.domain.valueobject.TradeType;
 import demo.common.messaging.MemoryMessageBus;
 import demo.common.messaging.MessageBus;
 import demo.market.application.outbox.scheduler.comparison.ComparisonOutboxScheduler;
+import demo.market.application.ports.input.handler.query.ProfitQueryHandler;
 import demo.market.application.ports.input.message.listener.MarketMessageListener;
 import demo.market.application.ports.output.repository.UpdateRepository;
+import demo.market.dataaccess.entity.ComparisonEntity;
+import demo.market.dataaccess.entity.ProfitEntity;
+import demo.market.dataaccess.mapper.ComparisonDataAccessMapper;
+import demo.market.dataaccess.repository.ComparisonJpaRepository;
 import demo.market.domain.exception.MarketNotFoundException;
+import demo.market.domain.valueobject.ComparisonStatus;
+import demo.market.domain.valueobject.ProfitId;
 import demo.market.domain.valueobject.UpdateId;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
@@ -34,17 +41,50 @@ class MarketConfigurationTest {
     private final Instant now = Instant.parse("2026-12-05T00:01:00Z");
     private final Clock clock = Clock.fixed(now, ZoneOffset.UTC);
 
+    private AnnotationConfigApplicationContext marketContext() {
+        var context = new AnnotationConfigApplicationContext();
+        context.registerBean(Clock.class, () -> clock);
+        context.registerBean(MessageBus.class, () -> new MemoryMessageBus());
+        context.registerBean(ValidatorFactory.class, () -> Validation.byDefaultProvider().configure()
+                .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory());
+        context.registerBean(Validator.class, () -> context.getBean(ValidatorFactory.class).getValidator());
+        context.register(MarketConfiguration.class);
+        context.refresh();
+        return context;
+    }
+
+    @Test
+    void readsOnlyTheRequestedItemAndKeepsOriginalPriceSources() {
+        try (var context = marketContext()) {
+            var target = new ItemId(UUID.randomUUID());
+            var other = new ItemId(UUID.randomUUID());
+            var buying = UUID.randomUUID();
+            var selling = UUID.randomUUID();
+            var profit = ProfitEntity.builder().id(UUID.randomUUID()).itemId(target.value())
+                    .buyingUpdateId(buying).sellingUpdateId(selling).buyingMarketCode("A").sellingMarketCode("B")
+                    .buyingPrice(BigDecimal.TEN).sellingPrice(BigDecimal.valueOf(34)).amount(BigDecimal.valueOf(24))
+                    .build();
+            var comparison = ComparisonEntity.builder().id(UUID.randomUUID()).updateId(selling)
+                    .itemIds(List.of(target.value(), other.value())).createdAt(now).status(ComparisonStatus.COMPLETED)
+                    .profits(List.of(profit)).failureMessages(List.of()).build();
+            var repository = context.getBean(ComparisonJpaRepository.class);
+            repository.save(comparison);
+            var restored = context.getBean(ComparisonDataAccessMapper.class)
+                    .toDomain(repository.findById(comparison.id()).orElseThrow());
+            var storedProfit = restored.profits().getFirst();
+            assertEquals(new UpdateId(buying), storedProfit.buyingUpdateId());
+            assertEquals(new UpdateId(selling), storedProfit.sellingUpdateId());
+            var query = context.getBean(ProfitQueryHandler.class);
+            assertTrue(query.find(new ProfitQueryHandler.ProfitQuery(other)).isEmpty());
+            var expected = new ProfitQueryHandler.ProfitFindResult(new ProfitId(profit.id()), target, "A", "B",
+                    new Money(BigDecimal.TEN), new Money(BigDecimal.valueOf(34)), new Money(BigDecimal.valueOf(24)), now);
+            assertEquals(List.of(expected), query.find(new ProfitQueryHandler.ProfitQuery(target)));
+        }
+    }
+
     @Test
     void rollsBackBothWritesAndRecordsIndependentFailure() {
-        try (var factory = Validation.byDefaultProvider().configure()
-                .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
-             var context = new AnnotationConfigApplicationContext()) {
-            context.registerBean(Clock.class, () -> clock);
-            context.registerBean(MessageBus.class, () -> new MemoryMessageBus());
-            context.registerBean(ValidatorFactory.class, () -> factory);
-            context.registerBean(Validator.class, () -> factory.getValidator());
-            context.register(MarketConfiguration.class);
-            context.refresh();
+        try (var context = marketContext()) {
             var sql = new JdbcTemplate(context.getBean(DataSource.class));
             var listener = context.getBean(MarketMessageListener.class);
             assertThrows(ConstraintViolationException.class, () -> listener.createUpdate(null));

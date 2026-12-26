@@ -1,13 +1,33 @@
 package demo.market.dataaccess.repository;
 
 import demo.market.dataaccess.entity.ComparisonEntity;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
-import java.util.List;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ComparisonJpaRepository extends JpaRepository<ComparisonEntity, UUID> {
-    @Query("select distinct c from ComparisonEntity c join c.itemIds itemId where itemId = :itemId")
-    List<ComparisonEntity> findAllByItemId(@Param("itemId") UUID itemId);
+    @Query("""
+            select p.id as id, p.itemId as itemId,
+                   p.buyingMarketCode as buyingMarketCode, p.sellingMarketCode as sellingMarketCode,
+                   p.buyingPrice as buyingPrice, p.sellingPrice as sellingPrice,
+                   p.amount as amount, c.createdAt as createdAt
+            from ProfitEntity p join p.comparison c
+            where p.itemId = :itemId and :itemId member of c.itemIds
+            """)
+    List<ProfitRow> findProfitsByItemId(@Param("itemId") UUID itemId);
+
+    interface ProfitRow {
+        UUID getId();
+        UUID getItemId();
+        String getBuyingMarketCode();
+        String getSellingMarketCode();
+        BigDecimal getBuyingPrice();
+        BigDecimal getSellingPrice();
+        BigDecimal getAmount();
+        Instant getCreatedAt();
+    }
 }

@@ -7,7 +7,6 @@ import demo.market.application.ProfitApplicationService;
 import demo.market.application.UpdateMessageListenerImpl;
 import demo.market.application.UpdateQueryService;
 import demo.market.application.mapper.ComparisonDataMapper;
-import demo.market.application.mapper.ProfitDataMapper;
 import demo.market.application.mapper.UpdateDataMapper;
 import demo.market.application.outbox.scheduler.comparison.ComparisonOutboxHelper;
 import demo.market.application.outbox.scheduler.comparison.ComparisonOutboxScheduler;
@@ -119,10 +118,8 @@ public class MarketConfiguration {
     }
 
     @Bean
-    ProfitRepositoryImpl marketProfitRepository(
-            final ComparisonJpaRepository repository,
-            final ComparisonDataAccessMapper comparisonDataAccessMapper) {
-        return new ProfitRepositoryImpl(repository, comparisonDataAccessMapper);
+    ProfitRepositoryImpl marketProfitRepository(final ComparisonJpaRepository repository) {
+        return new ProfitRepositoryImpl(repository);
     }
 
     @Bean
@@ -231,10 +228,8 @@ public class MarketConfiguration {
     }
 
     @Bean
-    ProfitApplicationService marketProfits(
-            final ProfitRepositoryImpl profitRepository,
-            final ProfitDataMapper profitDataMapper) {
-        return new ProfitApplicationService(profitRepository, profitDataMapper);
+    ProfitApplicationService marketProfits(final ProfitRepositoryImpl profitRepository) {
+        return new ProfitApplicationService(profitRepository);
     }
 
     @Bean
@@ -287,10 +282,5 @@ public class MarketConfiguration {
     @Bean
     ProfitDataAccessMapper marketProfitDataAccessMapper() {
         return new ProfitDataAccessMapper();
-    }
-
-    @Bean
-    ProfitDataMapper marketProfitDataMapper() {
-        return new ProfitDataMapper();
     }
 }

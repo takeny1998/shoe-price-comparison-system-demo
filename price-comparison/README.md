@@ -11,9 +11,20 @@
 |시장 변경|어떤 가격을 바꿨고 어디까지 되돌릴 수 있는가?|Update가 실제로 바꾼 이전 상태를 보존한다. 수집 시각이 우선이고 같은 시각에는 식별 순서를 비교한다.|
 |비교|변경의 영향을 받은 상품에 유효한 매입·매도 가격이 있는가?|Comparison이 같은 ItemId의 활성·미만료 가격에서 양수 차액만 Profit으로 보존한다. 0건도 정상 결과다.|
 
+## 같은 요청이 다시 들어오면
+
+[수집 입력 포트](collection-service/collection-domain/collection-application-service/src/main/java/demo/collection/application/ports/input/service/CollectionApplicationService.java)는 필수값과 가격·시각 조건을 선언한다. 스프링이 포트를 호출할 때 입력을 검사한다. 어느 수집이 현재 상품에 속하는지, 교체를 승인할 수 있는지는 저장된 상태를 아는 도메인이 판단한다.
+
+|상황|처리 결과|
+|---|---|
+|현재 수집에 같은 상품을 다시 지정|식별 차수 유지. 교체 요청을 더 만들지 않는다.|
+|지난 수집을 다시 식별|도메인 예외로 거절한다.|
+|이미 확정한 변경의 확정 요청을 다시 수신|최초 확정 시각 유지. 비교를 다시 예약하지 않는다.|
+|시장 변경 후 원천 승인 거절|승인 거절 사유를 남기고 시장에 보상을 요청한다.|
+
 ## 늦은 응답이 최신 가격을 덮지 않도록
 
-예를 들어 가격을 10만 원에서 11만 원으로 바꾼 뒤 다른 변경이 12만 원을 적용했다. 첫 교체의 승인이 뒤늦게 거절돼도 10만 원으로 되돌리면 안 된다. 현재 가격의 UpdateId가 취소하려는 변경과 일치할 때만 복원한다. 선행 변경도 취소됐다면 이전 가격을 다시 활성화하지 않는다. 최초 시장 변경부터 거절된 경우에는 되돌릴 가격이 없다.
+예를 들어 가격을 10만 원에서 11만 원으로 바꾼 뒤 다른 변경이 12만 원을 적용했다. 첫 교체의 승인이 뒤늦게 거절돼도 10만 원으로 되돌리면 안 된다. 현재 가격의 UpdateId가 취소하려는 변경과 일치할 때만 복원한다. 저장소는 복원에 필요한 선행 변경을 한 번에 읽고 누락된 변경이 있으면 처리를 중단한다. [선행 변경의 상태](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/valueobject/PreviousUpdates.java)를 확인해 취소된 가격이 다시 활성화되는 것을 막는다. 최초 시장 변경부터 거절된 경우에는 되돌릴 가격이 없다.
 
 교체 사가가 승인을 받아 시장에 확정을 요청한 시점과 시장이 변경을 확정한 시점은 다르다. 시장에서 확정된 변경은 더 이상 보상할 수 없다. 비교를 시작시키는 변경의 확정을 요구하며, 상대편 가격까지 개별적으로 확정됐는지는 검사하지 않는다.
 
@@ -54,7 +65,7 @@ java -jar demo/target/price-comparison-demo-1.0.0-SNAPSHOT.jar
 
 ## 조회 결과 해석
 
-[조회 서비스](market-service/market-domain/market-application-service/src/main/java/demo/market/application/ProfitApplicationService.java)는 [상품이 참여한 모든 비교](market-service/market-data-access/src/main/java/demo/market/dataaccess/repository/ComparisonJpaRepository.java)에서 해당 상품의 양수 차액을 모은다. 예를 들어 구매가가 100,000원에서 160,000원으로 올라 판매가 150,000원을 넘으면 새 차액은 생기지 않는다. 이전 회차의 50,000원은 계속 조회된다. 이 결과만으로 지금 거래 가능한 가격인지 판단할 수 없다.
+[조회 서비스](market-service/market-domain/market-application-service/src/main/java/demo/market/application/ProfitApplicationService.java)는 [상품이 참여한 모든 비교](market-service/market-data-access/src/main/java/demo/market/dataaccess/repository/ComparisonJpaRepository.java)에서 해당 상품의 양수 차액을 모은다. 저장소가 상품을 걸러 차액과 두 시장의 가격, 비교 시각 등 응답 필드만 읽는다. 예를 들어 구매가가 100,000원에서 160,000원으로 올라 판매가 150,000원을 넘으면 새 차액은 생기지 않는다. 이전 회차의 50,000원은 계속 조회된다. 이 결과만으로 지금 거래 가능한 가격인지 판단할 수 없다.
 
 ## 범위
 

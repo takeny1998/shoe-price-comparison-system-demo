@@ -55,3 +55,14 @@ java -jar demo/target/price-comparison-demo-1.0.0-SNAPSHOT.jar
 ## 범위
 
 기본 실행은 두 시장의 정상 흐름을 보여 준다. 종료 코드는 메시지 소비 실패를 확인하지만 모든 Outbox의 성공을 검사하지 않는다. 단일 스레드에서 순차 실행하며 종료 시 데이터가 사라진다. 자동 재시도, 재시작 복구, 다중 실행기의 중복 제어, 실제 시장 연동과 운영 처리량은 범위 밖이다. 합성 차액에는 회원별 혜택이나 실결제 비용이 들어 있지 않다.
+
+## 검증 경로
+
+```sh
+mvn -B -ntp clean verify
+```
+
+- [늦은 보상과 선행 가격 복원](market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/UpdateDomainServiceImplTest.java)에서는 뒤늦은 취소가 최신 변경을 건드리지 않는지 확인한다.
+- [교체 응답](replacement-service/replacement-domain/replacement-application-service/src/test/java/demo/replacement/application/ReplacementUpdateSagaTest.java)은 출력을 대체해 세 사가 기록의 상태와 재수신 효과를 확인한다.
+- [수집](collection-service/collection-container/src/test/java/demo/collection/container/CollectionConfigurationTest.java), [교체](replacement-service/replacement-container/src/test/java/demo/replacement/container/ReplacementConfigurationTest.java), [시장](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java) 시험은 각자 임시 H2에 제약을 걸어 의도한 저장 실패를 일으킨다. 특히 비교 완료를 저장하지 못하면 비교 결과도 남지 않고 별도 실패 기록이 남아야 한다. 이때 제약 위반 로그가 출력된다.
+- [두 시장 연결](demo/src/test/java/demo/DemoRuntimeTest.java)은 세 실행 문맥을 함께 사용해 결과의 시장, 원천 가격과 차액을 확인한다.

@@ -1,4 +1,16 @@
-# 차액이 5만 원이면 누구에게 알릴까
+# 누구에게 알릴까?
+
+저장소 루트에서 `java Demo.java`를 실행하고 **7번**을 고른다. 처음에는 Enter로 기본값 네 개를 쓴다. 다시 7번을 고르고 이번에는 C의 구독만 `1`로 바꾼다.
+
+![회원 세 명 중 A와 B만 계산해 A에게 전달한다. C도 구독하면 세 명을 계산해 A와 C에게 전달한다.](../docs/subscribers.svg)
+
+[두 실행의 출력](../docs/replay.md#회원별-계산) · [계산 대상 선택](application/src/main/java/demo/personal/application/QuoteRequests.java#L13) · [알림 판단](domain/src/main/java/demo/personal/domain/NotificationDecision.java#L6)
+
+|바꾸는 값|확인할 결과|
+|---|---|
+|B 최소 수익 `40000`|B도 전달|
+|B 기준 `40000`, A 상황 `1`|B가 먼저 전달되고 A만 다시 시도|
+|A 상황 `2`|견적은 계산했지만 A에게 전달하지 않음|
 
 [가격비교 예제](../price-comparison/README.md)와 같은 구매가 10만 원, 판매가 15만 원을 사용한다. 세 회원의 구매 조건과 알림 설정은 서로 다르다.
 
@@ -26,7 +38,12 @@ A는 구매가에서 5천 원을 뺀 9만 5천 원을 낸다. 판매가 15만 �
 
 [전달 시험](application/src/test/java/demo/personal/application/NotificationsTest.java)에서는 첫 회원의 전송을 실패시키고 두 번째 회원에게 먼저 전달한다. 다음 호출에서는 첫 회원에게만 다시 보낸다. 같은 견적 응답을 다시 받아도 완료한 알림을 다시 열지 않는다.
 
-## 실행해 보기
+## 개인화만 실행하기
+
+저장소 루트에서 `java Demo.java member 5000 60000 1 0`을 실행하면 C가 구독한 경우만 확인할 수 있다. [입력 순서와 출력](../docs/replay.md#회원별-계산)을 비교해 보자.
+
+<details>
+<summary>기본값으로 전체 시험과 실행 파일 확인</summary>
 
 저장소 루트에서 JDK 21과 Maven으로 실행한다.
 
@@ -44,5 +61,7 @@ java -jar demo/target/personalized-profit.jar
 회원 A 모의 전달 완료
 전달 1건
 ```
+
+</details>
 
 [실행 입력](demo/src/main/java/demo/personal/demo/DemoApplication.java)과 [출력 시험](demo/src/test/java/demo/personal/demo/DemoApplicationTest.java)은 합성 데이터를 사용한다. 가격비교 프로젝트의 실행 결과를 자동 수신하지 않는다. 실제 결제·수수료·세금·외부 발송은 제외했다. 한 프로세스에서 순차 처리하므로 브로커 분배나 회원별 데이터베이스 트랜잭션을 검증하지 않는다. 프로세스 종료 시 기록은 사라지며 전송 예외 복구는 다루지 않는다.

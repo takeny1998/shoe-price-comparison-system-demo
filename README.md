@@ -1,22 +1,31 @@
-# 신발 리셀 시스템 · 공개 Java 데모
+# 신발 가격비교 데모
 
-구매가 10만 원, 판매가 15만 원인 신발이 있습니다. **두 가격은 정말 같은 사이즈의 가격일까요?** 같은 사이즈라면 **누구에게 수익 기회를 알려야 할까요?**
+구매가가 **10만 원에서 12만 원**으로 바뀌었습니다. 뒤늦게 첫 요청을 취소하면 어떤 가격이 남을까요?
 
-첫 질문의 답은 시장에서 읽은 가격과 상품 식별에 달려 있습니다. 두 번째 답은 회원의 구매 조건과 알림 설정에 따라 달라집니다. 같은 가격을 두고 판단이 달라지는 과정을 두 개의 독립된 Java 예제로 나눴습니다.
+[![10만 원 승인 요청을 보류하고 12만 원을 먼저 승인했다. 첫 요청을 취소해도 12만 원이 남아 판매가 15만 원과의 차액은 3만 원이다.](docs/late.svg)](docs/replay.md)
 
-## [가격비교 · 늦은 취소 처리](price-comparison/README.md)
+[16초 시연 보기](docs/replay.md) · [가격이 남는 이유](price-comparison/README.md) · [개인화 체험](personalized-profit/README.md)
 
-사이즈를 260에서 265로 고친 뒤 260에 대한 승인 요청이 도착합니다. 원래 가격을 다시 수집하지 않고도 265의 가격을 유지할 수 있을까요? [지연 승인 시험](price-comparison/demo/src/test/java/demo/DemoRuntimeTest.java)에서 실제로 전달 순서를 바꿔 봅니다.
+**JDK 21**을 준비하고 저장소 최상위 폴더에서 실행하세요. 첫 빌드에는 인터넷 연결이 필요합니다.
 
-## [개인화 · 계산할 회원 고르기](personalized-profit/README.md)
+```sh
+java Demo.java
+```
 
-회원 세 명 중 두 명의 견적만 계산하고 한 명에게 알립니다. 구독 여부는 계산 전에 알 수 있지만, 최소 수익을 충족하는지는 할인을 적용한 뒤에 알 수 있습니다.
+위 사례가 바로 실행됩니다. 이어서 **3번**을 고르고 금액 세 개에 Enter를 누르세요. 이번에는 12만 원을 취소합니다. 구매가는 10만 원으로 돌아가고 차액은 5만 원이 됩니다.
 
-## 설계와 코드를 함께 읽으려면
+## 직접 바꿔 보기
 
-포트폴리오 6~7쪽의 비동기 가격비교는 첫 번째 예제에서, 8쪽의 개인화는 두 번째 예제에서 확인할 수 있습니다. 9쪽의 모듈 경계는 [차액 조회가 저장소까지 이어지는 경로](price-comparison/README.md#코드에서-문제를-좁혀-가는-순서)를 따라가 보세요.
+|메뉴|실험|확인할 코드|
+|---|---|---|
+|1 · 2 · 3|승인 순서를 바꾸면 취소 결과가 어떻게 달라질까?|[가격을 되돌리는 조건](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java#L90)|
+|4|같은 수집에서 260을 265로 고치면?|[식별 변경](price-comparison/collection-service/collection-domain/collection-domain-core/src/main/java/demo/collection/domain/CollectionDomainServiceImpl.java#L46)|
+|5 · 6|판매가가 도착했을 때 구매가가 만료됐다면?|[비교할 가격 선택](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L22)|
+|7|회원 C의 구독을 켜면 누구의 계산이 추가될까?|[회원별 견적](personalized-profit/README.md)|
 
-두 예제는 각각의 디렉터리에서 JDK 21과 Maven으로 실행합니다. 첫 예제를 실행하지 않아도 두 번째를 실행할 수 있습니다. 저장소 루트의 Maven 명령은 아래 통합 예제를 대상으로 합니다.
+[중단점 세 곳](price-comparison/README.md#중단점-세-곳에서-따라가기) · [상품 하나의 차액을 조회하는 경로](price-comparison/README.md#코드에서-문제를-좁혀-가는-순서)
+
+각 실험은 새 데이터로 시작합니다. 메뉴 7은 구매가 10만 원과 판매가 15만 원으로 따로 시작합니다. 합성 가격과 메모리 저장소를 사용하며 실제 거래·발송이나 운영 성능 측정은 하지 않습니다. [실행기](Demo.java)가 각 프로젝트를 처음 선택할 때 포함된 Maven 래퍼로 빌드합니다. 루트에서 Maven을 직접 실행하면 아래의 이전 예제가 빌드됩니다.
 
 ---
 

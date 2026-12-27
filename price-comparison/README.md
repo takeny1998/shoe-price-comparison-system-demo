@@ -1,10 +1,51 @@
-# 가격비교 · 늦은 취소가 도착하면
+# 취소하면 어떤 가격이 남을까?
+
+저장소 루트에서 `java Demo.java`를 실행한다. 첫 실행과 **3번**에 같은 금액을 넣고 차액 계산에 쓰인 구매가를 비교해 보자.
+
+|순서|1번 · 첫 승인 지연|3번 · 다음 승인 지연|
+|---|---|---|
+|① 10만 원|승인 보류|승인|
+|② 12만 원|승인|승인 보류|
+|③ 취소 대상|10만 원|12만 원|
+|④ 구매가|12만 원 유지|10만 원 복원|
+|판매가 15만 원|**차액 3만 원**|**차액 5만 원**|
+
+1번에서 첫 요청을 취소할 때는 12만 원이 이미 승인됐다. 3번에서는 같은 12만 원을 한 번 더 수집하되 아직 사이즈를 지정하지 않는다. 두 번째 요청의 근거는 오래됐지만 시장에는 그 요청의 가격이 남아 있다. [실행 기록](../docs/replay.md)
+
+## 중단점 세 곳에서 따라가기
+
+개발 환경에서 [시연 시작점](demo/src/main/java/demo/DemoApplication.java)을 실행한다. 프로그램 인자에 `late 100000 120000 150000`을 넣고, 두 번째 실행에서는 `late`를 `restore`로 바꾼다.
+
+1. [승인 요청 보류](demo/src/main/java/demo/PriceWalkthrough.java#L110)에서 어떤 메시지가 대기하는지 본다. 나머지 처리는 기존 실행기와 같은 버스를 사용한다.
+2. [승인 판단](collection-service/collection-domain/collection-domain-core/src/main/java/demo/collection/domain/CollectionDomainServiceImpl.java#L63)에서 현재 수집과 승인 대상이 달라진다. 거절되면 [교체 담당 코드](replacement-service/replacement-domain/replacement-application-service/src/main/java/demo/replacement/application/ReplacementApprovalSaga.java#L47)가 시장에 취소를 요청한다. 이렇게 여러 단계의 성공과 취소를 조율하는 역할을 사가라고 부른다.
+3. [현재 가격 검사](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java#L90)에서 두 변경 ID를 비교한다. 다른 요청이 이미 바꾼 가격은 건너뛴다.
+
+```java
+if (!item.updateId().equals(update.updateId())) {
+    continue;
+}
+```
+
+변경 ID가 같고 처음으로 반영한 가격이라 이력이 없으면 비활성화한다. 이력이 있으면 [선행 변경](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/valueobject/PreviousUpdates.java)을 확인해 취소된 가격이 되살아나지 않게 한다. [보상 단위 시험](market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/UpdateDomainServiceImplTest.java)은 처음 가격을 제거하는 경우와 이전 가격을 복원하는 경우를 따로 보여 준다.
+
+승인을 거절했다고 첫 교체가 곧바로 취소되지는 않는다. 교체는 `CANCELLING`으로 기다리다가 시장에서 보상 완료 응답을 받아야 `CANCELLED`로 끝난다.
+
+## 시장을 따로 수집하면 · 5번과 6번
+
+```text
+11:59:30  구매 시장  10만 원 ──┐
+                              ├─ 12:00에 유효한 가격끼리 비교
+11:59:55  판매 시장  15만 원 ──┘
+```
+
+5번은 구매가가 12:01까지 유효하다. 6번은 12:00에 만료되어 차액이 없다. 두 경우 모두 판매가가 들어왔을 때 구매 시장을 다시 호출하지 않는다. [유효기간과 양수 차액 판단](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L22)
+
+<details>
+<summary>4번 · 가격을 다시 수집하지 않고 260에서 265로 고치기</summary>
 
 구매 시장에서 10만 원에 수집한 신발을 처음에는 260 사이즈로 식별했다. 가격을 반영한 뒤 상품 정보가 보완돼 같은 신발을 265로 정정했다. 그제야 260으로 반영했던 첫 요청이 승인 단계에 도착했다.
 
 **첫 교체를 취소하더라도 265로 바로잡은 가격은 남아야 한다.** [실행 가능한 사례](demo/src/test/java/demo/DemoRuntimeTest.java)는 첫 승인 요청만 늦춘 뒤 두 사이즈에 각각 15만 원의 판매가를 넣는다. 시험에서는 260의 차액이 0건이고 265의 차액이 5만 원인지 확인한다.
-
-## 가격을 다시 수집하지 않고 식별을 고치는 방법
 
 판매 상품을 관측할 때마다 구매 시장 조회까지 이어지면 신규 관측과 기존 상품 식별이 같은 외부 호출 한도를 놓고 경쟁한다. 대기 중 가격이 바뀌면 작업을 재개할 때 어느 값이 여전히 유효한지도 따져야 한다.
 
@@ -24,7 +65,7 @@
 |시장 · [Update](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/entity/Update.java)|실제 가격 변경과 변경 전 이력|260을 비활성화하고 265를 활성화한다. 각 가격에 마지막으로 바꾼 변경 ID를 남긴다.|
 |시장 · [Comparison](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/entity/Comparison.java)|비교한 대상, 시각과 양수 차액의 근거|구매가만 있을 때도 비교를 완료한다. 차액 목록은 비어 있다.|
 
-## 첫 요청은 왜 거절되고 265는 남을까
+### 첫 요청은 왜 거절되고 265는 남을까
 
 [수집 영역](collection-service/collection-domain/collection-domain-core/src/main/java/demo/collection/domain/CollectionDomainServiceImpl.java)은 원천 상품의 최신 수집 ID와 식별 차수를 안다. [시장 영역](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java)은 현재 가격을 누가 바꿨는지 안다. [교체 사가](replacement-service/replacement-domain/replacement-application-service/src/main/java/demo/replacement/application/ReplacementApprovalSaga.java)는 두 판단을 연결한다.
 
@@ -35,19 +76,10 @@
 |③ 늦은 승인 요청|차수 1은 현재 차수 2와 달라 거절한다. 교체 사가가 첫 변경의 취소를 요청한다.|260을 비활성화한 변경 ID가 두 번째 요청의 것이므로 그대로 둔다.|
 |④ 판매가 도착|두 사이즈의 판매가가 따로 들어온다.|260은 구매가가 없고 265만 15만 원 − 10만 원의 차액을 만든다.|
 
-시장에서는 **수집 시각을 먼저 비교하고 같은 시각일 때 식별 차수로 순서를 판단한다.** 취소할 때는 현재 가격의 변경 ID를 본다. [보상 코드](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java)는 취소 대상과 ID가 다른 가격을 건너뛴다.
+</details>
 
-```java
-if (!item.updateId().equals(update.updateId())) {
-    continue;
-}
-```
-
-변경 ID가 같고 처음으로 반영한 가격이라 이력이 없으면 비활성화한다. 이력이 있으면 [선행 변경](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/valueobject/PreviousUpdates.java)을 확인해 취소된 가격이 되살아나지 않게 한다. [보상 단위 시험](market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/UpdateDomainServiceImplTest.java)은 처음 가격을 제거하는 경우와 이전 가격을 복원하는 경우를 따로 보여 준다.
-
-승인을 거절했다고 첫 교체가 곧바로 취소되지는 않는다. 교체는 `CANCELLING`으로 기다리다가 시장에서 보상 완료 응답을 받아야 `CANCELLED`로 끝난다.
-
-## 어디까지 되돌릴 수 있나
+<details>
+<summary>확정 이후의 비교 의무와 실패 기록</summary>
 
 교체가 승인되면 사가는 시장에 확정을 **요청**한다. 시장이 [변경 확정과 비교 의무](market-service/market-domain/market-application-service/src/main/java/demo/market/application/UpdateMessageListenerImpl.java)를 한 트랜잭션에 저장한 시점부터 그 변경은 보상할 수 없다. 확정 직후 비교 실행이 실패해도 어떤 변경의 비교가 남았는지 알기 위해 두 기록을 함께 남긴다. 확정 요청이 다시 와도 최초 확정 시각을 유지하고 비교를 추가하지 않는다.
 
@@ -58,13 +90,26 @@ if (!item.updateId().equals(update.updateId())) {
 
 포트폴리오의 서비스에서는 발송한 알림을 회수할 수 없어 수익 결과와 알림 발행 요청을 함께 확정했다. 이 예제에서는 알림을 발송하지 않으므로 시장 변경과 비교 의무를 함께 저장하는 시점을 되돌릴 수 없는 경계로 정했다. 비교를 시작한 변경의 확정을 요구하고, 다른 시장의 활성 가격까지 개별 승인을 마쳤는지는 검사하지 않는다.
 
+</details>
+
 ## 코드에서 문제를 좁혀 가는 순서
 
-**“왜 260으로 승인되지 않았나?”** [수집의 승인 판단](collection-service/collection-domain/collection-domain-core/src/main/java/demo/collection/domain/CollectionDomainServiceImpl.java) → [승인 입력 포트](collection-service/collection-domain/collection-application-service/src/main/java/demo/collection/application/ports/input/message/listener/CollectionMessageListener.java)와 [처리 구현](collection-service/collection-domain/collection-application-service/src/main/java/demo/collection/application/CollectionMessageListenerImpl.java) → [교체 사가의 거절 처리](replacement-service/replacement-domain/replacement-application-service/src/main/java/demo/replacement/application/ReplacementApprovalSaga.java) → [시장 보상](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java)을 따라간다. 요청이 잘못됐는지, 승인 시점에 원천이 달라졌는지, 취소할 가격이 남아 있는지를 구분할 수 있다.
+**260을 조회했는데 265의 차액도 나온다면 어디부터 열어야 할까?**
 
-**“상품 하나의 차액을 조회할 때 어디서 데이터를 거르나?”** [차액 계산](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java)과 [조회 요청](market-service/market-domain/market-application-service/src/main/java/demo/market/application/ports/input/handler/query/ProfitQueryHandler.java)은 변경 이유가 다르다. 조회 범위는 [응용 서비스](market-service/market-domain/market-application-service/src/main/java/demo/market/application/ProfitApplicationService.java) → [저장소 포트](market-service/market-domain/market-application-service/src/main/java/demo/market/application/ports/output/repository/ProfitRepository.java) → [저장소 구현](market-service/market-data-access/src/main/java/demo/market/dataaccess/adapter/ProfitRepositoryImpl.java) → [고정 JPQL](market-service/market-data-access/src/main/java/demo/market/dataaccess/repository/ComparisonJpaRepository.java) 순서로 추적한다. 여기서 응답에 필요한 열만 읽는다. 차액 계산 규칙과 [저장용 객체 변환](market-service/market-data-access/src/main/java/demo/market/dataaccess/mapper/ComparisonDataAccessMapper.java)은 그대로 둔다.
+```text
+비교할 때   시장 가격 → 차액 계산 → 비교 결과 저장
+                                        ↓
+조회할 때   상품 번호 → 조회 요청 → 해당 상품의 차액만 읽기
+```
 
-[조회 시험](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java)에서는 한 번에 두 상품을 비교해도 한 상품에서만 차액이 생긴다. 비교에 참여했다는 조건만으로 조회하면 다른 상품의 차액까지 보일 수 있다. 그래서 조회 조건에 차액이 귀속된 상품도 명시한다.
+|변경할 내용|먼저 확인할 코드|
+|---|---|
+|만료된 구매가를 제외하는 기준|[차액 계산](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L32)|
+|조회 입력과 응답에 필요한 값|[조회 요청](market-service/market-domain/market-application-service/src/main/java/demo/market/application/ports/input/handler/query/ProfitQueryHandler.java) → [응용 서비스](market-service/market-domain/market-application-service/src/main/java/demo/market/application/ProfitApplicationService.java#L17)|
+|상품별 조회가 저장소에 요구하는 기능|[저장소 포트](market-service/market-domain/market-application-service/src/main/java/demo/market/application/ports/output/repository/ProfitRepository.java) → [구현](market-service/market-data-access/src/main/java/demo/market/dataaccess/adapter/ProfitRepositoryImpl.java)|
+|한 상품의 차액만 가져오는 조건|[고정 조회문](market-service/market-data-access/src/main/java/demo/market/dataaccess/repository/ComparisonJpaRepository.java#L13)|
+
+[조회 시험](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java)에서는 한 번에 두 상품을 비교해도 한 상품에서만 차액이 생긴다. 비교에 참여했다는 조건만으로 조회하면 다른 상품의 차액까지 보일 수 있다. 그래서 조회 조건에 차액이 귀속된 상품도 명시한다. 조회할 때는 응답에 필요한 열만 읽고 [저장용 객체 변환](market-service/market-data-access/src/main/java/demo/market/dataaccess/mapper/ComparisonDataAccessMapper.java)은 그대로 둔다.
 
 ```jpql
 where p.itemId = :itemId and :itemId member of c.itemIds
@@ -72,7 +117,8 @@ where p.itemId = :itemId and :itemId member of c.itemIds
 
 [시장 조립](market-service/market-container/src/main/java/demo/market/container/MarketConfiguration.java)에서 구현의 연결을, [세 영역 조립](demo/src/main/java/demo/DemoConfiguration.java)과 [순차 실행기](demo/src/main/java/demo/DemoRuntime.java)에서 메시지가 다음 영역으로 넘어가는 순서를 확인할 수 있다.
 
-## 직접 실행하기
+<details>
+<summary>기본 실행과 시험 재현 · JDK 21과 Maven</summary>
 
 저장소 루트에서 JDK 21과 Maven 3.9.11로 실행한다. 외부 데이터베이스나 브로커는 필요 없다.
 
@@ -89,11 +135,13 @@ java -jar demo/target/price-comparison-demo-1.0.0-SNAPSHOT.jar
 공개 차액 50000.00원
 ```
 
-첫 문단의 지연 승인 사례만 실행하려면 같은 디렉터리에서 다음 명령을 사용한다. 시험은 취소 사유, 원래 가격과 시각, 두 판매 요청의 승인, 사이즈별 결과를 단언한다.
+4번의 사이즈 정정 사례만 실행하려면 같은 디렉터리에서 다음 명령을 사용한다. 시험은 취소 사유, 원래 가격과 시각, 두 판매 요청의 승인, 사이즈별 결과를 단언한다.
 
 ```sh
 mvn -B -ntp -pl demo -am -Dtest=DemoRuntimeTest#lateApprovalCannotUndoTheCorrectedSize -Dsurefire.failIfNoSpecifiedTests=false test
 ```
+
+</details>
 
 ## 결과를 읽을 때
 
@@ -102,4 +150,4 @@ mvn -B -ntp -pl demo -am -Dtest=DemoRuntimeTest#lateApprovalCannotUndoTheCorrect
 - [교체 응답 시험](replacement-service/replacement-domain/replacement-application-service/src/test/java/demo/replacement/application/ReplacementUpdateSagaTest.java)에서는 저장소와 발행 대기함 도우미를 모의 객체로 바꿔 사가 상태와 재수신 시의 효과를 확인한다.
 - 종료하면 데이터가 사라진다. 자동 재시도와 재시작 복구는 제공하지 않는다. 기본 실행은 소비 실패를 확인하지만 모든 대기함의 성공을 검사하지 않는다.
 
-이 차액을 회원의 구매 혜택과 최소 수익 기준에 대입하는 과정은 [개인화 데모](../personalized-profit/README.md)에서 독립적으로 실행한다.
+구매가 10만 원과 판매가 15만 원에 회원별 혜택을 적용하는 과정은 [개인화 데모](../personalized-profit/README.md)에서 독립적으로 실행한다.

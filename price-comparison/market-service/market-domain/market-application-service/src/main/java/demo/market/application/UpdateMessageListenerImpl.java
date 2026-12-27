@@ -1,5 +1,6 @@
 package demo.market.application;
 
+import demo.common.domain.valueobject.ReplacementId;
 import demo.market.application.mapper.UpdateDataMapper;
 import demo.market.application.outbox.scheduler.comparison.ComparisonOutboxHelper;
 import demo.market.application.outbox.scheduler.replacement.ReplacementOutboxHelper;
@@ -9,6 +10,7 @@ import demo.market.application.ports.output.repository.UpdateRepository;
 import demo.market.domain.UpdateDomainService;
 import demo.market.domain.entity.ItemHistory;
 import demo.market.domain.entity.Update;
+import demo.market.domain.event.UpdateCancelledEvent;
 import demo.market.domain.event.UpdateConfirmedEvent;
 import demo.market.domain.event.UpdateEvent;
 import demo.market.domain.event.UpdateFailedEvent;
@@ -55,15 +57,14 @@ public class UpdateMessageListenerImpl implements MarketMessageListener {
         if (responses.replayResponse(request.sagaId(), true)) {
             return;
         }
-        final Update update = updates.findByReplacementId(request.replacementId()).orElseThrow(
-                () -> new MarketNotFoundException("변경을 찾을 수 없습니다. 교체 ID=" + request.replacementId()));
+        final Update update = getUpdate(request.replacementId());
         final List<UpdateId> predecessorIds = update.histories().stream()
                 .filter(ItemHistory::active)
                 .map(ItemHistory::previousUpdateId)
                 .distinct()
                 .toList();
         final PreviousUpdates predecessors = updates.getStatusesByIds(predecessorIds);
-        final UpdateEvent event = domain.cancelUpdate(update, items.findAllByProductId(update.productId()), predecessors);
+        final UpdateCancelledEvent event = domain.cancelUpdate(update, items.findAllByProductId(update.productId()), predecessors);
         items.saveAll(event.changedItems());
         updates.save(event.update());
         responses.saveResponseOutboxMessage(request.flowId(), request.sagaId(), mapper.toResponsePayload(event), event.createdAt());
@@ -72,11 +73,15 @@ public class UpdateMessageListenerImpl implements MarketMessageListener {
     @Override
     @Transactional
     public void confirmUpdate(final ConfirmRequest request) {
-        final Update update = updates.findByReplacementId(request.replacementId()).orElseThrow(
-                () -> new MarketNotFoundException("변경을 찾을 수 없습니다. 교체 ID=" + request.replacementId()));
+        final Update update = getUpdate(request.replacementId());
         if (domain.confirmUpdate(update) instanceof UpdateConfirmedEvent event) {
             updates.save(event.update());
             comparisonOutbox.saveComparisonOutboxMessage(event.update().updateId());
         }
+    }
+
+    private Update getUpdate(final ReplacementId replacementId) {
+        return updates.findByReplacementId(replacementId).orElseThrow(
+                () -> new MarketNotFoundException("변경을 찾을 수 없습니다. 교체 ID=" + replacementId));
     }
 }

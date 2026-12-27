@@ -31,12 +31,25 @@ class Demo {
                     3  이전 가격 복원하기     4  사이즈 260 → 265 정정
                     5  구매가 먼저 도착        6  구매가 유효기간 만료
                     7  회원별 알림            8  판매가 먼저 도착
-                    9  구매시장 한 곳 추가     0  종료
+                    9  구매시장 한 곳 추가    10  같은 가격으로 회원별 수익 비교
+                    0  종료
                     번호를 고르세요 >\s""");
             if (!input.hasNextLine()) return;
             String choice = input.nextLine().strip();
             if (choice.equals("0")) return;
-            if (!choice.matches("[1-9]")) continue;
+            if (choice.equals("10")) {
+                System.out.println("같은 두 가격으로 가격비교와 회원별 계산을 각각 실행합니다. Enter는 기본값입니다.");
+                String buying = ask("구매가", "110000", "[1-9][0-9]{0,8}");
+                String selling = ask("판매가", "155000", "[1-9][0-9]{0,8}");
+                run(List.of("price", buying, selling));
+                System.out.println("회원별 계산 · A만 5천 원 할인, C는 미구독");
+                run(List.of("member", "5000", "60000", "0", "0", buying, selling));
+                continue;
+            }
+            if (!choice.matches("[1-9]")) {
+                System.out.println("0부터 10까지 메뉴 번호를 입력하세요.");
+                continue;
+            }
             String mode = List.of("late", "order", "restore", "resize", "price", "expired", "member", "sale-first", "markets")
                     .get(Integer.parseInt(choice) - 1);
             System.out.println("Enter를 누르면 대괄호 안의 값을 사용합니다. 금액은 원 단위입니다.");

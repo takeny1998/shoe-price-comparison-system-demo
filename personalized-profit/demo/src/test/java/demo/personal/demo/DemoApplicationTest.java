@@ -9,6 +9,47 @@ import org.junit.jupiter.api.Test;
 
 class DemoApplicationTest {
     @Test
+    void requiresBothMarketPricesAsPositiveWholeWonAmounts() {
+        var bytes = new ByteArrayOutputStream();
+        try (var output = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
+            assertEquals(2, DemoApplication.run(output, "member", "5000", "60000", "0", "0", "110000"));
+            assertEquals(2, DemoApplication.run(output, "member", "5000", "60000", "0", "0", "0", "155000"));
+            assertEquals(2, DemoApplication.run(output, "member", "5000", "60000", "0", "0", "110000", "1.5"));
+        }
+        assertFalse(bytes.toString(StandardCharsets.UTF_8).contains("견적 요청"));
+    }
+
+    @Test
+    void appliesTheDiscountToTheSuppliedPricesAtTheNotificationThreshold() {
+        var bytes = new ByteArrayOutputStream();
+        try (var output = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
+            assertEquals(0, DemoApplication.run(output, "member", "5000", "60000", "0", "0", "110000", "155000"));
+            var result = bytes.toString(StandardCharsets.UTF_8);
+            assertTrue(result.contains("구매 110000원 · 판매 155000원  →  공개 차액 45000원"));
+            assertTrue(result.contains("회원 A 수익 50000원, 기준 50000원, 전달 적격"));
+            assertTrue(result.contains("회원 B 수익 45000원, 기준 60000원, 최소 수익 미달"));
+            bytes.reset();
+            assertEquals(0, DemoApplication.run(output, "member", "5000", "60000", "0", "0", "110000", "154999"));
+            assertTrue(bytes.toString(StandardCharsets.UTF_8).contains("회원 A 수익 49999원, 기준 50000원, 최소 수익 미달"));
+        }
+    }
+
+    @Test
+    void skipsQuotesWithoutAPositivePublicSpreadEvenIfDiscountWouldCreateProfit() {
+        var bytes = new ByteArrayOutputStream();
+        try (var output = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
+            for (var sale : java.util.List.of("109999", "110000")) {
+                bytes.reset();
+                assertEquals(0, DemoApplication.run(output, "member", "60000", "0", "1", "0", "110000", sale));
+                var result = bytes.toString(StandardCharsets.UTF_8);
+                assertTrue(result.contains("공개할 차액이 없어 회원별 계산을 생략합니다."));
+                assertFalse(result.contains("견적 요청"));
+                assertFalse(result.contains("모의 전달"));
+            }
+        }
+    }
+
+    @Test
     void requestsTwoQuotesAndDeliversOnlyOne() {
         var bytes = new ByteArrayOutputStream();
         try (var output = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {

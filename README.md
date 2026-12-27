@@ -28,8 +28,11 @@ java Demo.java
 |5 · 6 · 8|도착 순서와 유효기간 중 무엇이 결과를 바꿀까?|[비교할 가격 선택](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L22)|
 |2 · 9|두 번째 구매가가 다른 시장에서 왔다면 첫 가격도 남을까?|[시장 구분과 차액](price-comparison/README.md#구매시장을-하나-더-연결하면)|
 |7|회원 C의 구독을 켜면 누구의 계산이 추가될까?|[회원별 견적](personalized-profit/README.md)|
+|10|공통 차액이 4만 5천 원인데 A는 왜 5만 원을 벌까?|[가격 입력](Demo.java#L40) · [할인 적용](personalized-profit/domain/src/main/java/demo/personal/domain/QuoteRequest.java#L10)|
 
-각 실험은 새 데이터로 시작합니다. 7번은 구매가 10만 원과 판매가 15만 원을 별도로 사용합니다. 합성 가격과 메모리 저장소를 사용하며 실제 거래·발송이나 운영 성능 측정은 하지 않습니다.
+**10번**에서 두 번 Enter를 누르세요. 다시 10번을 고르고 판매가만 `154999`로 낮춰 보세요. 공통 차액은 여전히 양수인데 A의 알림이 사라집니다. [같은 두 가격으로 계산한 결과](docs/replay.md#같은-가격으로-회원별-수익-비교)
+
+각 실험은 새 데이터로 시작합니다. 합성 가격과 메모리 저장소를 사용하며 실제 거래·발송이나 운영 성능 측정은 하지 않습니다.
 
 [실행기](Demo.java)는 가격비교와 개인화를 처음 선택할 때 각각 빌드합니다. 실행이 막히면 `java -version`으로 버전을, 다운로드 오류가 나면 인터넷 연결을 확인한 뒤 같은 명령을 다시 실행하세요. [자동 검증 절차](.github/workflows/verify.yml)는 메뉴와 두 프로젝트를 각각 검사합니다. 루트의 `pom.xml`은 아래 이전 예제용입니다.
 

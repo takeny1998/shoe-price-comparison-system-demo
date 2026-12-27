@@ -13,6 +13,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 public final class DemoApplication {
+    private static final Opportunity DEFAULT_PRICES = new Opportunity("상품-1", 100_000, 150_000);
+
     private enum Scenario {
         NORMAL, FIRST_DELIVERY_FAILS, UNSUBSCRIBE
     }
@@ -24,13 +26,13 @@ public final class DemoApplication {
 
     static int run(PrintStream output, String... args) {
         if (args.length == 0) {
-            simulate(output, 5_000, 60_000, false, Scenario.NORMAL, false);
+            simulate(output, DEFAULT_PRICES, 5_000, 60_000, false, Scenario.NORMAL, false);
             return 0;
         }
-        if (args.length != 5 || !args[0].equals("member")
+        if ((args.length != 5 && args.length != 7) || !args[0].equals("member")
                 || !args[1].matches("[0-9]{1,9}") || !args[2].matches("[0-9]{1,9}")
                 || !args[3].matches("[01]")) {
-            output.println("member 회원A할인 회원B최소수익 회원C구독(0/1) 회원A상황(0/1/2) · 금액은 9자리 이내 숫자로 입력하세요.");
+            output.println("member 회원A할인 회원B최소수익 회원C구독(0/1) 회원A상황(0/1/2) [구매가 판매가] · 금액은 9자리 이내 숫자로 입력하세요.");
             return 2;
         }
         final Scenario scenario;
@@ -43,13 +45,25 @@ public final class DemoApplication {
                 return 2;
             }
         }
-        simulate(output, Long.parseLong(args[1]), Long.parseLong(args[2]), args[3].equals("1"), scenario, true);
+        var opportunity = DEFAULT_PRICES;
+        if (args.length == 7) {
+            if (!args[5].matches("[1-9][0-9]{0,8}") || !args[6].matches("[1-9][0-9]{0,8}")) {
+                output.println("구매가와 판매가는 9자리 이내의 양의 정수로 입력하세요.");
+                return 2;
+            }
+            opportunity = new Opportunity("상품-1", Long.parseLong(args[5]), Long.parseLong(args[6]));
+            if (opportunity.spreadWon() <= 0) {
+                output.println("공개할 차액이 없어 회원별 계산을 생략합니다.");
+                return 0;
+            }
+        }
+        simulate(output, opportunity, Long.parseLong(args[1]), Long.parseLong(args[2]),
+                args[3].equals("1"), scenario, true);
         return 0;
     }
 
-    private static void simulate(PrintStream output, long discount, long minimum, boolean subscribed,
-                                 Scenario scenario, boolean showSteps) {
-        var opportunity = new Opportunity("상품-1", 100_000, 150_000);
+    private static void simulate(PrintStream output, Opportunity opportunity, long discount, long minimum,
+                                 boolean subscribed, Scenario scenario, boolean showSteps) {
         var members = List.of(
                 new Member("A", true, discount, 50_000, true),
                 new Member("B", true, 0, minimum, true),

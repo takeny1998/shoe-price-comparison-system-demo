@@ -74,10 +74,6 @@ public final class DemoApplication {
         for (var request : requests) {
             var quote = request.calculate();
             var result = notifications.evaluate(quote, byId.get(request.memberId()));
-            String amount = switch (quote) {
-                case Quote.Calculated value -> value.profitWon() + "원";
-                case Quote.Rejected failure -> failure.reason();
-            };
             String decision = switch (result.decision()) {
                 case ELIGIBLE -> "전달 적격";
                 case BELOW_MINIMUM -> "최소 수익 미달";
@@ -86,8 +82,12 @@ public final class DemoApplication {
                 case UNSUBSCRIBED -> "구독 해제";
                 case QUOTE_REJECTED -> "견적 거절";
             };
-            output.printf("회원 %s 수익 %s, 기준 %d원, %s%n",
-                    request.memberId(), amount, result.minimumProfitWon(), decision);
+            switch (quote) {
+                case Quote.Calculated value -> output.printf("회원 %s 수익 %d원, 기준 %d원, %s%n",
+                        request.memberId(), value.profitWon(), result.minimumProfitWon(), decision);
+                case Quote.Rejected failure -> output.printf("회원 %s %s  →  %s%n",
+                        request.memberId(), decision, failure.reason());
+            }
         }
         Notifications.Delivery success = quote -> {
             output.printf("회원 %s 모의 전달 완료%n", quote.key().memberId());
@@ -103,7 +103,9 @@ public final class DemoApplication {
         output.printf("전달 %d건%n", sent.size());
         if (scenario == Scenario.FIRST_DELIVERY_FAILS) {
             var retried = notifications.deliverPending(success);
-            output.printf("미전달 건만 다시 시도  →  추가 전달 %d건%n", retried.size());
+            if (!retried.isEmpty()) {
+                output.printf("미전달 건만 다시 시도  →  추가 전달 %d건%n", retried.size());
+            }
         }
         if (showSteps) {
             output.println("코드 보기  →  QuoteRequests.request  →  NotificationDecision.evaluate");

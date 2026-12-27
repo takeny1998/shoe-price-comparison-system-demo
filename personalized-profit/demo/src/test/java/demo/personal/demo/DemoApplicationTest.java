@@ -48,4 +48,18 @@ class DemoApplicationTest {
         assertTrue(result.contains("회원B최소수익"));
         assertFalse(result.contains("견적 요청"));
     }
+
+    @Test
+    void rejectedQuoteHasNoProfitOrDeliveryToRetry() {
+        var bytes = new ByteArrayOutputStream();
+        try (var output = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
+            assertEquals(0, DemoApplication.run(output, "member", "100001", "50000", "0", "1"));
+        }
+        var trace = bytes.toString(StandardCharsets.UTF_8);
+        assertTrue(trace.contains("회원 A 견적 거절  →  할인액이 구매 가격 범위를 벗어났습니다."), trace);
+        assertFalse(trace.contains("회원 A 수익"));
+        assertFalse(trace.contains("회원 A 모의 전달"));
+        assertFalse(trace.contains("다시 시도"));
+        assertTrue(trace.contains("회원 B 모의 전달 완료"));
+    }
 }

@@ -32,7 +32,7 @@ A는 구매가에서 5천 원을 뺀 9만 5천 원을 낸다. 판매가 15만 �
 
 ## 계산 전과 계산 후에 구독을 두 번 보는 이유
 
-1. **요청할 때** [QuoteRequests](application/src/main/java/demo/personal/application/QuoteRequests.java)는 기회 ID가 같으면 회원을 고르기 전에 구매가와 판매가가 모두 같은지 확인한다. [신규 회원도 다른 가격으로 요청할 수 없다](application/src/test/java/demo/personal/application/QuoteRequestsTest.java#L29). 구독자별로 최초 요청에만 할인액을 담아 보낸다.
+1. **요청할 때** [QuoteRequests](application/src/main/java/demo/personal/application/QuoteRequests.java)는 기회 ID가 같으면 회원을 고르기 전에 구매가와 판매가가 모두 같은지 확인한다. [신규 회원도 다른 가격으로 요청할 수 없다](application/src/test/java/demo/personal/application/QuoteRequestsTest.java#L29). [접수 도중 중단](application/src/test/java/demo/personal/application/QuoteRequestsTest.java#L43)되면 재호출 시 이미 접수한 회원을 건너뛴다. 가격이 같아도 [다른 기회](application/src/test/java/demo/personal/application/QuoteRequestsTest.java#L71)라면 다시 계산한다.
 2. **계산할 때** [QuoteRequest](domain/src/main/java/demo/personal/domain/QuoteRequest.java)는 그 할인액을 구매가에서 뺀다. 할인액이 음수이거나 구매가를 넘으면 해당 견적만 거절한다.
 3. **응답을 처음 평가할 때** [NotificationDecision](domain/src/main/java/demo/personal/domain/NotificationDecision.java)은 그동안 회원이 구독을 해제했는지 확인한다. 수익이 양수이고 현재 최소 기준 이상이며 전달 대상이 있어야 알림을 만든다.
 

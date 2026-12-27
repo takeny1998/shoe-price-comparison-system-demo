@@ -26,6 +26,15 @@ class QuoteRequestsTest {
         verify(submit).accept(new QuoteRequest(input, "A", 5));
         assertThrows(IllegalArgumentException.class, () ->
                 service.request(new Opportunity("기회", 90, 150), List.of(on), submit));
+        var newcomer = new Member("C", true, 0, 0, true);
+        var changed = new Opportunity("기회", 100, 180);
+        assertThrows(IllegalArgumentException.class, () ->
+                service.request(changed, List.of(newcomer), submit));
+        assertThrows(IllegalArgumentException.class, () ->
+                service.request(changed, List.of(newcomer, on), submit));
+        verifyNoMoreInteractions(submit);
+        service.request(input, List.of(newcomer), submit);
+        verify(submit).accept(new QuoteRequest(input, "C", 0));
         verifyNoMoreInteractions(submit);
     }
 }

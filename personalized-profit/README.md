@@ -4,7 +4,7 @@
 
 ![개인화 컴포넌트의 정보 흐름. 구독한 회원의 견적만 계산하고 응답 시점의 조건으로 알림을 결정한다.](../docs/member-components.svg)
 
-[두 실행의 출력](../docs/replay.md#회원별-계산) · [계산 대상 선택](application/src/main/java/demo/personal/application/QuoteRequests.java#L13) · [알림 판단](domain/src/main/java/demo/personal/domain/NotificationDecision.java#L6)
+[두 실행의 출력](../docs/replay.md#회원별-계산) · [계산 대상 선택](application/src/main/java/demo/personal/application/QuoteRequests.java#L16) · [알림 판단](domain/src/main/java/demo/personal/domain/NotificationDecision.java#L6)
 
 |바꾸는 값|확인할 결과|
 |---|---|
@@ -26,7 +26,7 @@ A는 구매가에서 5천 원을 뺀 9만 5천 원을 낸다. 판매가 15만 �
 
 ## 계산 전과 계산 후에 구독을 두 번 보는 이유
 
-1. **요청할 때** [QuoteRequests](application/src/main/java/demo/personal/application/QuoteRequests.java)는 구독자만 고른다. 같은 기회와 회원에 대해서는 최초 요청의 할인액을 유지하고, 같은 기회에 다른 원천 가격이 오면 거절한다.
+1. **요청할 때** [QuoteRequests](application/src/main/java/demo/personal/application/QuoteRequests.java)는 기회 ID가 같으면 회원을 고르기 전에 구매가와 판매가가 모두 같은지 확인한다. [신규 회원도 다른 가격으로 요청할 수 없다](application/src/test/java/demo/personal/application/QuoteRequestsTest.java#L29). 구독자별로 최초 요청에만 할인액을 담아 보낸다.
 2. **계산할 때** [QuoteRequest](domain/src/main/java/demo/personal/domain/QuoteRequest.java)는 그 할인액을 구매가에서 뺀다. 할인액이 음수이거나 구매가를 넘으면 해당 견적만 거절한다.
 3. **응답을 처음 평가할 때** [NotificationDecision](domain/src/main/java/demo/personal/domain/NotificationDecision.java)은 그동안 회원이 구독을 해제했는지 확인한다. 수익이 양수이고 현재 최소 기준 이상이며 전달 대상이 있어야 알림을 만든다.
 

@@ -129,6 +129,8 @@ class MarketConfigurationTest {
             sql.execute("alter table comparison_outbox add constraint stop_confirm check (1 = 0)");
             assertThrows(DataIntegrityViolationException.class, () -> listener.confirmUpdate(confirm));
             assertNull(repo.getById(saved.updateId()).confirmedAt());
+            assertEquals(0, sql.queryForObject("select count(*) from comparison_outbox", Integer.class));
+            assertEquals(0, sql.queryForObject("select count(*) from comparison", Integer.class));
             sql.execute("alter table comparison_outbox drop constraint stop_confirm");
             listener.confirmUpdate(confirm);
             listener.confirmUpdate(confirm);
@@ -139,9 +141,39 @@ class MarketConfigurationTest {
             executor.processOutboxMessage();
             assertEquals(0, sql.queryForObject("select count(*) from comparison", Integer.class));
             assertEquals("FAILED", sql.queryForObject("select outbox_status from comparison_outbox", String.class));
+            assertEquals(now, repo.getById(saved.updateId()).confirmedAt());
             sql.execute("alter table comparison_outbox drop constraint stop_complete");
+            listener.confirmUpdate(confirm);
             executor.processOutboxMessage();
+            assertEquals("FAILED", sql.queryForObject("select outbox_status from comparison_outbox", String.class));
             assertEquals(0, sql.queryForObject("select count(*) from comparison", Integer.class));
+        }
+    }
+
+    @Test
+    void completesComparisonWithoutProfitWhenOnlyThePurchaseHasArrived() {
+        try (var context = marketContext()) {
+            var listener = context.getBean(MarketMessageListener.class);
+            var buy = new MarketMessageListener.UpdateRequest(UUID.randomUUID(), UUID.randomUUID(),
+                    new ReplacementId(UUID.randomUUID()), new ProductId(UUID.randomUUID()), 1, "A",
+                    new ItemId(UUID.randomUUID()), TradeType.BUYING, new Money(BigDecimal.TEN),
+                    now, now.plusSeconds(60));
+            listener.createUpdate(buy);
+            listener.confirmUpdate(new MarketMessageListener.ConfirmRequest(
+                    buy.flowId(), buy.sagaId(), buy.replacementId()));
+            var update = context.getBean(UpdateRepository.class).findByReplacementId(buy.replacementId()).orElseThrow();
+            var sql = new JdbcTemplate(context.getBean(DataSource.class));
+            assertEquals(now, update.confirmedAt());
+            assertEquals("STARTED", sql.queryForObject("select outbox_status from comparison_outbox", String.class));
+            assertEquals(0, sql.queryForObject("select count(*) from comparison", Integer.class));
+
+            context.getBean(ComparisonOutboxScheduler.class).processOutboxMessage();
+
+            assertEquals("COMPLETED", sql.queryForObject(
+                    "select outbox_status from comparison_outbox where update_id = ?", String.class, update.updateId().value()));
+            assertEquals(List.of("COMPLETED"), sql.queryForList(
+                    "select status from comparison where update_id = ?", String.class, update.updateId().value()));
+            assertEquals(0, sql.queryForObject("select count(*) from profit", Integer.class));
         }
     }
 }

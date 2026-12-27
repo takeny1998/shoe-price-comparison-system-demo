@@ -90,14 +90,22 @@ if (!item.updateId().equals(update.updateId())) {
 </details>
 
 <details>
-<summary>확정 이후의 비교 의무와 실패 기록</summary>
+<summary>차액이 0건이면 비교가 실패한 걸까?</summary>
 
-교체가 승인되면 사가는 시장에 확정을 **요청**한다. 시장이 [변경 확정과 비교 의무](market-service/market-domain/market-application-service/src/main/java/demo/market/application/UpdateMessageListenerImpl.java)를 한 트랜잭션에 저장한 시점부터 그 변경은 보상할 수 없다. 확정 직후 비교 실행이 실패해도 어떤 변경의 비교가 남았는지 알기 위해 두 기록을 함께 남긴다. 확정 요청이 다시 와도 최초 확정 시각을 유지하고 비교를 추가하지 않는다.
+**5번에서 구매가만 도착했을 때**와 **비교 결과를 저장하지 못했을 때** 모두 조회되는 차액은 0건이다. 시장 데이터베이스에서 같은 변경 ID를 따라가면 두 경우를 구분할 수 있다.
 
-- **영역 사이**에서는 수집·교체·시장이 각각 독립된 Spring 문맥과 H2 데이터베이스를 쓴다. 업무 상태를 저장할 때 보낼 메시지도 같은 트랜잭션에서 기록한다. 영역 사이의 발행 대기함은 네 개다. 큐에 넣지 못하면 대기함에 발행 실패를 남긴다. 큐에 넣은 뒤 소비자가 실패하면 버스가 메시지와 예외를 보관한다.
-- **시장 내부**에서는 다섯 번째 대기함에 변경 ID로 비교할 의무를 남긴다. [실행기](market-service/market-domain/market-application-service/src/main/java/demo/market/application/outbox/scheduler/comparison/ComparisonOutboxScheduler.java)가 큐를 거치지 않고 [비교 처리](market-service/market-domain/market-application-service/src/main/java/demo/market/application/ComparisonMessageListenerImpl.java)를 호출한다. 비교 결과와 완료 표시는 함께 저장한다. 기술 예외로 둘 다 취소되면 별도 트랜잭션에서 미처리 건에 실패를 기록한다.
+|중단점|가격 변경|비교 작업 상태|비교 기록|
+|---|---|---|---|
+|[비교할 작업을 남기지 못함](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L131)|미확정|없음|없음|
+|[확정 직후](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L166)|확정 유지|`STARTED`|없음|
+|[구매가만으로 비교 완료](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L172)|확정 유지|`COMPLETED`|1건, 차액 0건|
+|[완료 표시 저장 실패](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L141)|확정 유지|`FAILED`|없음|
 
-예를 들어 구매가만 있어 차액이 0건이면 정상 비교 기록이 남는다. 반면 저장 제약을 위반한 [롤백 시험](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java)에서는 비교 기록이 남지 않고 비교 대기함에 `FAILED`가 남는다.
+1. 시장은 [가격 변경과 비교할 작업](market-service/market-domain/market-application-service/src/main/java/demo/market/application/UpdateMessageListenerImpl.java#L74)을 함께 저장한다. 둘 중 하나라도 실패하면 확정되지 않는다.
+2. [비교 처리](market-service/market-domain/market-application-service/src/main/java/demo/market/application/ComparisonMessageListenerImpl.java#L38)는 별도 트랜잭션에서 비교 기록과 완료 표시를 함께 저장한다. 초기화가 거절되면 실패로 표시한다.
+3. 저장 도중 예외가 발생하면 비교 트랜잭션이 취소된다. [실행기](market-service/market-domain/market-application-service/src/main/java/demo/market/application/outbox/scheduler/comparison/ComparisonOutboxScheduler.java#L16)가 별도 트랜잭션으로 미처리 건에 실패를 기록한다. [확정 요청을 다시 보내도](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L146) 실패한 비교가 자동으로 재시도되지는 않는다.
+
+수집·교체·시장은 각자 Spring 문맥과 H2 데이터베이스를 사용한다. 영역 사이의 발행 대기함 네 개는 업무 상태와 함께 메시지를 저장한다. 큐에 넣지 못하면 발행 실패가 남고, 큐에 넣은 뒤 소비자가 실패하면 버스가 메시지와 예외를 보관한다. 시장 내부의 다섯 번째 대기함은 변경 ID와 비교 상태만 저장하며 큐를 거치지 않는다.
 
 포트폴리오의 서비스에서는 발송한 알림을 회수할 수 없어 수익 결과와 알림 발행 요청을 함께 확정했다. 이 예제에서는 알림을 발송하지 않으므로 시장 변경과 비교 의무를 함께 저장하는 시점을 되돌릴 수 없는 경계로 정했다. 비교를 시작한 변경의 확정을 요구하고, 다른 시장의 활성 가격까지 개별 승인을 마쳤는지는 검사하지 않는다.
 

@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="600" viewBox="0 0 1320 600" role="img">
+<title>시장 차액 조회의 모듈 경계와 소스 의존 방향</title>
+<defs>
+  <style>text{font-family:Arial,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;fill:#2d3142;font-weight:600}.guard{fill:#4f5d75;font-weight:500}.focus{fill:#a33b1a}</style>
+  <marker id="arrow" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L9 4L0 8Z" fill="#4f5d75"/></marker>
+  <marker id="open" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L11 6L1 11" stroke="#4f5d75" fill="none" stroke-width="1.5"/></marker>
+  <marker id="realize" markerWidth="16" markerHeight="16" refX="15" refY="8" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L15 8L1 15Z" stroke="#4f5d75" fill="white" stroke-width="1.5"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="white"/>
+<rect x="10" y="75" width="246" height="202" rx="12" fill="#f8f9fa" stroke="#94a8bf" stroke-width="1.5"/>
+<text x="25" y="108.12" text-anchor="start" font-size="18" class="">price-comparison-demo</text>
+<rect x="282" y="12" width="675" height="565" rx="12" fill="#f8f9fa" stroke="#94a8bf" stroke-width="1.5"/>
+<text x="297" y="45.12" text-anchor="start" font-size="18" class="">market-domain</text>
+<rect x="296" y="54" width="647" height="365" rx="12" fill="#edf3fb" stroke="#94a8bf" stroke-width="1.5"/>
+<text x="311" y="87.12" text-anchor="start" font-size="18" class="">market-application-service</text>
+<rect x="296" y="438" width="647" height="123" rx="12" fill="#edf3fb" stroke="#94a8bf" stroke-width="1.5"/>
+<text x="311" y="471.12" text-anchor="start" font-size="18" class="">market-domain-core</text>
+<rect x="985" y="223" width="325" height="354" rx="12" fill="#f8f9fa" stroke="#94a8bf" stroke-width="1.5"/>
+<text x="1000" y="256.12" text-anchor="start" font-size="18" class="">market-data-access</text>
+<rect x="21" y="123" width="224" height="104" rx="7" fill="#fff" stroke="#2d3142" stroke-width="1.5"/>
+<text x="33" y="148.44" text-anchor="start" font-size="16" class="guard">«실행기»</text>
+<text x="33" y="177.46" text-anchor="start" font-size="19" class="">PriceWalkthrough</text>
+<path d="M21 188h224" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round"/>
+<text x="33" y="212.44" text-anchor="start" font-size="16" class="">− sell(…)</text>
+<rect x="315" y="107" width="278" height="104" rx="7" fill="#fff" stroke="#2d3142" stroke-width="1.5"/>
+<text x="327" y="132.44" text-anchor="start" font-size="16" class="guard">«조회 입력 포트»</text>
+<text x="327" y="161.46" text-anchor="start" font-size="19" class="">ProfitQueryHandler</text>
+<path d="M315 172h278" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round"/>
+<text x="327" y="196.44" text-anchor="start" font-size="16" class="">+ find(ProfitQuery)</text>
+<rect x="315" y="278" width="278" height="104" rx="7" fill="#fff" stroke="#2d3142" stroke-width="1.5"/>
+<text x="327" y="303.44" text-anchor="start" font-size="16" class="guard">«응용 서비스»</text>
+<text x="327" y="332.46" text-anchor="start" font-size="19" class="">ProfitApplicationService</text>
+<path d="M315 343h278" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round"/>
+<text x="327" y="367.44" text-anchor="start" font-size="16" class="">+ find(ProfitQuery)</text>
+<rect x="646" y="278" width="278" height="104" rx="7" fill="#fff" stroke="#2d3142" stroke-width="1.5"/>
+<text x="658" y="303.44" text-anchor="start" font-size="16" class="guard">«조회 출력 포트»</text>
+<text x="658" y="332.46" text-anchor="start" font-size="19" class="">ProfitRepository</text>
+<path d="M646 343h278" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round"/>
+<text x="658" y="367.44" text-anchor="start" font-size="16" class="">+ findAllByItemId(ItemId)</text>
+<rect x="998" y="278" width="298" height="104" rx="7" fill="#fff1e9" stroke="#a33b1a" stroke-width="1.5"/>
+<text x="1010" y="303.44" text-anchor="start" font-size="16" class="guard">«저장소 구현»</text>
+<text x="1010" y="332.46" text-anchor="start" font-size="19" class="focus">ProfitRepositoryImpl</text>
+<path d="M998 343h298" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round"/>
+<text x="1010" y="367.44" text-anchor="start" font-size="16" class="">+ findAllByItemId(ItemId)</text>
+<rect x="998" y="444" width="298" height="104" rx="7" fill="#fff1e9" stroke="#a33b1a" stroke-width="1.5"/>
+<text x="1010" y="469.44" text-anchor="start" font-size="16" class="guard">«JPA 조회»</text>
+<text x="1010" y="498.46" text-anchor="start" font-size="19" class="focus">ComparisonJpaRepository</text>
+<path d="M998 509h298" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round"/>
+<text x="1010" y="533.44" text-anchor="start" font-size="16" class="">+ findProfitsByItemId(UUID)</text>
+<rect x="648" y="117" width="274" height="84" rx="10" fill="#fff" stroke="#2d3142" stroke-width="1.5"/>
+<text x="785" y="153.96" text-anchor="middle" font-size="19" class="">«조회 응답»</text>
+<text x="785" y="176.96" text-anchor="middle" font-size="19" class="">ProfitFindResult</text>
+<rect x="489" y="477" width="260" height="62" rx="10" fill="#fff" stroke="#2d3142" stroke-width="1.5"/>
+<text x="619" y="514.46" text-anchor="middle" font-size="19" class="">«값 객체»  ProfitId</text>
+<path d="M245 175H315" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<path d="M454 278V211" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#realize)"/>
+<path d="M593 330H646" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<path d="M998 330H924" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#realize)"/>
+<path d="M1147 382V444" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<path d="M593 159H648" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<path d="M785 278V201" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<path d="M922 159H933V508H749" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<path d="M30 354H90" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<text x="108" y="360.12" text-anchor="start" font-size="18" class="guard">의존</text>
+<path d="M30 397H90" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#realize)"/>
+<text x="108" y="403.12" text-anchor="start" font-size="18" class="guard">인터페이스 구현</text>
+<rect x="30" y="431" width="60" height="28" rx="5" fill="#fff1e9" stroke="#a33b1a" stroke-width="1.5"/>
+<text x="108" y="451.12" text-anchor="start" font-size="18" class="focus">조회 조사 대상</text>
+</svg>

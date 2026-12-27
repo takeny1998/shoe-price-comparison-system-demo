@@ -2,7 +2,7 @@
 
 저장소 루트에서 `java Demo.java`를 실행하고 **7번**을 고른다. 처음에는 Enter로 기본값 네 개를 쓴다. 다시 7번을 고르고 이번에는 C의 구독만 `1`로 바꾼다.
 
-![회원 세 명 중 A와 B만 계산해 A에게 전달한다. C도 구독하면 세 명을 계산해 A와 C에게 전달한다.](../docs/subscribers.svg)
+![개인화 컴포넌트의 정보 흐름. 구독한 회원의 견적만 계산하고 응답 시점의 조건으로 알림을 결정한다.](../docs/member-components.svg)
 
 [두 실행의 출력](../docs/replay.md#회원별-계산) · [계산 대상 선택](application/src/main/java/demo/personal/application/QuoteRequests.java#L13) · [알림 판단](domain/src/main/java/demo/personal/domain/NotificationDecision.java#L6)
 

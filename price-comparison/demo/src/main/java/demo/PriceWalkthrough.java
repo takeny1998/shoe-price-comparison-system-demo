@@ -8,8 +8,10 @@ import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ProductMarketId;
 import demo.common.domain.valueobject.TradeType;
 import demo.common.messaging.CollectionMessages.ApprovalRequest;
+import demo.common.messaging.MarketMessages.CancellationRequest;
 import demo.common.messaging.MessageEnvelope;
 import demo.market.application.ports.input.handler.query.ProfitQueryHandler.ProfitQuery;
+import demo.replacement.application.ports.input.service.ReplacementApplicationService.ReplacementResult;
 import java.io.PrintStream;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -78,7 +80,7 @@ final class PriceWalkthrough {
         identify(first, original);
         switch (scenario) {
             case LATE, RESIZE -> {
-                var held = holdApproval();
+                var held = demo.holdNext(ApprovalRequest.class);
                 show("첫 요청 · 승인 요청은 보류", first.flowId());
                 if (scenario == Scenario.RESIZE) {
                     var correction = UUID.randomUUID();
@@ -90,7 +92,7 @@ final class PriceWalkthrough {
                     identify(next, original);
                     finish("새 요청", next.flowId());
                 }
-                demo.bus().dispatch(held);
+                resumeApproval(held, first.flowId());
                 finish("뒤늦게 도착한 첫 요청", first.flowId());
             }
             case ORDER, RESTORE -> {
@@ -98,11 +100,11 @@ final class PriceWalkthrough {
                 var next = collect(TradeType.BUYING, "001", prices.get(1), 20, 60);
                 identify(next, original);
                 if (scenario == Scenario.RESTORE) {
-                    var held = holdApproval();
+                    var held = demo.holdNext(ApprovalRequest.class);
                     show("두 번째 요청 · 승인 요청은 보류", next.flowId());
                     out.println("  같은 금액을 다시 수집하되 사이즈를 지정하지 않고 두 번째 승인을 재개합니다.");
                     collect(TradeType.BUYING, "001", prices.get(1), 10, 60);
-                    demo.bus().dispatch(held);
+                    resumeApproval(held, next.flowId());
                 }
                 finish("두 번째 요청", next.flowId());
             }
@@ -134,23 +136,20 @@ final class PriceWalkthrough {
         demo.collection().updateItem(new UpdateItemCommand(command.flowId(), command.collectionId(), item));
     }
 
-    private MessageEnvelope<?> holdApproval() {
-        while (true) {
-            demo.publishPending();
-            var message = demo.bus().poll().orElseThrow();
-            if (message.payload() instanceof ApprovalRequest) return message;
-            demo.bus().dispatch(message);
-            if (!demo.bus().failed().isEmpty()) throw demo.bus().failed().getFirst().cause();
-        }
+    private void resumeApproval(MessageEnvelope<?> approval, UUID flow) {
+        demo.bus().dispatch(approval);
+        var cancellation = demo.holdNext(CancellationRequest.class);
+        show("시장에 취소 요청 전달 전", flow);
+        demo.bus().dispatch(cancellation);
     }
 
     private void finish(String label, UUID flow) {
         demo.drainMessages();
         if (!demo.bus().failed().isEmpty()) throw demo.bus().failed().getFirst().cause();
-        show(label, flow);
+        show(label, flow).failures().forEach(reason -> out.println("  └ " + reason));
     }
 
-    private void show(String label, UUID flow) {
+    private ReplacementResult show(String label, UUID flow) {
         var id = demo.replacements().findByFlowId(flow).orElseThrow();
         var result = demo.replacements().findById(id).orElseThrow();
         String status = switch (result.status()) {
@@ -161,7 +160,7 @@ final class PriceWalkthrough {
             case CANCELLED -> "취소 완료";
         };
         out.printf("  %s  →  %s%n", label, status);
-        result.failures().forEach(reason -> out.println("  └ " + reason));
+        return result;
     }
 
     private void sell(String size, ItemId item, Money price) {

@@ -4,6 +4,8 @@
 
 ![개인화 컴포넌트의 정보 흐름. 구독한 회원의 견적만 계산하고 응답 시점의 조건으로 알림을 결정한다.](../docs/member-components.svg)
 
+[도식 확대](../docs/member-components.svg)
+
 [두 실행의 출력](../docs/replay.md#회원별-계산) · [계산 대상 선택](application/src/main/java/demo/personal/application/QuoteRequests.java#L16) · [알림 판단](domain/src/main/java/demo/personal/domain/NotificationDecision.java#L6)
 
 |바꾸는 값|확인할 결과|

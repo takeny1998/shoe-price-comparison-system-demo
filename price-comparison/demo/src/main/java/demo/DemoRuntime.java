@@ -2,6 +2,7 @@ package demo;
 
 import demo.collection.application.ports.input.service.CollectionApplicationService;
 import demo.common.messaging.MemoryMessageBus;
+import demo.common.messaging.MessageEnvelope;
 import demo.market.application.ports.input.handler.query.ProfitQueryHandler;
 import demo.outbox.OutboxScheduler;
 import demo.replacement.application.ports.input.service.ReplacementApplicationService;
@@ -32,7 +33,17 @@ public final class DemoRuntime implements AutoCloseable {
         }
     }
 
-    void publishPending() {
+    MessageEnvelope<?> holdNext(Class<?> payloadType) {
+        while (true) {
+            publishPending();
+            var message = bus.poll().orElseThrow();
+            if (payloadType.isInstance(message.payload())) return message;
+            bus.dispatch(message);
+            if (!bus.failed().isEmpty()) throw bus.failed().getFirst().cause();
+        }
+    }
+
+    private void publishPending() {
         for (final OutboxScheduler publisher : publishers) {
             publisher.processOutboxMessage();
         }

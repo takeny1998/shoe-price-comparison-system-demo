@@ -16,7 +16,7 @@
 
 개발 환경에서 [시연 시작점](demo/src/main/java/demo/DemoApplication.java)을 실행한다. 프로그램 인자에 `late 100000 120000 150000`을 넣고, 두 번째 실행에서는 `late`를 `restore`로 바꾼다.
 
-1. [승인 요청 보류](demo/src/main/java/demo/PriceWalkthrough.java#L137)에서 어떤 메시지가 대기하는지 본다. 나머지 처리는 기존 실행기와 같은 버스를 사용한다.
+1. [승인 요청 보류](demo/src/main/java/demo/DemoRuntime.java#L40)에서 어떤 메시지가 대기하는지 본다. 나머지 처리는 기존 실행기와 같은 버스를 사용한다.
 2. [승인 판단](collection-service/collection-domain/collection-domain-core/src/main/java/demo/collection/domain/CollectionDomainServiceImpl.java#L63)에서 현재 수집과 승인 대상이 달라진다. 거절되면 [교체 담당 코드](replacement-service/replacement-domain/replacement-application-service/src/main/java/demo/replacement/application/ReplacementApprovalSaga.java#L47)가 시장에 취소를 요청한다. 이렇게 여러 단계의 성공과 취소를 조율하는 역할을 사가라고 부른다.
 3. [현재 가격 검사](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java#L90)에서 두 변경 ID를 비교한다. 다른 요청이 이미 바꾼 가격은 건너뛴다.
 
@@ -28,7 +28,7 @@ if (!item.updateId().equals(update.updateId())) {
 
 변경 ID가 같고 처음으로 반영한 가격이라 이력이 없으면 비활성화한다. 이력이 있으면 [선행 변경](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/valueobject/PreviousUpdates.java)을 확인해 취소된 가격이 되살아나지 않게 한다. [보상 단위 시험](market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/UpdateDomainServiceImplTest.java)은 처음 가격을 제거하는 경우와 이전 가격을 복원하는 경우를 따로 보여 준다.
 
-승인을 거절했다고 첫 교체가 곧바로 취소되지는 않는다. 교체는 `CANCELLING`으로 기다리다가 시장에서 보상 완료 응답을 받아야 `CANCELLED`로 끝난다.
+[시장에 취소 요청을 보내기 직전](demo/src/main/java/demo/PriceWalkthrough.java#L142)에 교체를 조회하면 ‘취소 중’(`CANCELLING`)이다. [시장을 거쳐 응답을 받는 지점](demo/src/test/java/demo/DemoRuntimeTest.java#L94)에서 멈춰 보자. 시장은 이미 처리를 마쳤지만 교체는 아직 기다린다. 응답을 전달하면 ‘취소 완료’(`CANCELLED`)로 바뀐다.
 
 ## 시장을 따로 수집하면 · 5번과 6번
 
@@ -97,6 +97,8 @@ if (!item.updateId().equals(update.updateId())) {
 **260을 조회했는데 265의 차액도 나온다면 어디부터 열어야 할까?**
 
 ![시장 차액 조회의 의존 관계. 실행기와 응용 구현은 입력 포트를 사용하고 저장소 구현은 응용 모듈의 출력 포트를 구현한다.](../docs/market-query.svg)
+
+[도식 확대](../docs/market-query.svg)
 
 실행 중에는 응용 서비스가 저장소를 호출한다. 그림에서 구현 화살표는 반대로 **데이터 접근 모듈에서 응용 모듈의 인터페이스**를 향한다. 조회문만 바꾸면 이 인터페이스와 차액 계산 규칙에는 손댈 필요가 없다.
 

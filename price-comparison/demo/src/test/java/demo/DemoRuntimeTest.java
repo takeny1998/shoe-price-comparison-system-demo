@@ -7,7 +7,8 @@ import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ProductMarketId;
 import demo.common.domain.valueobject.TradeType;
 import demo.common.messaging.CollectionMessages.ApprovalRequest;
-import demo.common.messaging.MessageEnvelope;
+import demo.common.messaging.MarketMessages.CancellationRequest;
+import demo.common.messaging.MarketMessages.UpdateResponse;
 import demo.market.application.ports.input.handler.query.ProfitQueryHandler;
 import demo.replacement.domain.valueobject.ReplacementStatus;
 import java.io.ByteArrayOutputStream;
@@ -67,15 +68,7 @@ class DemoRuntimeTest {
                     purchase.flowId(), purchase.collectionId(), size260));
 
             // 구매가가 시장에 반영된 뒤, 원천에 도착할 첫 승인 요청만 보류한다.
-            MessageEnvelope<?> delayed;
-            while (true) {
-                demo.publishPending();
-                delayed = demo.bus().poll().orElseThrow();
-                if (delayed.payload() instanceof ApprovalRequest) {
-                    break;
-                }
-                demo.bus().dispatch(delayed);
-            }
+            var delayed = demo.holdNext(ApprovalRequest.class);
             var first = demo.replacements().findByFlowId(purchase.flowId()).orElseThrow();
             assertEquals(ReplacementStatus.UPDATED, demo.replacements().findById(first).orElseThrow().status());
 
@@ -93,6 +86,17 @@ class DemoRuntimeTest {
             assertEquals(purchase.collectedAt(), observation.collectedAt());
 
             demo.bus().dispatch(delayed);
+            var cancellation = demo.holdNext(CancellationRequest.class);
+            assertEquals(first.value(), assertInstanceOf(CancellationRequest.class, cancellation.payload()).replacementId());
+            assertEquals(ReplacementStatus.CANCELLING, demo.replacements().findById(first).orElseThrow().status());
+            demo.bus().dispatch(cancellation);
+
+            var response = demo.holdNext(UpdateResponse.class);
+            var compensation = assertInstanceOf(UpdateResponse.class, response.payload());
+            assertEquals(first.value(), compensation.replacementId());
+            assertEquals("CANCELLED", compensation.status());
+            assertEquals(ReplacementStatus.CANCELLING, demo.replacements().findById(first).orElseThrow().status());
+            demo.bus().dispatch(response);
             demo.drainMessages();
             var cancelled = demo.replacements().findById(first).orElseThrow();
             assertEquals(ReplacementStatus.CANCELLED, cancelled.status());

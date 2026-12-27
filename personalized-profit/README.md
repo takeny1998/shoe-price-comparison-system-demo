@@ -2,11 +2,14 @@
 
 저장소 루트에서 `java Demo.java`를 실행하고 **7번**을 고른다. 처음에는 Enter로 기본값 네 개를 쓴다. 다시 7번을 고르고 이번에는 C의 구독만 `1`로 바꾼다.
 
-![개인화 컴포넌트의 정보 흐름. 구독한 회원의 견적만 계산하고 응답 시점의 조건으로 알림을 결정한다.](../docs/member-components.svg)
-
-[도식 확대](../docs/member-components.svg)
-
 [두 실행의 출력](../docs/replay.md#회원별-계산) · [계산 대상 선택](application/src/main/java/demo/personal/application/QuoteRequests.java#L16) · [알림 판단](domain/src/main/java/demo/personal/domain/NotificationDecision.java#L6)
+
+<picture>
+  <source media="(max-width: 600px)" srcset="../docs/member-activity.svg">
+  <img alt="구독자만 견적을 요청하고, 응답을 받으면 현재 구독과 최소 수익을 기준으로 전달을 결정한다." src="../docs/member-components.svg">
+</picture>
+
+[한 회원의 처리 과정](../docs/member-activity.svg) · [모듈 사이의 정보 흐름](../docs/member-components.svg)
 
 |바꾸는 값|확인할 결과|
 |---|---|

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="510" height="844" viewBox="0 0 510 844" role="img">
+<title>한 회원의 첫 견적 요청과 전달 판단</title>
+<defs>
+  <style>text{font-family:Arial,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;fill:#2d3142;font-weight:600}.guard{fill:#4f5d75;font-weight:500}.focus{fill:#a33b1a}</style>
+  <marker id="arrow" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L9 4L0 8Z" fill="#4f5d75"/></marker>
+  <marker id="open" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L11 6L1 11" stroke="#4f5d75" fill="none" stroke-width="1.5"/></marker>
+  <marker id="realize" markerWidth="16" markerHeight="16" refX="15" refY="8" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L15 8L1 15Z" stroke="#4f5d75" fill="white" stroke-width="1.5"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="white"/>
+<rect x="6" y="6" width="498" height="288" rx="12" fill="#edf3fb" stroke="#7298ba" stroke-width="1.5"/>
+<text x="24" y="40.14" text-anchor="start" font-size="21" class="">요청 시점 · QuoteRequests</text>
+<circle cx="252" cy="61" r="8" fill="#2d3142"/>
+<path d="M252 69V83" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M119 134l133 -51 133 51 -133 51Z" fill="white" stroke="#4f5d75" stroke-width="2"/>
+<text x="252" y="140.46" text-anchor="middle" font-size="19" class="">구독 중인가?</text>
+<path d="M119 134H63V204" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="63" y="185.12" text-anchor="middle" font-size="18" class="guard">[아니요]</text>
+<rect x="16" y="204" width="116" height="48" rx="10" fill="#fff" stroke="#2d3142" stroke-width="1.5"/>
+<text x="74" y="234.8" text-anchor="middle" font-size="20" class="">계산 생략</text>
+<path d="M74 252V263" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<circle cx="74" cy="275" r="12" stroke="#2d3142" fill="white" stroke-width="2"/>
+<circle cx="74" cy="275" r="8" fill="#2d3142"/>
+<path d="M252 185V215" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="281" y="205.12" text-anchor="middle" font-size="18" class="guard">[예]</text>
+<rect x="141" y="215" width="288" height="64" rx="10" fill="#fff" stroke="#2d3142" stroke-width="1.5"/>
+<text x="285" y="241.8" text-anchor="middle" font-size="20" class="">공통 가격과 회원 할인액으로</text>
+<text x="285" y="265.8" text-anchor="middle" font-size="20" class="">견적 요청</text>
+<rect x="6" y="309" width="498" height="196" rx="12" fill="#f8f9fa" stroke="#9ca5b3" stroke-width="1.5"/>
+<text x="24" y="344.14" text-anchor="start" font-size="21" class="">계산 · QuoteRequest</text>
+<path d="M285 279V368" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="112" y="368" width="346" height="74" rx="10" fill="#fff" stroke="#2d3142" stroke-width="1.5"/>
+<text x="285" y="399.64" text-anchor="middle" font-size="21" class="">할인 후 수익 계산</text>
+<text x="285" y="424.64" text-anchor="middle" font-size="21" class="">할인 범위를 벗어나면 거절</text>
+<text x="253" y="483.12" text-anchor="middle" font-size="18" class="guard">기다리는 동안 회원 설정이 바뀔 수 있다</text>
+<rect x="6" y="520" width="498" height="317" rx="12" fill="#edf6ef" stroke="#669977" stroke-width="1.5"/>
+<text x="24" y="558.14" text-anchor="start" font-size="21" class="">응답 시점 · 판정과 전달 대기</text>
+<path d="M458 405H483V606H441" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="129" y="572" width="312" height="68" rx="10" fill="#fff" stroke="#2d3142" stroke-width="1.5"/>
+<text x="285" y="600.8" text-anchor="middle" font-size="20" class="">견적 결과와 현재 구독 여부,</text>
+<text x="285" y="624.8" text-anchor="middle" font-size="20" class="">최소 수익, 전달 대상 평가</text>
+<path d="M285 640V659" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M175 697l110 -38 110 38 -110 38Z" fill="white" stroke="#4f5d75" stroke-width="2"/>
+<text x="285" y="703.46" text-anchor="middle" font-size="19" class="">알림 판정</text>
+<path d="M175 697H111V753" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="64" y="733.12" text-anchor="middle" font-size="18" class="guard">[부적격]</text>
+<path d="M395 697H442V729H373V753" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="424" y="684.12" text-anchor="middle" font-size="18" class="guard">[적격]</text>
+<rect x="21" y="753" width="180" height="48" rx="10" fill="#fff" stroke="#2d3142" stroke-width="1.5"/>
+<text x="111" y="783.8" text-anchor="middle" font-size="20" class="">전달 생략</text>
+<rect x="268" y="753" width="211" height="48" rx="10" fill="#fff" stroke="#2d3142" stroke-width="1.5"/>
+<text x="373" y="783.8" text-anchor="middle" font-size="20" class="">전달 대기 등록</text>
+<path d="M111 801V811" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<circle cx="111" cy="823" r="12" stroke="#2d3142" fill="white" stroke-width="2"/>
+<circle cx="111" cy="823" r="8" fill="#2d3142"/>
+<path d="M373 801V811" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<circle cx="373" cy="823" r="12" stroke="#2d3142" fill="white" stroke-width="2"/>
+<circle cx="373" cy="823" r="8" fill="#2d3142"/>
+</svg>

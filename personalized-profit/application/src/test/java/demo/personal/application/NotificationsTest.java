@@ -17,6 +17,22 @@ class NotificationsTest {
     private final Notifications.Delivery channel = mock(Notifications.Delivery.class);
 
     @Test
+    void rejectsReplayForAnotherMemberWithoutChangingTheOriginalDelivery() {
+        var quote = new Quote.Calculated(new QuoteRequest.Key("가격", "A"), 95, 55);
+        var a = new Member("A", true, 5, 55, true);
+        var b = new Member("B", true, 0, 60, true);
+        var original = notifications.evaluate(quote, a);
+
+        assertThrows(IllegalArgumentException.class, () -> notifications.evaluate(quote, b));
+        assertEquals(original, notifications.evaluate(quote, new Member("A", false, 0, 80, false)));
+        when(channel.send(quote)).thenReturn(true);
+        assertEquals(List.of(quote.key()), notifications.deliverPending(channel));
+        assertThrows(IllegalArgumentException.class, () -> notifications.evaluate(quote, b));
+        assertTrue(notifications.deliverPending(channel).isEmpty());
+        verify(channel).send(quote);
+    }
+
+    @Test
     void retriesOnlyFailedDeliveryAndNeverReopensCompletedResult() {
         var first = new Quote.Calculated(new QuoteRequest.Key("가격", "A"), 95, 55);
         var second = new Quote.Calculated(new QuoteRequest.Key("가격", "B"), 100, 50);

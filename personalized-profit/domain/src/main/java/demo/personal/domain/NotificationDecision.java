@@ -4,9 +4,7 @@ public enum NotificationDecision {
     QUOTE_REJECTED, UNSUBSCRIBED, NO_PROFIT, BELOW_MINIMUM, NO_DESTINATION, ELIGIBLE;
 
     public static NotificationDecision evaluate(Quote quote, Member current) {
-        if (!quote.key().memberId().equals(current.id())) {
-            throw new IllegalArgumentException("견적을 요청한 회원과 평가 대상이 다릅니다.");
-        }
+        quote.requireMatchingMember(current);
         if (!(quote instanceof Quote.Calculated result)) {
             return QUOTE_REJECTED;
         }

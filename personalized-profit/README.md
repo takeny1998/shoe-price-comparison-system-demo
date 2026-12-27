@@ -42,7 +42,7 @@ A는 구매가에서 5천 원을 뺀 9만 5천 원을 낸다. 판매가 15만 �
 
 [Notifications](application/src/main/java/demo/personal/application/Notifications.java)는 평가 결과와 전달 대기 목록을 분리한다. 전달 대상이 없는 회원은 대기 목록에 들어오지 않는다. 대상은 있지만 전송 함수가 `false`를 반환하면 그 건만 남기고 다음 회원으로 넘어간다.
 
-[전달 시험](application/src/test/java/demo/personal/application/NotificationsTest.java)에서는 첫 회원의 전송을 실패시키고 두 번째 회원에게 먼저 전달한다. 다음 호출에서는 첫 회원에게만 다시 보낸다. 같은 견적 응답을 다시 받아도 완료한 알림을 다시 열지 않는다.
+[전달 시험](application/src/test/java/demo/personal/application/NotificationsTest.java#L36)에서는 B에게 먼저 전달한 뒤 실패한 A만 다시 보낸다. 같은 견적을 다시 받아도 완료한 알림은 그대로 둔다. [A의 견적에 B의 정보를 붙이면](application/src/test/java/demo/personal/application/NotificationsTest.java#L20) 최초 평가와 재수신 모두 거절한다.
 
 ## 개인화만 실행하기
 

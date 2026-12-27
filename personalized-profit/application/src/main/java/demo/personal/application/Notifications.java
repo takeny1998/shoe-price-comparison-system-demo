@@ -5,6 +5,7 @@ import demo.personal.domain.NotificationDecision;
 import demo.personal.domain.Quote;
 import demo.personal.domain.QuoteRequest.Key;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,12 +18,13 @@ public final class Notifications {
         boolean send(Quote.Calculated result);
     }
 
-    private final Map<Key, Evaluation> evaluations = new LinkedHashMap<>();
+    private final Map<Key, Evaluation> evaluations = new HashMap<>();
     private final Map<Key, Quote.Calculated> pending = new LinkedHashMap<>();
 
     public Evaluation evaluate(Quote quote, Member current) {
         var previous = evaluations.get(quote.key());
         if (previous != null) {
+            quote.requireMatchingMember(current);
             if (!previous.quote().equals(quote)) {
                 throw new IllegalArgumentException("이미 평가한 견적과 다른 결과입니다.");
             }

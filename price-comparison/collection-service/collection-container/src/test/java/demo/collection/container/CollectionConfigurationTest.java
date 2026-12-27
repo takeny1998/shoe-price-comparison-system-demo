@@ -53,6 +53,13 @@ class CollectionConfigurationTest {
                     TradeType.BUYING, new Money(BigDecimal.ZERO), now, now);
             var error = assertThrows(ConstraintViolationException.class, () -> service.collect(invalid));
             assertEquals(2, error.getConstraintViolations().size());
+            var unmarked = new CollectionApplicationService.CollectionCommand(flow, id, new ProductMarketId(" ", "001"),
+                    cmd.tradeType(), cmd.price(), cmd.collectedAt(), cmd.validUntil());
+            assertThrows(ConstraintViolationException.class, () -> service.collect(unmarked));
+            var unidentified = new CollectionApplicationService.CollectionCommand(flow, id, new ProductMarketId("A", " "),
+                    cmd.tradeType(), cmd.price(), cmd.collectedAt(), cmd.validUntil());
+            assertThrows(ConstraintViolationException.class, () -> service.collect(unidentified));
+            assertEquals(0, sql.queryForObject("select count(*) from products", Integer.class));
             assertTrue(service.findCollection(id).isEmpty());
             assertEquals(service.collect(cmd), service.collect(cmd));
             var item = new CollectionApplicationService.UpdateItemCommand(flow, id, new ItemId(UUID.randomUUID()));

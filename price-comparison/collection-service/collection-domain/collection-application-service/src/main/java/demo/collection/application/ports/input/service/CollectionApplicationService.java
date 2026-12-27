@@ -14,6 +14,7 @@ import java.util.Optional;
 import java.util.UUID;
 import lombok.Builder;
 import org.jspecify.annotations.Nullable;
+import org.springframework.util.StringUtils;
 
 public interface CollectionApplicationService {
     CollectionReceipt collect(@NotNull @Valid CollectionCommand command);
@@ -24,6 +25,16 @@ public interface CollectionApplicationService {
 
     record CollectionCommand(@NotNull UUID flowId, @NotNull CollectionId collectionId, @NotNull ProductMarketId marketId,
                              @NotNull TradeType tradeType, @NotNull Money price, @NotNull Instant collectedAt, @NotNull Instant validUntil) {
+        @AssertTrue(message = "수집한 시장의 코드가 필요합니다.")
+        public boolean isMarketCodePresent() {
+            return marketId == null || StringUtils.hasText(marketId.marketCode());
+        }
+
+        @AssertTrue(message = "시장에서 사용하는 상품 코드가 필요합니다.")
+        public boolean isMarketProductCodePresent() {
+            return marketId == null || StringUtils.hasText(marketId.marketProductCode());
+        }
+
         @AssertTrue(message = "수집 가격은 양수여야 합니다.")
         public boolean isPricePositive() {
             return price == null || price.isPositive();

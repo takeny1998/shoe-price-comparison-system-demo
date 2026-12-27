@@ -58,6 +58,11 @@ class ReplacementConfigurationTest {
                     request.collectionId(), 1, "A", TradeType.BUYING, request.itemId(),
                     new Money(BigDecimal.ZERO), now, now.plusSeconds(60));
             assertThrows(ConstraintViolationException.class, () -> listener.createReplacement(invalid));
+            var unmarked = new ReplacementMessageListener.CreationRequest(flow, request.productId(),
+                    request.collectionId(), 1, " ", TradeType.BUYING, request.itemId(),
+                    request.price(), request.collectedAt(), request.validUntil());
+            assertThrows(ConstraintViolationException.class, () -> listener.createReplacement(unmarked));
+            assertEquals(0, sql.queryForObject("select count(*) from market_outbox", Integer.class));
             listener.createReplacement(request);
             listener.createReplacement(request);
             var repo = context.getBean(ReplacementRepository.class);

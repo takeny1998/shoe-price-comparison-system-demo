@@ -10,6 +10,7 @@ import demo.common.domain.valueobject.TradeType;
 import demo.common.domain.valueobject.UpdateStatus;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 import java.util.List;
@@ -32,7 +33,7 @@ public interface ReplacementMessageListener {
 
     @Builder
     record CreationRequest(@NotNull UUID flowId, @NotNull ProductId productId, @NotNull CollectionId collectionId, long revision,
-                           @NotNull String marketCode, @NotNull TradeType tradeType, @NotNull ItemId itemId, @NotNull Money price,
+                           @NotBlank String marketCode, @NotNull TradeType tradeType, @NotNull ItemId itemId, @NotNull Money price,
                            @NotNull Instant collectedAt, @NotNull Instant validUntil) {
         @AssertTrue(message = "교체 회차의 가격은 양수여야 합니다.")
         public boolean isPricePositive() {

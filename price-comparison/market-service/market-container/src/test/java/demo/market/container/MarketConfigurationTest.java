@@ -85,24 +85,40 @@ class MarketConfigurationTest {
         }
     }
 
+    private MarketMessageListener.UpdateRequest purchase(ProductId product, ItemId item, long revision) {
+        return new MarketMessageListener.UpdateRequest(UUID.randomUUID(), UUID.randomUUID(),
+                new ReplacementId(UUID.randomUUID()), product, revision, "A", item, TradeType.BUYING,
+                new Money(BigDecimal.TEN), now, now.plusSeconds(60));
+    }
+
     @Test
-    void rollsBackBothWritesAndRecordsIndependentFailure() {
+    void rejectsMissingKeysAndInvalidMarketPricesAtTheInputPorts() {
         try (var context = marketContext()) {
-            var sql = new JdbcTemplate(context.getBean(DataSource.class));
             var listener = context.getBean(MarketMessageListener.class);
             assertThrows(ConstraintViolationException.class, () -> listener.createUpdate(null));
             var status = context.getBean(UpdateQueryHandler.class);
             assertThrows(ConstraintViolationException.class, () -> status.findStatus(null));
             var product = new ProductId(UUID.randomUUID());
             var key = new ItemId(UUID.randomUUID());
-            var first = new MarketMessageListener.UpdateRequest(UUID.randomUUID(), UUID.randomUUID(),
-                    new ReplacementId(UUID.randomUUID()), product, 1, "A", key, TradeType.BUYING,
-                    new Money(BigDecimal.TEN), now, now.plusSeconds(60));
+            var items = context.getBean(ItemQueryHandler.class);
+            assertThrows(ConstraintViolationException.class, () -> items.findActivePrice(null, key));
+            assertThrows(ConstraintViolationException.class, () -> items.findActivePrice(product, null));
+            var first = purchase(product, key, 1);
             var invalid = new MarketMessageListener.UpdateRequest(first.flowId(), first.sagaId(),
                     first.replacementId(), product, 1, " ", key, TradeType.BUYING,
                     new Money(BigDecimal.ZERO), now, now.plusSeconds(60));
             var error = assertThrows(ConstraintViolationException.class, () -> listener.createUpdate(invalid));
             assertEquals(2, error.getConstraintViolations().size());
+        }
+    }
+
+    @Test
+    void rollsBackPriceAndUpdateWhenTheResponseCannotBeRecordedThenAcceptsRetryOnce() {
+        try (var context = marketContext()) {
+            var listener = context.getBean(MarketMessageListener.class);
+            var sql = new JdbcTemplate(context.getBean(DataSource.class));
+            var status = context.getBean(UpdateQueryHandler.class);
+            var first = purchase(new ProductId(UUID.randomUUID()), new ItemId(UUID.randomUUID()), 1);
             sql.execute("alter table replacement_outbox add constraint stop_response check (1 = 0)");
             assertThrows(DataIntegrityViolationException.class, () -> listener.createUpdate(first));
             assertTrue(status.findStatus(first.replacementId()).isEmpty());
@@ -112,11 +128,22 @@ class MarketConfigurationTest {
             listener.createUpdate(first);
             listener.createUpdate(first);
             assertEquals(UpdateStatus.COMPLETED, status.findStatus(first.replacementId()).orElseThrow());
+            assertEquals(1, sql.queryForObject("select count(*) from market_update", Integer.class));
+            assertEquals(1, sql.queryForObject("select count(*) from replacement_outbox", Integer.class));
+        }
+    }
+
+    @Test
+    void readsOnlyTheActiveSizeOfTheRequestedProductAndPreservesCorrectionHistory() {
+        try (var context = marketContext()) {
+            var listener = context.getBean(MarketMessageListener.class);
+            var product = new ProductId(UUID.randomUUID());
+            var key = new ItemId(UUID.randomUUID());
+            var first = purchase(product, key, 1);
+            listener.createUpdate(first);
             var repo = context.getBean(UpdateRepository.class);
             var previous = repo.findByReplacementId(first.replacementId()).orElseThrow();
-            var second = new MarketMessageListener.UpdateRequest(UUID.randomUUID(), UUID.randomUUID(),
-                    new ReplacementId(UUID.randomUUID()), product, 2, "A", new ItemId(UUID.randomUUID()), TradeType.BUYING,
-                    first.price(), now, now.plusSeconds(60));
+            var second = purchase(product, new ItemId(UUID.randomUUID()), 2);
             listener.createUpdate(second);
             var saved = repo.findByReplacementId(second.replacementId()).orElseThrow();
             var items = context.getBean(ItemQueryHandler.class);
@@ -130,7 +157,26 @@ class MarketConfigurationTest {
             assertEquals(history.id(), repo.getById(saved.updateId()).histories().getFirst().id());
             assertThrows(MarketNotFoundException.class, () ->
                     repo.getStatusesByIds(List.of(previous.updateId(), new UpdateId(UUID.randomUUID()))));
-            var confirm = new MarketMessageListener.ConfirmRequest(second.flowId(), second.sagaId(), second.replacementId());
+        }
+    }
+
+    private MarketMessageListener.ConfirmRequest prepareSizeCorrection(MarketMessageListener listener) {
+        var product = new ProductId(UUID.randomUUID());
+        listener.createUpdate(purchase(product, new ItemId(UUID.randomUUID()), 1));
+        var correction = purchase(product, new ItemId(UUID.randomUUID()), 2);
+        listener.createUpdate(correction);
+        return new MarketMessageListener.ConfirmRequest(correction.flowId(), correction.sagaId(),
+                correction.replacementId());
+    }
+
+    @Test
+    void confirmsOnlyWhenTheComparisonRequestIsStoredAndIgnoresDuplicateConfirmation() {
+        try (var context = marketContext()) {
+            var listener = context.getBean(MarketMessageListener.class);
+            var sql = new JdbcTemplate(context.getBean(DataSource.class));
+            var confirm = prepareSizeCorrection(listener);
+            var repo = context.getBean(UpdateRepository.class);
+            var saved = repo.findByReplacementId(confirm.replacementId()).orElseThrow();
             sql.execute("alter table comparison_outbox add constraint stop_confirm check (1 = 0)");
             assertThrows(DataIntegrityViolationException.class, () -> listener.confirmUpdate(confirm));
             assertNull(repo.getById(saved.updateId()).confirmedAt());
@@ -139,8 +185,22 @@ class MarketConfigurationTest {
             sql.execute("alter table comparison_outbox drop constraint stop_confirm");
             listener.confirmUpdate(confirm);
             listener.confirmUpdate(confirm);
-            assertEquals(now, repo.getById(saved.updateId()).confirmedAt());
+            var confirmed = repo.getById(saved.updateId());
+            assertEquals(now, confirmed.confirmedAt());
+            assertEquals(saved.histories().getFirst().id(), confirmed.histories().getFirst().id());
             assertEquals("STARTED", sql.queryForObject("select outbox_status from comparison_outbox", String.class));
+        }
+    }
+
+    @Test
+    void recordsFailureWithoutUndoingConfirmationOrReopeningTheFailedComparison() {
+        try (var context = marketContext()) {
+            var listener = context.getBean(MarketMessageListener.class);
+            var sql = new JdbcTemplate(context.getBean(DataSource.class));
+            var confirm = prepareSizeCorrection(listener);
+            var repo = context.getBean(UpdateRepository.class);
+            var saved = repo.findByReplacementId(confirm.replacementId()).orElseThrow();
+            listener.confirmUpdate(confirm);
             sql.execute("alter table comparison_outbox add constraint stop_complete check (outbox_status <> 'COMPLETED')");
             var executor = context.getBean(ComparisonOutboxScheduler.class);
             executor.processOutboxMessage();

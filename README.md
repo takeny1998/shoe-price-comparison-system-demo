@@ -1,21 +1,19 @@
 # 신발 가격비교 데모
 
-구매가가 10만 원에서 12만 원으로 바뀐 뒤 첫 요청의 승인이 거절됩니다. **어느 가격을 되돌려야 할까요?**
+**판매가가 바뀔 때마다 구매시장을 다시 조회해야 할까요?** 두 시장에서 따로 받은 가격을 같은 신발과 사이즈에 연결합니다. 한쪽 가격만 도착해도 저장하고, 두 가격이 모두 유효할 때 차액을 계산합니다.
 
-[16초 실행 시연](docs/replay.md) · [보상 코드](price-comparison/README.md#중단점-세-곳에서-따라가기) · [개인화](personalized-profit/README.md) · [조회 구조](price-comparison/README.md#코드에서-문제를-좁혀-가는-순서)
+[실행 결과](docs/replay.md) · [승인 거절과 복원](price-comparison/README.md) · [회원별 수익](personalized-profit/README.md) · [조회 구조](price-comparison/README.md#코드에서-문제를-좁혀-가는-순서)
 
-저장소 최상위 폴더에서 `java Demo.java`를 실행하세요. JDK 21과 첫 빌드 시 인터넷 연결이 필요합니다.
+JDK 21로 저장소 최상위 폴더에서 `java Demo.java`를 실행하세요. 첫 빌드에는 인터넷 연결이 필요합니다.
 
 <picture>
-  <source media="(max-width: 600px)" srcset="docs/price-cancellation.svg">
-  <img alt="수집은 승인 시점의 식별을 확인하고 교체는 거절된 요청의 취소를 요청합니다. 시장은 취소 대상이 여전히 적용된 가격만 되돌립니다." src="docs/price-activity.svg">
+  <source media="(max-width: 600px)" srcset="docs/market-arrival-compact.svg">
+  <img alt="구매가나 판매가 한 건을 수집하고 식별한 뒤 변경을 확정합니다. 별도 비교에서 판매가가 구매가보다 높은 유효한 쌍만 저장합니다." src="docs/market-arrival.svg">
 </picture>
 
-[가격 변경 활동도 전체 보기](docs/price-activity.svg) · [취소 분기 확대](docs/price-cancellation.svg)
+[가격 한 건이 승인되는 흐름 확대](docs/market-arrival.svg)
 
-*한 시장의 가격 한 건을 반영하는 과정입니다. 다른 시장도 독립적으로 시작합니다. 비교할 때 다른 시장의 외부 API를 호출하지 않습니다.*
-
-첫 실행은 오른쪽 **[다름]** 경로를 따릅니다. 새 요청의 12만 원이 남습니다. 이어서 **3번**을 고르고 금액을 모두 기본값으로 두면 **[같음]** 경로에서 이전 가격 10만 원을 복원합니다. [두 실행 대조](price-comparison/README.md)
+첫 실행은 **5번**입니다. 구매가 10만 원만 있을 때는 차액이 0건이고 판매가 15만 원이 도착하면 차액은 5만 원입니다. **8번**에서 두 번 Enter를 눌러 판매가부터 받아 보세요. **6번**은 같은 금액으로 구매가가 만료되는 경우입니다. [세 실행의 차이](docs/replay.md#두-시장의-도착-순서)
 
 ## 직접 바꿔 보기
 
@@ -23,7 +21,7 @@
 |---|---|---|
 |1 · 2 · 3|승인 순서를 바꾸면 취소 결과가 어떻게 달라질까?|[가격을 되돌리는 조건](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java#L90)|
 |4|같은 수집에서 260을 265로 고치면?|[식별 변경](price-comparison/collection-service/collection-domain/collection-domain-core/src/main/java/demo/collection/domain/CollectionDomainServiceImpl.java#L46)|
-|5 · 6|판매가가 도착했을 때 구매가가 만료됐다면?|[비교할 가격 선택](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L22)|
+|5 · 6 · 8|도착 순서와 유효기간 중 무엇이 결과를 바꿀까?|[비교할 가격 선택](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L22)|
 |7|회원 C의 구독을 켜면 누구의 계산이 추가될까?|[회원별 견적](personalized-profit/README.md)|
 
 각 실험은 새 데이터로 시작합니다. 메뉴 7은 구매가 10만 원과 판매가 15만 원으로 따로 시작합니다. 합성 가격과 메모리 저장소를 사용하며 실제 거래·발송이나 운영 성능 측정은 하지 않습니다. [실행기](Demo.java)가 각 프로젝트를 처음 선택할 때 포함된 Maven 래퍼로 빌드합니다. 루트에서 Maven을 직접 실행하면 아래의 이전 예제가 빌드됩니다.

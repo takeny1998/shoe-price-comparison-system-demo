@@ -146,4 +146,19 @@ class DemoRuntimeTest {
         }
         assertEquals("2번째 가격을 1~9자리 양의 정수로 입력하세요.", bytes.toString(StandardCharsets.UTF_8).strip());
     }
+
+    @Test
+    void comparesWhenAnEarlierPurchaseArrivesAfterTheSale() {
+        var bytes = new ByteArrayOutputStream();
+        try (var output = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
+            assertEquals(0, PriceWalkthrough.run(new String[]{"sale-first", "95000", "132000"}, output));
+        }
+        var trace = bytes.toString(StandardCharsets.UTF_8);
+        int sale = trace.indexOf("11:59:55  판매 시장  132,000원 수집");
+        int waiting = trace.indexOf("구매가 도착 전  →  차액 0건");
+        int purchase = trace.indexOf("11:59:30  구매 시장  95,000원 수집");
+        assertTrue(sale >= 0 && waiting > sale && purchase > waiting, trace);
+        assertTrue(trace.contains("260 사이즈  →  차액 1건"));
+        assertTrue(trace.contains("판매 132,000원 − 구매 95,000원 = 차액 37,000원"));
+    }
 }

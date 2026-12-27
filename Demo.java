@@ -21,22 +21,23 @@ class Demo {
             run(Arrays.asList(args));
             return;
         }
-        System.out.println("10만 원 → 12만 원  │  뒤늦게 첫 요청을 취소하면 어떤 가격이 남을까요?");
-        run(List.of("late", "100000", "120000", "150000"));
+        System.out.println("5번 · 구매가 먼저  │  판매가가 도착하기 전에도 가격을 저장할 수 있을까요?");
+        run(List.of("price", "100000", "150000"));
         while (true) {
             System.out.print("""
 
                     ── 다시 실험하기 · 매번 새 데이터로 시작합니다 ──
                     1  첫 승인을 늦추기       2  순서대로 승인하기
                     3  이전 가격 복원하기     4  사이즈 260 → 265 정정
-                    5  두 시장 따로 수집      6  구매가 유효기간 만료
-                    7  회원별 알림            0  종료
+                    5  구매가 먼저 도착        6  구매가 유효기간 만료
+                    7  회원별 알림            8  판매가 먼저 도착
+                    0  종료
                     번호를 고르세요 >\s""");
             if (!input.hasNextLine()) return;
             String choice = input.nextLine().strip();
             if (choice.equals("0")) return;
-            if (!choice.matches("[1-7]")) continue;
-            String mode = List.of("late", "order", "restore", "resize", "price", "expired", "member")
+            if (!choice.matches("[1-8]")) continue;
+            String mode = List.of("late", "order", "restore", "resize", "price", "expired", "member", "sale-first")
                     .get(Integer.parseInt(choice) - 1);
             System.out.println("Enter를 누르면 대괄호 안의 값을 사용합니다. 금액은 원 단위입니다.");
             var command = new ArrayList<>(List.of(mode));

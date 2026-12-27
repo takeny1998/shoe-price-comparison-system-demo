@@ -21,7 +21,7 @@
 <text x="33" y="148.44" text-anchor="start" font-size="16" class="guard">«실행기»</text>
 <text x="33" y="177.46" text-anchor="start" font-size="19" class="">PriceWalkthrough</text>
 <path d="M21 188h224" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round"/>
-<text x="33" y="212.44" text-anchor="start" font-size="16" class="">− sell(…)</text>
+<text x="33" y="212.44" text-anchor="start" font-size="16" class="">− showProfits(…)</text>
 <rect x="315" y="107" width="278" height="104" rx="7" fill="#fff" stroke="#2d3142" stroke-width="1.5"/>
 <text x="327" y="132.44" text-anchor="start" font-size="16" class="guard">«조회 입력 포트»</text>
 <text x="327" y="161.46" text-anchor="start" font-size="19" class="">ProfitQueryHandler</text>

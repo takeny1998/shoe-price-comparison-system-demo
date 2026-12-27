@@ -33,7 +33,7 @@ final class PriceWalkthrough {
     }
 
     private enum Scenario {
-        LATE, ORDER, RESTORE, RESIZE, PRICE, EXPIRED
+        LATE, ORDER, RESTORE, RESIZE, PRICE, EXPIRED, SALE_FIRST
     }
 
     static int run(String[] args, PrintStream out) {
@@ -44,15 +44,16 @@ final class PriceWalkthrough {
             case "restore" -> scenario = Scenario.RESTORE;
             case "resize" -> scenario = Scenario.RESIZE;
             case "price" -> scenario = Scenario.PRICE;
+            case "sale-first" -> scenario = Scenario.SALE_FIRST;
             case "expired" -> scenario = Scenario.EXPIRED;
             default -> {
-                out.println("실험 이름은 late, order, restore, resize, price, expired 중에서 선택하세요.");
+                out.println("실험 이름은 late, order, restore, resize, price, sale-first, expired 중에서 선택하세요.");
                 return 2;
             }
         }
         int priceCount = switch (scenario) {
             case ORDER, LATE, RESTORE -> 3;
-            case RESIZE, PRICE, EXPIRED -> 2;
+            case RESIZE, PRICE, EXPIRED, SALE_FIRST -> 2;
         };
         if (args.length != priceCount + 1) {
             out.println(priceCount == 3 ? "구매가, 새 구매가, 판매가를 입력하세요." : "구매가와 판매가를 입력하세요.");
@@ -74,8 +75,14 @@ final class PriceWalkthrough {
 
     private void compare(Scenario scenario, List<Money> prices) {
         var original = new ItemId(UUID.randomUUID());
+        if (scenario == Scenario.SALE_FIRST) {
+            out.println("\n판매가를 먼저 받습니다. 표시한 시각은 각 시장의 수집 시각입니다. 비교 시각은 12:00 UTC입니다.");
+            recordSale("260", original, prices.getLast());
+            out.printf("구매가 도착 전  →  차액 %d건%n", demo.profits().find(new ProfitQuery(original)).size());
+        } else {
+            out.println("\n구매가를 260 사이즈에 연결합니다. 비교 시각은 12:00 UTC입니다.");
+        }
         var corrected = new ItemId(UUID.randomUUID());
-        out.println("\n구매가를 260 사이즈에 연결합니다. 비교 시각은 12:00 UTC입니다.");
         var first = collect(TradeType.BUYING, "001", prices.getFirst(), 30, scenario == Scenario.EXPIRED ? 0 : 60);
         identify(first, original);
         switch (scenario) {
@@ -109,14 +116,20 @@ final class PriceWalkthrough {
                 finish("두 번째 요청", next.flowId());
             }
             case PRICE, EXPIRED -> finish("첫 요청", first.flowId());
+            case SALE_FIRST -> finish("260 사이즈 구매가", first.flowId());
         }
-        out.printf("판매가 도착 전  →  차액 %d건%n", demo.profits().find(new ProfitQuery(original)).size());
-        Money sale = prices.getLast();
-        sell("260", original, sale);
-        if (scenario == Scenario.RESIZE) sell("265", corrected, sale);
+        if (scenario != Scenario.SALE_FIRST) {
+            out.printf("판매가 도착 전  →  차액 %d건%n", demo.profits().find(new ProfitQuery(original)).size());
+            recordSale("260", original, prices.getLast());
+        }
+        showProfits("260", original);
+        if (scenario == Scenario.RESIZE) {
+            recordSale("265", corrected, prices.getLast());
+            showProfits("265", corrected);
+        }
         out.println(switch (scenario) {
             case LATE, RESTORE, RESIZE -> "코드 보기  →  UpdateDomainServiceImpl.compensateOwnedPrices";
-            case PRICE, EXPIRED, ORDER -> "코드 보기  →  ComparisonDomainServiceImpl.compare";
+            case PRICE, EXPIRED, SALE_FIRST, ORDER -> "코드 보기  →  ComparisonDomainServiceImpl.compare";
         });
     }
 
@@ -163,10 +176,13 @@ final class PriceWalkthrough {
         return result;
     }
 
-    private void sell(String size, ItemId item, Money price) {
+    private void recordSale(String size, ItemId item, Money price) {
         var sale = collect(TradeType.SELLING, size, price, 5, 60);
         identify(sale, item);
         finish(size + " 사이즈 판매가", sale.flowId());
+    }
+
+    private void showProfits(String size, ItemId item) {
         var results = demo.profits().find(new ProfitQuery(item));
         out.printf("%s 사이즈  →  차액 %d건%n", size, results.size());
         for (var profit : results) {

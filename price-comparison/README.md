@@ -1,6 +1,6 @@
 # 취소하면 어떤 가격이 남을까?
 
-저장소 루트에서 `java Demo.java`를 실행한다. 첫 실행과 **3번**에 같은 금액을 넣고 차액 계산에 쓰인 구매가를 비교해 보자.
+저장소 루트에서 `java Demo.java`를 실행한다. **1번**과 **3번**에 같은 금액을 넣고 차액 계산에 쓰인 구매가를 비교해 보자.
 
 |순서|1번 · 첫 승인 지연|3번 · 다음 승인 지연|
 |---|---|---|
@@ -11,6 +11,15 @@
 |판매가 15만 원|**차액 3만 원**|**차액 5만 원**|
 
 1번에서 첫 요청을 취소할 때는 12만 원이 이미 승인됐다. 3번에서는 같은 12만 원을 한 번 더 수집하되 아직 사이즈를 지정하지 않는다. 두 번째 요청의 근거는 오래됐지만 시장에는 그 요청의 가격이 남아 있다. [실행 기록](../docs/replay.md)
+
+<picture>
+  <source media="(max-width: 600px)" srcset="../docs/price-cancellation.svg">
+  <img alt="수집은 승인 시점의 식별을 확인하고 교체는 거절된 요청의 취소를 요청합니다. 시장은 취소 대상이 여전히 적용된 가격만 되돌립니다." src="../docs/price-activity.svg">
+</picture>
+
+[가격 변경 활동도 전체 보기](../docs/price-activity.svg) · [취소 분기 확대](../docs/price-cancellation.svg)
+
+한 건을 반영할 때 **1번**은 취소 대상과 현재 변경이 달라 12만 원을 유지한다. **3번**은 두 변경이 같아 10만 원으로 복원한다. [16초 실행 시연](../docs/replay.md#늦은-승인과-복원)
 
 ## 중단점 세 곳에서 따라가기
 
@@ -28,17 +37,19 @@ if (!item.updateId().equals(update.updateId())) {
 
 변경 ID가 같고 처음으로 반영한 가격이라 이력이 없으면 비활성화한다. 이력이 있으면 [선행 변경](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/valueobject/PreviousUpdates.java)을 확인해 취소된 가격이 되살아나지 않게 한다. [보상 단위 시험](market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/UpdateDomainServiceImplTest.java)은 처음 가격을 제거하는 경우와 이전 가격을 복원하는 경우를 따로 보여 준다.
 
-[시장에 취소 요청을 보내기 직전](demo/src/main/java/demo/PriceWalkthrough.java#L142)에 교체를 조회하면 ‘취소 중’(`CANCELLING`)이다. [시장을 거쳐 응답을 받는 지점](demo/src/test/java/demo/DemoRuntimeTest.java#L94)에서 멈춰 보자. 시장은 이미 처리를 마쳤지만 교체는 아직 기다린다. 응답을 전달하면 ‘취소 완료’(`CANCELLED`)로 바뀐다.
+[시장에 취소 요청을 보내기 직전](demo/src/main/java/demo/PriceWalkthrough.java#L155)에 교체를 조회하면 ‘취소 중’(`CANCELLING`)이다. [시장을 거쳐 응답을 받는 지점](demo/src/test/java/demo/DemoRuntimeTest.java#L94)에서 멈춰 보자. 시장은 이미 처리를 마쳤지만 교체는 아직 기다린다. 응답을 전달하면 ‘취소 완료’(`CANCELLED`)로 바뀐다.
 
-## 시장을 따로 수집하면 · 5번과 6번
+## 어느 시장의 가격이 먼저 도착할까?
 
-```text
-11:59:30  구매 시장  10만 원 ──┐
-                              ├─ 12:00에 유효한 가격끼리 비교
-11:59:55  판매 시장  15만 원 ──┘
-```
+[시장별 수집 활동도](../docs/market-arrival.svg) · [실제 출력](../docs/replay.md#두-시장의-도착-순서)
 
-5번은 구매가가 12:01까지 유효하다. 6번은 12:00에 만료되어 차액이 없다. 두 경우 모두 판매가가 들어왔을 때 구매 시장을 다시 호출하지 않는다. [유효기간과 양수 차액 판단](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L22)
+|메뉴|먼저 도착|나중에 도착|12시 비교 결과|
+|---|---|---|---|
+|5|구매가 10만 원|판매가 15만 원|차액 5만 원|
+|8|판매가 15만 원|구매가 10만 원|차액 5만 원|
+|6|구매가 10만 원|판매가 15만 원|구매가가 12시에 만료되어 0건|
+
+수집 시각은 구매가 11시 59분 30초, 판매가 11시 59분 55초로 고정한다. 8번은 더 일찍 수집한 구매가가 늦게 도착한다. [도착 순서 시험](demo/src/test/java/demo/DemoRuntimeTest.java)과 [유효기간 및 양수 차액 판단](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L22)을 함께 볼 수 있다.
 
 <details>
 <summary>4번 · 가격을 다시 수집하지 않고 260에서 265로 고치기</summary>

@@ -10,6 +10,11 @@
     <dependencies>
         <dependency>
             <groupId>demo.personal</groupId>
+            <artifactId>profit-domain</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>demo.personal</groupId>
             <artifactId>profit-application</artifactId>
             <version>${project.version}</version>
         </dependency>

@@ -17,6 +17,41 @@
         </dependency>
         <dependency>
             <groupId>demo.pricecomparison</groupId>
+            <artifactId>collection-application-service</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>demo.pricecomparison</groupId>
+            <artifactId>common-domain</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>demo.pricecomparison</groupId>
+            <artifactId>common-messaging</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>demo.pricecomparison</groupId>
+            <artifactId>market-application-service</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>demo.pricecomparison</groupId>
+            <artifactId>market-domain-core</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>demo.pricecomparison</groupId>
+            <artifactId>replacement-application-service</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>demo.pricecomparison</groupId>
+            <artifactId>replacement-domain-core</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>demo.pricecomparison</groupId>
             <artifactId>outbox</artifactId>
             <version>${project.version}</version>
         </dependency>

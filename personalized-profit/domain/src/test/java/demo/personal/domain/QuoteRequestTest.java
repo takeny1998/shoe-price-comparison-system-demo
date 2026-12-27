@@ -7,11 +7,11 @@ import org.junit.jupiter.api.Test;
 class QuoteRequestTest {
     @Test
     void appliesDiscountToPurchaseOnly() {
-        var input = new Opportunity("기회", 100_000, 150_000);
-        var result = assertInstanceOf(Quote.Calculated.class, new QuoteRequest(input, "A", 5_000).calculate());
-        assertEquals(95_000, result.netCostWon());
-        assertEquals(55_000, result.profitWon());
-        assertEquals(50_000, input.spreadWon());
+        var input = new Opportunity("기회", 100_003, 150_001);
+        var result = assertInstanceOf(Quote.Calculated.class, new QuoteRequest(input, "A", 5_001).calculate());
+        assertEquals(95_002, result.netCostWon());
+        assertEquals(54_999, result.profitWon());
+        assertEquals(49_998, input.spreadWon());
     }
 
     @Test

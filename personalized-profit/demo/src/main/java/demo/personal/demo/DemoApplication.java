@@ -9,6 +9,7 @@ import demo.personal.domain.QuoteRequest;
 import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -62,19 +63,22 @@ public final class DemoApplication {
         return 0;
     }
 
-    private static void simulate(PrintStream output, Opportunity opportunity, long discount, long minimum,
-                                 boolean subscribed, Scenario scenario, boolean showSteps) {
+    private static void simulate(PrintStream output, Opportunity opportunity,
+                                 long memberADiscountWon, long memberBMinimumProfitWon, boolean memberCSubscribed,
+                                 Scenario scenario, boolean showSteps) {
         var members = List.of(
-                new Member("A", true, discount, 50_000, true),
-                new Member("B", true, 0, minimum, true),
-                new Member("C", subscribed, 10_000, 30_000, true));
-        var byId = members.stream().collect(Collectors.toMap(Member::id, Function.identity()));
+                new Member("A", true, memberADiscountWon, 50_000, true),
+                new Member("B", true, 0, memberBMinimumProfitWon, true),
+                new Member("C", memberCSubscribed, 10_000, 30_000, true));
+        var membersById = members.stream().collect(Collectors.toMap(Member::id, Function.identity()));
         var requests = new ArrayList<QuoteRequest>();
         new QuoteRequests().request(opportunity, members, requests::add);
         if (showSteps) {
-            output.printf("구매 %d원 · 판매 %d원  →  ", opportunity.buyingWon(), opportunity.sellingWon());
+            output.printf(Locale.KOREA, "구매 %,d원 · 판매 %,d원  →  공개 차액 %,d원%n",
+                    opportunity.buyingWon(), opportunity.sellingWon(), opportunity.spreadWon());
+        } else {
+            output.printf("공개 차액 %d원%n", opportunity.spreadWon());
         }
-        output.printf("공개 차액 %d원%n", opportunity.spreadWon());
         output.printf("회원 %d명 중 견적 요청 %d건%n", members.size(), requests.size());
 
         if (showSteps) {
@@ -82,12 +86,12 @@ public final class DemoApplication {
         }
         if (scenario == Scenario.UNSUBSCRIBE) {
             output.println("  회원 A가 견적을 기다리던 중 구독을 해제했습니다.");
-            byId.put("A", new Member("A", false, discount, 50_000, true));
+            membersById.put("A", new Member("A", false, memberADiscountWon, 50_000, true));
         }
         var notifications = new Notifications();
         for (var request : requests) {
             var quote = request.calculate();
-            var result = notifications.evaluate(quote, byId.get(request.memberId()));
+            var result = notifications.evaluate(quote, membersById.get(request.memberId()));
             String decision = switch (result.decision()) {
                 case ELIGIBLE -> "전달 적격";
                 case BELOW_MINIMUM -> "최소 수익 미달";
@@ -97,8 +101,17 @@ public final class DemoApplication {
                 case QUOTE_REJECTED -> "견적 거절";
             };
             switch (quote) {
-                case Quote.Calculated value -> output.printf("회원 %s 수익 %d원, 기준 %d원, %s%n",
-                        request.memberId(), value.profitWon(), result.minimumProfitWon(), decision);
+                case Quote.Calculated value -> {
+                    if (showSteps) {
+                        output.printf(Locale.KOREA, "회원 %s  할인 %,d원 · 기준 %,d원%n",
+                                request.memberId(), request.discountWon(), result.minimumProfitWon());
+                        output.printf(Locale.KOREA, "        판매 %,d원 − 실구매가 %,d원 = 수익 %,d원 → %s%n",
+                                request.opportunity().sellingWon(), value.netCostWon(), value.profitWon(), decision);
+                    } else {
+                        output.printf("회원 %s 수익 %d원, 기준 %d원, %s%n",
+                                request.memberId(), value.profitWon(), result.minimumProfitWon(), decision);
+                    }
+                }
                 case Quote.Rejected failure -> output.printf("회원 %s %s  →  %s%n",
                         request.memberId(), decision, failure.reason());
             }

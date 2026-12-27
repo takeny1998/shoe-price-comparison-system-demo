@@ -25,12 +25,15 @@ class DemoApplicationTest {
         try (var output = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
             assertEquals(0, DemoApplication.run(output, "member", "5000", "60000", "0", "0", "110000", "155000"));
             var result = bytes.toString(StandardCharsets.UTF_8);
-            assertTrue(result.contains("구매 110000원 · 판매 155000원  →  공개 차액 45000원"));
-            assertTrue(result.contains("회원 A 수익 50000원, 기준 50000원, 전달 적격"));
-            assertTrue(result.contains("회원 B 수익 45000원, 기준 60000원, 최소 수익 미달"));
+            assertTrue(result.contains("구매 110,000원 · 판매 155,000원  →  공개 차액 45,000원"));
+            assertTrue(result.contains("회원 A  할인 5,000원 · 기준 50,000원" + System.lineSeparator()
+                    + "        판매 155,000원 − 실구매가 105,000원 = 수익 50,000원 → 전달 적격"));
+            assertTrue(result.contains("회원 B  할인 0원 · 기준 60,000원" + System.lineSeparator()
+                    + "        판매 155,000원 − 실구매가 110,000원 = 수익 45,000원 → 최소 수익 미달"));
             bytes.reset();
             assertEquals(0, DemoApplication.run(output, "member", "5000", "60000", "0", "0", "110000", "154999"));
-            assertTrue(bytes.toString(StandardCharsets.UTF_8).contains("회원 A 수익 49999원, 기준 50000원, 최소 수익 미달"));
+            assertTrue(bytes.toString(StandardCharsets.UTF_8).contains("회원 A  할인 5,000원 · 기준 50,000원" + System.lineSeparator()
+                    + "        판매 154,999원 − 실구매가 105,000원 = 수익 49,999원 → 최소 수익 미달"));
         }
     }
 
@@ -71,9 +74,12 @@ class DemoApplicationTest {
             DemoApplication.run(output, "member", "6000", "49000", "1", "1");
         }
         var result = bytes.toString(StandardCharsets.UTF_8);
-        assertTrue(result.contains("회원 A 수익 56000원"));
-        assertTrue(result.contains("회원 B 수익 50000원, 기준 49000원, 전달 적격"));
-        assertTrue(result.contains("회원 C 수익 60000원"));
+        assertTrue(result.contains("회원 A  할인 6,000원 · 기준 50,000원" + System.lineSeparator()
+                + "        판매 150,000원 − 실구매가 94,000원 = 수익 56,000원 → 전달 적격"));
+        assertTrue(result.contains("회원 B  할인 0원 · 기준 49,000원" + System.lineSeparator()
+                + "        판매 150,000원 − 실구매가 100,000원 = 수익 50,000원 → 전달 적격"));
+        assertTrue(result.contains("회원 C  할인 10,000원 · 기준 30,000원" + System.lineSeparator()
+                + "        판매 150,000원 − 실구매가 90,000원 = 수익 60,000원 → 전달 적격"));
         assertEquals(java.util.List.of("회원 A 모의 전달 실패", "회원 B 모의 전달 완료",
                 "회원 C 모의 전달 완료", "회원 A 모의 전달 완료"),
                 result.lines().filter(line -> line.contains("모의 전달")).toList());
@@ -98,7 +104,8 @@ class DemoApplicationTest {
         }
         var trace = bytes.toString(StandardCharsets.UTF_8);
         assertTrue(trace.contains("회원 A 견적 거절  →  할인액이 구매 가격 범위를 벗어났습니다."), trace);
-        assertFalse(trace.contains("회원 A 수익"));
+        assertFalse(trace.contains("회원 A  할인"));
+        assertEquals(1, trace.lines().filter(line -> line.contains("실구매가")).count());
         assertFalse(trace.contains("회원 A 모의 전달"));
         assertFalse(trace.contains("다시 시도"));
         assertTrue(trace.contains("회원 B 모의 전달 완료"));

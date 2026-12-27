@@ -1,0 +1,92 @@
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Scanner;
+import java.util.Set;
+
+// 저장소 루트에서 java Demo.java로 실행한다. 두 예제는 별도 JVM에서 시작한다.
+class Demo {
+    private static final Scanner input = new Scanner(System.in);
+    private static final Set<String> built = new HashSet<>();
+
+    public static void main(String[] args) throws Exception {
+        if (Runtime.version().feature() < 21) {
+            System.err.println("JDK 21 이상으로 실행해 주세요.");
+            System.exit(1);
+        }
+        if (args.length > 0) {
+            run(Arrays.asList(args));
+            return;
+        }
+        System.out.println("10만 원 → 12만 원  │  뒤늦게 첫 요청을 취소하면 어떤 가격이 남을까요?");
+        run(List.of("late", "100000", "120000", "150000"));
+        while (true) {
+            System.out.print("""
+
+                    ── 다시 실험하기 · 매번 새 데이터로 시작합니다 ──
+                    1  첫 승인을 늦추기       2  순서대로 승인하기
+                    3  이전 가격 복원하기     4  사이즈 260 → 265 정정
+                    5  두 시장 따로 수집      6  구매가 유효기간 만료
+                    7  회원별 알림            0  종료
+                    번호를 고르세요 >\s""");
+            if (!input.hasNextLine()) return;
+            String choice = input.nextLine().strip();
+            if (choice.equals("0")) return;
+            if (!choice.matches("[1-7]")) continue;
+            String mode = List.of("late", "order", "restore", "resize", "price", "expired", "member")
+                    .get(Integer.parseInt(choice) - 1);
+            System.out.println("Enter를 누르면 대괄호 안의 값을 사용합니다. 금액은 원 단위입니다.");
+            var command = new ArrayList<>(List.of(mode));
+            if (mode.equals("member")) {
+                command.add(ask("회원 A 할인", "5000", "[0-9]{1,9}"));
+                command.add(ask("회원 B 최소 수익", "60000", "[0-9]{1,9}"));
+                command.add(ask("회원 C 구독 (1 켜기 / 0 끄기)", "0", "[01]"));
+                command.add(ask("회원 A 상황 (0 정상 / 1 첫 전달 실패 / 2 계산 중 구독 해제)", "0", "[012]"));
+            } else {
+                command.add(ask("구매가", "100000", "[1-9][0-9]{0,8}"));
+                if (mode.equals("late") || mode.equals("order") || mode.equals("restore")) {
+                    command.add(ask("새 구매가", "120000", "[1-9][0-9]{0,8}"));
+                }
+                command.add(ask("판매가", "150000", "[1-9][0-9]{0,8}"));
+            }
+            run(command);
+        }
+    }
+
+    private static String ask(String label, String fallback, String format) {
+        while (true) {
+            System.out.printf("%s [%s] > ", label, fallback);
+            if (!input.hasNextLine()) System.exit(0);
+            String value = input.nextLine().strip();
+            if (value.isEmpty()) return fallback;
+            if (value.matches(format)) return value;
+            System.out.println("선택지 또는 9자리 이내의 금액을 숫자로 입력하세요.");
+        }
+    }
+
+    private static void run(List<String> arguments) throws IOException, InterruptedException {
+        boolean personal = arguments.getFirst().equals("member");
+        String project = personal ? "personalized-profit" : "price-comparison";
+        String jar = personal ? "personalized-profit.jar" : "price-comparison-demo-1.0.0-SNAPSHOT.jar";
+        if (built.add(project)) {
+            System.out.printf("%s 준비 중 · 처음에는 의존성을 내려받습니다.%n", personal ? "개인화" : "가격비교");
+            var build = new ArrayList<>(java.io.File.separatorChar == '\\'
+                    ? List.of("cmd", "/c", "mvnw.cmd") : List.of("sh", "mvnw"));
+            build.addAll(List.of("-q", "-B", "-ntp", "-f", "../" + project + "/pom.xml",
+                    "clean", "package", "-Dmaven.test.skip=true"));
+            var builder = new ProcessBuilder(build).directory(Path.of("price-comparison").toFile());
+            builder.environment().put("JAVA_HOME", System.getProperty("java.home"));
+            int exit = builder.inheritIO().start().waitFor();
+            if (exit != 0) System.exit(exit);
+        }
+        var command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "-Djava.util.logging.config.file=docs/demo-logging.properties",
+                "-jar", project + "/demo/target/" + jar));
+        command.addAll(arguments);
+        int exit = new ProcessBuilder(command).inheritIO().start().waitFor();
+        if (exit != 0) System.exit(exit);
+    }
+}

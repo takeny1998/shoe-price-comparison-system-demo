@@ -37,4 +37,15 @@ class DemoApplicationTest {
                 "회원 C 모의 전달 완료", "회원 A 모의 전달 완료"),
                 result.lines().filter(line -> line.contains("모의 전달")).toList());
     }
+
+    @Test
+    void rejectsUnreadableThresholdBeforeRequestingQuotes() {
+        var bytes = new ByteArrayOutputStream();
+        try (var output = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
+            assertEquals(2, DemoApplication.run(output, "member", "5000", "na", "0", "0"));
+        }
+        var result = bytes.toString(StandardCharsets.UTF_8);
+        assertTrue(result.contains("회원B최소수익"));
+        assertFalse(result.contains("견적 요청"));
+    }
 }

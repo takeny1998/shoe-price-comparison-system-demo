@@ -1,18 +1,21 @@
 # 신발 가격비교 데모
 
-구매가가 **10만 원에서 12만 원**으로 바뀌었습니다. 뒤늦게 첫 요청을 취소하면 어떤 가격이 남을까요?
+구매가가 10만 원에서 12만 원으로 바뀐 뒤 첫 요청의 승인이 거절됩니다. **어느 가격을 되돌려야 할까요?**
 
-[![10만 원 승인 요청을 보류하고 12만 원을 먼저 승인했다. 첫 요청을 취소해도 12만 원이 남아 판매가 15만 원과의 차액은 3만 원이다.](docs/late.svg)](docs/replay.md)
+[16초 실행 시연](docs/replay.md) · [보상 코드](price-comparison/README.md#중단점-세-곳에서-따라가기) · [개인화](personalized-profit/README.md) · [조회 구조](price-comparison/README.md#코드에서-문제를-좁혀-가는-순서)
 
-[16초 시연 보기](docs/replay.md) · [가격이 남는 이유](price-comparison/README.md) · [개인화 체험](personalized-profit/README.md)
+저장소 최상위 폴더에서 `java Demo.java`를 실행하세요. JDK 21과 첫 빌드 시 인터넷 연결이 필요합니다.
 
-**JDK 21**을 준비하고 저장소 최상위 폴더에서 실행하세요. 첫 빌드에는 인터넷 연결이 필요합니다.
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/price-cancellation.svg">
+  <img alt="수집은 승인 시점의 식별을 확인하고 교체는 거절된 요청의 취소를 요청합니다. 시장은 취소 대상이 여전히 적용된 가격만 되돌립니다." src="docs/price-activity.svg">
+</picture>
 
-```sh
-java Demo.java
-```
+[가격 변경 활동도 전체 보기](docs/price-activity.svg) · [취소 분기 확대](docs/price-cancellation.svg)
 
-위 사례가 바로 실행됩니다. 이어서 **3번**을 고르고 금액 세 개에 Enter를 누르세요. 이번에는 12만 원을 취소합니다. 구매가는 10만 원으로 돌아가고 차액은 5만 원이 됩니다.
+*한 시장의 가격 한 건을 반영하는 과정입니다. 다른 시장도 독립적으로 시작합니다. 비교할 때 다른 시장의 외부 API를 호출하지 않습니다.*
+
+첫 실행은 오른쪽 **[다름]** 경로를 따릅니다. 새 요청의 12만 원이 남습니다. 이어서 **3번**을 고르고 금액을 모두 기본값으로 두면 **[같음]** 경로에서 이전 가격 10만 원을 복원합니다. [두 실행 대조](price-comparison/README.md)
 
 ## 직접 바꿔 보기
 
@@ -22,8 +25,6 @@ java Demo.java
 |4|같은 수집에서 260을 265로 고치면?|[식별 변경](price-comparison/collection-service/collection-domain/collection-domain-core/src/main/java/demo/collection/domain/CollectionDomainServiceImpl.java#L46)|
 |5 · 6|판매가가 도착했을 때 구매가가 만료됐다면?|[비교할 가격 선택](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L22)|
 |7|회원 C의 구독을 켜면 누구의 계산이 추가될까?|[회원별 견적](personalized-profit/README.md)|
-
-[중단점 세 곳](price-comparison/README.md#중단점-세-곳에서-따라가기) · [상품 하나의 차액을 조회하는 경로](price-comparison/README.md#코드에서-문제를-좁혀-가는-순서)
 
 각 실험은 새 데이터로 시작합니다. 메뉴 7은 구매가 10만 원과 판매가 15만 원으로 따로 시작합니다. 합성 가격과 메모리 저장소를 사용하며 실제 거래·발송이나 운영 성능 측정은 하지 않습니다. [실행기](Demo.java)가 각 프로젝트를 처음 선택할 때 포함된 Maven 래퍼로 빌드합니다. 루트에서 Maven을 직접 실행하면 아래의 이전 예제가 빌드됩니다.
 

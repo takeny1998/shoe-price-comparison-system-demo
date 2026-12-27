@@ -128,11 +128,13 @@ class DemoRuntimeTest {
         try (var out = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
             PriceWalkthrough.run(new String[]{"late", "95000", "103000", "132000"}, out);
             String late = bytes.toString(StandardCharsets.UTF_8);
+            assertTrue(late.contains("취소 후 260 사이즈 구매가  →  103,000원"), late);
             assertTrue(late.contains("뒤늦게 도착한 첫 요청  →  취소 완료"));
             assertTrue(late.contains("판매 132,000원 − 구매 103,000원 = 차액 29,000원"));
             bytes.reset();
             PriceWalkthrough.run(new String[]{"restore", "95000", "103000", "132000"}, out);
             String restored = bytes.toString(StandardCharsets.UTF_8);
+            assertTrue(restored.contains("취소 후 260 사이즈 구매가  →  95,000원"), restored);
             assertTrue(restored.contains("두 번째 요청  →  취소 완료"));
             assertTrue(restored.contains("판매 132,000원 − 구매 95,000원 = 차액 37,000원"));
         }

@@ -5,6 +5,7 @@ import demo.collection.application.ports.input.service.CollectionApplicationServ
 import demo.common.domain.valueobject.CollectionId;
 import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.Money;
+import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.ProductMarketId;
 import demo.common.domain.valueobject.TradeType;
 import demo.common.messaging.CollectionMessages.ApprovalRequest;
@@ -127,6 +128,12 @@ final class PriceWalkthrough {
             case PRICE, EXPIRED -> finish("첫 요청", first.flowId());
             case SALE_FIRST -> finish("260 사이즈 구매가", first.flowId());
         }
+        if (scenario == Scenario.LATE || scenario == Scenario.RESTORE || scenario == Scenario.RESIZE) {
+            var price = demo.items().findActivePrice(first.productId(), original);
+            out.println("취소 후 260 사이즈 구매가  →  " + price
+                    .map(value -> String.format(Locale.KOREA, "%,d원", value.amount().longValueExact()))
+                    .orElse("활성 가격 없음"));
+        }
         if (scenario != Scenario.SALE_FIRST) {
             out.printf("판매가 도착 전  →  차액 %d건%n", demo.profits().find(new ProfitQuery(original)).size());
             recordSale("260", original, prices.getLast());
@@ -142,7 +149,9 @@ final class PriceWalkthrough {
         });
     }
 
-    private CollectionCommand collect(TradeType side, ProductMarketId market, Money price, long age, long lifetimeLeft) {
+    private record Collected(UUID flowId, CollectionId collectionId, ProductId productId) {}
+
+    private Collected collect(TradeType side, ProductMarketId market, Money price, long age, long lifetimeLeft) {
         var command = new CollectionCommand(UUID.randomUUID(), new CollectionId(UUID.randomUUID()),
                 market, side,
                 price, NOW.minusSeconds(age), NOW.plusSeconds(lifetimeLeft));
@@ -151,11 +160,11 @@ final class PriceWalkthrough {
         out.printf(Locale.KOREA, "%s  %s 시장  %,d원 수집  (유효 종료 %s)%n",
                 saved.collectedAt().atOffset(ZoneOffset.UTC).toLocalTime(), command.marketId().marketCode(),
                 saved.price().amount().longValueExact(), saved.validUntil().atOffset(ZoneOffset.UTC).toLocalTime());
-        return command;
+        return new Collected(command.flowId(), saved.collectionId(), saved.productId());
     }
 
-    private void identify(CollectionCommand command, ItemId item) {
-        demo.collection().updateItem(new UpdateItemCommand(command.flowId(), command.collectionId(), item));
+    private void identify(Collected collected, ItemId item) {
+        demo.collection().updateItem(new UpdateItemCommand(collected.flowId(), collected.collectionId(), item));
     }
 
     private void resumeApproval(MessageEnvelope<?> approval, UUID flow) {

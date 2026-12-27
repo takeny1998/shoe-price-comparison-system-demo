@@ -4,6 +4,7 @@ import demo.collection.application.ports.input.service.CollectionApplicationServ
 import demo.collection.container.CollectionConfiguration;
 import demo.common.messaging.MemoryMessageBus;
 import demo.common.messaging.MessageBus;
+import demo.market.application.ports.input.handler.query.ItemQueryHandler;
 import demo.market.application.ports.input.handler.query.ProfitQueryHandler;
 import demo.market.container.MarketConfiguration;
 import demo.outbox.OutboxScheduler;
@@ -34,7 +35,7 @@ public class DemoConfiguration {
                     startContext(MarketConfiguration.class, clock, bus, contexts);
             return new DemoRuntime(collection.getBean(CollectionApplicationService.class),
                     replacement.getBean(ReplacementApplicationService.class),
-                    market.getBean(ProfitQueryHandler.class), bus,
+                    market.getBean(ItemQueryHandler.class), market.getBean(ProfitQueryHandler.class), bus,
                     List.of(collection.getBean("collectionReplacementOutbound", OutboxScheduler.class),
                             replacement.getBean("replacementMarketOutbound", OutboxScheduler.class),
                             replacement.getBean("replacementCollectionOutbound", OutboxScheduler.class),

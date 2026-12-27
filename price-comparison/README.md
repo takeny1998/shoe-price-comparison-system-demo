@@ -1,13 +1,13 @@
 # 취소하면 어떤 가격이 남을까?
 
-저장소 루트에서 `java Demo.java`를 실행한다. **1번**과 **3번**에 같은 금액을 넣고 차액 계산에 쓰인 구매가를 비교해 보자.
+저장소 루트에서 `java Demo.java`를 실행한다. **1번**과 **3번**에 같은 금액을 넣고 취소 후 남은 구매가를 비교해 보자.
 
 |순서|1번 · 첫 승인 지연|3번 · 다음 승인 지연|
 |---|---|---|
 |① 10만 원|승인 보류|승인|
 |② 12만 원|승인|승인 보류|
 |③ 취소 대상|10만 원|12만 원|
-|④ 구매가|12만 원 유지|10만 원 복원|
+|④ 취소 후 260 구매가|12만 원 유지|10만 원 복원|
 |판매가 15만 원|**차액 3만 원**|**차액 5만 원**|
 
 1번에서 첫 요청을 취소할 때는 12만 원이 이미 승인됐다. 3번에서는 같은 12만 원을 한 번 더 수집하되 아직 사이즈를 지정하지 않는다. 두 번째 요청의 근거는 오래됐지만 시장에는 그 요청의 가격이 남아 있다. [실행 기록](../docs/replay.md)
@@ -19,14 +19,14 @@
 
 [가격 변경 활동도 전체 보기](../docs/price-activity.svg) · [취소 분기 확대](../docs/price-cancellation.svg)
 
-한 건을 반영할 때 **1번**은 취소 대상과 현재 변경이 달라 12만 원을 유지한다. **3번**은 두 변경이 같아 10만 원으로 복원한다. [16초 실행 시연](../docs/replay.md#늦은-승인과-복원)
+**판매가를 9만 원으로 낮춰 보자.** 두 경우 모두 차액은 0건이다. 판매가가 도착하기 전에 [실행기](demo/src/main/java/demo/PriceWalkthrough.java#L132)가 [시장에 남은 260 사이즈 구매가](market-service/market-data-access/src/main/java/demo/market/dataaccess/repository/ItemJpaRepository.java#L14)를 직접 조회하므로 유지와 복원을 구별할 수 있다. [16초 실행 시연](../docs/replay.md#늦은-승인과-복원)
 
 ## 중단점 세 곳에서 따라가기
 
 개발 환경에서 [시연 시작점](demo/src/main/java/demo/DemoApplication.java)을 실행한다. 프로그램 인자에 `late 100000 120000 150000`을 넣고, 두 번째 실행에서는 `late`를 `restore`로 바꾼다.
 
-1. [승인 요청 보류](demo/src/main/java/demo/DemoRuntime.java#L40)에서 어떤 메시지가 대기하는지 본다. 나머지 처리는 기존 실행기와 같은 버스를 사용한다.
-2. [승인 판단](collection-service/collection-domain/collection-domain-core/src/main/java/demo/collection/domain/CollectionDomainServiceImpl.java#L63)에서 현재 수집과 승인 대상이 달라진다. 거절되면 [교체 담당 코드](replacement-service/replacement-domain/replacement-application-service/src/main/java/demo/replacement/application/ReplacementApprovalSaga.java#L47)가 시장에 취소를 요청한다. 이렇게 여러 단계의 성공과 취소를 조율하는 역할을 사가라고 부른다.
+1. [승인 요청 보류](demo/src/main/java/demo/DemoRuntime.java#L43)에서 어떤 메시지가 대기하는지 본다. 나머지 처리는 기존 실행기와 같은 버스를 사용한다.
+2. [승인 판단](collection-service/collection-domain/collection-domain-core/src/main/java/demo/collection/domain/CollectionDomainServiceImpl.java#L66)에서 현재 수집과 승인 대상이 달라진다. 거절되면 [교체 담당 코드](replacement-service/replacement-domain/replacement-application-service/src/main/java/demo/replacement/application/ReplacementApprovalSaga.java#L47)가 시장에 취소를 요청한다. 이렇게 여러 단계의 성공과 취소를 조율하는 역할을 사가라고 부른다.
 3. [현재 가격 검사](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java#L90)에서 두 변경 ID를 비교한다. 다른 요청이 이미 바꾼 가격은 건너뛴다.
 
 ```java
@@ -37,7 +37,7 @@ if (!item.updateId().equals(update.updateId())) {
 
 변경 ID가 같고 처음으로 반영한 가격이라 이력이 없으면 비활성화한다. 이력이 있으면 [선행 변경](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/valueobject/PreviousUpdates.java)을 확인해 취소된 가격이 되살아나지 않게 한다. [보상 단위 시험](market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/UpdateDomainServiceImplTest.java)은 처음 가격을 제거하는 경우와 이전 가격을 복원하는 경우를 따로 보여 준다.
 
-[시장에 취소 요청을 보내기 직전](demo/src/main/java/demo/PriceWalkthrough.java#L164)에 교체를 조회하면 ‘취소 중’(`CANCELLING`)이다. [시장을 거쳐 응답을 받는 지점](demo/src/test/java/demo/DemoRuntimeTest.java#L94)에서 멈춰 보자. 시장은 이미 처리를 마쳤지만 교체는 아직 기다린다. 응답을 전달하면 ‘취소 완료’(`CANCELLED`)로 바뀐다.
+[시장에 취소 요청을 보내기 직전](demo/src/main/java/demo/PriceWalkthrough.java#L173)에 교체를 조회하면 ‘취소 중’(`CANCELLING`)이다. [시장을 거쳐 응답을 받는 지점](demo/src/test/java/demo/DemoRuntimeTest.java#L94)에서 멈춰 보자. 시장은 이미 처리를 마쳤지만 교체는 아직 기다린다. 응답을 전달하면 ‘취소 완료’(`CANCELLED`)로 바뀐다.
 
 ## 어느 시장의 가격이 먼저 도착할까?
 
@@ -96,14 +96,14 @@ if (!item.updateId().equals(update.updateId())) {
 
 |중단점|가격 변경|비교 작업 상태|비교 기록|
 |---|---|---|---|
-|[비교할 작업을 남기지 못함](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L131)|미확정|없음|없음|
-|[확정 직후](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L166)|확정 유지|`STARTED`|없음|
-|[구매가만으로 비교 완료](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L172)|확정 유지|`COMPLETED`|1건, 차액 0건|
-|[완료 표시 저장 실패](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L141)|확정 유지|`FAILED`|없음|
+|[비교할 작업을 남기지 못함](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L136)|미확정|없음|없음|
+|[확정 직후](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L171)|확정 유지|`STARTED`|없음|
+|[구매가만으로 비교 완료](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L177)|확정 유지|`COMPLETED`|1건, 차액 0건|
+|[완료 표시 저장 실패](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L146)|확정 유지|`FAILED`|없음|
 
 1. 시장은 [가격 변경과 비교할 작업](market-service/market-domain/market-application-service/src/main/java/demo/market/application/UpdateMessageListenerImpl.java#L74)을 함께 저장한다. 둘 중 하나라도 실패하면 확정되지 않는다.
 2. [비교 처리](market-service/market-domain/market-application-service/src/main/java/demo/market/application/ComparisonMessageListenerImpl.java#L38)는 별도 트랜잭션에서 비교 기록과 완료 표시를 함께 저장한다. 초기화가 거절되면 실패로 표시한다.
-3. 저장 도중 예외가 발생하면 비교 트랜잭션이 취소된다. [실행기](market-service/market-domain/market-application-service/src/main/java/demo/market/application/outbox/scheduler/comparison/ComparisonOutboxScheduler.java#L16)가 별도 트랜잭션으로 미처리 건에 실패를 기록한다. [확정 요청을 다시 보내도](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L146) 실패한 비교가 자동으로 재시도되지는 않는다.
+3. 저장 도중 예외가 발생하면 비교 트랜잭션이 취소된다. [실행기](market-service/market-domain/market-application-service/src/main/java/demo/market/application/outbox/scheduler/comparison/ComparisonOutboxScheduler.java#L16)가 별도 트랜잭션으로 미처리 건에 실패를 기록한다. [확정 요청을 다시 보내도](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L151) 실패한 비교가 자동으로 재시도되지는 않는다.
 
 수집·교체·시장은 각자 Spring 문맥과 H2 데이터베이스를 사용한다. 영역 사이의 발행 대기함 네 개는 업무 상태와 함께 메시지를 저장한다. 큐에 넣지 못하면 발행 실패가 남고, 큐에 넣은 뒤 소비자가 실패하면 버스가 메시지와 예외를 보관한다. 시장 내부의 다섯 번째 대기함은 변경 ID와 비교 상태만 저장하며 큐를 거치지 않는다.
 
@@ -120,9 +120,9 @@ if (!item.updateId().equals(update.updateId())) {
 |2번 · 처음과 같은 시장|3만 원|없음|
 |9번 · 다른 시장|5만 원, 3만 원|5만 원|
 
-[실행기에서 두 번째 시장을 지정](demo/src/main/java/demo/PriceWalkthrough.java#L110)하면 [수집 저장소](collection-service/collection-data-access/src/main/java/demo/collection/dataaccess/adapter/ProductRepositoryImpl.java#L22)는 시장·상품 코드·거래 방향으로 두 상품을 구분한다. [가격비교](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L42)는 같은 사이즈에 연결된 구매가를 각각 판매가와 비교한다.
+[실행기에서 두 번째 시장을 지정](demo/src/main/java/demo/PriceWalkthrough.java#L111)하면 [수집 저장소](collection-service/collection-data-access/src/main/java/demo/collection/dataaccess/adapter/ProductRepositoryImpl.java#L22)는 시장·상품 코드·거래 방향으로 두 상품을 구분한다. [가격비교](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L42)는 같은 사이즈에 연결된 구매가를 각각 판매가와 비교한다.
 
-이 실험에서 새 시장은 기존 수집 명령 형식으로 입력할 수 있다. [두 시장이 모두 남는지 검사하는 시험](demo/src/test/java/demo/DemoRuntimeTest.java#L165)을 실행해 볼 수 있다. 실제 시장의 외부 조회와 상품 표기 변환은 이 데모에서 다루지 않는다.
+이 실험에서 새 시장은 기존 수집 명령 형식으로 입력할 수 있다. [두 시장이 모두 남는지 검사하는 시험](demo/src/test/java/demo/DemoRuntimeTest.java#L168)을 실행해 볼 수 있다. 실제 시장의 외부 조회와 상품 표기 변환은 이 데모에서 다루지 않는다.
 
 ## 코드에서 문제를 좁혀 가는 순서
 

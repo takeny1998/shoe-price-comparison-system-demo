@@ -3,6 +3,7 @@ package demo.market.container;
 import demo.common.messaging.MarketMessages;
 import demo.common.messaging.MessageBus;
 import demo.market.application.ComparisonMessageListenerImpl;
+import demo.market.application.ItemQueryService;
 import demo.market.application.ProfitApplicationService;
 import demo.market.application.UpdateMessageListenerImpl;
 import demo.market.application.UpdateQueryService;
@@ -230,6 +231,11 @@ public class MarketConfiguration {
     @Bean
     ProfitApplicationService marketProfits(final ProfitRepositoryImpl profitRepository) {
         return new ProfitApplicationService(profitRepository);
+    }
+
+    @Bean
+    ItemQueryService marketItemQueries(final ItemRepositoryImpl items) {
+        return new ItemQueryService(items);
     }
 
     @Bean

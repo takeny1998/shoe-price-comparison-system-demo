@@ -9,6 +9,7 @@ import demo.common.domain.valueobject.UpdateStatus;
 import demo.common.messaging.MemoryMessageBus;
 import demo.common.messaging.MessageBus;
 import demo.market.application.outbox.scheduler.comparison.ComparisonOutboxScheduler;
+import demo.market.application.ports.input.handler.query.ItemQueryHandler;
 import demo.market.application.ports.input.handler.query.ProfitQueryHandler;
 import demo.market.application.ports.input.handler.query.UpdateQueryHandler;
 import demo.market.application.ports.input.message.listener.MarketMessageListener;
@@ -118,6 +119,10 @@ class MarketConfigurationTest {
                     first.price(), now, now.plusSeconds(60));
             listener.createUpdate(second);
             var saved = repo.findByReplacementId(second.replacementId()).orElseThrow();
+            var items = context.getBean(ItemQueryHandler.class);
+            assertTrue(items.findActivePrice(product, key).isEmpty());
+            assertTrue(items.findActivePrice(new ProductId(UUID.randomUUID()), second.itemId()).isEmpty());
+            assertEquals(second.price(), items.findActivePrice(product, second.itemId()).orElseThrow());
             assertEquals(1, saved.histories().size());
             var history = saved.histories().getFirst();
             assertEquals(previous.updateId(), history.previousUpdateId());

@@ -3,6 +3,7 @@ package demo;
 import demo.collection.application.ports.input.service.CollectionApplicationService;
 import demo.common.messaging.MemoryMessageBus;
 import demo.common.messaging.MessageEnvelope;
+import demo.market.application.ports.input.handler.query.ItemQueryHandler;
 import demo.market.application.ports.input.handler.query.ProfitQueryHandler;
 import demo.outbox.OutboxScheduler;
 import demo.replacement.application.ports.input.service.ReplacementApplicationService;
@@ -19,6 +20,8 @@ public final class DemoRuntime implements AutoCloseable {
     private final CollectionApplicationService collection;
     @Getter
     private final ReplacementApplicationService replacements;
+    @Getter
+    private final ItemQueryHandler items;
     @Getter
     private final ProfitQueryHandler profits;
     @Getter

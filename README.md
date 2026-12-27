@@ -22,6 +22,7 @@ JDK 21로 저장소 최상위 폴더에서 `java Demo.java`를 실행하세요. 
 |1 · 2 · 3|승인 순서를 바꾸면 취소 결과가 어떻게 달라질까?|[가격을 되돌리는 조건](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java#L90)|
 |4|같은 수집에서 260을 265로 고치면?|[식별 변경](price-comparison/collection-service/collection-domain/collection-domain-core/src/main/java/demo/collection/domain/CollectionDomainServiceImpl.java#L46)|
 |5 · 6 · 8|도착 순서와 유효기간 중 무엇이 결과를 바꿀까?|[비교할 가격 선택](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L22)|
+|2 · 9|두 번째 구매가가 다른 시장에서 왔다면 첫 가격도 남을까?|[시장 구분과 차액](price-comparison/README.md#구매시장을-하나-더-연결하면)|
 |7|회원 C의 구독을 켜면 누구의 계산이 추가될까?|[회원별 견적](personalized-profit/README.md)|
 
 각 실험은 새 데이터로 시작합니다. 메뉴 7은 구매가 10만 원과 판매가 15만 원으로 따로 시작합니다. 합성 가격과 메모리 저장소를 사용하며 실제 거래·발송이나 운영 성능 측정은 하지 않습니다. [실행기](Demo.java)가 각 프로젝트를 처음 선택할 때 포함된 Maven 래퍼로 빌드합니다. 루트에서 Maven을 직접 실행하면 아래의 이전 예제가 빌드됩니다.

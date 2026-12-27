@@ -37,7 +37,7 @@ if (!item.updateId().equals(update.updateId())) {
 
 변경 ID가 같고 처음으로 반영한 가격이라 이력이 없으면 비활성화한다. 이력이 있으면 [선행 변경](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/valueobject/PreviousUpdates.java)을 확인해 취소된 가격이 되살아나지 않게 한다. [보상 단위 시험](market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/UpdateDomainServiceImplTest.java)은 처음 가격을 제거하는 경우와 이전 가격을 복원하는 경우를 따로 보여 준다.
 
-[시장에 취소 요청을 보내기 직전](demo/src/main/java/demo/PriceWalkthrough.java#L155)에 교체를 조회하면 ‘취소 중’(`CANCELLING`)이다. [시장을 거쳐 응답을 받는 지점](demo/src/test/java/demo/DemoRuntimeTest.java#L94)에서 멈춰 보자. 시장은 이미 처리를 마쳤지만 교체는 아직 기다린다. 응답을 전달하면 ‘취소 완료’(`CANCELLED`)로 바뀐다.
+[시장에 취소 요청을 보내기 직전](demo/src/main/java/demo/PriceWalkthrough.java#L164)에 교체를 조회하면 ‘취소 중’(`CANCELLING`)이다. [시장을 거쳐 응답을 받는 지점](demo/src/test/java/demo/DemoRuntimeTest.java#L94)에서 멈춰 보자. 시장은 이미 처리를 마쳤지만 교체는 아직 기다린다. 응답을 전달하면 ‘취소 완료’(`CANCELLED`)로 바뀐다.
 
 ## 어느 시장의 가격이 먼저 도착할까?
 
@@ -110,6 +110,19 @@ if (!item.updateId().equals(update.updateId())) {
 포트폴리오의 서비스에서는 발송한 알림을 회수할 수 없어 수익 결과와 알림 발행 요청을 함께 확정했다. 이 예제에서는 알림을 발송하지 않으므로 시장 변경과 비교 의무를 함께 저장하는 시점을 되돌릴 수 없는 경계로 정했다. 비교를 시작한 변경의 확정을 요구하고, 다른 시장의 활성 가격까지 개별 승인을 마쳤는지는 검사하지 않는다.
 
 </details>
+
+## 구매시장을 하나 더 연결하면
+
+**2번과 9번**에 같은 금액을 입력한다. 두 구매 상품 모두 시장 안에서 쓰는 상품 코드는 `001`이고 같은 신발의 260 사이즈로 식별한다.
+
+|두 번째 구매가 12만 원의 출처|판매가 15만 원|판매가 11만 원|
+|---|---|---|
+|2번 · 처음과 같은 시장|3만 원|없음|
+|9번 · 다른 시장|5만 원, 3만 원|5만 원|
+
+[실행기에서 두 번째 시장을 지정](demo/src/main/java/demo/PriceWalkthrough.java#L110)하면 [수집 저장소](collection-service/collection-data-access/src/main/java/demo/collection/dataaccess/adapter/ProductRepositoryImpl.java#L22)는 시장·상품 코드·거래 방향으로 두 상품을 구분한다. [가격비교](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L42)는 같은 사이즈에 연결된 구매가를 각각 판매가와 비교한다.
+
+이 실험에서 새 시장은 기존 수집 명령 형식으로 입력할 수 있다. [두 시장이 모두 남는지 검사하는 시험](demo/src/test/java/demo/DemoRuntimeTest.java#L165)을 실행해 볼 수 있다. 실제 시장의 외부 조회와 상품 표기 변환은 이 데모에서 다루지 않는다.
 
 ## 코드에서 문제를 좁혀 가는 순서
 

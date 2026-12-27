@@ -161,4 +161,16 @@ class DemoRuntimeTest {
         assertTrue(trace.contains("260 사이즈  →  차액 1건"));
         assertTrue(trace.contains("판매 132,000원 − 구매 95,000원 = 차액 37,000원"));
     }
+
+    @Test
+    void sameProductCodeInAnotherMarketDoesNotReplaceTheFirstPurchase() {
+        var bytes = new ByteArrayOutputStream();
+        try (var output = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
+            assertEquals(0, PriceWalkthrough.run(new String[]{"markets", "97000", "114000", "140000"}, output));
+        }
+        var trace = bytes.toString(StandardCharsets.UTF_8);
+        assertTrue(trace.contains("260 사이즈  →  차액 2건"), trace);
+        assertTrue(trace.contains("판매 140,000원 − 구매 시장 97,000원 = 차액 43,000원"), trace);
+        assertTrue(trace.contains("판매 140,000원 − 추가 구매 시장 114,000원 = 차액 26,000원"), trace);
+    }
 }

@@ -31,13 +31,13 @@ class Demo {
                     3  이전 가격 복원하기     4  사이즈 260 → 265 정정
                     5  구매가 먼저 도착        6  구매가 유효기간 만료
                     7  회원별 알림            8  판매가 먼저 도착
-                    0  종료
+                    9  구매시장 한 곳 추가     0  종료
                     번호를 고르세요 >\s""");
             if (!input.hasNextLine()) return;
             String choice = input.nextLine().strip();
             if (choice.equals("0")) return;
-            if (!choice.matches("[1-8]")) continue;
-            String mode = List.of("late", "order", "restore", "resize", "price", "expired", "member", "sale-first")
+            if (!choice.matches("[1-9]")) continue;
+            String mode = List.of("late", "order", "restore", "resize", "price", "expired", "member", "sale-first", "markets")
                     .get(Integer.parseInt(choice) - 1);
             System.out.println("Enter를 누르면 대괄호 안의 값을 사용합니다. 금액은 원 단위입니다.");
             var command = new ArrayList<>(List.of(mode));
@@ -48,7 +48,9 @@ class Demo {
                 command.add(ask("회원 A 상황 (0 정상 / 1 첫 전달 실패 / 2 계산 중 구독 해제)", "0", "[012]"));
             } else {
                 command.add(ask("구매가", "100000", "[1-9][0-9]{0,8}"));
-                if (mode.equals("late") || mode.equals("order") || mode.equals("restore")) {
+                if (mode.equals("markets")) {
+                    command.add(ask("추가 시장 구매가", "120000", "[1-9][0-9]{0,8}"));
+                } else if (mode.equals("late") || mode.equals("order") || mode.equals("restore")) {
                     command.add(ask("새 구매가", "120000", "[1-9][0-9]{0,8}"));
                 }
                 command.add(ask("판매가", "150000", "[1-9][0-9]{0,8}"));

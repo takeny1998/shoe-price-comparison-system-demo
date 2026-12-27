@@ -11,7 +11,9 @@
 여기서는 각 시장이 자기 일정에 맞춰 가격을 수집한다. 식별이 바뀌면 이미 받은 가격과 수집 시각을 그대로 두고 비교 대상만 바꾼다. 데모에는 식별 결과를 직접 입력한다.
 
 - `ProductId`는 시장 코드·외부 상품 코드·구매 또는 판매 방향으로 찾은 시장 상품의 내부 ID다.
-- `ItemId`는 같은 신발과 사이즈를 가리키는 비교 기준이다. 시장 상품이 달라도 이 값이 같아야 비교한다.
+- `ItemId`는 같은 신발과 사이즈를 가리키는 비교 기준이다. 이 값이 같고 비교 시점에 활성 상태이며 유효 기간이 남은 가격끼리 비교한다.
+
+가격이 양수이고 유효 시각이 수집 시각보다 늦어야 한다는 조건은 [수집 입력 포트](collection-service/collection-domain/collection-application-service/src/main/java/demo/collection/application/ports/input/service/CollectionApplicationService.java)에 선언하고 Spring이 호출 시 검사한다. 같은 265를 다시 지정하는 요청도 입력 조건은 충족한다. 이때 도메인은 현재 수집이면 차수를 유지하고 교체를 추가하지 않는다. 이미 지난 수집을 다시 식별하려 하면 도메인 예외로 거절한다.
 
 세 업무 영역이 네 가지 기록을 나눠 관리한다.
 
@@ -47,7 +49,7 @@ if (!item.updateId().equals(update.updateId())) {
 
 ## 어디까지 되돌릴 수 있나
 
-교체가 승인되면 사가는 시장에 확정을 **요청**한다. 시장이 [변경 확정과 비교 의무](market-service/market-domain/market-application-service/src/main/java/demo/market/application/UpdateMessageListenerImpl.java)를 한 트랜잭션에 저장한 시점부터 그 변경은 보상할 수 없다. 확정 직후 비교 실행이 실패해도 어떤 변경의 비교가 남았는지 알기 위해 두 기록을 함께 남긴다.
+교체가 승인되면 사가는 시장에 확정을 **요청**한다. 시장이 [변경 확정과 비교 의무](market-service/market-domain/market-application-service/src/main/java/demo/market/application/UpdateMessageListenerImpl.java)를 한 트랜잭션에 저장한 시점부터 그 변경은 보상할 수 없다. 확정 직후 비교 실행이 실패해도 어떤 변경의 비교가 남았는지 알기 위해 두 기록을 함께 남긴다. 확정 요청이 다시 와도 최초 확정 시각을 유지하고 비교를 추가하지 않는다.
 
 - **영역 사이**에서는 수집·교체·시장이 각각 독립된 Spring 문맥과 H2 데이터베이스를 쓴다. 업무 상태를 저장할 때 보낼 메시지도 같은 트랜잭션에서 기록한다. 영역 사이의 발행 대기함은 네 개다. 큐에 넣지 못하면 대기함에 발행 실패를 남긴다. 큐에 넣은 뒤 소비자가 실패하면 버스가 메시지와 예외를 보관한다.
 - **시장 내부**에서는 다섯 번째 대기함에 변경 ID로 비교할 의무를 남긴다. [실행기](market-service/market-domain/market-application-service/src/main/java/demo/market/application/outbox/scheduler/comparison/ComparisonOutboxScheduler.java)가 큐를 거치지 않고 [비교 처리](market-service/market-domain/market-application-service/src/main/java/demo/market/application/ComparisonMessageListenerImpl.java)를 호출한다. 비교 결과와 완료 표시는 함께 저장한다. 기술 예외로 둘 다 취소되면 별도 트랜잭션에서 미처리 건에 실패를 기록한다.
@@ -96,7 +98,8 @@ mvn -B -ntp -pl demo -am -Dtest=DemoRuntimeTest#lateApprovalCannotUndoTheCorrect
 ## 결과를 읽을 때
 
 - 조회는 상품의 **과거 차액도 포함**한다. 구매가가 16만 원으로 올라 판매가 15만 원을 넘으면 새 차액은 생기지 않지만 이전의 5만 원은 남는다. 지금 거래 가능하다는 뜻으로 읽을 수 없다.
-- [수집](collection-service/collection-container/src/test/java/demo/collection/container/CollectionConfigurationTest.java)·[교체](replacement-service/replacement-container/src/test/java/demo/replacement/container/ReplacementConfigurationTest.java)·[시장](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java) 시험은 실제 저장 제약을 이용해 롤백을 확인한다. 지연 승인은 단일 프로세스에서 전달 순서를 조절한 사례다. 다중 실행기 경합이나 운영 MySQL 실행계획은 검증하지 않는다.
+- [수집](collection-service/collection-container/src/test/java/demo/collection/container/CollectionConfigurationTest.java)·[교체](replacement-service/replacement-container/src/test/java/demo/replacement/container/ReplacementConfigurationTest.java)·[시장](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java) 시험은 실제 저장 제약을 이용해 롤백을 확인하므로 제약 위반 로그가 출력된다. 지연 승인은 단일 프로세스에서 전달 순서를 조절한 사례다. 다중 실행기 경합이나 운영 MySQL 실행계획은 검증하지 않는다.
+- [교체 응답 시험](replacement-service/replacement-domain/replacement-application-service/src/test/java/demo/replacement/application/ReplacementUpdateSagaTest.java)에서는 저장소와 발행 대기함 도우미를 모의 객체로 바꿔 사가 상태와 재수신 시의 효과를 확인한다.
 - 종료하면 데이터가 사라진다. 자동 재시도와 재시작 복구는 제공하지 않는다. 기본 실행은 소비 실패를 확인하지만 모든 대기함의 성공을 검사하지 않는다.
 
 이 차액을 회원의 구매 혜택과 최소 수익 기준에 대입하는 과정은 [개인화 데모](../personalized-profit/README.md)에서 독립적으로 실행한다.

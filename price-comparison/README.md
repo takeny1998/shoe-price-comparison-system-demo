@@ -139,9 +139,12 @@ if (!item.updateId().equals(update.updateId())) {
 
 **260을 조회했는데 265의 차액도 나온다면 어디부터 열어야 할까?**
 
-![시장 차액 조회의 의존 관계. 실행기와 응용 구현은 입력 포트를 사용하고 저장소 구현은 응용 모듈의 출력 포트를 구현한다.](../docs/market-query.svg)
+<picture>
+  <source media="(max-width: 760px)" srcset="../docs/market-query-compact.svg">
+  <img alt="실행기는 차액 조회 입력 포트에 의존합니다. 응용 서비스는 입력 포트를 구현하고 데이터 접근 모듈은 출력 포트를 구현합니다." src="../docs/market-query.svg">
+</picture>
 
-[도식 확대](../docs/market-query.svg)
+[조회 경로 확대](../docs/market-query-compact.svg) · [응답과 식별자를 포함한 전체 의존 관계](../docs/market-query.svg)
 
 실행 중에는 응용 서비스가 저장소를 호출한다. 그림에서 구현 화살표는 반대로 **데이터 접근 모듈에서 응용 모듈의 인터페이스**를 향한다. 조회문만 바꾸면 이 인터페이스와 차액 계산 규칙에는 손댈 필요가 없다.
 

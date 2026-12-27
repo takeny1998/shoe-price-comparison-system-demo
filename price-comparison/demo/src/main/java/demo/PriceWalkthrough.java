@@ -15,6 +15,8 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -28,73 +30,98 @@ final class PriceWalkthrough {
         this.out = out;
     }
 
-    static void run(String[] args, PrintStream out) {
-        try (var demo = new DemoConfiguration().start(Clock.fixed(NOW, ZoneOffset.UTC))) {
-            new PriceWalkthrough(demo, out).compare(args);
-        }
+    private enum Scenario {
+        LATE, ORDER, RESTORE, RESIZE, PRICE, EXPIRED
     }
 
-    private void compare(String[] args) {
-        String mode = args[0];
-        int count = switch (mode) {
-            case "order", "late", "restore" -> 4;
-            case "resize", "price", "expired" -> 3;
-            default -> throw new IllegalArgumentException("가격비교 실행 방법은 java Demo.java에서 확인하세요.");
-        };
-        if (args.length != count) {
-            throw new IllegalArgumentException("구매가와 판매가를 순서대로 입력하세요. 가격 변경 시 새 구매가를 사이에 넣습니다.");
+    static int run(String[] args, PrintStream out) {
+        final Scenario scenario;
+        switch (args[0]) {
+            case "late" -> scenario = Scenario.LATE;
+            case "order" -> scenario = Scenario.ORDER;
+            case "restore" -> scenario = Scenario.RESTORE;
+            case "resize" -> scenario = Scenario.RESIZE;
+            case "price" -> scenario = Scenario.PRICE;
+            case "expired" -> scenario = Scenario.EXPIRED;
+            default -> {
+                out.println("실험 이름은 late, order, restore, resize, price, expired 중에서 선택하세요.");
+                return 2;
+            }
         }
+        int priceCount = switch (scenario) {
+            case ORDER, LATE, RESTORE -> 3;
+            case RESIZE, PRICE, EXPIRED -> 2;
+        };
+        if (args.length != priceCount + 1) {
+            out.println(priceCount == 3 ? "구매가, 새 구매가, 판매가를 입력하세요." : "구매가와 판매가를 입력하세요.");
+            return 2;
+        }
+        var prices = new ArrayList<Money>(priceCount);
+        for (int i = 1; i < args.length; i++) {
+            if (!args[i].matches("[1-9][0-9]{0,8}")) {
+                out.printf("%d번째 가격을 1~9자리 양의 정수로 입력하세요.%n", i);
+                return 2;
+            }
+            prices.add(new Money(new BigDecimal(args[i])));
+        }
+        try (var demo = new DemoConfiguration().start(Clock.fixed(NOW, ZoneOffset.UTC))) {
+            new PriceWalkthrough(demo, out).compare(scenario, prices);
+        }
+        return 0;
+    }
+
+    private void compare(Scenario scenario, List<Money> prices) {
         var original = new ItemId(UUID.randomUUID());
         var corrected = new ItemId(UUID.randomUUID());
         out.println("\n구매가를 260 사이즈에 연결합니다. 비교 시각은 12:00 UTC입니다.");
-        var first = collect(TradeType.BUYING, "001", args[1], 30, mode.equals("expired") ? 0 : 60);
+        var first = collect(TradeType.BUYING, "001", prices.getFirst(), 30, scenario == Scenario.EXPIRED ? 0 : 60);
         identify(first, original);
-        switch (mode) {
-            case "late", "resize" -> {
+        switch (scenario) {
+            case LATE, RESIZE -> {
                 var held = holdApproval();
                 show("첫 요청 · 승인 요청은 보류", first.flowId());
-                if (mode.equals("resize")) {
+                if (scenario == Scenario.RESIZE) {
                     var correction = UUID.randomUUID();
                     demo.collection().updateItem(new UpdateItemCommand(correction, first.collectionId(), corrected));
                     out.println("  같은 수집에서 사이즈만 정정  260 → 265");
                     finish("정정 요청", correction);
                 } else {
-                    var next = collect(TradeType.BUYING, "001", args[2], 20, 60);
+                    var next = collect(TradeType.BUYING, "001", prices.get(1), 20, 60);
                     identify(next, original);
                     finish("새 요청", next.flowId());
                 }
                 demo.bus().dispatch(held);
                 finish("뒤늦게 도착한 첫 요청", first.flowId());
             }
-            case "order", "restore" -> {
+            case ORDER, RESTORE -> {
                 finish("첫 요청", first.flowId());
-                var next = collect(TradeType.BUYING, "001", args[2], 20, 60);
+                var next = collect(TradeType.BUYING, "001", prices.get(1), 20, 60);
                 identify(next, original);
-                if (mode.equals("restore")) {
+                if (scenario == Scenario.RESTORE) {
                     var held = holdApproval();
                     show("두 번째 요청 · 승인 요청은 보류", next.flowId());
                     out.println("  같은 금액을 다시 수집하되 사이즈를 지정하지 않고 두 번째 승인을 재개합니다.");
-                    collect(TradeType.BUYING, "001", args[2], 10, 60);
+                    collect(TradeType.BUYING, "001", prices.get(1), 10, 60);
                     demo.bus().dispatch(held);
                 }
                 finish("두 번째 요청", next.flowId());
             }
-            default -> finish("첫 요청", first.flowId());
+            case PRICE, EXPIRED -> finish("첫 요청", first.flowId());
         }
         out.printf("판매가 도착 전  →  차액 %d건%n", demo.profits().find(new ProfitQuery(original)).size());
-        String sale = args[args.length - 1];
+        Money sale = prices.getLast();
         sell("260", original, sale);
-        if (mode.equals("resize")) sell("265", corrected, sale);
-        out.println(switch (mode) {
-            case "late", "restore", "resize" -> "코드 보기  →  UpdateDomainServiceImpl.compensateOwnedPrices";
-            default -> "코드 보기  →  ComparisonDomainServiceImpl.compare";
+        if (scenario == Scenario.RESIZE) sell("265", corrected, sale);
+        out.println(switch (scenario) {
+            case LATE, RESTORE, RESIZE -> "코드 보기  →  UpdateDomainServiceImpl.compensateOwnedPrices";
+            case PRICE, EXPIRED, ORDER -> "코드 보기  →  ComparisonDomainServiceImpl.compare";
         });
     }
 
-    private CollectionCommand collect(TradeType side, String code, String won, long age, long lifetimeLeft) {
+    private CollectionCommand collect(TradeType side, String code, Money price, long age, long lifetimeLeft) {
         var command = new CollectionCommand(UUID.randomUUID(), new CollectionId(UUID.randomUUID()),
                 new ProductMarketId(side == TradeType.BUYING ? "구매" : "판매", code), side,
-                new Money(BigDecimal.valueOf(Long.parseLong(won))), NOW.minusSeconds(age), NOW.plusSeconds(lifetimeLeft));
+                price, NOW.minusSeconds(age), NOW.plusSeconds(lifetimeLeft));
         demo.collection().collect(command);
         var saved = demo.collection().findCollection(command.collectionId()).orElseThrow();
         out.printf(Locale.KOREA, "%s  %s 시장  %,d원 수집  (유효 종료 %s)%n",
@@ -137,8 +164,8 @@ final class PriceWalkthrough {
         result.failures().forEach(reason -> out.println("  └ " + reason));
     }
 
-    private void sell(String size, ItemId item, String won) {
-        var sale = collect(TradeType.SELLING, size, won, 5, 60);
+    private void sell(String size, ItemId item, Money price) {
+        var sale = collect(TradeType.SELLING, size, price, 5, 60);
         identify(sale, item);
         finish(size + " 사이즈 판매가", sale.flowId());
         var results = demo.profits().find(new ProfitQuery(item));

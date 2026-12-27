@@ -133,4 +133,13 @@ class DemoRuntimeTest {
             assertTrue(restored.contains("판매 132,000원 − 구매 95,000원 = 차액 37,000원"));
         }
     }
+
+    @Test
+    void rejectsUnreadableSaleBeforeTheFirstPurchase() {
+        var bytes = new ByteArrayOutputStream();
+        try (var output = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
+            assertEquals(2, PriceWalkthrough.run(new String[]{"price", "100000", "x"}, output));
+        }
+        assertEquals("2번째 가격을 1~9자리 양의 정수로 입력하세요.", bytes.toString(StandardCharsets.UTF_8).strip());
+    }
 }

@@ -23,7 +23,8 @@ import lombok.NoArgsConstructor;
 public final class DemoApplication {
     public static void main(final String[] args) {
         if (args.length > 0) {
-            PriceWalkthrough.run(args, System.out);
+            int status = PriceWalkthrough.run(args, System.out);
+            if (status != 0) System.exit(status);
             return;
         }
         final Instant collectedAt = Instant.parse("2026-12-05T00:00:00Z");

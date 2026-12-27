@@ -175,4 +175,22 @@ class DemoRuntimeTest {
         assertTrue(trace.contains("판매 140,000원 − 구매 시장 97,000원 = 차액 43,000원"), trace);
         assertTrue(trace.contains("판매 140,000원 − 추가 구매 시장 114,000원 = 차액 26,000원"), trace);
     }
+
+    @Test
+    void distinguishesRecordedProfitFromThePriceAfterAnIncrease() {
+        var bytes = new ByteArrayOutputStream();
+        try (var output = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
+            assertEquals(0, PriceWalkthrough.run(new String[]{"history", "97000", "144000", "140000"}, output));
+            var trace = bytes.toString(StandardCharsets.UTF_8);
+            assertTrue(trace.contains("변경 후 260 사이즈 구매가  →  144,000원"), trace);
+            assertTrue(trace.contains("차액 이력 1건 · 새 기록 0건"), trace);
+            assertTrue(trace.contains("기존  판매 140,000원 − 구매 97,000원 = 차액 43,000원"), trace);
+            bytes.reset();
+            assertEquals(0, PriceWalkthrough.run(new String[]{"history", "97000", "114000", "140000"}, output));
+            trace = bytes.toString(StandardCharsets.UTF_8);
+            assertTrue(trace.contains("차액 이력 2건 · 새 기록 1건"), trace);
+            assertTrue(trace.contains("기존  판매 140,000원 − 구매 97,000원 = 차액 43,000원"), trace);
+            assertTrue(trace.contains("신규  판매 140,000원 − 구매 114,000원 = 차액 26,000원"), trace);
+        }
+    }
 }

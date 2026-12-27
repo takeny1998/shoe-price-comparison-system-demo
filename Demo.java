@@ -32,7 +32,7 @@ class Demo {
                     5  구매가 먼저 도착        6  구매가 유효기간 만료
                     7  회원별 알림            8  판매가 먼저 도착
                     9  구매시장 한 곳 추가    10  같은 가격으로 회원별 수익 비교
-                    0  종료
+                   11  구매가 변경과 차액 이력    0  종료
                     번호를 고르세요 >\s""");
             if (!input.hasNextLine()) return;
             String choice = input.nextLine().strip();
@@ -46,12 +46,23 @@ class Demo {
                 run(List.of("member", "5000", "60000", "0", "0", buying, selling));
                 continue;
             }
-            if (!choice.matches("[1-9]")) {
-                System.out.println("0부터 10까지 메뉴 번호를 입력하세요.");
-                continue;
+            String mode;
+            switch (choice) {
+                case "1" -> mode = "late";
+                case "2" -> mode = "order";
+                case "3" -> mode = "restore";
+                case "4" -> mode = "resize";
+                case "5" -> mode = "price";
+                case "6" -> mode = "expired";
+                case "7" -> mode = "member";
+                case "8" -> mode = "sale-first";
+                case "9" -> mode = "markets";
+                case "11" -> mode = "history";
+                default -> {
+                    System.out.println("0부터 11까지 메뉴 번호를 입력하세요.");
+                    continue;
+                }
             }
-            String mode = List.of("late", "order", "restore", "resize", "price", "expired", "member", "sale-first", "markets")
-                    .get(Integer.parseInt(choice) - 1);
             System.out.println("Enter를 누르면 대괄호 안의 값을 사용합니다. 금액은 원 단위입니다.");
             var command = new ArrayList<>(List.of(mode));
             if (mode.equals("member")) {
@@ -63,6 +74,8 @@ class Demo {
                 command.add(ask("구매가", "100000", "[1-9][0-9]{0,8}"));
                 if (mode.equals("markets")) {
                     command.add(ask("추가 시장 구매가", "120000", "[1-9][0-9]{0,8}"));
+                } else if (mode.equals("history")) {
+                    command.add(ask("판매가 도착 후 새 구매가", "160000", "[1-9][0-9]{0,8}"));
                 } else if (mode.equals("late") || mode.equals("order") || mode.equals("restore")) {
                     command.add(ask("새 구매가", "120000", "[1-9][0-9]{0,8}"));
                 }

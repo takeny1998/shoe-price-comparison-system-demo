@@ -27,15 +27,18 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           ./mvnw -version
-      - name: 첫 실행과 구매시장 추가, 회원별 전달 확인
+      - name: 첫 실행과 구매시장 추가, 회원별 전달, 가격 변경 이력 확인
         shell: bash
         run: |
-          printf '9\n\n\n\n7\n\n\n\n\n10\n120000\n164999\n0\n' | java Demo.java | tee "$RUNNER_TEMP/menu.log"
+          printf '9\n\n\n\n7\n\n\n\n\n10\n120000\n164999\n11\n\n\n\n0\n' | java Demo.java | tee "$RUNNER_TEMP/menu.log"
           grep -F '판매 150,000원 − 구매 100,000원 = 차액 50,000원' "$RUNNER_TEMP/menu.log"
           grep -F '추가 구매 시장 120,000원 = 차액 30,000원' "$RUNNER_TEMP/menu.log"
           grep -F '회원 A 모의 전달 완료' "$RUNNER_TEMP/menu.log"
           grep -F '판매 164,999원 − 구매 120,000원 = 차액 44,999원' "$RUNNER_TEMP/menu.log"
           grep -F '회원 A 수익 49999원, 기준 50000원, 최소 수익 미달' "$RUNNER_TEMP/menu.log"
+          grep -F '변경 후 260 사이즈 구매가  →  160,000원' "$RUNNER_TEMP/menu.log"
+          grep -F '기존  판매 150,000원 − 구매 100,000원 = 차액 50,000원' "$RUNNER_TEMP/menu.log"
+          grep -F '차액 이력 1건 · 새 기록 0건' "$RUNNER_TEMP/menu.log"
       - name: 가격비교 모듈 검증
         working-directory: price-comparison
         run: ./mvnw -B -ntp clean verify

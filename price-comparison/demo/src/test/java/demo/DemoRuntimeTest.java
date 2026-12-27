@@ -10,7 +10,10 @@ import demo.common.messaging.CollectionMessages.ApprovalRequest;
 import demo.common.messaging.MessageEnvelope;
 import demo.market.application.ports.input.handler.query.ProfitQueryHandler;
 import demo.replacement.domain.valueobject.ReplacementStatus;
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -112,6 +115,22 @@ class DemoRuntimeTest {
             var results = demo.profits().find(new ProfitQueryHandler.ProfitQuery(size265));
             assertEquals(1, results.size());
             assertEquals(new Money(BigDecimal.valueOf(50000)), results.getFirst().amount());
+        }
+    }
+
+    @Test
+    void replayShowsWhichPriceSurvivesEachCancellation() {
+        var bytes = new ByteArrayOutputStream();
+        try (var out = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
+            PriceWalkthrough.run(new String[]{"late", "95000", "103000", "132000"}, out);
+            String late = bytes.toString(StandardCharsets.UTF_8);
+            assertTrue(late.contains("뒤늦게 도착한 첫 요청  →  취소 완료"));
+            assertTrue(late.contains("판매 132,000원 − 구매 103,000원 = 차액 29,000원"));
+            bytes.reset();
+            PriceWalkthrough.run(new String[]{"restore", "95000", "103000", "132000"}, out);
+            String restored = bytes.toString(StandardCharsets.UTF_8);
+            assertTrue(restored.contains("두 번째 요청  →  취소 완료"));
+            assertTrue(restored.contains("판매 132,000원 − 구매 95,000원 = 차액 37,000원"));
         }
     }
 }

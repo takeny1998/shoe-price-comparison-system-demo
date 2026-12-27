@@ -22,6 +22,10 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class DemoApplication {
     public static void main(final String[] args) {
+        if (args.length > 0) {
+            PriceWalkthrough.run(args, System.out);
+            return;
+        }
         final Instant collectedAt = Instant.parse("2026-12-05T00:00:00Z");
         final Instant validUntil = collectedAt.plus(Duration.ofDays(1));
         final Instant processedAt = collectedAt.plusSeconds(60);

@@ -27,7 +27,20 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           ./mvnw -version
-      - name: Maven 및 JUnit 검증
+      - name: 첫 실행과 구매시장 추가, 회원별 전달 확인
+        shell: bash
+        run: |
+          printf '9\n\n\n\n7\n\n\n\n\n0\n' | java Demo.java | tee "$RUNNER_TEMP/menu.log"
+          grep -F '판매 150,000원 − 구매 100,000원 = 차액 50,000원' "$RUNNER_TEMP/menu.log"
+          grep -F '추가 구매 시장 120,000원 = 차액 30,000원' "$RUNNER_TEMP/menu.log"
+          grep -F '회원 A 모의 전달 완료' "$RUNNER_TEMP/menu.log"
+      - name: 가격비교 모듈 검증
+        working-directory: price-comparison
+        run: ./mvnw -B -ntp clean verify
+      - name: 개인화 모듈 검증
+        working-directory: personalized-profit
+        run: ../price-comparison/mvnw -B -ntp clean verify
+      - name: 이전 통합 예제 검증
         run: ./mvnw -B -ntp clean install
-      - name: 공개 데모 실행
+      - name: 이전 통합 예제 실행
         run: java -jar infrastructure/memory-demo-runner/target/memory-demo-runner-1.0.0-SNAPSHOT.jar

@@ -4,7 +4,11 @@
 
 [실행 결과](docs/replay.md) · [승인 거절과 복원](price-comparison/README.md) · [회원별 수익](personalized-profit/README.md) · [조회 구조](price-comparison/README.md#코드에서-문제를-좁혀-가는-순서)
 
-JDK 21로 저장소 최상위 폴더에서 `java Demo.java`를 실행하세요. 첫 빌드에는 인터넷 연결이 필요합니다.
+**JDK 21**과 첫 빌드에 필요한 인터넷 연결을 준비하세요. 저장소를 내려받아 `Demo.java`가 있는 폴더에서 실행합니다. Maven은 포함된 래퍼가 설치합니다.
+
+```sh
+java Demo.java
+```
 
 <picture>
   <source media="(max-width: 600px)" srcset="docs/market-arrival-compact.svg">
@@ -25,7 +29,9 @@ JDK 21로 저장소 최상위 폴더에서 `java Demo.java`를 실행하세요. 
 |2 · 9|두 번째 구매가가 다른 시장에서 왔다면 첫 가격도 남을까?|[시장 구분과 차액](price-comparison/README.md#구매시장을-하나-더-연결하면)|
 |7|회원 C의 구독을 켜면 누구의 계산이 추가될까?|[회원별 견적](personalized-profit/README.md)|
 
-각 실험은 새 데이터로 시작합니다. 메뉴 7은 구매가 10만 원과 판매가 15만 원으로 따로 시작합니다. 합성 가격과 메모리 저장소를 사용하며 실제 거래·발송이나 운영 성능 측정은 하지 않습니다. [실행기](Demo.java)가 각 프로젝트를 처음 선택할 때 포함된 Maven 래퍼로 빌드합니다. 루트에서 Maven을 직접 실행하면 아래의 이전 예제가 빌드됩니다.
+각 실험은 새 데이터로 시작합니다. 7번은 구매가 10만 원과 판매가 15만 원을 별도로 사용합니다. 합성 가격과 메모리 저장소를 사용하며 실제 거래·발송이나 운영 성능 측정은 하지 않습니다.
+
+[실행기](Demo.java)는 가격비교와 개인화를 처음 선택할 때 각각 빌드합니다. 실행이 막히면 `java -version`으로 버전을, 다운로드 오류가 나면 인터넷 연결을 확인한 뒤 같은 명령을 다시 실행하세요. [자동 검증 절차](.github/workflows/verify.yml)는 메뉴와 두 프로젝트를 각각 검사합니다. 루트의 `pom.xml`은 아래 이전 예제용입니다.
 
 ---
 

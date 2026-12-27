@@ -150,13 +150,13 @@ where p.itemId = :itemId and :itemId member of c.itemIds
 [시장 조립](market-service/market-container/src/main/java/demo/market/container/MarketConfiguration.java)에서 구현의 연결을, [세 영역 조립](demo/src/main/java/demo/DemoConfiguration.java)과 [순차 실행기](demo/src/main/java/demo/DemoRuntime.java)에서 메시지가 다음 영역으로 넘어가는 순서를 확인할 수 있다.
 
 <details>
-<summary>기본 실행과 시험 재현 · JDK 21과 Maven</summary>
+<summary>기본 실행과 시험 재현 · JDK 21</summary>
 
-저장소 루트에서 JDK 21과 Maven 3.9.11로 실행한다. 외부 데이터베이스나 브로커는 필요 없다.
+저장소 루트에서 시작한다. Windows에서는 `sh mvnw` 대신 `.\mvnw.cmd`를 사용한다. 외부 데이터베이스나 브로커는 필요 없다.
 
 ```sh
 cd price-comparison
-mvn -B -ntp clean verify
+sh mvnw -B -ntp clean verify
 java -jar demo/target/price-comparison-demo-1.0.0-SNAPSHOT.jar
 ```
 
@@ -170,7 +170,7 @@ java -jar demo/target/price-comparison-demo-1.0.0-SNAPSHOT.jar
 4번의 사이즈 정정 사례만 실행하려면 같은 디렉터리에서 다음 명령을 사용한다. 시험은 취소 사유, 원래 가격과 시각, 두 판매 요청의 승인, 사이즈별 결과를 단언한다.
 
 ```sh
-mvn -B -ntp -pl demo -am -Dtest=DemoRuntimeTest#lateApprovalCannotUndoTheCorrectedSize -Dsurefire.failIfNoSpecifiedTests=false test
+sh mvnw -B -ntp -pl demo -am -Dtest=DemoRuntimeTest#lateApprovalCannotUndoTheCorrectedSize -Dsurefire.failIfNoSpecifiedTests=false test
 ```
 
 </details>

@@ -46,10 +46,11 @@ class ReplacementDomainServiceImplTest {
     void preservesRejectionReasonsThroughCompensation() {
         domain.createReplacement(replacement);
         domain.updateReplacement(replacement);
-        domain.startReplacementCancellation(replacement, List.of("승인 거절"));
+        var reasons = List.of("요청한 수집이 현재 수집이 아닙니다.", "수집 식별 순서가 일치하지 않습니다.");
+        domain.startReplacementCancellation(replacement, reasons);
         assertEquals(ReplacementStatus.CANCELLING, replacement.status());
         domain.cancelReplacement(replacement, List.of());
         assertEquals(ReplacementStatus.CANCELLED, replacement.status());
-        assertEquals(List.of("승인 거절"), replacement.failureMessages());
+        assertEquals(reasons, replacement.failureMessages());
     }
 }

@@ -43,7 +43,7 @@ A는 구매가에서 5천 원을 뺀 9만 5천 원을 낸다. 판매가 15만 �
 
 [Notifications](application/src/main/java/demo/personal/application/Notifications.java)는 평가 결과와 전달 대기 목록을 분리한다. 전달 대상이 없는 회원은 대기 목록에 들어오지 않는다. 대상은 있지만 전송 함수가 `false`를 반환하면 그 건만 남기고 다음 회원으로 넘어간다.
 
-[전달 시험](application/src/test/java/demo/personal/application/NotificationsTest.java#L36)에서는 B에게 먼저 전달한 뒤 실패한 A만 다시 보낸다. 같은 견적을 다시 받아도 완료한 알림은 그대로 둔다. [A의 견적에 B의 정보를 붙이면](application/src/test/java/demo/personal/application/NotificationsTest.java#L20) 최초 평가와 재수신 모두 거절한다.
+[전달 시험](application/src/test/java/demo/personal/application/NotificationsTest.java#L36)에서는 B에게 먼저 전달한 뒤 실패한 A만 다시 보낸다. [전송 중 예외가 발생해도](application/src/test/java/demo/personal/application/NotificationsTest.java#L73) 같은 원칙을 적용한다. 같은 견적을 다시 받아도 완료한 알림은 그대로 둔다. [A의 견적에 B의 정보를 붙이면](application/src/test/java/demo/personal/application/NotificationsTest.java#L20) 최초 평가와 재수신 모두 거절한다.
 
 ## 개인화만 실행하기
 
@@ -71,4 +71,4 @@ java -jar demo/target/personalized-profit.jar
 
 </details>
 
-[실행 입력](demo/src/main/java/demo/personal/demo/DemoApplication.java)과 [출력 시험](demo/src/test/java/demo/personal/demo/DemoApplicationTest.java)은 합성 데이터를 사용한다. 가격비교 프로젝트의 실행 결과를 자동 수신하지 않는다. 실제 결제·수수료·세금·외부 발송은 제외했다. 한 프로세스에서 순차 처리하므로 브로커 분배나 회원별 데이터베이스 트랜잭션을 검증하지 않는다. 프로세스 종료 시 기록은 사라지며 전송 예외 복구는 다루지 않는다.
+[실행 입력](demo/src/main/java/demo/personal/demo/DemoApplication.java)과 [출력 시험](demo/src/test/java/demo/personal/demo/DemoApplicationTest.java)은 합성 데이터를 사용한다. 가격비교 프로젝트의 실행 결과를 자동 수신하지 않는다. 실제 결제·수수료·세금·외부 발송은 제외했다. 한 프로세스에서 순차 처리하므로 브로커 분배나 회원별 데이터베이스 트랜잭션을 검증하지 않는다. 프로세스 종료 시 기록은 사라진다.

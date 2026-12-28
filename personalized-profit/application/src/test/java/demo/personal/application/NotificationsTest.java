@@ -68,4 +68,34 @@ class NotificationsTest {
         assertTrue(notifications.deliverPending(channel).isEmpty());
         verifyNoInteractions(channel);
     }
+
+    @Test
+    void deliveryExceptionLeavesOnlyTheInterruptedMemberPending() {
+        var a = new Quote.Calculated(new QuoteRequest.Key("가격", "A"), 95, 55);
+        var b = new Quote.Calculated(new QuoteRequest.Key("가격", "B"), 100, 50);
+        notifications.evaluate(a, new Member("A", true, 5, 55, true));
+        notifications.evaluate(b, new Member("B", true, 0, 50, true));
+        when(channel.send(a)).thenThrow(new IllegalStateException("전송 중단")).thenReturn(true);
+        when(channel.send(b)).thenReturn(true);
+
+        assertEquals(List.of(b.key()), notifications.deliverPending(channel));
+        assertEquals(List.of(a.key()), notifications.deliverPending(channel));
+        assertTrue(notifications.deliverPending(channel).isEmpty());
+        verify(channel, times(2)).send(a);
+        verify(channel).send(b);
+    }
+
+    @Test
+    void failedQuoteCannotBeReplacedByALaterSuccessForTheSameRequest() {
+        var a = new Member("A", true, 0, 10, true);
+        var key = new QuoteRequest.Key("가격", "A");
+        var rejected = new Quote.Rejected(key, "계산 실패");
+        var original = notifications.evaluate(rejected, a);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> notifications.evaluate(new Quote.Calculated(key, 100, 50), a));
+        assertEquals(original, notifications.evaluate(rejected, a));
+        assertTrue(notifications.deliverPending(channel).isEmpty());
+        verifyNoInteractions(channel);
+    }
 }

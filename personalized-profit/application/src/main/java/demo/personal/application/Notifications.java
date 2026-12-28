@@ -44,7 +44,15 @@ public final class Notifications {
         var remaining = pending.entrySet().iterator();
         while (remaining.hasNext()) {
             var entry = remaining.next();
-            if (delivery.send(entry.getValue())) {
+            boolean sent;
+            try {
+                sent = delivery.send(entry.getValue());
+            } catch (RuntimeException failure) {
+                System.getLogger(Notifications.class.getName()).log(
+                        System.Logger.Level.WARNING, "알림을 전송하지 못해 재시도 대상으로 유지합니다.", failure);
+                continue;
+            }
+            if (sent) {
                 delivered.add(entry.getKey());
                 remaining.remove();
             }

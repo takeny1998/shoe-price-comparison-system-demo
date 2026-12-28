@@ -218,4 +218,25 @@ class DemoRuntimeTest {
             assertSame(failure, assertThrows(IllegalArgumentException.class, demo::drainMessages));
         }
     }
+
+    @Test
+    void keepsTheEarlierSpreadAfterThePurchaseMovesToAnotherSize() {
+        var bytes = new ByteArrayOutputStream();
+        try (var out = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
+            assertEquals(0, PriceWalkthrough.run(new String[]{"sale-before-resize", "96000", "131000"}, out));
+        }
+        var trace = bytes.toString(StandardCharsets.UTF_8);
+        int held = trace.indexOf("승인 요청은 보류");
+        int sale = trace.indexOf("260 사이즈 판매가  →  승인");
+        int correction = trace.indexOf("정정 요청  →  승인");
+        int cancelled = trace.indexOf("뒤늦게 도착한 첫 요청  →  취소 완료");
+        assertTrue(held >= 0 && held < sale && sale < correction && correction < cancelled, trace);
+        assertTrue(trace.contains("정정 전 260 사이즈  →  차액 1건"), trace);
+        assertTrue(trace.contains("취소 후 260 사이즈 구매가  →  활성 가격 없음"), trace);
+        assertTrue(trace.indexOf("정정 전 · 기존  판매 131,000원") > cancelled, trace);
+        assertTrue(trace.contains("차액 이력 1건 · 새 기록 0건"), trace);
+        assertTrue(trace.contains("265 사이즈  →  차액 1건"), trace);
+        assertEquals(2, trace.lines().filter(line ->
+                line.contains("판매 131,000원 − 구매 96,000원 = 차액 35,000원")).count(), trace);
+    }
 }

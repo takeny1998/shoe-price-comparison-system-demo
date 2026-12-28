@@ -36,7 +36,7 @@ final class PriceWalkthrough {
     }
 
     private enum Scenario {
-        LATE, ORDER, RESTORE, RESIZE, PRICE, EXPIRED, SALE_FIRST, MARKETS, HISTORY
+        LATE, ORDER, RESTORE, RESIZE, SALE_BEFORE_RESIZE, PRICE, EXPIRED, SALE_FIRST, MARKETS, HISTORY
     }
 
     static int run(String[] args, PrintStream out) {
@@ -46,20 +46,21 @@ final class PriceWalkthrough {
             case "order" -> scenario = Scenario.ORDER;
             case "restore" -> scenario = Scenario.RESTORE;
             case "resize" -> scenario = Scenario.RESIZE;
+            case "sale-before-resize" -> scenario = Scenario.SALE_BEFORE_RESIZE;
             case "price" -> scenario = Scenario.PRICE;
             case "sale-first" -> scenario = Scenario.SALE_FIRST;
             case "markets" -> scenario = Scenario.MARKETS;
             case "history" -> scenario = Scenario.HISTORY;
             case "expired" -> scenario = Scenario.EXPIRED;
             default -> {
-                out.println("실험 이름은 late, order, restore, resize, price, sale-first, expired, markets, history 중에서 선택하세요.");
+                out.println("실험 이름은 late, order, restore, resize, sale-before-resize, price, sale-first, expired, markets, history 중에서 선택하세요.");
                 return 2;
             }
         }
         var inputs = switch (scenario) {
             case ORDER, LATE, RESTORE, HISTORY -> List.of("구매가", "새 구매가", "판매가");
             case MARKETS -> List.of("구매가", "추가 시장 구매가", "판매가");
-            case RESIZE, PRICE, EXPIRED, SALE_FIRST -> List.of("구매가", "판매가");
+            case RESIZE, SALE_BEFORE_RESIZE, PRICE, EXPIRED, SALE_FIRST -> List.of("구매가", "판매가");
         };
         if (args.length != inputs.size() + 1) {
             out.println(String.join(", ", inputs) + "를 입력하세요.");
@@ -88,14 +89,21 @@ final class PriceWalkthrough {
         } else {
             out.println("\n구매가를 260 사이즈에 연결합니다. 비교 시각은 12:00 UTC입니다.");
         }
+        List<ProfitFindResult> beforeCorrection = List.of();
+        boolean resize = scenario == Scenario.RESIZE || scenario == Scenario.SALE_BEFORE_RESIZE;
         var corrected = new ItemId(UUID.randomUUID());
         var first = collect(TradeType.BUYING, PURCHASE_PRODUCT, prices.getFirst(), 30, scenario == Scenario.EXPIRED ? 0 : 60);
         identify(first, original);
         switch (scenario) {
-            case LATE, RESIZE -> {
+            case LATE, RESIZE, SALE_BEFORE_RESIZE -> {
                 var held = demo.holdNext(ApprovalRequest.class);
                 show("첫 요청 · 승인 요청은 보류", first.flowId());
-                if (scenario == Scenario.RESIZE) {
+                if (scenario == Scenario.SALE_BEFORE_RESIZE) {
+                    recordSale("260", original, prices.getLast());
+                    beforeCorrection = demo.profits().find(new ProfitQuery(original));
+                    out.printf("정정 전 260 사이즈  →  차액 %d건%n", beforeCorrection.size());
+                }
+                if (resize) {
                     var correction = UUID.randomUUID();
                     demo.collection().updateItem(new UpdateItemCommand(correction, first.collectionId(), corrected));
                     out.println("  같은 수집에서 사이즈만 정정  260 → 265");
@@ -130,28 +138,31 @@ final class PriceWalkthrough {
             case PRICE, EXPIRED, HISTORY -> finish("첫 요청", first.flowId());
             case SALE_FIRST -> finish("260 사이즈 구매가", first.flowId());
         }
-        if (scenario == Scenario.LATE || scenario == Scenario.RESTORE || scenario == Scenario.RESIZE) {
+        if (scenario == Scenario.LATE || scenario == Scenario.RESTORE || resize) {
             var price = demo.items().findActivePrice(first.productId(), original);
             out.println("취소 후 260 사이즈 구매가  →  " + price
                     .map(value -> String.format(Locale.KOREA, "%,d원", value.amount().longValueExact()))
                     .orElse("활성 가격 없음"));
         }
-        if (scenario != Scenario.SALE_FIRST) {
+        if (scenario != Scenario.SALE_FIRST && scenario != Scenario.SALE_BEFORE_RESIZE) {
             out.printf("판매가 도착 전  →  차액 %d건%n", demo.profits().find(new ProfitQuery(original)).size());
             recordSale("260", original, prices.getLast());
         }
         if (scenario == Scenario.HISTORY) {
             showPriceChange(original, prices.get(1));
+        } else if (scenario == Scenario.SALE_BEFORE_RESIZE) {
+            out.println("취소 후 260 사이즈 조회");
+            showHistory(new ProfitQuery(original), beforeCorrection, "정정 전", "정정 후");
         } else {
             showProfits("260", original, scenario);
         }
-        if (scenario == Scenario.RESIZE) {
+        if (resize) {
             recordSale("265", corrected, prices.getLast());
             showProfits("265", corrected, scenario);
         }
         out.println(switch (scenario) {
             case HISTORY -> "코드 보기  →  ComparisonJpaRepository.findProfitsByItemId";
-            case LATE, RESTORE, RESIZE -> "코드 보기  →  UpdateDomainServiceImpl.compensateOwnedPrices";
+            case LATE, RESTORE, RESIZE, SALE_BEFORE_RESIZE -> "코드 보기  →  UpdateDomainServiceImpl.compensateOwnedPrices";
             case PRICE, EXPIRED, SALE_FIRST, ORDER, MARKETS -> "코드 보기  →  ComparisonDomainServiceImpl.compare";
         });
     }
@@ -217,20 +228,25 @@ final class PriceWalkthrough {
 
     private void showPriceChange(ItemId item, Money newPrice) {
         var query = new ProfitQuery(item);
-        var previous = demo.profits().find(query).stream().map(ProfitFindResult::id).toList();
+        var previous = demo.profits().find(query);
         out.printf("구매가 변경 전  →  차액 이력 %d건%n", previous.size());
         var next = collect(TradeType.BUYING, PURCHASE_PRODUCT, newPrice, 1, 60);
         identify(next, item);
         finish("새 구매가", next.flowId());
         var active = demo.items().findActivePrice(next.productId(), item).orElseThrow();
         out.printf(Locale.KOREA, "변경 후 260 사이즈 구매가  →  %,d원%n", active.amount().longValueExact());
+        showHistory(query, previous, "첫 구매 수집", "두 번째 구매 수집");
+    }
+
+    private void showHistory(ProfitQuery query, List<ProfitFindResult> previous, String earlier, String later) {
+        var previousIds = previous.stream().map(ProfitFindResult::id).toList();
         var history = demo.profits().find(query);
         int added = 0;
         for (var profit : history) {
-            if (previous.contains(profit.id())) {
-                out.print("  첫 구매 수집 · 기존");
+            if (previousIds.contains(profit.id())) {
+                out.printf("  %s · 기존", earlier);
             } else {
-                out.print("  두 번째 구매 수집 · 신규");
+                out.printf("  %s · 신규", later);
                 added++;
             }
             showProfit(profit, "구매");

@@ -33,7 +33,8 @@ class Demo {
                     5  구매가 먼저 도착        6  구매가 유효기간 만료
                     7  회원별 알림            8  판매가 먼저 도착
                     9  구매시장 한 곳 추가    10  같은 가격으로 회원별 수익 비교
-                   11  구매가 변경과 차액 이력    0  종료
+                   11  구매가 변경과 차액 이력  12  사이즈 정정 전 판매가 도착
+                    0  종료
                     번호를 고르세요 >\s""");
             if (!input.hasNextLine()) return;
             String choice = input.nextLine().strip();
@@ -59,8 +60,9 @@ class Demo {
                 case "8" -> mode = "sale-first";
                 case "9" -> mode = "markets";
                 case "11" -> mode = "history";
+                case "12" -> mode = "sale-before-resize";
                 default -> {
-                    System.out.println("0부터 11까지 메뉴 번호를 입력하세요.");
+                    System.out.println("0부터 12까지 메뉴 번호를 입력하세요.");
                     continue;
                 }
             }

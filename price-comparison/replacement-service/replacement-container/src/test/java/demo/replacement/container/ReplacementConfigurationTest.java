@@ -179,4 +179,38 @@ class ReplacementConfigurationTest {
             assertEquals("STARTED", sql.queryForObject("select saga_status from market_outbox", String.class));
         }
     }
+
+    @Test
+    void progressedSagaSuppressesLatePublicationAndRepeatedRepliesCreateOneConfirmation() {
+        try (var factory = Validation.byDefaultProvider().configure()
+                .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
+             var context = replacementContext(factory, new MemoryMessageBus())) {
+            var sql = new JdbcTemplate(context.getBean(DataSource.class));
+            var listener = context.getBean(ReplacementMessageListener.class);
+            var publisher = context.getBean(MarketOutboxScheduler.class);
+            var bus = context.getBean(MessageBus.class);
+            var request = replacementRequest(1, now.plusSeconds(60));
+            listener.createReplacement(request);
+            var id = context.getBean(ReplacementRepository.class).findByFlowId(request.flowId()).orElseThrow();
+            var saga = sql.queryForObject("select saga_id from market_outbox", UUID.class);
+            var update = new ReplacementMessageListener.UpdateResponse(saga, id, UUID.randomUUID(),
+                    UpdateStatus.COMPLETED, List.of());
+
+            // 시장 응답이 전송 완료 기록보다 먼저 도착했다.
+            listener.onUpdateResponse(update);
+            listener.onUpdateResponse(update);
+            assertEquals("STARTED", sql.queryForObject("select outbox_status from market_outbox", String.class));
+            assertEquals(1, sql.queryForObject("select count(*) from collection_outbox", Integer.class));
+            publisher.processOutboxMessage();
+            assertTrue(bus.poll().isEmpty());
+
+            var approval = new ReplacementMessageListener.ApprovalResponse(saga, id, true, List.of());
+            listener.onApprovalResponse(approval);
+            listener.onApprovalResponse(approval);
+            assertEquals(2, sql.queryForObject("select count(*) from market_outbox", Integer.class));
+            publisher.processOutboxMessage();
+            assertTrue(bus.poll().isPresent());
+            assertTrue(bus.poll().isEmpty());
+        }
+    }
 }

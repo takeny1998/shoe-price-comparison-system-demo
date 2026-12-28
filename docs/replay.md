@@ -155,7 +155,7 @@ java Demo.java sale-before-resize 100000 150000
 
 ## 구매가 변경과 차액 이력
 
-첫 실행은 아래 첫 줄, 11번의 기본값은 둘째 줄이다. 두 구매가 사이에 판매가를 한 번 수집한다. [두 차액의 판매 변경 ID](../price-comparison/market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L273)는 같고 구매 변경 ID는 다르다.
+첫 실행은 첫 줄이다. 메뉴에서 Enter를 누르면 새 구매가만, 11번을 고르면 세 가격을 모두 바꿀 수 있다. 두 구매가 사이에 판매가를 한 번 수집한다. [두 차액의 판매 변경 ID](../price-comparison/market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L273)는 같고 구매 변경 ID는 다르다.
 
 |첫 구매가|새 구매가|판매가|기존 차액|새로 기록한 차액|
 |---:|---:|---:|---:|---:|
@@ -167,7 +167,7 @@ java Demo.java sale-before-resize 100000 150000
 java Demo.java history 100000 120000 150000
 ```
 
-실행 결과에서 이 두 줄을 확인한다.
+[가격 비교](../price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L31)는 유효한 가격을 고르고 [이력 조회](../price-comparison/market-service/market-data-access/src/main/java/demo/market/dataaccess/repository/ComparisonJpaRepository.java#L13)는 같은 사이즈에 기록된 차액을 모두 보여 준다.
 
 ```text
   첫 구매 수집 · 기존  판매 150,000원 − 구매 100,000원 = 차액 50,000원
@@ -193,7 +193,8 @@ java Demo.java history 100000 160000 150000
 변경 후 260 사이즈 구매가  →  160,000원
   첫 구매 수집 · 기존  판매 150,000원 − 구매 100,000원 = 차액 50,000원
 차액 이력 1건 · 새 기록 0건
-코드 보기  →  ComparisonJpaRepository.findProfitsByItemId
+가격 비교  →  ComparisonDomainServiceImpl.compare
+이력 조회  →  ComparisonJpaRepository.findProfitsByItemId
 ```
 
 ### 5만 원이 두 번 나오면 중복일까?

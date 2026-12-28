@@ -161,7 +161,7 @@ final class PriceWalkthrough {
             showProfits("265", corrected, scenario);
         }
         out.println(switch (scenario) {
-            case HISTORY -> "코드 보기  →  ComparisonJpaRepository.findProfitsByItemId";
+            case HISTORY -> "가격 비교  →  ComparisonDomainServiceImpl.compare\n이력 조회  →  ComparisonJpaRepository.findProfitsByItemId";
             case LATE, RESTORE, RESIZE, SALE_BEFORE_RESIZE -> "코드 보기  →  UpdateDomainServiceImpl.compensateOwnedPrices";
             case PRICE, EXPIRED, SALE_FIRST, ORDER, MARKETS -> "코드 보기  →  ComparisonDomainServiceImpl.compare";
         });

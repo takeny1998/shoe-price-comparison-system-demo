@@ -31,6 +31,7 @@ jobs:
         shell: bash
         run: |
           {
+            printf '%s\n' '' 0 117000            # 새 구매가만 변경, 0원 거절 후 재입력
             printf '%s\n' 9 '' '' ''              # 추가 구매시장
             printf '%s\n' 7 -1 '' '' 2 '' 4 ''    # 할인·구독·상황 오류 후 재입력
             printf '%s\n' 7 '' 50000 '' 3         # 견적 대기 중 설정 변경
@@ -47,6 +48,7 @@ jobs:
           test "$(grep -c '구매 시장 .*원 수집' "$RUNNER_TEMP/first.log")" -eq 2
           grep -F '첫 구매 수집 · 기존  판매 150,000원 − 구매 100,000원 = 차액 50,000원' "$RUNNER_TEMP/first.log"
           grep -F '두 번째 구매 수집 · 신규  판매 150,000원 − 구매 120,000원 = 차액 30,000원' "$RUNNER_TEMP/first.log"
+          grep -F '두 번째 구매 수집 · 신규  판매 150,000원 − 구매 117,000원 = 차액 33,000원' "$RUNNER_TEMP/menu.log"
           grep -F '0원을 포함해' "$RUNNER_TEMP/menu.log"
           grep -F '구독하려면 1' "$RUNNER_TEMP/menu.log"
           grep -F '첫 전달 실패는 1' "$RUNNER_TEMP/menu.log"

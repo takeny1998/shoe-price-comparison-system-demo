@@ -34,11 +34,16 @@ class Demo {
                     260 → 265   4 정정 후 판매가 도착    12 정정 전 판매가 도착
                     회원 알림   7 회원 설정 변경         10 같은 가격으로 수익 비교
 
-                    0 종료
+                    Enter  새 구매가만 바꾸기 (처음 10만 원 · 판매 15만 원)    0 종료
                     번호를 고르세요 >\s""");
             if (!input.hasNextLine()) return;
             String choice = input.nextLine().strip();
             if (choice.equals("0")) return;
+            if (choice.isEmpty()) {
+                String next = ask("새 구매가 (원)", "160000", Input.PRICE);
+                run(List.of("history", "100000", next, "150000"));
+                continue;
+            }
             if (choice.equals("10")) {
                 System.out.println("같은 두 가격으로 가격비교와 회원별 계산을 각각 실행합니다. Enter는 기본값입니다.");
                 String buying = ask("구매가", "110000", Input.PRICE);

@@ -379,6 +379,42 @@ class MarketConfigurationTest {
         }
     }
 
+    @Test
+    void restoresTheInactiveSizeFromItsOwnHistoryWhenTheLatestCorrectionIsCancelled() {
+        try (var context = marketContext()) {
+            var listener = context.getBean(MarketMessageListener.class);
+            var sql = new JdbcTemplate(context.getBean(DataSource.class));
+            var product = new ProductId(UUID.randomUUID());
+            var size260 = new ItemId(UUID.randomUUID());
+            var size265 = new ItemId(UUID.randomUUID());
+            var size270 = new ItemId(UUID.randomUUID());
+            listener.createUpdate(purchase(product, size260, 1));
+            listener.createUpdate(purchase(product, size265, 2));
+            listener.createUpdate(purchase(product, size270, 3));
+
+            // 260은 두 번째 변경부터 비활성이고, 현재 활성 가격은 세 번째 변경의 270이다.
+            var snapshot = """
+                    select item_id, update_id, revision, active, price, collected_at, valid_until
+                    from market_item where product_id = ? order by item_id
+                    """;
+            var before = sql.queryForList(snapshot, product.value());
+            assertEquals(3, before.size());
+            assertEquals(2L, sql.queryForObject("select revision from market_item where item_id = ? and not active",
+                    Long.class, size260.value()));
+            var correction = purchase(product, size260, 4);
+            listener.createUpdate(correction);
+            assertEquals(List.of(size260.value()), sql.queryForList(
+                    "select item_id from market_item where active", UUID.class));
+
+            listener.cancelUpdate(new MarketMessageListener.CancellationRequest(
+                    correction.flowId(), UUID.randomUUID(), correction.replacementId()));
+
+            assertEquals(List.of(size270.value()), sql.queryForList(
+                    "select item_id from market_item where active", UUID.class));
+            assertEquals(before, sql.queryForList(snapshot, product.value()));
+        }
+    }
+
     private MarketMessageListener.ConfirmRequest confirmAndCompare(MarketMessageListener listener,
                                                                   ComparisonOutboxScheduler comparisons,
                                                                   MarketMessageListener.UpdateRequest request) {

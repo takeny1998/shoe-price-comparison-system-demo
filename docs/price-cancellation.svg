@@ -1,35 +1,57 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="510" height="592" viewBox="0 0 510 592" role="img">
-<title>활동도 부분 확대 · 승인 거절 이후 한 가격의 보상</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="510" height="842" viewBox="0 0 510 842" role="img" aria-labelledby="title desc">
+<title id="title">승인이 거절된 시장 변경에서 가격 한 건을 처리하는 순서</title>
+<desc id="desc">다른 변경이 소유한 가격은 유지한다. 취소 대상이 소유한 가격은 이전에 비활성이었거나 이전 활성 변경이 완료 상태이면 이력을 복원한다. 최초 생성 또는 이전 활성 변경이 취소된 경우 비활성화한다.</desc>
 <defs>
-  <style>text{font-family:Arial,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;fill:#2d3142;font-weight:600}.guard{fill:#4f5d75;font-weight:500}.focus{fill:#a33b1a}</style>
+  <style>
+    text{font:600 20px Arial,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;fill:#2d3142;text-anchor:middle}
+    .guard{font-size:18px;font-weight:500;fill:#4f5d75}
+    rect{fill:white;stroke:#2d3142;stroke-width:1.5}
+    .flow{fill:none;stroke:#4f5d75;stroke-width:2;marker-end:url(#arrow)}
+    .decision{fill:white;stroke:#4f5d75;stroke-width:2}
+  </style>
   <marker id="arrow" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L9 4L0 8Z" fill="#4f5d75"/></marker>
-  <marker id="open" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L11 6L1 11" stroke="#4f5d75" fill="none" stroke-width="1.5"/></marker>
-  <marker id="realize" markerWidth="16" markerHeight="16" refX="15" refY="8" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L15 8L1 15Z" stroke="#4f5d75" fill="white" stroke-width="1.5"/></marker>
 </defs>
-<rect width="100%" height="100%" fill="white"/>
-<rect x="7" y="7" width="496" height="578" rx="10" fill="#edf6ef" stroke="#669977" stroke-width="1.5"/>
-<text x="22" y="38.8" text-anchor="start" font-size="20" class="">시장 · 취소 요청을 받은 뒤</text>
-<circle cx="253" cy="65" r="8" fill="#2d3142"/>
-<path d="M253 73V94" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
-<rect x="101" y="94" width="305" height="60" rx="10" fill="#fff" stroke="#2d3142" stroke-width="1.5"/>
-<text x="253" y="131.14" text-anchor="middle" font-size="21" class="">취소 대상과 현재 가격 조회</text>
-<path d="M253 154V179" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
-<path d="M92 254l161 -75 161 75 -161 75Z" fill="white" stroke="#4f5d75" stroke-width="2"/>
-<text x="253" y="248.96" text-anchor="middle" font-size="19" class="">현재 가격의 변경 ID가</text>
-<text x="253" y="271.96" text-anchor="middle" font-size="19" class="">취소 대상과 같은가?</text>
-<path d="M253 329V376" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
-<text x="290" y="358.12" text-anchor="middle" font-size="18" class="guard">[같음]</text>
-<path d="M414 254H466V481H271" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
-<text x="428" y="351.12" text-anchor="middle" font-size="18" class="guard">[다름]</text>
-<rect x="102" y="376" width="302" height="70" rx="10" fill="#fff" stroke="#2d3142" stroke-width="1.5"/>
-<text x="253" y="405.64" text-anchor="middle" font-size="21" class="">이전 상태 복원</text>
-<text x="253" y="430.64" text-anchor="middle" font-size="21" class="">복원할 수 없으면 비활성화</text>
-<path d="M253 446V463" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
-<path d="M235 481l18 -18 18 18 -18 18Z" fill="white" stroke="#4f5d75" stroke-width="2"/>
-<path d="M253 499V510" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
-<rect x="134" y="510" width="238" height="48" rx="10" fill="#fff" stroke="#2d3142" stroke-width="1.5"/>
-<text x="253" y="541.14" text-anchor="middle" font-size="21" class="">취소 응답 저장</text>
-<path d="M134 534H99" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
-<circle cx="87" cy="534" r="12" stroke="#2d3142" fill="white" stroke-width="2"/>
-<circle cx="87" cy="534" r="8" fill="#2d3142"/>
+<rect x="6" y="6" width="498" height="830" rx="10" style="fill:#edf6ef;stroke:#669977"/>
+<text x="255" y="38">시장 · 승인 거절 후 가격 한 건의 처리</text>
+<circle cx="240" cy="65" r="8" fill="#2d3142"/>
+<path class="flow" d="M240 73V93"/>
+<path class="decision" d="M240 93L410 163L240 233L70 163Z"/>
+<text x="240" y="157">현재 가격의 변경 ID가</text>
+<text x="240" y="181">취소 대상과 같은가?</text>
+<path class="flow" d="M410 163H483V724H258"/>
+<text x="443" y="148" class="guard">[다름]</text>
+<text x="408" y="260" class="guard">현재 가격 유지</text>
+<path class="flow" d="M240 233V280"/>
+<text x="281" y="264" class="guard">[같음]</text>
+<path class="decision" d="M240 280L378 331L240 382L102 331Z"/>
+<text x="240" y="338">변경 전 이력</text>
+<path class="flow" d="M102 331H48V572H100"/>
+<text x="70" y="315" class="guard">[없음]</text>
+<path class="flow" d="M240 382V418"/>
+<text x="281" y="406" class="guard">[있음]</text>
+<path class="decision" d="M240 418L418 486L240 554L62 486Z"/>
+<text x="240" y="480">이전 상태를</text>
+<text x="240" y="505">복원할 수 있는가?</text>
+<path class="flow" d="M240 554V572H136"/>
+<text x="115" y="543" class="guard">[아니요]</text>
+<path class="decision" d="M100 572L118 554L136 572L118 590Z"/>
+<path class="flow" d="M118 590V619"/>
+<rect x="19" y="619" width="198" height="64" rx="10"/>
+<text x="118" y="658">가격 비활성화</text>
+<path class="flow" d="M418 486H452V590H347V619"/>
+<text x="412" y="535" class="guard">[예]</text>
+<text x="352" y="558" class="guard">이전에 비활성이거나</text>
+<text x="352" y="580" class="guard">이전 활성 변경이 완료</text>
+<rect x="241" y="619" width="212" height="64" rx="10"/>
+<text x="347" y="645">이전 변경 ID와</text>
+<text x="347" y="670">가격·활성 상태 복원</text>
+<path class="flow" d="M118 683V724H222"/>
+<path class="flow" d="M347 683V697H240V706"/>
+<path class="decision" d="M222 724L240 706L258 724L240 742Z"/>
+<path class="flow" d="M240 742V760"/>
+<rect x="129" y="760" width="222" height="48" rx="10"/>
+<text x="240" y="791">취소 응답 저장</text>
+<path class="flow" d="M351 784H390"/>
+<circle cx="402" cy="784" r="12" stroke="#2d3142" fill="white" stroke-width="2"/>
+<circle cx="402" cy="784" r="8" fill="#2d3142"/>
 </svg>

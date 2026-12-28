@@ -17,7 +17,7 @@
   <img alt="수집은 승인 시점의 식별을 확인하고 교체는 거절된 요청의 취소를 요청합니다. 시장은 취소 대상이 여전히 적용된 가격만 되돌립니다." src="../docs/price-activity.svg">
 </picture>
 
-[가격 변경 활동도 전체 보기](../docs/price-activity.svg) · [취소 분기 확대](../docs/price-cancellation.svg)
+[가격 변경 활동도 전체 보기](../docs/price-activity.svg) · [가격 유지·복원·비활성화 분기 확대](../docs/price-cancellation.svg)
 
 **판매가를 9만 원으로 낮춰 보자.** 두 경우 모두 차액은 0건이다. 판매가가 도착하기 전에 [실행기](demo/src/main/java/demo/PriceWalkthrough.java#L142)가 [시장에 남은 260 사이즈 구매가](market-service/market-data-access/src/main/java/demo/market/dataaccess/repository/ItemJpaRepository.java#L14)를 직접 조회하므로 유지와 복원을 구별할 수 있다. [16초 실행 시연](../docs/replay.md#늦은-승인과-복원)
 
@@ -35,7 +35,9 @@ if (!item.updateId().equals(update.updateId())) {
 }
 ```
 
-변경 ID가 같고 처음으로 반영한 가격이라 이력이 없으면 비활성화한다. 이력이 있으면 [선행 변경](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/valueobject/PreviousUpdates.java)을 확인해 취소된 가격이 되살아나지 않게 한다. [보상 단위 시험](market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/UpdateDomainServiceImplTest.java)은 처음 가격을 제거하는 경우와 이전 가격을 복원하는 경우를 따로 보여 준다.
+[이전 가격이 활성일 때만](market-service/market-domain/market-application-service/src/main/java/demo/market/application/UpdateMessageListenerImpl.java#L62) 선행 변경 상태를 조회해 [복원 가능 여부](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/valueobject/PreviousUpdates.java#L15)를 판단한다. [이미 취소된 가격](market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/UpdateDomainServiceImplTest.java#L75)은 되살리지 않는다.
+
+[260 → 265 → 270 → 260에서 마지막 정정을 취소하면](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L383) 270이 다시 활성화된다. 260에는 두 번째 변경 당시의 [비활성 상태와 변경 ID](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/entity/Item.java#L71)가 복원된다.
 
 [시장에 취소 요청을 보내기 직전](demo/src/main/java/demo/PriceWalkthrough.java#L191)에 교체를 조회하면 ‘취소 중’(`CANCELLING`)이다. [시장을 거쳐 응답을 받는 지점](demo/src/test/java/demo/DemoRuntimeTest.java#L97)에서 멈춰 보자. 시장은 이미 처리를 마쳤지만 교체는 아직 기다린다. 응답을 전달하면 ‘취소 완료’(`CANCELLED`)로 바뀐다.
 

@@ -39,8 +39,8 @@ class Demo {
             if (choice.equals("0")) return;
             if (choice.equals("10")) {
                 System.out.println("같은 두 가격으로 가격비교와 회원별 계산을 각각 실행합니다. Enter는 기본값입니다.");
-                String buying = ask("구매가", "110000", "[1-9][0-9]{0,8}");
-                String selling = ask("판매가", "155000", "[1-9][0-9]{0,8}");
+                String buying = ask("구매가", "110000", Input.PRICE);
+                String selling = ask("판매가", "155000", Input.PRICE);
                 run(List.of("price", buying, selling));
                 System.out.println("회원별 계산 · A만 5천 원 할인, C는 미구독");
                 run(List.of("member", "5000", "60000", "0", "0", buying, selling));
@@ -66,33 +66,48 @@ class Demo {
             System.out.println("Enter를 누르면 대괄호 안의 값을 사용합니다. 금액은 원 단위입니다.");
             var command = new ArrayList<>(List.of(mode));
             if (mode.equals("member")) {
-                command.add(ask("회원 A 할인", "5000", "[0-9]{1,9}"));
-                command.add(ask("회원 B 최소 수익", "60000", "[0-9]{1,9}"));
-                command.add(ask("회원 C 구독 (1 켜기 / 0 끄기)", "0", "[01]"));
-                command.add(ask("회원 A 상황 (0 정상 / 1 첫 전달 실패 / 2 계산 중 구독 해제)", "0", "[012]"));
+                command.add(ask("회원 A 할인", "5000", Input.AMOUNT));
+                command.add(ask("회원 B 최소 수익", "60000", Input.AMOUNT));
+                command.add(ask("회원 C 구독 (1 켜기 / 0 끄기)", "0", Input.SUBSCRIPTION));
+                command.add(ask("회원 A 상황 (0 정상 / 1 첫 전달 실패 / 2 계산 중 구독 해제)", "0", Input.SCENARIO));
             } else {
-                command.add(ask("구매가", "100000", "[1-9][0-9]{0,8}"));
+                command.add(ask("구매가", "100000", Input.PRICE));
                 if (mode.equals("markets")) {
-                    command.add(ask("추가 시장 구매가", "120000", "[1-9][0-9]{0,8}"));
+                    command.add(ask("추가 시장 구매가", "120000", Input.PRICE));
                 } else if (mode.equals("history")) {
-                    command.add(ask("판매가 도착 후 새 구매가", "160000", "[1-9][0-9]{0,8}"));
+                    command.add(ask("판매가 도착 후 새 구매가", "160000", Input.PRICE));
                 } else if (mode.equals("late") || mode.equals("order") || mode.equals("restore")) {
-                    command.add(ask("새 구매가", "120000", "[1-9][0-9]{0,8}"));
+                    command.add(ask("새 구매가", "120000", Input.PRICE));
                 }
-                command.add(ask("판매가", "150000", "[1-9][0-9]{0,8}"));
+                command.add(ask("판매가", "150000", Input.PRICE));
             }
             run(command);
         }
     }
 
-    private static String ask(String label, String fallback, String format) {
+    private enum Input {
+        PRICE("[1-9][0-9]{0,8}", "1원부터 999999999원까지 쉼표 없이 입력하세요. 예) 100000"),
+        AMOUNT("[0-9]{1,9}", "0원을 포함해 9자리 이내로 입력하세요. 예) 5000"),
+        SUBSCRIPTION("[01]", "구독하려면 1, 구독하지 않으려면 0을 입력하세요."),
+        SCENARIO("[012]", "정상은 0, 첫 전달 실패는 1, 계산 중 구독 해제는 2를 입력하세요.");
+
+        private final String format;
+        private final String hint;
+
+        Input(String format, String hint) {
+            this.format = format;
+            this.hint = hint;
+        }
+    }
+
+    private static String ask(String label, String fallback, Input expected) {
         while (true) {
             System.out.printf("%s [%s] > ", label, fallback);
             if (!input.hasNextLine()) System.exit(0);
             String value = input.nextLine().strip();
             if (value.isEmpty()) return fallback;
-            if (value.matches(format)) return value;
-            System.out.println("선택지 또는 9자리 이내의 금액을 숫자로 입력하세요.");
+            if (value.matches(expected.format)) return value;
+            System.out.println(expected.hint);
         }
     }
 

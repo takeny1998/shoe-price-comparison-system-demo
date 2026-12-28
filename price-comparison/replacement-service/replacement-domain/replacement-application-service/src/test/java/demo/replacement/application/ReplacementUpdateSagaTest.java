@@ -24,6 +24,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
@@ -97,5 +98,36 @@ class ReplacementUpdateSagaTest {
         saga.rollback(response);
         verify(repository).save(replacement);
         assertEquals(ReplacementStatus.CANCELLED, replacement.status());
+    }
+
+    @Test
+    void acceptsMatchingFailureReplayAfterMarketRejection() {
+        original(SagaStatus.COMPENSATED, updateId);
+        when(collection.findSaga(sagaId)).thenReturn(Optional.empty());
+
+        saga.rollback(new UpdateResponse(sagaId, replacement.replacementId(), updateId,
+                UpdateStatus.FAILED, List.of("오래된 가격")));
+        assertThrows(ReplacementDomainException.class, () -> saga.process(new UpdateResponse(
+                sagaId, replacement.replacementId(), updateId, UpdateStatus.COMPLETED, List.of())));
+        assertThrows(ReplacementDomainException.class, () -> saga.rollback(new UpdateResponse(
+                sagaId, replacement.replacementId(), UUID.randomUUID(), UpdateStatus.FAILED, List.of("오래된 가격"))));
+        verifyNoInteractions(repository);
+        verify(market, never()).updateSaga(any(), any(), any());
+        verify(collection, never()).saveApprovalOutboxMessage(any(), any(), any(), any());
+    }
+
+    @Test
+    void acceptsCompletionReplayAfterCompensatingAnApprovalRefusal() {
+        var request = original(SagaStatus.COMPENSATED, updateId);
+        var approval = new CollectionOutboxMessage(UUID.randomUUID(), flow, sagaId, request.replacementId(), now,
+                CollectionOutboxMessage.APPROVAL, "{}", SagaStatus.COMPENSATED, OutboxStatus.COMPLETED);
+        when(collection.findSaga(sagaId)).thenReturn(Optional.of(approval));
+
+        saga.process(new UpdateResponse(sagaId, replacement.replacementId(), updateId, UpdateStatus.COMPLETED, List.of()));
+        assertThrows(ReplacementDomainException.class, () -> saga.rollback(new UpdateResponse(
+                sagaId, replacement.replacementId(), updateId, UpdateStatus.FAILED, List.of("오래된 가격"))));
+        verifyNoInteractions(repository);
+        verify(market, never()).updateSaga(any(), any(), any());
+        verify(collection, never()).saveApprovalOutboxMessage(any(), any(), any(), any());
     }
 }

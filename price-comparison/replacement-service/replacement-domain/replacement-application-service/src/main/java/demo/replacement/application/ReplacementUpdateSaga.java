@@ -31,15 +31,10 @@ public class ReplacementUpdateSaga implements SagaStep<UpdateResponse> {
     public void process(final UpdateResponse response) {
         final MarketOutboxMessage saga = getUpdateSaga(response);
         if (saga.sagaStatus() != SagaStatus.STARTED) {
-            final boolean applied = switch (saga.sagaStatus()) {
-                case PROCESSING, SUCCEEDED, COMPENSATING -> true;
-                case COMPENSATED -> collection.findSaga(response.sagaId()).isPresent();
-                default -> false;
-            };
-            if (applied && Objects.equals(saga.updateId(), response.updateId())) {
-                return;
+            if (!Objects.equals(saga.updateId(), response.updateId()) || wasRejectedByMarket(saga)) {
+                throw new ReplacementDomainException("기존 시장 사가 결과와 변경 완료 응답이 일치하지 않습니다.");
             }
-            throw new ReplacementDomainException("기존 시장 사가 결과와 변경 완료 응답이 일치하지 않습니다.");
+            return;
         }
         final ReplacementUpdatedEvent event = domain.updateReplacement(repository.getById(response.replacementId()));
         repository.save(event.replacement());
@@ -76,9 +71,7 @@ public class ReplacementUpdateSaga implements SagaStep<UpdateResponse> {
             return;
         }
         if (saga.sagaStatus() != SagaStatus.STARTED) {
-            if (saga.sagaStatus() == SagaStatus.COMPENSATED
-                    && Objects.equals(saga.updateId(), response.updateId())
-                    && collection.findSaga(response.sagaId()).isEmpty()) {
+            if (Objects.equals(saga.updateId(), response.updateId()) && wasRejectedByMarket(saga)) {
                 return;
             }
             throw new ReplacementDomainException("기존 시장 사가 결과와 변경 실패 응답이 일치하지 않습니다.");
@@ -87,6 +80,10 @@ public class ReplacementUpdateSaga implements SagaStep<UpdateResponse> {
                 repository.getById(response.replacementId()), response.failures());
         repository.save(event.replacement());
         market.updateSaga(saga, SagaStatus.COMPENSATED, response.updateId());
+    }
+
+    private boolean wasRejectedByMarket(final MarketOutboxMessage saga) {
+        return saga.sagaStatus() == SagaStatus.COMPENSATED && collection.findSaga(saga.sagaId()).isEmpty();
     }
 
     private MarketOutboxMessage getUpdateSaga(final UpdateResponse response) {

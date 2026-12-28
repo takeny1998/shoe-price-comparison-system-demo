@@ -113,7 +113,7 @@ if (!item.updateId().equals(update.updateId())) {
 
 ```sh
 cd price-comparison
-sh mvnw -B -ntp -pl market-service/market-container -am -Dsurefire.failIfNoSpecifiedTests=false '-Dtest=MarketConfigurationTest#confirmsOnlyWhen*+recordsFailureWithout*+completesComparisonWithout*' test
+sh ../mvnw -B -ntp -pl market-service/market-container -am -Dsurefire.failIfNoSpecifiedTests=false '-Dtest=MarketConfigurationTest#confirmsOnlyWhen*+recordsFailureWithout*+completesComparisonWithout*' test
 ```
 
 수집·교체·시장은 각자 Spring 문맥과 H2 데이터베이스를 사용한다. 영역 사이의 발행 대기함 네 개는 업무 상태와 함께 메시지를 저장한다. 시장 내부의 다섯 번째 대기함은 변경 ID와 비교 상태만 저장하며 큐를 거치지 않는다.
@@ -186,11 +186,11 @@ where p.itemId = :itemId and :itemId member of c.itemIds
 <details>
 <summary>기본 실행과 시험 재현 · JDK 21</summary>
 
-저장소 루트에서 시작한다. Windows에서는 `sh mvnw` 대신 `.\mvnw.cmd`를 사용한다. 외부 데이터베이스나 브로커는 필요 없다.
+저장소 루트에서 시작한다. Windows에서는 `sh ../mvnw` 대신 `..\mvnw.cmd`를 사용한다. 외부 데이터베이스나 브로커는 필요 없다.
 
 ```sh
 cd price-comparison
-sh mvnw -B -ntp clean verify
+sh ../mvnw -B -ntp clean verify
 java -jar demo/target/price-comparison-demo-1.0.0-SNAPSHOT.jar
 ```
 
@@ -204,7 +204,7 @@ java -jar demo/target/price-comparison-demo-1.0.0-SNAPSHOT.jar
 4번의 사이즈 정정 사례만 실행하려면 같은 디렉터리에서 다음 명령을 사용한다. 시험은 취소 사유, 원래 가격과 시각, 두 판매 요청의 승인, 사이즈별 결과를 단언한다.
 
 ```sh
-sh mvnw -B -ntp -pl demo -am -Dtest=DemoRuntimeTest#lateApprovalCannotUndoTheCorrectedSize -Dsurefire.failIfNoSpecifiedTests=false test
+sh ../mvnw -B -ntp -pl demo -am -Dtest=DemoRuntimeTest#lateApprovalCannotUndoTheCorrectedSize -Dsurefire.failIfNoSpecifiedTests=false test
 ```
 
 </details>

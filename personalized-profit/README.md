@@ -52,11 +52,11 @@ A는 구매가에서 5천 원을 뺀 9만 5천 원을 낸다. 판매가 15만 �
 <details>
 <summary>기본값으로 전체 시험과 실행 파일 확인</summary>
 
-저장소 루트에서 JDK 21로 시작한다. Windows에서는 `sh ../price-comparison/mvnw` 대신 `..\price-comparison\mvnw.cmd`를 사용한다.
+저장소 루트에서 JDK 21로 시작한다. Windows에서는 `sh ../mvnw` 대신 `..\mvnw.cmd`를 사용한다.
 
 ```sh
 cd personalized-profit
-sh ../price-comparison/mvnw -B -ntp clean verify
+sh ../mvnw -B -ntp clean verify
 java -jar demo/target/personalized-profit.jar
 ```
 

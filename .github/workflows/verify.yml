@@ -2,7 +2,7 @@ name: 공개 데모 검증
 
 on:
   push:
-    branches: [main, codex/srs-original-based-demo-rebuild-261205, codex/srs-original-based-demo-rebuild-261206]
+    branches: [main, codex/demo-cp06-20-261227]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -72,13 +72,5 @@ jobs:
           grep -Fm1 '[ERROR]' "$log"
           grep -F '가격비교 빌드 실패' "$log"
           grep -F '같은 명령을 다시 실행하세요' "$log"
-      - name: 가격비교 모듈 검증
-        working-directory: price-comparison
+      - name: 가격비교와 개인화 전체 검증
         run: ./mvnw -B -ntp clean verify
-      - name: 개인화 모듈 검증
-        working-directory: personalized-profit
-        run: ../price-comparison/mvnw -B -ntp clean verify
-      - name: 이전 통합 예제 검증
-        run: ./mvnw -B -ntp clean install
-      - name: 이전 통합 예제 실행
-        run: java -jar infrastructure/memory-demo-runner/target/memory-demo-runner-1.0.0-SNAPSHOT.jar

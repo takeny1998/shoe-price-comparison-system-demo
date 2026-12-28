@@ -123,9 +123,9 @@ class Demo {
             System.out.printf("%s 준비 중 · 첫 실행에는 Maven과 의존성을 내려받습니다.%n", name);
             var build = new ArrayList<>(java.io.File.separatorChar == '\\'
                     ? List.of("cmd", "/c", "mvnw.cmd") : List.of("sh", "mvnw"));
-            build.addAll(List.of("-q", "-B", "-ntp", "-f", "../" + project + "/pom.xml",
+            build.addAll(List.of("-q", "-B", "-ntp", "-f", project + "/pom.xml",
                     "clean", "package", "-Dmaven.test.skip=true"));
-            var builder = new ProcessBuilder(build).directory(Path.of("price-comparison").toFile());
+            var builder = new ProcessBuilder(build);
             builder.environment().put("JAVA_HOME", System.getProperty("java.home"));
             long started = System.nanoTime();
             var process = builder.inheritIO().start();

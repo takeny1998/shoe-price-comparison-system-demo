@@ -160,6 +160,19 @@ sh ../mvnw -B -ntp -pl market-service/market-container -am -Dsurefire.failIfNoSp
 
 **260을 조회했는데 265의 차액도 나온다면 어디부터 열어야 할까?**
 
+[사이즈 정정 시험](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L474)을 실행해 보자. 구매가 10원을 260에서 265로 옮긴다.
+
+|조회할 사이즈|판매가|정정 전 차액|정정 후 차액|
+|---|---:|---:|---:|
+|260|15원|5원|기존 5원|
+|265|20원|없음|신규 10원|
+
+[조회문](market-service/market-data-access/src/main/java/demo/market/dataaccess/repository/ComparisonJpaRepository.java#L19)에서 비교에 참여한 사이즈만 확인하면 260에도 10원이 섞인다. 첫 조건이 **차액이 속한 사이즈**를 가려낸다.
+
+```jpql
+where p.itemId = :itemId and :itemId member of c.itemIds
+```
+
 <picture>
   <source media="(max-width: 760px)" srcset="../docs/market-query-compact.svg">
   <img alt="실행기는 차액 조회 입력 포트에 의존합니다. 응용 서비스는 입력 포트를 구현하고 데이터 접근 모듈은 출력 포트를 구현합니다." src="../docs/market-query.svg">
@@ -174,13 +187,7 @@ sh ../mvnw -B -ntp -pl market-service/market-container -am -Dsurefire.failIfNoSp
 |만료된 구매가를 제외하는 기준|[유효기간 검사](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L35)|
 |조회 입력과 응답에 필요한 값|[조회 요청](market-service/market-domain/market-application-service/src/main/java/demo/market/application/ports/input/handler/query/ProfitQueryHandler.java) → [응용 서비스](market-service/market-domain/market-application-service/src/main/java/demo/market/application/ProfitApplicationService.java#L17)|
 |상품별 조회가 저장소에 요구하는 기능|[저장소 포트](market-service/market-domain/market-application-service/src/main/java/demo/market/application/ports/output/repository/ProfitRepository.java) → [구현](market-service/market-data-access/src/main/java/demo/market/dataaccess/adapter/ProfitRepositoryImpl.java)|
-|한 상품의 차액만 가져오는 조건|[고정 조회문](market-service/market-data-access/src/main/java/demo/market/dataaccess/repository/ComparisonJpaRepository.java#L13)|
-
-[조회 시험](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java)에서는 한 번에 두 상품을 비교해도 한 상품에서만 차액이 생긴다. 비교에 참여했다는 조건만으로 조회하면 다른 상품의 차액까지 보일 수 있다. 그래서 조회 조건에 차액이 귀속된 상품도 명시한다. 조회할 때는 응답에 필요한 열만 읽고 [저장용 객체 변환](market-service/market-data-access/src/main/java/demo/market/dataaccess/mapper/ComparisonDataAccessMapper.java)은 그대로 둔다.
-
-```jpql
-where p.itemId = :itemId and :itemId member of c.itemIds
-```
+|조회 결과로 읽는 열|[조회문과 응답 필드](market-service/market-data-access/src/main/java/demo/market/dataaccess/repository/ComparisonJpaRepository.java#L13) · [저장용 변환](market-service/market-data-access/src/main/java/demo/market/dataaccess/mapper/ComparisonDataAccessMapper.java)과 분리|
 
 [시장 조립](market-service/market-container/src/main/java/demo/market/container/MarketConfiguration.java)에서 구현의 연결을, [세 영역 조립](demo/src/main/java/demo/DemoConfiguration.java)과 [순차 실행기](demo/src/main/java/demo/DemoRuntime.java)에서 메시지가 다음 영역으로 넘어가는 순서를 확인할 수 있다.
 

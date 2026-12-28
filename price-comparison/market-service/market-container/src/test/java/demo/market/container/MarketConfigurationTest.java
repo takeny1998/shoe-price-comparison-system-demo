@@ -469,4 +469,38 @@ class MarketConfigurationTest {
             assertEquals(2L, sql.queryForObject("select revision from market_item where active", Long.class));
         }
     }
+
+    @Test
+    void isolatesSizeHistoriesAfterCorrection() {
+        try (var context = marketContext()) {
+            var listener = context.getBean(MarketMessageListener.class);
+            var comparisons = context.getBean(ComparisonOutboxScheduler.class);
+            var query = context.getBean(ProfitQueryHandler.class);
+            var buyer = new ProductId(UUID.randomUUID());
+            var size260 = new ItemId(UUID.randomUUID());
+            var size265 = new ItemId(UUID.randomUUID());
+            var history260 = new ProfitQueryHandler.ProfitQuery(size260);
+            var history265 = new ProfitQueryHandler.ProfitQuery(size265);
+            confirmAndCompare(listener, comparisons, price(new ProductId(UUID.randomUUID()), size260,
+                    TradeType.SELLING, 15, 5));
+            confirmAndCompare(listener, comparisons, price(new ProductId(UUID.randomUUID()), size265,
+                    TradeType.SELLING, 20, 5));
+            confirmAndCompare(listener, comparisons, purchase(buyer, size260, 1));
+            var original = query.find(history260);
+            assertEquals(1, original.size());
+            assertEquals(new Money(BigDecimal.valueOf(5)), original.getFirst().amount());
+            assertTrue(query.find(history265).isEmpty());
+
+            confirmAndCompare(listener, comparisons, purchase(buyer, size265, 2));
+
+            var retained = query.find(history260);
+            assertEquals(1, retained.size(), "260의 기존 차액만 남아야 한다");
+            assertEquals(original, retained);
+            var corrected = query.find(history265);
+            assertEquals(1, corrected.size());
+            assertEquals(size265, corrected.getFirst().itemId());
+            assertEquals(new Money(BigDecimal.TEN), corrected.getFirst().amount());
+            assertNotEquals(original.getFirst().id(), corrected.getFirst().id());
+        }
+    }
 }

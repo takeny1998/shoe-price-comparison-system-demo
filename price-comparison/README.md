@@ -98,8 +98,8 @@ if (!item.updateId().equals(update.updateId())) {
 
 같은 변경 ID로 두 트랜잭션을 따라가 보자.
 
-1. [가격 확정](market-service/market-domain/market-application-service/src/main/java/demo/market/application/UpdateMessageListenerImpl.java#L74)과 비교 작업 생성은 함께 저장한다. [작업 생성이 막히면](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L182) 확정도 취소된다.
-2. [비교 결과와 완료 상태](market-service/market-domain/market-application-service/src/main/java/demo/market/application/ComparisonMessageListenerImpl.java#L38)는 다음 트랜잭션에 저장한다. [구매가만 있는 경우](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L237) 비교 기록은 1건, 차액은 0건이다. [완료 상태 저장을 막으면](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L206) 비교 기록도 사라진다. [실행기](market-service/market-domain/market-application-service/src/main/java/demo/market/application/outbox/scheduler/comparison/ComparisonOutboxScheduler.java#L16)가 별도 트랜잭션으로 실패를 기록한다.
+1. [가격 확정](market-service/market-domain/market-application-service/src/main/java/demo/market/application/UpdateMessageListenerImpl.java#L75)과 비교 작업 생성은 함께 저장한다. [작업 생성이 막히면](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L180) 확정도 취소된다.
+2. [비교 결과와 완료 상태](market-service/market-domain/market-application-service/src/main/java/demo/market/application/ComparisonMessageListenerImpl.java#L38)는 다음 트랜잭션에 저장한다. [구매가만 있는 경우](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L219) 비교 기록은 1건, 차액은 0건이다. [완료 상태 저장을 막으면](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L204) 비교 기록도 사라진다. [실행기](market-service/market-domain/market-application-service/src/main/java/demo/market/application/outbox/scheduler/comparison/ComparisonOutboxScheduler.java#L23)가 별도 트랜잭션으로 실패를 기록한다.
 
 저장소 루트에서 다음 세 시험을 실행한다. 두 시험은 H2 저장을 의도적으로 막으므로 제약 위반 로그가 나온다. **세 시험 모두 통과**하면 두 저장 실패와 정상 0건을 구별한 것이다.
 
@@ -108,7 +108,14 @@ cd price-comparison
 sh mvnw -B -ntp -pl market-service/market-container -am -Dsurefire.failIfNoSpecifiedTests=false '-Dtest=MarketConfigurationTest#confirmsOnlyWhen*+recordsFailureWithout*+completesComparisonWithout*' test
 ```
 
-수집·교체·시장은 각자 Spring 문맥과 H2 데이터베이스를 사용한다. 영역 사이의 발행 대기함 네 개는 업무 상태와 함께 메시지를 저장한다. 큐에 넣지 못하면 [발행 실패를 기록](replacement-service/replacement-container/src/test/java/demo/replacement/container/ReplacementConfigurationTest.java#L134)하고 [원래 예외를 전달](common/common-messaging/src/main/java/demo/common/messaging/MemoryPublication.java#L16)한다. 큐에 넣은 뒤 소비자가 실패하면 버스가 메시지와 예외를 보관한다. 시장 내부의 다섯 번째 대기함은 변경 ID와 비교 상태만 저장하며 큐를 거치지 않는다.
+수집·교체·시장은 각자 Spring 문맥과 H2 데이터베이스를 사용한다. 영역 사이의 발행 대기함 네 개는 업무 상태와 함께 메시지를 저장한다. 시장 내부의 다섯 번째 대기함은 변경 ID와 비교 상태만 저장하며 큐를 거치지 않는다.
+
+|메시지 처리 중 실패한 지점|확인할 결과|
+|---|---|
+|[대기함의 메시지를 읽지 못함](replacement-service/replacement-container/src/test/java/demo/replacement/container/ReplacementConfigurationTest.java#L137)|발행 실패를 기록한다. 큐에는 들어가지 않는다.|
+|[큐에 넣을 때 예외 발생](replacement-service/replacement-container/src/test/java/demo/replacement/container/ReplacementConfigurationTest.java#L165)|발행 실패를 기록하고 [원래 예외를 전달한다](common/common-messaging/src/main/java/demo/common/messaging/MemoryPublication.java#L16). 사가는 시작 상태에 머문다.|
+|[큐에서 꺼낸 뒤 처리에 실패함](common/common-messaging/src/test/java/demo/common/messaging/MemoryMessageBusTest.java#L12)|버스가 메시지와 예외를 보관한다. [실행기는 조회 전에 멈춘다](demo/src/test/java/demo/DemoRuntimeTest.java#L213).|
+
 
 포트폴리오의 서비스에서는 발송한 알림을 회수할 수 없어 수익 결과와 알림 발행 요청을 함께 확정했다. 이 예제에서는 알림을 발송하지 않으므로 시장 변경과 비교 의무를 함께 저장하는 시점을 되돌릴 수 없는 경계로 정했다. 비교를 시작한 변경의 확정을 요구하고, 다른 시장의 활성 가격까지 개별 승인을 마쳤는지는 검사하지 않는다.
 
@@ -123,7 +130,7 @@ sh mvnw -B -ntp -pl market-service/market-container -am -Dsurefire.failIfNoSpeci
 |2번 · 처음과 같은 시장|3만 원|없음|
 |9번 · 다른 시장|5만 원, 3만 원|5만 원|
 
-[실행기에서 두 번째 시장을 지정](demo/src/main/java/demo/PriceWalkthrough.java#L113)하면 [수집 저장소](collection-service/collection-data-access/src/main/java/demo/collection/dataaccess/adapter/ProductRepositoryImpl.java#L22)는 시장·상품 코드·거래 방향으로 두 상품을 구분한다. [가격비교](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L42)는 같은 사이즈에 연결된 구매가를 각각 판매가와 비교한다.
+[실행기에서 두 번째 시장을 지정](demo/src/main/java/demo/PriceWalkthrough.java#L113)하면 [수집 저장소](collection-service/collection-data-access/src/main/java/demo/collection/dataaccess/adapter/ProductRepositoryImpl.java#L24)는 시장·상품 코드·거래 방향으로 두 상품을 구분한다. [가격비교](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L42)는 같은 사이즈에 연결된 구매가를 각각 판매가와 비교한다.
 
 이 실험에서 새 시장은 기존 수집 명령 형식으로 입력할 수 있다. [두 시장이 모두 남는지 검사하는 시험](demo/src/test/java/demo/DemoRuntimeTest.java#L171)을 실행해 볼 수 있다. 실제 시장의 외부 조회와 상품 표기 변환은 이 데모에서 다루지 않는다.
 
@@ -155,7 +162,7 @@ sh mvnw -B -ntp -pl market-service/market-container -am -Dsurefire.failIfNoSpeci
 
 |변경할 내용|먼저 확인할 코드|
 |---|---|
-|만료된 구매가를 제외하는 기준|[차액 계산](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L32)|
+|만료된 구매가를 제외하는 기준|[유효기간 검사](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L32)|
 |조회 입력과 응답에 필요한 값|[조회 요청](market-service/market-domain/market-application-service/src/main/java/demo/market/application/ports/input/handler/query/ProfitQueryHandler.java) → [응용 서비스](market-service/market-domain/market-application-service/src/main/java/demo/market/application/ProfitApplicationService.java#L17)|
 |상품별 조회가 저장소에 요구하는 기능|[저장소 포트](market-service/market-domain/market-application-service/src/main/java/demo/market/application/ports/output/repository/ProfitRepository.java) → [구현](market-service/market-data-access/src/main/java/demo/market/dataaccess/adapter/ProfitRepositoryImpl.java)|
 |한 상품의 차액만 가져오는 조건|[고정 조회문](market-service/market-data-access/src/main/java/demo/market/dataaccess/repository/ComparisonJpaRepository.java#L13)|

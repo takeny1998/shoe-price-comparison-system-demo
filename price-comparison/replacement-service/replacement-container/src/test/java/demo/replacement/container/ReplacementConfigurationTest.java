@@ -31,15 +31,18 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
 
 class ReplacementConfigurationTest {
     private final Instant now = Instant.parse("2026-12-05T00:01:00Z");
     private final Clock clock = Clock.fixed(now, ZoneOffset.UTC);
 
-    private AnnotationConfigApplicationContext replacementContext(ValidatorFactory factory) {
+    private AnnotationConfigApplicationContext replacementContext(ValidatorFactory factory, MessageBus bus) {
         var context = new AnnotationConfigApplicationContext();
         context.registerBean(Clock.class, () -> clock);
-        context.registerBean(MessageBus.class, () -> new MemoryMessageBus());
+        context.registerBean(MessageBus.class, () -> bus);
         context.registerBean(ValidatorFactory.class, () -> factory);
         context.registerBean(Validator.class, () -> factory.getValidator());
         context.register(ReplacementConfiguration.class);
@@ -58,7 +61,7 @@ class ReplacementConfigurationTest {
     void rejectsInvalidReplacementRevisionAndPeriodBeforeWriting() {
         try (var factory = Validation.byDefaultProvider().configure()
                 .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
-             var context = replacementContext(factory)) {
+             var context = replacementContext(factory, new MemoryMessageBus())) {
             var sql = new JdbcTemplate(context.getBean(DataSource.class));
             var listener = context.getBean(ReplacementMessageListener.class);
             assertAll(
@@ -79,7 +82,7 @@ class ReplacementConfigurationTest {
     void keepsSagaAndReplacementInStepAfterFailedApprovalRequest() {
         try (var factory = Validation.byDefaultProvider().configure()
                 .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
-             var context = replacementContext(factory)) {
+             var context = replacementContext(factory, new MemoryMessageBus())) {
             var sql = new JdbcTemplate(context.getBean(DataSource.class));
             var listener = context.getBean(ReplacementMessageListener.class);
             assertThrows(ConstraintViolationException.class, () -> listener.createReplacement(null));
@@ -134,7 +137,7 @@ class ReplacementConfigurationTest {
     void recordsUnreadableMarketRequestWithoutAdvancingOrRetryingIt() {
         try (var factory = Validation.byDefaultProvider().configure()
                 .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
-             var context = replacementContext(factory)) {
+             var context = replacementContext(factory, new MemoryMessageBus())) {
             var sql = new JdbcTemplate(context.getBean(DataSource.class));
             var listener = context.getBean(ReplacementMessageListener.class);
             var publisher = context.getBean(MarketOutboxScheduler.class);
@@ -155,6 +158,25 @@ class ReplacementConfigurationTest {
             assertTrue(bus.poll().isEmpty());
             assertEquals("FAILED", sql.queryForObject(
                     "select outbox_status from market_outbox where flow_id = ?", String.class, first.flowId()));
+        }
+    }
+
+    @Test
+    void recordsFailedPublicationAndPropagatesTheQueueFailure() {
+        var bus = mock(MessageBus.class);
+        var failure = new IllegalStateException("시장 요청을 큐에 넣지 못했습니다.");
+        doThrow(failure).when(bus).enqueue(any());
+        try (var factory = Validation.byDefaultProvider().configure()
+                .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
+             var context = replacementContext(factory, bus)) {
+            var listener = context.getBean(ReplacementMessageListener.class);
+            var publisher = context.getBean(MarketOutboxScheduler.class);
+            var sql = new JdbcTemplate(context.getBean(DataSource.class));
+            listener.createReplacement(replacementRequest(1, now.plusSeconds(60)));
+
+            assertSame(failure, assertThrows(IllegalStateException.class, publisher::processOutboxMessage));
+            assertEquals("FAILED", sql.queryForObject("select outbox_status from market_outbox", String.class));
+            assertEquals("STARTED", sql.queryForObject("select saga_status from market_outbox", String.class));
         }
     }
 }

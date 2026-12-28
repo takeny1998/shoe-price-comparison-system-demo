@@ -120,8 +120,9 @@ sh ../mvnw -B -ntp -pl market-service/market-container -am -Dsurefire.failIfNoSp
 
 |메시지 처리 중 실패한 지점|확인할 결과|
 |---|---|
-|[대기함의 메시지를 읽지 못함](replacement-service/replacement-container/src/test/java/demo/replacement/container/ReplacementConfigurationTest.java#L137)|발행 실패를 기록한다. 큐에는 들어가지 않는다.|
-|[큐에 넣을 때 예외 발생](replacement-service/replacement-container/src/test/java/demo/replacement/container/ReplacementConfigurationTest.java#L165)|발행 실패를 기록하고 [원래 예외를 전달한다](common/common-messaging/src/main/java/demo/common/messaging/MemoryPublication.java#L16). 사가는 시작 상태에 머문다.|
+|[승인 후 확정 요청 또는 거절 후 취소 요청 저장 실패](replacement-service/replacement-container/src/test/java/demo/replacement/container/ReplacementConfigurationTest.java#L221)|교체 상태와 두 대기함을 함께 되돌린다. 같은 응답을 다시 받으면 해당 요청 한 건을 저장한다.|
+|[대기함의 메시지를 읽지 못함](replacement-service/replacement-container/src/test/java/demo/replacement/container/ReplacementConfigurationTest.java#L139)|발행 실패를 기록한다. 큐에는 들어가지 않는다.|
+|[큐에 넣을 때 예외 발생](replacement-service/replacement-container/src/test/java/demo/replacement/container/ReplacementConfigurationTest.java#L167)|발행 실패를 기록하고 [원래 예외를 전달한다](common/common-messaging/src/main/java/demo/common/messaging/MemoryPublication.java#L16). 사가는 시작 상태에 머문다.|
 |[큐에서 꺼낸 뒤 처리에 실패함](common/common-messaging/src/test/java/demo/common/messaging/MemoryMessageBusTest.java#L12)|버스가 메시지와 예외를 보관한다. [실행기는 조회 전에 멈춘다](demo/src/test/java/demo/DemoRuntimeTest.java#L213).|
 
 

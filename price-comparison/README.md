@@ -35,7 +35,9 @@ if (!item.updateId().equals(update.updateId())) {
 }
 ```
 
-[이전 가격이 활성일 때만](market-service/market-domain/market-application-service/src/main/java/demo/market/application/UpdateMessageListenerImpl.java#L62) 선행 변경 상태를 조회해 [복원 가능 여부](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/valueobject/PreviousUpdates.java#L15)를 판단한다. [이미 취소된 가격](market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/UpdateDomainServiceImplTest.java#L75)은 되살리지 않는다.
+[이전 가격이 활성일 때만](market-service/market-domain/market-application-service/src/main/java/demo/market/application/UpdateMessageListenerImpl.java#L62) 선행 변경 상태를 조회해 [복원 가능 여부](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/valueobject/PreviousUpdates.java#L15)를 판단한다. [이미 취소된 가격](market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/UpdateDomainServiceImplTest.java#L72)은 되살리지 않는다.
+
+취소 뒤에도 [더 일찍 수집한 가격](market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/UpdateDomainServiceImplTest.java#L115)은 차수가 높아도 거절한다. [더 늦게 수집한 가격](market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/UpdateDomainServiceImplTest.java#L131)은 1차부터 시작할 수 있다. [수집 시각이 같을 때](market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/UpdateDomainServiceImplTest.java#L38)만 차수를 비교한다.
 
 [260 → 265 → 270 → 260에서 마지막 정정을 취소하면](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L383) 270이 다시 활성화된다. 260에는 두 번째 변경 당시의 [비활성 상태와 변경 ID](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/entity/Item.java#L71)가 복원된다.
 

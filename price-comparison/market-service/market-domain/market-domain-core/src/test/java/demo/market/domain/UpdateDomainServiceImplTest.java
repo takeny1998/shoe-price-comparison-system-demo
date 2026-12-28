@@ -31,10 +31,7 @@ class UpdateDomainServiceImplTest {
     private final UpdateDomainServiceImpl service = new UpdateDomainServiceImpl(clock);
 
     private Update change(ItemId target, long revision, int price) {
-        return Update.builder().productId(product).replacementId(new ReplacementId(UUID.randomUUID()))
-                .revision(revision).marketCode("구매").collectedAt(now.minusSeconds(10)).validUntil(now.plusSeconds(60))
-                .item(new UpdateItem(target, TradeType.BUYING, new Money(BigDecimal.valueOf(price))))
-                .histories(List.of()).failureMessages(List.of()).build();
+        return change(target, revision, price, now.minusSeconds(10));
     }
 
     @Test
@@ -112,5 +109,42 @@ class UpdateDomainServiceImplTest {
         service.cancelUpdate(first, items, new PreviousUpdates(Map.of()));
         assertFalse(items.getFirst().active());
         assertTrue(service.cancelUpdate(first, items, new PreviousUpdates(Map.of())).changedItems().isEmpty());
+    }
+
+    @Test
+    void cancelledPriceStillRejectsAnOlderCollectionEvenWithAHigherRevision() {
+        var first = change(itemId, 1, 100);
+        var items = service.createUpdate(first, List.of()).changedItems();
+        service.cancelUpdate(first, items, new PreviousUpdates(Map.of()));
+
+        var older = change(itemId, 2, 120, first.collectedAt().minusSeconds(1));
+        var rejection = assertInstanceOf(UpdateFailedEvent.class, service.createUpdate(older, items));
+
+        assertNotNull(rejection.updateId());
+        assertEquals(UpdateStatus.FAILED, older.resolvedStatus());
+        assertTrue(rejection.changedItems().isEmpty());
+        assertFalse(items.getFirst().active());
+        assertEquals(first.updateId(), items.getFirst().updateId());
+    }
+
+    @Test
+    void newerCollectionCanStartAtRevisionOne() {
+        var first = change(itemId, 2, 100);
+        var items = service.createUpdate(first, List.of()).changedItems();
+        var newer = change(itemId, 1, 120, first.collectedAt().plusSeconds(1));
+
+        var changed = service.createUpdate(newer, items).changedItems();
+
+        assertEquals(1, changed.size());
+        assertEquals(newer.updateId(), changed.getFirst().updateId());
+        assertEquals(newer.collectedAt(), changed.getFirst().collectedAt());
+        assertEquals(1, changed.getFirst().revision());
+    }
+
+    private Update change(ItemId target, long revision, int price, Instant collectedAt) {
+        return Update.builder().productId(product).replacementId(new ReplacementId(UUID.randomUUID()))
+                .revision(revision).marketCode("구매").collectedAt(collectedAt).validUntil(now.plusSeconds(60))
+                .item(new UpdateItem(target, TradeType.BUYING, new Money(BigDecimal.valueOf(price))))
+                .histories(List.of()).failureMessages(List.of()).build();
     }
 }

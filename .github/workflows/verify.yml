@@ -30,7 +30,17 @@ jobs:
       - name: 첫 실행과 구매시장 추가, 회원별 전달, 가격 변경 이력 확인
         shell: bash
         run: |
-          printf '9\n\n\n\n7\n-1\n\n\n2\n\n4\n\n7\n\n50000\n\n3\n10\n0\n120000\n164999\n11\n\n100000\n\n11\n\n120000\n\n11\n\n\n\n12\n\n\n0\n' | java Demo.java | tee "$RUNNER_TEMP/menu.log"
+          {
+            printf '%s\n' 9 '' '' ''              # 추가 구매시장
+            printf '%s\n' 7 -1 '' '' 2 '' 4 ''    # 할인·구독·상황 오류 후 재입력
+            printf '%s\n' 7 '' 50000 '' 3         # 견적 대기 중 설정 변경
+            printf '%s\n' 10 0 120000 164999      # 가격 재입력 후 최소 수익 1원 미달
+            printf '%s\n' 11 '' 100000 ''         # 같은 가격 재수집
+            printf '%s\n' 11 '' 120000 ''         # 새 차액 3만 원
+            printf '%s\n' 11 '' '' ''             # 이전 차액만 유지
+            printf '%s\n' 12 '' ''                # 정정 전에 판매가 도착
+            printf '%s\n' 0
+          } | java Demo.java | tee "$RUNNER_TEMP/menu.log"
           grep -F '0원을 포함해' "$RUNNER_TEMP/menu.log"
           grep -F '구독하려면 1' "$RUNNER_TEMP/menu.log"
           grep -F '첫 전달 실패는 1' "$RUNNER_TEMP/menu.log"

@@ -1,6 +1,6 @@
 # 신발 가격비교 데모
 
-**판매가가 바뀔 때마다 구매시장을 다시 조회해야 할까요?** 두 시장에서 따로 받은 가격을 같은 신발과 사이즈에 연결합니다. 한쪽 가격만 도착해도 저장하고, 두 가격이 모두 유효할 때 차액을 계산합니다.
+**구매가가 바뀔 때마다 판매가를 다시 수집해야 할까요?** 같은 신발과 사이즈라면 유효한 판매가 15만 원을 한 번만 받아도 됩니다. 구매가가 10만 원에서 12만 원으로 오르면 차액은 5만 원에서 3만 원으로 줄어듭니다.
 
 [실행 결과](docs/replay.md) · [승인 거절과 복원](price-comparison/README.md) · [회원별 수익](personalized-profit/README.md) · [조회 구조](price-comparison/README.md#코드에서-문제를-좁혀-가는-순서)
 
@@ -15,9 +15,9 @@ java Demo.java
   <img alt="구매가나 판매가 한 건을 수집하고 식별한 뒤 변경을 확정합니다. 별도 비교에서 판매가가 구매가보다 높은 유효한 쌍만 저장합니다." src="docs/market-arrival.svg">
 </picture>
 
-[가격 한 건이 승인되는 흐름 확대](docs/market-arrival.svg)
+첫 실행은 **5번**입니다. 차액 5만 원을 확인한 뒤 **11번**을 고르세요. 첫 구매가는 Enter, 새 구매가는 `120000`, 판매가는 Enter로 입력하세요. [실행 기록](docs/replay.md#구매가-변경과-차액-이력) · [같은 판매가를 썼는지 확인하는 시험](price-comparison/market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L273)
 
-첫 실행은 **5번**입니다. 구매가 10만 원만 있을 때는 차액이 0건이고 판매가 15만 원이 도착하면 차액은 5만 원입니다. **8번**에서 두 번 Enter를 눌러 판매가부터 받아 보세요. **6번**은 같은 금액으로 구매가가 만료되는 경우입니다. [세 실행의 차이](docs/replay.md#두-시장의-도착-순서)
+[승인된 가격 한 건의 처리 흐름 확대](docs/market-arrival.svg) · [8번은 판매가 먼저, 6번은 구매가 만료](docs/replay.md#두-시장의-도착-순서)
 
 ## 직접 바꿔 보기
 

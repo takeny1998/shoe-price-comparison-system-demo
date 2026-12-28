@@ -268,4 +268,43 @@ class MarketConfigurationTest {
                     () -> assertEquals(0, sql.queryForObject("select count(*) from replacement_outbox", Integer.class)));
         }
     }
+
+    @Test
+    void reusesTheSameSaleWhenOnlyThePurchasePriceChanges() {
+        try (var context = marketContext()) {
+            var listener = context.getBean(MarketMessageListener.class);
+            var comparisons = context.getBean(ComparisonOutboxScheduler.class);
+            var updates = context.getBean(UpdateRepository.class);
+            var item = new ItemId(UUID.randomUUID());
+            var buyer = new ProductId(UUID.randomUUID());
+            var seller = new ProductId(UUID.randomUUID());
+            var first = price(buyer, item, TradeType.BUYING, 100_000, 30);
+            var sale = price(seller, item, TradeType.SELLING, 150_000, 5);
+            var second = price(buyer, item, TradeType.BUYING, 120_000, 1);
+            for (var request : List.of(first, sale, second)) {
+                listener.createUpdate(request);
+                listener.confirmUpdate(new MarketMessageListener.ConfirmRequest(
+                        request.flowId(), request.sagaId(), request.replacementId()));
+                comparisons.processOutboxMessage();
+            }
+
+            var firstId = updates.findByReplacementId(first.replacementId()).orElseThrow().updateId().value();
+            var secondId = updates.findByReplacementId(second.replacementId()).orElseThrow().updateId().value();
+            var saleId = updates.findByReplacementId(sale.replacementId()).orElseThrow().updateId().value();
+            var sql = new JdbcTemplate(context.getBean(DataSource.class));
+            assertNotEquals(firstId, secondId);
+            assertEquals(List.of(firstId, secondId), sql.queryForList(
+                    "select buying_update_id from profit order by buying_price", UUID.class));
+            assertEquals(List.of(saleId, saleId), sql.queryForList("select selling_update_id from profit", UUID.class));
+            assertEquals(List.of(50_000, 30_000), sql.queryForList(
+                    "select amount from profit order by buying_price", Integer.class));
+        }
+    }
+
+    private MarketMessageListener.UpdateRequest price(ProductId product, ItemId item, TradeType side,
+                                                       int won, long ageSeconds) {
+        return new MarketMessageListener.UpdateRequest(UUID.randomUUID(), UUID.randomUUID(),
+                new ReplacementId(UUID.randomUUID()), product, 1, side == TradeType.BUYING ? "A" : "B", item,
+                side, new Money(BigDecimal.valueOf(won)), now.minusSeconds(ageSeconds), now.plusSeconds(60));
+    }
 }

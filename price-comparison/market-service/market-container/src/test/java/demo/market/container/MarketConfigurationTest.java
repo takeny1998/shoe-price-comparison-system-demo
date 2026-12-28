@@ -503,4 +503,46 @@ class MarketConfigurationTest {
             assertNotEquals(original.getFirst().id(), corrected.getFirst().id());
         }
     }
+
+    @Test
+    void isolatesFailedProfitWriteFromEarlierAndLaterComparisons() {
+        try (var context = marketContext()) {
+            var listener = context.getBean(MarketMessageListener.class);
+            var comparisons = context.getBean(ComparisonOutboxScheduler.class);
+            var profits = context.getBean(ProfitQueryHandler.class);
+            var sql = new JdbcTemplate(context.getBean(DataSource.class));
+            var item = new ItemId(UUID.randomUUID());
+            var history = new ProfitQueryHandler.ProfitQuery(item);
+            var buyer = new ProductId(UUID.randomUUID());
+            confirmAndCompare(listener, comparisons, price(buyer, item, TradeType.BUYING, 100_000, 30));
+            confirmAndCompare(listener, comparisons, price(new ProductId(UUID.randomUUID()), item,
+                    TradeType.SELLING, 150_000, 5));
+            var original = profits.find(history);
+            assertEquals(1, original.size());
+            assertEquals(new Money(BigDecimal.valueOf(50_000)), original.getFirst().amount());
+
+            sql.execute("alter table profit add constraint stop_new_profit check (amount <> 30000)");
+            var next = price(buyer, item, TradeType.BUYING, 120_000, 2);
+            confirmAndCompare(listener, comparisons, next);
+
+            var confirmed = context.getBean(UpdateRepository.class)
+                    .findByReplacementId(next.replacementId()).orElseThrow();
+            assertEquals(now, confirmed.confirmedAt());
+            var items = context.getBean(ItemQueryHandler.class);
+            assertEquals(next.price(), items.findActivePrice(buyer, item).orElseThrow());
+            assertEquals(original, profits.find(history));
+            assertEquals(0, sql.queryForObject("select count(*) from comparison where update_id = ?",
+                    Integer.class, confirmed.updateId().value()));
+
+            sql.execute("alter table profit drop constraint stop_new_profit");
+            confirmAndCompare(listener, comparisons, price(buyer, item, TradeType.BUYING, 130_000, 1));
+
+            assertEquals("FAILED", sql.queryForObject("select outbox_status from comparison_outbox where update_id = ?",
+                    String.class, confirmed.updateId().value()));
+            var retained = profits.find(history);
+            assertTrue(retained.contains(original.getFirst()));
+            assertEquals(List.of(20_000, 50_000), retained.stream()
+                    .map(result -> result.amount().amount().intValueExact()).sorted().toList());
+        }
+    }
 }

@@ -109,11 +109,19 @@ if (!item.updateId().equals(update.updateId())) {
 1. [가격 확정](market-service/market-domain/market-application-service/src/main/java/demo/market/application/UpdateMessageListenerImpl.java#L75)과 비교 작업 생성은 함께 저장한다. [작업 생성이 막히면](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L180) 확정도 취소된다.
 2. [비교 결과와 완료 상태](market-service/market-domain/market-application-service/src/main/java/demo/market/application/ComparisonMessageListenerImpl.java#L38)는 다음 트랜잭션에 저장한다. [구매가만 있는 경우](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L219) 비교 기록은 1건, 차액은 0건이다. [완료 상태 저장을 막으면](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L204) 비교 기록도 사라진다. [실행기](market-service/market-domain/market-application-service/src/main/java/demo/market/application/outbox/scheduler/comparison/ComparisonOutboxScheduler.java#L23)가 별도 트랜잭션으로 실패를 기록한다.
 
-저장소 루트에서 다음 세 시험을 실행한다. 두 시험은 H2 저장을 의도적으로 막으므로 제약 위반 로그가 나온다. **세 시험 모두 통과**하면 두 저장 실패와 정상 0건을 구별한 것이다.
+[시장 모듈에서 3만 원 차액만 저장을 막으면](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L508) 다음 가격 변경도 처리할 수 있을까? 판매가는 15만 원이다.
+
+|확정 구매가|이번 비교|조회되는 차액 이력|
+|---|---|---|
+|10만 원|완료|5만 원|
+|12만 원|저장 실패|5만 원|
+|13만 원|완료|5만 원과 2만 원|
+
+저장소 루트에서 네 시험을 실행한다. 세 시험은 H2 저장을 의도적으로 막아 제약 위반 로그가 나온다.
 
 ```sh
 cd price-comparison
-sh ../mvnw -B -ntp -pl market-service/market-container -am -Dsurefire.failIfNoSpecifiedTests=false '-Dtest=MarketConfigurationTest#confirmsOnlyWhen*+recordsFailureWithout*+completesComparisonWithout*' test
+sh ../mvnw -B -ntp -pl market-service/market-container -am -Dsurefire.failIfNoSpecifiedTests=false '-Dtest=MarketConfigurationTest#confirmsOnlyWhen*+recordsFailureWithout*+isolatesFailedProfitWrite*+completesComparisonWithout*' test
 ```
 
 수집·교체·시장은 각자 Spring 문맥과 H2 데이터베이스를 사용한다. 영역 사이의 발행 대기함 네 개는 업무 상태와 함께 메시지를 저장한다. 시장 내부의 다섯 번째 대기함은 변경 ID와 비교 상태만 저장하며 큐를 거치지 않는다.

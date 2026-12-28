@@ -27,6 +27,12 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           ./mvnw -version
+      - name: 가격비교 빌드 없이 회원별 계산 확인
+        run: |
+          java Demo.java member | tee "$RUNNER_TEMP/member.log"
+          grep -F '계산 대상  →  [A, B]' "$RUNNER_TEMP/member.log"
+          grep -F '회원 A 모의 전달 완료' "$RUNNER_TEMP/member.log"
+          test ! -d price-comparison/demo/target
       - name: 첫 실행과 구매시장 추가, 회원별 전달, 가격 변경 이력 확인
         shell: bash
         run: |

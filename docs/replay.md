@@ -261,8 +261,10 @@ java Demo.java member 5000 60000 0 0 110000 155000
 
 ### C 미구독
 
+기본값은 `5000 60000 0 0`이다.
+
 ```sh
-java Demo.java member 5000 60000 0 0
+java Demo.java member
 ```
 
 ```text

@@ -24,7 +24,9 @@ java Demo.java
   <img alt="구매가나 판매가 한 건을 수집하고 식별한 뒤 변경을 확정합니다. 별도 비교에서 판매가가 구매가보다 높은 유효한 쌍만 저장합니다." src="docs/market-arrival.svg">
 </picture>
 
-[처리 흐름 확대](docs/market-arrival.svg) · [승인이 거절되면](price-comparison/README.md) · [회원별 수익](personalized-profit/README.md) · [조회 구조](price-comparison/README.md#코드에서-문제를-좁혀-가는-순서)
+[처리 흐름 확대](docs/market-arrival.svg) · [승인이 거절되면](price-comparison/README.md) · [조회 구조](price-comparison/README.md#코드에서-문제를-좁혀-가는-순서)
+
+[같은 차액인데 왜 A에게만 알릴까?](personalized-profit/README.md) 회원별 계산만 보려면 `java Demo.java member`를 실행하세요.
 
 ## 직접 바꿔 보기
 

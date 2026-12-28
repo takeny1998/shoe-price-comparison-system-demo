@@ -130,4 +130,22 @@ class DemoApplicationTest {
             assertTrue(trace.contains("회원 B 모의 전달 완료"), trace);
         }
     }
+
+    @Test
+    void memberAloneShowsTheDefaultBreakdownButDoesNotGuessMissingSettings() {
+        var bytes = new ByteArrayOutputStream();
+        try (var output = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
+            assertEquals(0, DemoApplication.run(output, "member"));
+            var direct = bytes.toString(StandardCharsets.UTF_8);
+            assertTrue(direct.contains("계산 대상  →  [A, B]"));
+            assertTrue(direct.contains("회원 A 모의 전달 완료"));
+            assertTrue(direct.contains("최소 수익 미달"));
+            bytes.reset();
+            assertEquals(0, DemoApplication.run(output, "member", "5000", "60000", "0", "0"));
+            assertEquals(direct, bytes.toString(StandardCharsets.UTF_8));
+            bytes.reset();
+            assertEquals(2, DemoApplication.run(output, "member", "5000"));
+            assertFalse(bytes.toString(StandardCharsets.UTF_8).contains("견적 요청"));
+        }
+    }
 }

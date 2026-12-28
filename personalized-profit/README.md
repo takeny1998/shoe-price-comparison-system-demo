@@ -1,6 +1,18 @@
 # 누구에게 알릴까?
 
-저장소 루트에서 `java Demo.java`를 실행하고 **7번**을 고른다. 처음에는 Enter로 기본값 네 개를 쓴다. 다시 7번을 고르고 이번에는 C의 구독만 `1`로 바꾼다.
+JDK 21로 저장소 루트에서 실행한다.
+
+```sh
+java Demo.java member
+```
+
+A는 할인 후 수익이 55,000원이라 알림을 받는다. B는 기준에 미달한다. 구독하지 않은 C는 계산에서 빠진다.
+
+C도 구독하면 누가 더 받게 될까? 세 번째 값만 `0`에서 `1`로 바꿔 본다.
+
+```sh
+java Demo.java member 5000 60000 1 0
+```
 
 [두 실행의 출력](../docs/replay.md#회원별-계산) · [계산 대상 선택](application/src/main/java/demo/personal/application/QuoteRequests.java#L16) · [알림 판단](domain/src/main/java/demo/personal/domain/NotificationDecision.java#L6)
 
@@ -10,6 +22,8 @@
 </picture>
 
 [한 회원의 처리 과정](../docs/member-activity.svg) · [모듈 사이의 정보 흐름](../docs/member-components.svg)
+
+다른 조건은 `java Demo.java`의 **7번**에서 한 항목씩 바꿀 수 있다.
 
 |바꾸는 값|확인할 결과|
 |---|---|
@@ -44,10 +58,6 @@ A는 구매가에서 5천 원을 뺀 9만 5천 원을 낸다. 판매가 15만 �
 [Notifications](application/src/main/java/demo/personal/application/Notifications.java)는 평가 결과와 전달 대기 목록을 분리한다. 전달 대상이 없는 회원은 대기 목록에 들어오지 않는다. 대상은 있지만 전송 함수가 `false`를 반환하면 그 건만 남기고 다음 회원으로 넘어간다.
 
 [전달 시험](application/src/test/java/demo/personal/application/NotificationsTest.java#L36)에서는 B에게 먼저 전달한 뒤 실패한 A만 다시 보낸다. [전송 중 예외가 발생해도](application/src/test/java/demo/personal/application/NotificationsTest.java#L73) 같은 원칙을 적용한다. 같은 견적을 다시 받아도 완료한 알림은 그대로 둔다. [A의 견적에 B의 정보를 붙이면](application/src/test/java/demo/personal/application/NotificationsTest.java#L20) 최초 평가와 재수신 모두 거절한다.
-
-## 개인화만 실행하기
-
-저장소 루트에서 `java Demo.java member 5000 60000 1 0`을 실행하면 C가 구독한 경우만 확인할 수 있다. [입력 순서와 출력](../docs/replay.md#회원별-계산)을 비교해 보자.
 
 <details>
 <summary>기본값으로 전체 시험과 실행 파일 확인</summary>

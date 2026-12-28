@@ -26,8 +26,8 @@ public final class DemoApplication {
     }
 
     static int run(PrintStream output, String... args) {
-        if (args.length == 0) {
-            simulate(output, DEFAULT_PRICES, 5_000, 60_000, false, Scenario.NORMAL, false);
+        if (args.length == 0 || (args.length == 1 && args[0].equals("member"))) {
+            simulate(output, DEFAULT_PRICES, 5_000, 60_000, false, Scenario.NORMAL, args.length == 1);
             return 0;
         }
         if ((args.length != 5 && args.length != 7) || !args[0].equals("member")

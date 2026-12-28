@@ -67,4 +67,24 @@ class CollectionDomainServiceImplTest {
         assertThrows(CollectionDomainException.class, () -> service.createCollection(product, collection));
         assertEquals(current, product.collectionId());
     }
+
+    @Test
+    void refusesAnotherProductsCollectionBeforeChangingTheCurrentReference() {
+        var other = Product.builder().id(new ProductId(UUID.randomUUID()))
+                .marketId(new ProductMarketId("구매", "다른 상품")).tradeType(TradeType.BUYING).build();
+        assertThrows(CollectionDomainException.class, () -> service.createCollection(other, collection));
+        assertNull(other.collectionId());
+        assertNull(other.collectedAt());
+    }
+
+    @Test
+    void rejectsEachStaleApprovalConditionIndependently() {
+        service.createCollection(product, collection);
+        service.updateItem(product, collection, new ItemId(UUID.randomUUID()));
+        var wrongRevision = service.approveReplacement(product, collection, new ReplacementId(UUID.randomUUID()), 2);
+        assertEquals(List.of("수집 식별 순서가 일치하지 않습니다."), wrongRevision.failureMessages());
+        product.updateCollection(new CollectionId(UUID.randomUUID()), now);
+        var wrongCollection = service.approveReplacement(product, collection, new ReplacementId(UUID.randomUUID()), 1);
+        assertEquals(List.of("요청한 수집이 현재 수집이 아닙니다."), wrongCollection.failureMessages());
+    }
 }

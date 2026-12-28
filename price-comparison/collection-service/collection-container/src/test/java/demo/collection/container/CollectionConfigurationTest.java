@@ -120,4 +120,37 @@ class CollectionConfigurationTest {
             assertEquals(2, sql.queryForObject("select count(*) from replacement_outbox", Integer.class));
         }
     }
+
+    @Test
+    void replaysCancellationBySagaButRejectsANewCancellationOfTheSameApproval() {
+        try (var factory = Validation.byDefaultProvider().configure()
+                .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
+             var context = collectionContext(factory)) {
+            var sql = new JdbcTemplate(context.getBean(DataSource.class));
+            var service = context.getBean(CollectionApplicationService.class);
+            var approvals = context.getBean(CollectionMessageListener.class);
+            var flow = UUID.randomUUID();
+            var id = new CollectionId(UUID.randomUUID());
+            var replacement = new ReplacementId(UUID.randomUUID());
+            service.collect(new CollectionApplicationService.CollectionCommand(flow, id, new ProductMarketId("A", "001"),
+                    TradeType.BUYING, new Money(BigDecimal.TEN), now, now.plusSeconds(60)));
+            service.updateItem(new CollectionApplicationService.UpdateItemCommand(flow, id, new ItemId(UUID.randomUUID())));
+            approvals.approveReplacement(new CollectionMessageListener.ApprovalRequest(
+                    flow, UUID.randomUUID(), replacement, id, 1));
+            var cancel = new CollectionMessageListener.ApprovalRequest(flow, UUID.randomUUID(), replacement, id, 1);
+            approvals.cancelReplacement(cancel);
+            String reply = "select message_id, cast(payload as varchar), outbox_status from replacement_outbox where saga_id = ?";
+            var original = sql.queryForMap(reply, cancel.sagaId());
+            assertEquals(1, sql.update("update replacement_outbox set outbox_status = 'COMPLETED' where saga_id = ?",
+                    cancel.sagaId()));
+            approvals.cancelReplacement(cancel);
+            assertEquals(original, sql.queryForMap(reply, cancel.sagaId()));
+            assertEquals("CANCELLED", sql.queryForObject("select status from replacement_approval", String.class));
+
+            approvals.cancelReplacement(new CollectionMessageListener.ApprovalRequest(
+                    flow, UUID.randomUUID(), replacement, id, 1));
+            assertEquals("FAILED", sql.queryForObject("select status from replacement_approval", String.class));
+            assertEquals(4, sql.queryForObject("select count(*) from replacement_outbox", Integer.class));
+        }
+    }
 }

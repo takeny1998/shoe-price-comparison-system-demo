@@ -239,4 +239,25 @@ class DemoRuntimeTest {
         assertEquals(2, trace.lines().filter(line ->
                 line.contains("판매 131,000원 − 구매 96,000원 = 차액 35,000원")).count(), trace);
     }
+
+    @Test
+    void closingAnotherRunKeepsTheFirstRunsCollectionAndMessagesIsolated() {
+        var id = new CollectionId(UUID.randomUUID());
+        var command = new CollectionApplicationService.CollectionCommand(UUID.randomUUID(), id,
+                new ProductMarketId("구매", "001"), TradeType.BUYING, new Money(BigDecimal.TEN), now, now.plusSeconds(30));
+        try (var first = new DemoConfiguration().start(clock)) {
+            first.collection().collect(command);
+            first.collection().updateItem(new CollectionApplicationService.UpdateItemCommand(
+                    command.flowId(), id, new ItemId(UUID.randomUUID())));
+            first.bus().enqueue(first.holdNext(ApprovalRequest.class));
+            try (var second = new DemoConfiguration().start(clock)) {
+                assertTrue(second.collection().findCollection(id).isEmpty());
+                assertTrue(second.bus().poll().isEmpty());
+            }
+            assertEquals(1, first.collection().findCollection(id).orElseThrow().revision());
+            first.drainMessages();
+            var replacement = first.replacements().findByFlowId(command.flowId()).orElseThrow();
+            assertEquals(ReplacementStatus.APPROVED, first.replacements().findById(replacement).orElseThrow().status());
+        }
+    }
 }

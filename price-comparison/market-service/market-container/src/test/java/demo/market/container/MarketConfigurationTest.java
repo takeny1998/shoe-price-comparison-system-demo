@@ -432,4 +432,41 @@ class MarketConfigurationTest {
                 new ReplacementId(UUID.randomUUID()), product, 1, side == TradeType.BUYING ? "A" : "B", item,
                 side, new Money(BigDecimal.valueOf(won)), now.minusSeconds(ageSeconds), now.plusSeconds(60));
     }
+
+    @Test
+    void missingCancellationTargetLeavesNoResponse() {
+        try (var context = marketContext()) {
+            var listener = context.getBean(MarketMessageListener.class);
+            var sql = new JdbcTemplate(context.getBean(DataSource.class));
+            var missing = new MarketMessageListener.CancellationRequest(
+                    UUID.randomUUID(), UUID.randomUUID(), new ReplacementId(UUID.randomUUID()));
+            assertThrows(MarketNotFoundException.class, () -> listener.cancelUpdate(missing));
+            assertEquals(0, sql.queryForObject("select count(*) from replacement_outbox", Integer.class));
+        }
+    }
+
+    @Test
+    void repeatedCancellationRequeuesTheStoredReplyWithoutCancellingTheNextPrice() {
+        try (var context = marketContext()) {
+            var listener = context.getBean(MarketMessageListener.class);
+            var sql = new JdbcTemplate(context.getBean(DataSource.class));
+            var product = new ProductId(UUID.randomUUID());
+            var item = new ItemId(UUID.randomUUID());
+            var first = purchase(product, item, 1);
+            listener.createUpdate(first);
+            var cancel = new MarketMessageListener.CancellationRequest(
+                    first.flowId(), UUID.randomUUID(), first.replacementId());
+            listener.cancelUpdate(cancel);
+            String reply = "select message_id, flow_id, created_at, type, cast(payload as varchar), outbox_status "
+                    + "from replacement_outbox where saga_id = ?";
+            var original = sql.queryForMap(reply, cancel.sagaId());
+            assertEquals(1, sql.update("update replacement_outbox set outbox_status = 'COMPLETED' where saga_id = ?",
+                    cancel.sagaId()));
+            listener.createUpdate(purchase(product, item, 2));
+            listener.cancelUpdate(cancel);
+
+            assertEquals(original, sql.queryForMap(reply, cancel.sagaId()));
+            assertEquals(2L, sql.queryForObject("select revision from market_item where active", Long.class));
+        }
+    }
 }

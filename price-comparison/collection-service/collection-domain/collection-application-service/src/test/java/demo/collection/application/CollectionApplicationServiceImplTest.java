@@ -68,4 +68,22 @@ class CollectionApplicationServiceImplTest {
                     && p.revision() == 1 && p.collectionId().equals(collection.id().value())), eq(cmd.flowId()), eq(now));
         }
     }
+
+    @Test
+    void repeatedCollectionReturnsTheStoredReceiptWithoutReapplyingItsPrice() {
+        var products = mock(ProductRepository.class);
+        var collections = mock(CollectionRepository.class);
+        var outbox = mock(ReplacementOutboxHelper.class);
+        var service = new CollectionApplicationServiceImpl(products, collections,
+                new CollectionDomainServiceImpl(clock), new CollectionDataMapper(), outbox);
+        when(collections.findById(collection.id())).thenReturn(Optional.of(collection));
+        var command = new CollectionApplicationService.CollectionCommand(UUID.randomUUID(), collection.id(),
+                product.marketId(), product.tradeType(), collection.price(), collection.collectedAt(), collection.validUntil());
+
+        assertEquals(new CollectionApplicationService.CollectionReceipt(product.productId(), collection.id()),
+                service.collect(command));
+        verify(collections).findById(collection.id());
+        verifyNoMoreInteractions(collections);
+        verifyNoInteractions(products, outbox);
+    }
 }

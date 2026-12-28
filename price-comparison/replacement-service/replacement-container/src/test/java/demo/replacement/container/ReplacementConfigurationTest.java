@@ -27,6 +27,8 @@ import java.util.UUID;
 import javax.sql.DataSource;
 import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -211,6 +213,43 @@ class ReplacementConfigurationTest {
             publisher.processOutboxMessage();
             assertTrue(bus.poll().isPresent());
             assertTrue(bus.poll().isEmpty());
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void rollsBackBothSagasWhenConfirmationOrCancellationCannotBeStored(boolean approved) {
+        try (var factory = Validation.byDefaultProvider().configure()
+                .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
+             var context = replacementContext(factory, new MemoryMessageBus())) {
+            var sql = new JdbcTemplate(context.getBean(DataSource.class));
+            var listener = context.getBean(ReplacementMessageListener.class);
+            var repo = context.getBean(ReplacementRepository.class);
+            var request = replacementRequest(1, now.plusSeconds(60));
+            listener.createReplacement(request);
+            var id = repo.findByFlowId(request.flowId()).orElseThrow();
+            var saga = sql.queryForObject("select saga_id from market_outbox", UUID.class);
+            listener.onUpdateResponse(new ReplacementMessageListener.UpdateResponse(
+                    saga, id, UUID.randomUUID(), UpdateStatus.COMPLETED, List.of()));
+            var reply = new ReplacementMessageListener.ApprovalResponse(
+                    saga, id, approved, approved ? List.of() : List.of("식별 변경"));
+            String market = "select message_id, update_id, saga_status, outbox_status from market_outbox";
+            String collection = "select message_id, saga_status, outbox_status from collection_outbox";
+            var originalMarket = sql.queryForMap(market);
+            var originalCollection = sql.queryForMap(collection);
+
+            sql.execute("alter table market_outbox add constraint stop_next check (type = 'UPDATE')");
+            assertThrows(DataIntegrityViolationException.class, () -> listener.onApprovalResponse(reply));
+            assertEquals(ReplacementStatus.UPDATED, repo.getById(id).status());
+            assertTrue(repo.getById(id).failureMessages().isEmpty());
+            assertEquals(originalMarket, sql.queryForMap(market));
+            assertEquals(originalCollection, sql.queryForMap(collection));
+
+            sql.execute("alter table market_outbox drop constraint stop_next");
+            listener.onApprovalResponse(reply);
+            assertEquals(approved ? ReplacementStatus.APPROVED : ReplacementStatus.CANCELLING, repo.getById(id).status());
+            assertEquals(approved ? "UPDATE_CONFIRM" : "UPDATE_CANCELLATION",
+                    sql.queryForObject("select type from market_outbox where type <> 'UPDATE'", String.class));
         }
     }
 }

@@ -92,18 +92,21 @@ if (!item.updateId().equals(update.updateId())) {
 <details>
 <summary>차액이 0건이면 비교가 실패한 걸까?</summary>
 
-**5번에서 구매가만 도착했을 때**와 **비교 결과를 저장하지 못했을 때** 모두 조회되는 차액은 0건이다. 시장 데이터베이스에서 같은 변경 ID를 따라가면 두 경우를 구분할 수 있다.
+**5번에서 구매가만 들어오면 비교는 끝나고 차액은 0건이다.** 비교를 저장하지 못하면 가격 확정은 유지되지만 실행기는 차액을 출력하기 전에 멈춘다.
 
-|중단점|가격 변경|비교 작업 상태|비교 기록|
-|---|---|---|---|
-|[비교할 작업을 남기지 못함](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L182)|미확정|없음|없음|
-|[확정 직후](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L231)|확정 유지|`STARTED`|없음|
-|[구매가만으로 비교 완료](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L237)|확정 유지|`COMPLETED`|1건, 차액 0건|
-|[완료 표시 저장 실패](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L206)|확정 유지|`FAILED`|없음|
+![시장 가격을 확정할 때 만든 비교 작업은 완료되거나 실패한다. 완료돼도 차액이 없을 수 있다.](../docs/comparison-status.svg)
 
-1. 시장은 [가격 변경과 비교할 작업](market-service/market-domain/market-application-service/src/main/java/demo/market/application/UpdateMessageListenerImpl.java#L74)을 함께 저장한다. 둘 중 하나라도 실패하면 확정되지 않는다.
-2. [비교 처리](market-service/market-domain/market-application-service/src/main/java/demo/market/application/ComparisonMessageListenerImpl.java#L38)는 별도 트랜잭션에서 비교 기록과 완료 표시를 함께 저장한다. 초기화가 거절되면 실패로 표시한다.
-3. 저장 도중 예외가 발생하면 비교 트랜잭션이 취소된다. [실행기](market-service/market-domain/market-application-service/src/main/java/demo/market/application/outbox/scheduler/comparison/ComparisonOutboxScheduler.java#L16)가 별도 트랜잭션으로 미처리 건에 실패를 기록한다. [확정 요청을 다시 보내도](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L211) 실패한 비교가 자동으로 재시도되지는 않는다.
+같은 변경 ID로 두 트랜잭션을 따라가 보자.
+
+1. [가격 확정](market-service/market-domain/market-application-service/src/main/java/demo/market/application/UpdateMessageListenerImpl.java#L74)과 비교 작업 생성은 함께 저장한다. [작업 생성이 막히면](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L182) 확정도 취소된다.
+2. [비교 결과와 완료 상태](market-service/market-domain/market-application-service/src/main/java/demo/market/application/ComparisonMessageListenerImpl.java#L38)는 다음 트랜잭션에 저장한다. [구매가만 있는 경우](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L237) 비교 기록은 1건, 차액은 0건이다. [완료 상태 저장을 막으면](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L206) 비교 기록도 사라진다. [실행기](market-service/market-domain/market-application-service/src/main/java/demo/market/application/outbox/scheduler/comparison/ComparisonOutboxScheduler.java#L16)가 별도 트랜잭션으로 실패를 기록한다.
+
+저장소 루트에서 다음 세 시험을 실행한다. 두 시험은 H2 저장을 의도적으로 막으므로 제약 위반 로그가 나온다. **세 시험 모두 통과**하면 두 저장 실패와 정상 0건을 구별한 것이다.
+
+```sh
+cd price-comparison
+sh mvnw -B -ntp -pl market-service/market-container -am -Dsurefire.failIfNoSpecifiedTests=false '-Dtest=MarketConfigurationTest#confirmsOnlyWhen*+recordsFailureWithout*+completesComparisonWithout*' test
+```
 
 수집·교체·시장은 각자 Spring 문맥과 H2 데이터베이스를 사용한다. 영역 사이의 발행 대기함 네 개는 업무 상태와 함께 메시지를 저장한다. 큐에 넣지 못하면 [발행 실패를 기록](replacement-service/replacement-container/src/test/java/demo/replacement/container/ReplacementConfigurationTest.java#L134)하고 [원래 예외를 전달](common/common-messaging/src/main/java/demo/common/messaging/MemoryPublication.java#L16)한다. 큐에 넣은 뒤 소비자가 실패하면 버스가 메시지와 예외를 보관한다. 시장 내부의 다섯 번째 대기함은 변경 ID와 비교 상태만 저장하며 큐를 거치지 않는다.
 

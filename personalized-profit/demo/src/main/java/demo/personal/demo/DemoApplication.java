@@ -17,7 +17,7 @@ public final class DemoApplication {
     private static final Opportunity DEFAULT_PRICES = new Opportunity("상품-1", 100_000, 150_000);
 
     private enum Scenario {
-        NORMAL, FIRST_DELIVERY_FAILS, UNSUBSCRIBE
+        NORMAL, FIRST_DELIVERY_FAILS, UNSUBSCRIBE, CHANGE_SETTINGS
     }
 
     public static void main(String[] args) {
@@ -33,7 +33,7 @@ public final class DemoApplication {
         if ((args.length != 5 && args.length != 7) || !args[0].equals("member")
                 || !args[1].matches("[0-9]{1,9}") || !args[2].matches("[0-9]{1,9}")
                 || !args[3].matches("[01]")) {
-            output.println("member 회원A할인 회원B최소수익 회원C구독(0/1) 회원A상황(0/1/2) [구매가 판매가] · 금액은 9자리 이내 숫자로 입력하세요.");
+            output.println("member 회원A할인 회원B최소수익 회원C구독(0/1) 회원A상황(0/1/2/3) [구매가 판매가] · 금액은 9자리 이내 숫자로 입력하세요.");
             return 2;
         }
         final Scenario scenario;
@@ -41,8 +41,9 @@ public final class DemoApplication {
             case "0" -> scenario = Scenario.NORMAL;
             case "1" -> scenario = Scenario.FIRST_DELIVERY_FAILS;
             case "2" -> scenario = Scenario.UNSUBSCRIBE;
+            case "3" -> scenario = Scenario.CHANGE_SETTINGS;
             default -> {
-                output.println("회원 A 상황은 0(정상), 1(첫 전달 실패), 2(구독 해제) 중에서 고르세요.");
+                output.println("회원 A 상황은 0(정상), 1(첫 전달 실패), 2(구독 해제), 3(할인과 최소 수익 변경) 중에서 고르세요.");
                 return 2;
             }
         }
@@ -87,6 +88,11 @@ public final class DemoApplication {
         if (scenario == Scenario.UNSUBSCRIBE) {
             output.println("  회원 A가 견적을 기다리던 중 구독을 해제했습니다.");
             membersById.put("A", new Member("A", false, memberADiscountWon, 50_000, true));
+        } else if (scenario == Scenario.CHANGE_SETTINGS) {
+            var current = new Member("A", true, 0, 60_000, true);
+            membersById.put(current.id(), current);
+            output.printf(Locale.KOREA, "  견적 대기 중 A 설정 변경  →  할인 %,d원 · 최소 수익 %,d원%n",
+                    current.discountWon(), current.minimumProfitWon());
         }
         var notifications = new Notifications();
         for (var request : requests) {
@@ -103,7 +109,7 @@ public final class DemoApplication {
             switch (quote) {
                 case Quote.Calculated value -> {
                     if (showSteps) {
-                        output.printf(Locale.KOREA, "회원 %s  할인 %,d원 · 기준 %,d원%n",
+                        output.printf(Locale.KOREA, "회원 %s  요청 시 할인 %,d원 · 평가 시 기준 %,d원%n",
                                 request.memberId(), request.discountWon(), result.minimumProfitWon());
                         output.printf(Locale.KOREA, "        판매 %,d원 − 실구매가 %,d원 = 수익 %,d원 → %s%n",
                                 request.opportunity().sellingWon(), value.netCostWon(), value.profitWon(), decision);

@@ -70,7 +70,7 @@ class Demo {
                 command.add(ask("회원 A 할인", "5000", Input.AMOUNT));
                 command.add(ask("회원 B 최소 수익", "60000", Input.AMOUNT));
                 command.add(ask("회원 C 구독 (1 켜기 / 0 끄기)", "0", Input.SUBSCRIPTION));
-                command.add(ask("회원 A 상황 (0 정상 / 1 첫 전달 실패 / 2 계산 중 구독 해제)", "0", Input.SCENARIO));
+                command.add(ask("회원 A 상황 (0 정상 / 1 첫 전달 실패 / 2 구독 해제 / 3 할인과 최소 수익 변경)", "0", Input.SCENARIO));
             } else {
                 command.add(ask("구매가", "100000", Input.PRICE));
                 if (mode.equals("markets")) {
@@ -90,7 +90,7 @@ class Demo {
         PRICE("[1-9][0-9]{0,8}", "1원부터 999999999원까지 쉼표 없이 입력하세요. 예) 100000"),
         AMOUNT("[0-9]{1,9}", "0원을 포함해 9자리 이내로 입력하세요. 예) 5000"),
         SUBSCRIPTION("[01]", "구독하려면 1, 구독하지 않으려면 0을 입력하세요."),
-        SCENARIO("[012]", "정상은 0, 첫 전달 실패는 1, 계산 중 구독 해제는 2를 입력하세요.");
+        SCENARIO("[0123]", "정상은 0, 첫 전달 실패는 1, 구독 해제는 2, 설정 변경은 3을 입력하세요.");
 
         private final String format;
         private final String hint;

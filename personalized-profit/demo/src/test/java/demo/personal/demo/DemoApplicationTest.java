@@ -16,7 +16,9 @@ class DemoApplicationTest {
             assertEquals(2, DemoApplication.run(output, "member", "5000", "60000", "0", "0", "0", "155000"));
             assertEquals(2, DemoApplication.run(output, "member", "5000", "60000", "0", "0", "110000", "1.5"));
         }
-        assertFalse(bytes.toString(StandardCharsets.UTF_8).contains("견적 요청"));
+        var trace = bytes.toString(StandardCharsets.UTF_8);
+        assertFalse(trace.contains("견적 요청"));
+        assertTrue(trace.contains("구매가 오류") && trace.contains("판매가 오류"), trace);
     }
 
     @Test
@@ -92,7 +94,7 @@ class DemoApplicationTest {
             assertEquals(2, DemoApplication.run(output, "member", "5000", "na", "0", "0"));
         }
         var result = bytes.toString(StandardCharsets.UTF_8);
-        assertTrue(result.contains("회원B최소수익"));
+        assertTrue(result.startsWith("회원 B 최소 수익 오류"));
         assertFalse(result.contains("견적 요청"));
     }
 
@@ -146,6 +148,18 @@ class DemoApplicationTest {
             bytes.reset();
             assertEquals(2, DemoApplication.run(output, "member", "5000"));
             assertFalse(bytes.toString(StandardCharsets.UTF_8).contains("견적 요청"));
+        }
+    }
+
+    @Test
+    void distinguishesInvalidDiscountFromUnknownSubscription() {
+        var bytes = new ByteArrayOutputStream();
+        try (var output = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
+            assertEquals(2, DemoApplication.run(output, "member", "5,000", "60000", "0", "0"));
+            assertTrue(bytes.toString(StandardCharsets.UTF_8).startsWith("회원 A 할인액 오류"));
+            bytes.reset();
+            assertEquals(2, DemoApplication.run(output, "member", "0", "0", "2", "0"));
+            assertTrue(bytes.toString(StandardCharsets.UTF_8).startsWith("회원 C 구독 오류"));
         }
     }
 }

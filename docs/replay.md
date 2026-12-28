@@ -304,7 +304,7 @@ java Demo.java member 5000 60000 1 0
 
 ### 견적을 기다리는 동안 설정이 바뀌면
 
-7번에서 A 할인 `5000`, B 최소 수익 `50000`, C 구독 `0`, A 상황 `3`을 입력한다. [설정 변경](../personalized-profit/demo/src/main/java/demo/personal/demo/DemoApplication.java#L91) 직후 [요청에 담긴 할인으로 계산하고 현재 설정으로 평가한다](../personalized-profit/demo/src/main/java/demo/personal/demo/DemoApplication.java#L99).
+7번에서 A 할인 `5000`, B 최소 수익 `50000`, C 구독 `0`, A 상황 `3`을 입력한다. [설정 변경](../personalized-profit/demo/src/main/java/demo/personal/demo/DemoApplication.java#L102) 직후 [요청에 담긴 할인으로 계산하고 현재 설정으로 평가한다](../personalized-profit/demo/src/main/java/demo/personal/demo/DemoApplication.java#L110).
 
 ```sh
 java Demo.java member 5000 50000 0 3
@@ -324,7 +324,7 @@ java Demo.java member 5000 50000 0 3
 코드 보기  →  QuoteRequests.request  →  NotificationDecision.evaluate
 ```
 
-A 할인만 `10000`으로 바꿔 보자. [두 경우를 대조하는 시험](../personalized-profit/demo/src/test/java/demo/personal/demo/DemoApplicationTest.java#L115)에서 B의 결과도 확인할 수 있다.
+A 할인만 `10000`으로 바꿔 보자. [두 경우를 대조하는 시험](../personalized-profit/demo/src/test/java/demo/personal/demo/DemoApplicationTest.java#L117)에서 B의 결과도 확인할 수 있다.
 
 |A의 요청 시 할인|A의 수익|평가 시 최소 수익|알림을 받는 회원|
 |---:|---:|---:|---|

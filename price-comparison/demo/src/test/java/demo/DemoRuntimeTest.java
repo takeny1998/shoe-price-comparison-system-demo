@@ -149,7 +149,7 @@ class DemoRuntimeTest {
         try (var output = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
             assertEquals(2, PriceWalkthrough.run(new String[]{"price", "100000", "x"}, output));
         }
-        assertEquals("2번째 가격을 1~9자리 양의 정수로 입력하세요.", bytes.toString(StandardCharsets.UTF_8).strip());
+        assertEquals("판매가 오류 · 쉼표 없이 1~9자리 양의 정수를 입력하세요.", bytes.toString(StandardCharsets.UTF_8).strip());
     }
 
     @Test
@@ -258,6 +258,18 @@ class DemoRuntimeTest {
             first.drainMessages();
             var replacement = first.replacements().findByFlowId(command.flowId()).orElseThrow();
             assertEquals(ReplacementStatus.APPROVED, first.replacements().findById(replacement).orElseThrow().status());
+        }
+    }
+
+    @Test
+    void identifiesWhichPurchasePriceNeedsCorrectionBeforeStartingTheDemo() {
+        var bytes = new ByteArrayOutputStream();
+        try (var output = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
+            assertEquals(2, PriceWalkthrough.run(new String[]{"history", "100000", "120,000", "150000"}, output));
+            assertTrue(bytes.toString(StandardCharsets.UTF_8).startsWith("새 구매가 오류"));
+            bytes.reset();
+            assertEquals(2, PriceWalkthrough.run(new String[]{"markets", "100000", "0", "150000"}, output));
+            assertTrue(bytes.toString(StandardCharsets.UTF_8).startsWith("추가 시장 구매가 오류"));
         }
     }
 }

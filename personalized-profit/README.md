@@ -31,7 +31,7 @@ java Demo.java member 5000 60000 1 0
 |A 상황 `2`|견적은 계산했지만 A에게 전달하지 않음|
 |B 기준 `50000`, A 상황 `3`|[A의 할인은 요청 당시 5천 원, 최소 수익은 새 기준 6만 원](../docs/replay.md#견적을-기다리는-동안-설정이-바뀌면). B만 전달|
 
-7번은 구매가 10만 원, 판매가 15만 원으로 고정한다. **두 가격을 바꾸려면 [10번](../docs/replay.md#같은-가격으로-회원별-수익-비교)**을 고른다. [실행기](../Demo.java#L49)가 같은 값을 두 프로젝트에 따로 입력한다. 개인화 예제는 [공개할 양수 차액이 있을 때만](demo/src/main/java/demo/personal/demo/DemoApplication.java#L57) 견적을 요청한다.
+7번은 구매가 10만 원, 판매가 15만 원으로 고정한다. **두 가격을 바꾸려면 [10번](../docs/replay.md#같은-가격으로-회원별-수익-비교)**을 고른다. [실행기](../Demo.java#L49)가 같은 값을 두 프로젝트에 따로 입력한다. 개인화 예제는 [공개할 양수 차액이 있을 때만](demo/src/main/java/demo/personal/demo/DemoApplication.java#L68) 견적을 요청한다.
 
 시장 가격이 바뀔 때마다 결제수단 20종, 쿠폰 30종, 회원등급 9단계를 모두 조합하면 기회 하나에 후보가 5,400개다. 실제 구독자가 그중 몇 가지 조건만 사용한다면 어떻게 될까? 여기서는 가격 두 개를 공통으로 두고, **구독자에게 필요한 견적만 요청한다.** 예제에서는 혜택을 정액 할인 하나로 단순화했다.
 
@@ -63,7 +63,7 @@ java Demo.java member 100001 50000 0 1
 |A 할인액|처리 순서|
 |---|---|
 |5,000원|A 실패 → B 완료 → A 완료|
-|100,001원|[A 견적 거절](demo/src/test/java/demo/personal/demo/DemoApplicationTest.java#L99) → B만 완료|
+|100,001원|[A 견적 거절](demo/src/test/java/demo/personal/demo/DemoApplicationTest.java#L101) → B만 완료|
 
 [전달 대기 목록](application/src/main/java/demo/personal/application/Notifications.java#L36)에는 적격 견적만 들어간다. [전송 실패](application/src/test/java/demo/personal/application/NotificationsTest.java#L36)나 [전송 중 예외](application/src/test/java/demo/personal/application/NotificationsTest.java#L73)가 발생하면 해당 건만 남긴다. [A의 견적에 B의 정보를 붙이면](application/src/test/java/demo/personal/application/NotificationsTest.java#L20) 최초 평가와 재수신 모두 거절한다.
 

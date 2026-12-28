@@ -69,7 +69,7 @@ final class PriceWalkthrough {
         var prices = new ArrayList<Money>(inputs.size());
         for (int i = 1; i < args.length; i++) {
             if (!args[i].matches("[1-9][0-9]{0,8}")) {
-                out.printf("%d번째 가격을 1~9자리 양의 정수로 입력하세요.%n", i);
+                out.printf("%s 오류 · 쉼표 없이 1~9자리 양의 정수를 입력하세요.%n", inputs.get(i - 1));
                 return 2;
             }
             prices.add(new Money(new BigDecimal(args[i])));

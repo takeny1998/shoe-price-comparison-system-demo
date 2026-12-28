@@ -30,10 +30,19 @@ public final class DemoApplication {
             simulate(output, DEFAULT_PRICES, 5_000, 60_000, false, Scenario.NORMAL, args.length == 1);
             return 0;
         }
-        if ((args.length != 5 && args.length != 7) || !args[0].equals("member")
-                || !args[1].matches("[0-9]{1,9}") || !args[2].matches("[0-9]{1,9}")
-                || !args[3].matches("[01]")) {
-            output.println("member 회원A할인 회원B최소수익 회원C구독(0/1) 회원A상황(0/1/2/3) [구매가 판매가] · 금액은 9자리 이내 숫자로 입력하세요.");
+        if ((args.length != 5 && args.length != 7) || !args[0].equals("member")) {
+            output.println("member 회원A할인 회원B최소수익 회원C구독(0/1) 회원A상황(0/1/2/3) [구매가 판매가]");
+            return 2;
+        }
+        for (int i = 1; i <= 2; i++) {
+            if (!args[i].matches("[0-9]{1,9}")) {
+                output.printf("%s 오류 · 0원부터 999999999원까지 쉼표 없이 입력하세요.%n",
+                        i == 1 ? "회원 A 할인액" : "회원 B 최소 수익");
+                return 2;
+            }
+        }
+        if (!args[3].matches("[01]")) {
+            output.println("회원 C 구독 오류 · 구독하려면 1, 구독하지 않으려면 0을 입력하세요.");
             return 2;
         }
         final Scenario scenario;
@@ -49,9 +58,11 @@ public final class DemoApplication {
         }
         var opportunity = DEFAULT_PRICES;
         if (args.length == 7) {
-            if (!args[5].matches("[1-9][0-9]{0,8}") || !args[6].matches("[1-9][0-9]{0,8}")) {
-                output.println("구매가와 판매가는 9자리 이내의 양의 정수로 입력하세요.");
-                return 2;
+            for (int i = 5; i <= 6; i++) {
+                if (!args[i].matches("[1-9][0-9]{0,8}")) {
+                    output.printf("%s 오류 · 쉼표 없이 1~9자리 양의 정수를 입력하세요.%n", i == 5 ? "구매가" : "판매가");
+                    return 2;
+                }
             }
             opportunity = new Opportunity("상품-1", Long.parseLong(args[5]), Long.parseLong(args[6]));
             if (opportunity.spreadWon() <= 0) {

@@ -65,8 +65,8 @@
 <path d="M291 485H419" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#open)"/>
 <text x="355" y="513.78" text-anchor="middle" font-size="17" class="guard">성공 여부</text>
 <path d="M797 421h242l16 16v68h-258Z M1039 421v16h16" fill="white" stroke="#9ca5b3" stroke-width="1.5"/>
-<text x="926" y="458.28" text-anchor="middle" font-size="17" class="">전송 결과가 false이면</text>
-<text x="926" y="479.28" text-anchor="middle" font-size="17" class="">다음 호출까지 대기한다.</text>
+<text x="926" y="458.28" text-anchor="middle" font-size="17" class="">전송 실패 또는 예외 시</text>
+<text x="926" y="479.28" text-anchor="middle" font-size="17" class="">해당 건만 대기 목록에 유지</text>
 <path d="M797 463H671" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 5"/>
 <text x="545" y="586.46" text-anchor="middle" font-size="19" class="guard">점선 화살표는 «flow» 정보 흐름이다. 실행기가 각 단계를 차례로 호출한다.</text>
 </svg>

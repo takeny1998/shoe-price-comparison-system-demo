@@ -28,8 +28,6 @@ java Demo.java member 5000 60000 1 0
 |바꾸는 값|확인할 결과|
 |---|---|
 |B 최소 수익 `40000`|B도 전달|
-|B 기준 `40000`, A 상황 `1`|B가 먼저 전달되고 A만 다시 시도|
-|A 할인 `100001`, B 기준 `50000`, A 상황 `1`|A는 구매가보다 할인이 커서 견적 거절. B만 전달하고 재시도 표시 없음|
 |A 상황 `2`|견적은 계산했지만 A에게 전달하지 않음|
 |B 기준 `50000`, A 상황 `3`|[A의 할인은 요청 당시 5천 원, 최소 수익은 새 기준 6만 원](../docs/replay.md#견적을-기다리는-동안-설정이-바뀌면). B만 전달|
 
@@ -53,11 +51,21 @@ A는 구매가에서 5천 원을 뺀 9만 5천 원을 낸다. 판매가 15만 �
 
 예를 들어 A가 견적을 기다리는 동안 구독을 해제하면 계산한 55,000원은 그대로여도 알림은 만들지 않는다. [판정 시험](domain/src/test/java/demo/personal/domain/NotificationDecisionTest.java)에서 같은 견적에 회원 상태만 바꿔 확인한다.
 
-## 전달 실패가 계산을 다시 일으키지 않도록
+## A의 알림은 언제 다시 보낼까?
 
-[Notifications](application/src/main/java/demo/personal/application/Notifications.java)는 평가 결과와 전달 대기 목록을 분리한다. 전달 대상이 없는 회원은 대기 목록에 들어오지 않는다. 대상은 있지만 전송 함수가 `false`를 반환하면 그 건만 남기고 다음 회원으로 넘어간다.
+A의 첫 전송은 실패하도록 설정한다. 두 번째 실행에서는 A의 할인액만 구매가보다 1원 높인다.
 
-[전달 시험](application/src/test/java/demo/personal/application/NotificationsTest.java#L36)에서는 B에게 먼저 전달한 뒤 실패한 A만 다시 보낸다. [전송 중 예외가 발생해도](application/src/test/java/demo/personal/application/NotificationsTest.java#L73) 같은 원칙을 적용한다. 같은 견적을 다시 받아도 완료한 알림은 그대로 둔다. [A의 견적에 B의 정보를 붙이면](application/src/test/java/demo/personal/application/NotificationsTest.java#L20) 최초 평가와 재수신 모두 거절한다.
+```sh
+java Demo.java member 5000 50000 0 1
+java Demo.java member 100001 50000 0 1
+```
+
+|A 할인액|처리 순서|
+|---|---|
+|5,000원|A 실패 → B 완료 → A 완료|
+|100,001원|[A 견적 거절](demo/src/test/java/demo/personal/demo/DemoApplicationTest.java#L99) → B만 완료|
+
+[전달 대기 목록](application/src/main/java/demo/personal/application/Notifications.java#L36)에는 적격 견적만 들어간다. [전송 실패](application/src/test/java/demo/personal/application/NotificationsTest.java#L36)나 [전송 중 예외](application/src/test/java/demo/personal/application/NotificationsTest.java#L73)가 발생하면 해당 건만 남긴다. [A의 견적에 B의 정보를 붙이면](application/src/test/java/demo/personal/application/NotificationsTest.java#L20) 최초 평가와 재수신 모두 거절한다.
 
 <details>
 <summary>기본값으로 전체 시험과 실행 파일 확인</summary>

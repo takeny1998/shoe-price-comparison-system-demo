@@ -30,7 +30,7 @@ jobs:
       - name: 첫 실행과 구매시장 추가, 회원별 전달, 가격 변경 이력 확인
         shell: bash
         run: |
-          printf '9\n\n\n\n7\n-1\n\n\n2\n\n3\n\n10\n0\n120000\n164999\n11\n\n\n\n0\n' | java Demo.java | tee "$RUNNER_TEMP/menu.log"
+          printf '9\n\n\n\n7\n-1\n\n\n2\n\n3\n\n10\n0\n120000\n164999\n11\n\n120000\n\n11\n\n\n\n0\n' | java Demo.java | tee "$RUNNER_TEMP/menu.log"
           grep -F '0원을 포함해' "$RUNNER_TEMP/menu.log"
           grep -F '구독하려면 1' "$RUNNER_TEMP/menu.log"
           grep -F '첫 전달 실패는 1' "$RUNNER_TEMP/menu.log"
@@ -41,6 +41,8 @@ jobs:
           grep -F '판매 164,999원 − 구매 120,000원 = 차액 44,999원' "$RUNNER_TEMP/menu.log"
           grep -F '회원 A  할인 5,000원 · 기준 50,000원' "$RUNNER_TEMP/menu.log"
           grep -F '판매 164,999원 − 실구매가 115,000원 = 수익 49,999원 → 최소 수익 미달' "$RUNNER_TEMP/menu.log"
+          grep -F '신규  판매 150,000원 − 구매 120,000원 = 차액 30,000원' "$RUNNER_TEMP/menu.log"
+          grep -F '차액 이력 2건 · 새 기록 1건' "$RUNNER_TEMP/menu.log"
           grep -F '변경 후 260 사이즈 구매가  →  160,000원' "$RUNNER_TEMP/menu.log"
           grep -F '기존  판매 150,000원 − 구매 100,000원 = 차액 50,000원' "$RUNNER_TEMP/menu.log"
           grep -F '차액 이력 1건 · 새 기록 0건' "$RUNNER_TEMP/menu.log"

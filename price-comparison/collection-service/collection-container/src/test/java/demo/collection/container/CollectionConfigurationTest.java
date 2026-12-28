@@ -18,6 +18,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.UUID;
 import javax.sql.DataSource;
 import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
@@ -31,17 +32,54 @@ class CollectionConfigurationTest {
     private final Instant now = Instant.parse("2026-12-05T00:01:00Z");
     private final Clock clock = Clock.fixed(now, ZoneOffset.UTC);
 
+    private AnnotationConfigApplicationContext collectionContext(ValidatorFactory factory) {
+        var context = new AnnotationConfigApplicationContext();
+        context.registerBean(Clock.class, () -> clock);
+        context.registerBean(MessageBus.class, () -> new MemoryMessageBus());
+        context.registerBean(ValidatorFactory.class, () -> factory);
+        context.registerBean(Validator.class, () -> factory.getValidator());
+        context.register(CollectionConfiguration.class);
+        context.refresh();
+        return context;
+    }
+
+    @Test
+    void distinguishesUnidentifiedInputFromAStaleApproval() {
+        try (var factory = Validation.byDefaultProvider().configure()
+                .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
+             var context = collectionContext(factory)) {
+            var sql = new JdbcTemplate(context.getBean(DataSource.class));
+            var service = context.getBean(CollectionApplicationService.class);
+            var approvals = context.getBean(CollectionMessageListener.class);
+            var flow = UUID.randomUUID();
+            var id = new CollectionId(UUID.randomUUID());
+            service.collect(new CollectionApplicationService.CollectionCommand(flow, id, new ProductMarketId("A", "001"),
+                    TradeType.BUYING, new Money(BigDecimal.TEN), now, now.plusSeconds(60)));
+            var request = new CollectionMessageListener.ApprovalRequest(flow, UUID.randomUUID(),
+                    new ReplacementId(UUID.randomUUID()), id, 0);
+            assertAll(
+                    () -> assertThrows(ConstraintViolationException.class, () -> approvals.approveReplacement(request)),
+                    () -> assertEquals(List.of(), sql.queryForList("select status from replacement_approval", String.class)),
+                    () -> assertEquals(0, sql.queryForObject("select count(*) from replacement_outbox", Integer.class)));
+
+            service.updateItem(new CollectionApplicationService.UpdateItemCommand(
+                    flow, id, new ItemId(UUID.randomUUID())));
+            service.updateItem(new CollectionApplicationService.UpdateItemCommand(
+                    UUID.randomUUID(), id, new ItemId(UUID.randomUUID())));
+            assertEquals(2, service.findCollection(id).orElseThrow().revision());
+            var stale = new CollectionMessageListener.ApprovalRequest(flow, UUID.randomUUID(),
+                    new ReplacementId(UUID.randomUUID()), id, 1);
+            approvals.approveReplacement(stale);
+            assertEquals(List.of("FAILED"), sql.queryForList("select status from replacement_approval", String.class));
+            assertEquals(3, sql.queryForObject("select count(*) from replacement_outbox", Integer.class));
+        }
+    }
+
     @Test
     void rollsBackIdentificationAndApprovalWhenPublicationCannotBeStored() {
         try (var factory = Validation.byDefaultProvider().configure()
                 .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
-             var context = new AnnotationConfigApplicationContext()) {
-            context.registerBean(Clock.class, () -> clock);
-            context.registerBean(MessageBus.class, () -> new MemoryMessageBus());
-            context.registerBean(ValidatorFactory.class, () -> factory);
-            context.registerBean(Validator.class, () -> factory.getValidator());
-            context.register(CollectionConfiguration.class);
-            context.refresh();
+             var context = collectionContext(factory)) {
             var sql = new JdbcTemplate(context.getBean(DataSource.class));
             var service = context.getBean(CollectionApplicationService.class);
             assertThrows(ConstraintViolationException.class, () -> service.collect(null));

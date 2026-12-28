@@ -241,4 +241,31 @@ class MarketConfigurationTest {
             assertEquals(0, sql.queryForObject("select count(*) from profit", Integer.class));
         }
     }
+
+    private MarketMessageListener.UpdateRequest updateRequest(long revision, Instant validUntil) {
+        return new MarketMessageListener.UpdateRequest(UUID.randomUUID(), UUID.randomUUID(),
+                new ReplacementId(UUID.randomUUID()), new ProductId(UUID.randomUUID()), revision,
+                "A", new ItemId(UUID.randomUUID()), TradeType.BUYING,
+                new Money(BigDecimal.TEN), now, validUntil);
+    }
+
+    @Test
+    void rejectsInvalidUpdateRevisionAndPeriodBeforeWriting() {
+        try (var context = marketContext()) {
+            var sql = new JdbcTemplate(context.getBean(DataSource.class));
+            var listener = context.getBean(MarketMessageListener.class);
+            assertAll(
+                    () -> assertThrows(ConstraintViolationException.class,
+                            () -> listener.createUpdate(updateRequest(0, now.plusSeconds(60)))),
+                    () -> assertThrows(ConstraintViolationException.class,
+                            () -> listener.createUpdate(updateRequest(-1, now.plusSeconds(60)))),
+                    () -> assertThrows(ConstraintViolationException.class,
+                            () -> listener.createUpdate(updateRequest(1, now))),
+                    () -> assertThrows(ConstraintViolationException.class,
+                            () -> listener.createUpdate(updateRequest(1, now.minusSeconds(1)))),
+                    () -> assertEquals(0, sql.queryForObject("select count(*) from market_item", Integer.class)),
+                    () -> assertEquals(0, sql.queryForObject("select count(*) from market_update", Integer.class)),
+                    () -> assertEquals(0, sql.queryForObject("select count(*) from replacement_outbox", Integer.class)));
+        }
+    }
 }

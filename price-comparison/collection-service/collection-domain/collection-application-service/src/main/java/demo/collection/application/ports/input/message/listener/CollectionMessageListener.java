@@ -4,6 +4,7 @@ import demo.common.domain.valueobject.CollectionId;
 import demo.common.domain.valueobject.ReplacementId;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import java.util.UUID;
 import lombok.Builder;
 
@@ -14,5 +15,5 @@ public interface CollectionMessageListener {
 
     @Builder
     record ApprovalRequest(@NotNull UUID flowId, @NotNull UUID sagaId, @NotNull ReplacementId replacementId,
-                           @NotNull CollectionId collectionId, long revision) {}
+                           @NotNull CollectionId collectionId, @Positive long revision) {}
 }

@@ -36,17 +36,50 @@ class ReplacementConfigurationTest {
     private final Instant now = Instant.parse("2026-12-05T00:01:00Z");
     private final Clock clock = Clock.fixed(now, ZoneOffset.UTC);
 
+    private AnnotationConfigApplicationContext replacementContext(ValidatorFactory factory) {
+        var context = new AnnotationConfigApplicationContext();
+        context.registerBean(Clock.class, () -> clock);
+        context.registerBean(MessageBus.class, () -> new MemoryMessageBus());
+        context.registerBean(ValidatorFactory.class, () -> factory);
+        context.registerBean(Validator.class, () -> factory.getValidator());
+        context.register(ReplacementConfiguration.class);
+        context.refresh();
+        return context;
+    }
+
+    private ReplacementMessageListener.CreationRequest replacementRequest(long revision, Instant validUntil) {
+        return new ReplacementMessageListener.CreationRequest(UUID.randomUUID(),
+                new ProductId(UUID.randomUUID()), new CollectionId(UUID.randomUUID()), revision,
+                "A", TradeType.BUYING, new ItemId(UUID.randomUUID()),
+                new Money(BigDecimal.TEN), now, validUntil);
+    }
+
+    @Test
+    void rejectsInvalidReplacementRevisionAndPeriodBeforeWriting() {
+        try (var factory = Validation.byDefaultProvider().configure()
+                .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
+             var context = replacementContext(factory)) {
+            var sql = new JdbcTemplate(context.getBean(DataSource.class));
+            var listener = context.getBean(ReplacementMessageListener.class);
+            assertAll(
+                    () -> assertThrows(ConstraintViolationException.class,
+                            () -> listener.createReplacement(replacementRequest(0, now.plusSeconds(60)))),
+                    () -> assertThrows(ConstraintViolationException.class,
+                            () -> listener.createReplacement(replacementRequest(-1, now.plusSeconds(60)))),
+                    () -> assertThrows(ConstraintViolationException.class,
+                            () -> listener.createReplacement(replacementRequest(1, now))),
+                    () -> assertThrows(ConstraintViolationException.class,
+                            () -> listener.createReplacement(replacementRequest(1, now.minusSeconds(1)))),
+                    () -> assertEquals(0, sql.queryForObject("select count(*) from replacements", Integer.class)),
+                    () -> assertEquals(0, sql.queryForObject("select count(*) from market_outbox", Integer.class)));
+        }
+    }
+
     @Test
     void keepsSagaAndReplacementInStepAfterFailedApprovalRequest() {
         try (var factory = Validation.byDefaultProvider().configure()
                 .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
-             var context = new AnnotationConfigApplicationContext()) {
-            context.registerBean(Clock.class, () -> clock);
-            context.registerBean(MessageBus.class, () -> new MemoryMessageBus());
-            context.registerBean(ValidatorFactory.class, () -> factory);
-            context.registerBean(Validator.class, () -> factory.getValidator());
-            context.register(ReplacementConfiguration.class);
-            context.refresh();
+             var context = replacementContext(factory)) {
             var sql = new JdbcTemplate(context.getBean(DataSource.class));
             var listener = context.getBean(ReplacementMessageListener.class);
             assertThrows(ConstraintViolationException.class, () -> listener.createReplacement(null));

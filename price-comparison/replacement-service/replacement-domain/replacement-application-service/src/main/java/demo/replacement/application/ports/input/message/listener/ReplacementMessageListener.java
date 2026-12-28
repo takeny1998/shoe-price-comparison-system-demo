@@ -12,6 +12,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -32,12 +33,17 @@ public interface ReplacementMessageListener {
     void onReplacementFailed(@NotNull @Valid ApprovalResponse response);
 
     @Builder
-    record CreationRequest(@NotNull UUID flowId, @NotNull ProductId productId, @NotNull CollectionId collectionId, long revision,
+    record CreationRequest(@NotNull UUID flowId, @NotNull ProductId productId, @NotNull CollectionId collectionId, @Positive long revision,
                            @NotBlank String marketCode, @NotNull TradeType tradeType, @NotNull ItemId itemId, @NotNull Money price,
                            @NotNull Instant collectedAt, @NotNull Instant validUntil) {
         @AssertTrue(message = "교체 회차의 가격은 양수여야 합니다.")
         public boolean isPricePositive() {
             return price == null || price.isPositive();
+        }
+
+        @AssertTrue(message = "유효 시각은 수집 시각보다 늦어야 합니다.")
+        public boolean isValidityPeriodOrdered() {
+            return validUntil == null || collectedAt == null || validUntil.isAfter(collectedAt);
         }
     }
 

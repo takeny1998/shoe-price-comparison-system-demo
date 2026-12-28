@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.Builder;
@@ -22,12 +23,17 @@ public interface MarketMessageListener {
 
     @Builder
     record UpdateRequest(@NotNull UUID flowId, @NotNull UUID sagaId, @NotNull ReplacementId replacementId,
-                         @NotNull ProductId productId, long revision, @NotBlank String marketCode,
+                         @NotNull ProductId productId, @Positive long revision, @NotBlank String marketCode,
                          @NotNull ItemId itemId, @NotNull TradeType tradeType, @NotNull Money price,
                          @NotNull Instant collectedAt, @NotNull Instant validUntil) {
         @AssertTrue(message = "가격은 양수여야 합니다.")
         public boolean isPricePositive() {
             return price == null || price.isPositive();
+        }
+
+        @AssertTrue(message = "유효 시각은 수집 시각보다 늦어야 합니다.")
+        public boolean isValidityPeriodOrdered() {
+            return validUntil == null || collectedAt == null || validUntil.isAfter(collectedAt);
         }
     }
 

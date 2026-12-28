@@ -61,6 +61,8 @@ class ReplacementUpdateSagaTest {
         var request = original(SagaStatus.STARTED, null);
         saga.rollback(new UpdateResponse(sagaId, replacement.replacementId(), null, UpdateStatus.FAILED, List.of("실패")));
         assertEquals(ReplacementStatus.CANCELLED, replacement.status());
+        assertEquals(List.of("실패"), replacement.failureMessages());
+        verify(repository).save(replacement);
         verify(market).updateSaga(request, SagaStatus.COMPENSATED, null);
         verify(market, never()).saveCancellationOutboxMessage(any(), any(), any(), any());
         verifyNoInteractions(collection);
@@ -89,6 +91,7 @@ class ReplacementUpdateSagaTest {
         when(collection.getSaga(sagaId)).thenReturn(approval);
         var response = new UpdateResponse(sagaId, replacement.replacementId(), updateId, UpdateStatus.CANCELLED, List.of());
         saga.rollback(response);
+        assertEquals(List.of("거절"), replacement.failureMessages());
         verify(market).updateSaga(request, SagaStatus.COMPENSATED, updateId);
         verify(market).updateSaga(cancellation, SagaStatus.COMPENSATED, null);
         verify(collection).updateSaga(approval, SagaStatus.COMPENSATED);
@@ -129,5 +132,21 @@ class ReplacementUpdateSagaTest {
         verifyNoInteractions(repository);
         verify(market, never()).updateSaga(any(), any(), any());
         verify(collection, never()).saveApprovalOutboxMessage(any(), any(), any(), any());
+    }
+
+    @Test
+    void rejectsCancellationForAnotherPriceChangeBeforeClosingAnyRequest() {
+        original(SagaStatus.COMPENSATING, updateId);
+        domain.updateReplacement(replacement);
+        domain.startReplacementCancellation(replacement, List.of("승인 거절"));
+        var other = new UpdateResponse(sagaId, replacement.replacementId(), UUID.randomUUID(),
+                UpdateStatus.CANCELLED, List.of());
+
+        assertThrows(ReplacementDomainException.class, () -> saga.rollback(other));
+
+        assertEquals(ReplacementStatus.CANCELLING, replacement.status());
+        assertEquals(List.of("승인 거절"), replacement.failureMessages());
+        verifyNoInteractions(repository, collection);
+        verify(market, never()).updateSaga(any(), any(), any());
     }
 }

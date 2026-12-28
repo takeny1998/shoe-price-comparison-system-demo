@@ -37,7 +37,7 @@
 <text x="687" y="326.12" text-anchor="middle" font-size="18" class="guard">[실패]</text>
 <rect x="420" y="305" width="240" height="68" rx="10" fill="#fff" stroke="#2d3142" stroke-width="1.5"/>
 <text x="540" y="333.8" text-anchor="middle" font-size="20" class="">실패 사유 기록</text>
-<text x="540" y="357.8" text-anchor="middle" font-size="20" class="">교체 취소</text>
+<text x="540" y="357.8" text-anchor="middle" font-size="20" class="">즉시 교체 취소</text>
 <path d="M420 339H402" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <circle cx="390" cy="339" r="12" stroke="#2d3142" fill="white" stroke-width="2"/>
 <circle cx="390" cy="339" r="8" fill="#2d3142"/>
@@ -58,7 +58,7 @@
 <path d="M184 530V600H420" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <text x="313" y="586.12" text-anchor="middle" font-size="18" class="guard">[거절]</text>
 <rect x="420" y="566" width="240" height="68" rx="10" fill="#fff" stroke="#2d3142" stroke-width="1.5"/>
-<text x="540" y="594.8" text-anchor="middle" font-size="20" class="">거절 사유 기록</text>
+<text x="540" y="594.8" text-anchor="middle" font-size="20" class="">승인 거절 사유 저장</text>
 <text x="540" y="618.8" text-anchor="middle" font-size="20" class="">시장에 취소 요청</text>
 <path d="M660 600H700V511H896V531" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <path d="M762 600l134 -69 134 69 -134 69Z" fill="white" stroke="#4f5d75" stroke-width="2"/>
@@ -76,7 +76,7 @@
 <path d="M878 819H700V806H660" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <text x="842" y="849.78" text-anchor="middle" font-size="17" class="guard">취소 완료 응답</text>
 <rect x="420" y="772" width="240" height="68" rx="10" fill="#fff" stroke="#2d3142" stroke-width="1.5"/>
-<text x="540" y="800.8" text-anchor="middle" font-size="20" class="">보상 완료 기록</text>
+<text x="540" y="800.8" text-anchor="middle" font-size="20" class="">변경 ID와 응답 확인</text>
 <text x="540" y="824.8" text-anchor="middle" font-size="20" class="">교체 취소</text>
 <path d="M540 840V861" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <circle cx="540" cy="873" r="12" stroke="#2d3142" fill="white" stroke-width="2"/>
@@ -89,7 +89,7 @@
 <path d="M660 946H765" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <rect x="765" y="912" width="262" height="68" rx="10" fill="#fff" stroke="#2d3142" stroke-width="1.5"/>
 <text x="896" y="940.8" text-anchor="middle" font-size="20" class="">가격 변경 확정과</text>
-<text x="896" y="964.8" text-anchor="middle" font-size="20" class="">비교 의무를 함께 저장</text>
+<text x="896" y="964.8" text-anchor="middle" font-size="20" class="">비교 요청을 함께 저장</text>
 <path d="M896 980V1005" fill="none" stroke="#4f5d75" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <rect x="765" y="1005" width="262" height="68" rx="10" fill="#fff" stroke="#2d3142" stroke-width="1.5"/>
 <text x="896" y="1033.8" text-anchor="middle" font-size="20" class="">유효 가격 비교</text>

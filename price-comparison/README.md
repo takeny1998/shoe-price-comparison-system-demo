@@ -10,7 +10,7 @@
 |④ 취소 후 260 구매가|12만 원 유지|10만 원 복원|
 |판매가 15만 원|**차액 3만 원**|**차액 5만 원**|
 
-1번에서 첫 요청을 취소할 때는 12만 원이 이미 승인됐다. 3번에서는 같은 12만 원을 한 번 더 수집하되 아직 사이즈를 지정하지 않는다. 두 번째 요청의 근거는 오래됐지만 시장에는 그 요청의 가격이 남아 있다. [실행 기록](../docs/replay.md)
+1번에서 첫 요청을 취소할 때는 12만 원이 이미 승인됐다. 3번에서는 같은 12만 원을 한 번 더 수집하되 아직 사이즈를 지정하지 않는다. 두 번째 요청의 근거는 오래됐지만 시장에는 그 요청의 가격이 남아 있다. [실행 기록](../docs/replay.md#늦은-승인과-복원)
 
 <picture>
   <source media="(max-width: 600px)" srcset="../docs/price-cancellation.svg">
@@ -41,7 +41,9 @@ if (!item.updateId().equals(update.updateId())) {
 
 [260 → 265 → 270 → 260에서 마지막 정정을 취소하면](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L383) 270이 다시 활성화된다. 260에는 두 번째 변경 당시의 [비활성 상태와 변경 ID](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/entity/Item.java#L71)가 복원된다.
 
-[시장에 취소 요청을 보내기 직전](demo/src/main/java/demo/PriceWalkthrough.java#L192)에 교체를 조회하면 ‘취소 중’(`CANCELLING`)이다. [시장을 거쳐 응답을 받는 지점](demo/src/test/java/demo/DemoRuntimeTest.java#L97)에서 멈춰 보자. 시장은 이미 처리를 마쳤지만 교체는 아직 기다린다. 응답을 전달하면 ‘취소 완료’(`CANCELLED`)로 바뀐다.
+[시장에서 가격 반영을 거절하면](replacement-service/replacement-domain/replacement-application-service/src/test/java/demo/replacement/application/ReplacementUpdateSagaTest.java#L60) 되돌릴 가격이 없으므로 바로 교체를 취소한다. 이미 반영한 가격의 승인이 거절되면 [시장의 응답을 기다린다](demo/src/main/java/demo/PriceWalkthrough.java#L192).
+
+[취소 응답 전달 직전](demo/src/test/java/demo/DemoRuntimeTest.java#L97)에 멈춰 보자. 시장 처리가 끝났어도 교체는 취소 중(`CANCELLING`)이다. [원래 변경과 응답을 대조한 뒤](replacement-service/replacement-domain/replacement-application-service/src/main/java/demo/replacement/application/ReplacementUpdateSaga.java#L62) 취소 완료(`CANCELLED`)로 바뀐다.
 
 ## 어느 시장의 가격이 먼저 도착할까?
 
@@ -229,7 +231,7 @@ sh ../mvnw -B -ntp -pl demo -am -Dtest=DemoRuntimeTest#lateApprovalCannotUndoThe
 
 - 조회는 [과거 차액도 포함](#구매가가-올랐는데-왜-차액이-남을까)한다. 지금 거래할 수 있는지는 별도로 확인해야 한다.
 - [수집](collection-service/collection-container/src/test/java/demo/collection/container/CollectionConfigurationTest.java)·[교체](replacement-service/replacement-container/src/test/java/demo/replacement/container/ReplacementConfigurationTest.java)·[시장](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java) 시험은 실제 저장 제약을 이용해 롤백을 확인하므로 제약 위반 로그가 출력된다. 지연 승인은 단일 프로세스에서 전달 순서를 조절한 사례다. 다중 실행기 경합이나 운영 MySQL 실행계획은 검증하지 않는다.
-- [교체 응답 시험](replacement-service/replacement-domain/replacement-application-service/src/test/java/demo/replacement/application/ReplacementUpdateSagaTest.java)에서는 저장소와 발행 대기함 도우미를 모의 객체로 바꿔 사가 상태와 재수신 시의 효과를 확인한다.
+- [교체 응답 시험](replacement-service/replacement-domain/replacement-application-service/src/test/java/demo/replacement/application/ReplacementUpdateSagaTest.java#L82)은 모의 저장소로 같은 보상 응답이 두 번 와도 교체를 한 번만 저장하는지 확인한다.
 - 종료하면 데이터가 사라진다. 자동 재시도와 재시작 복구는 제공하지 않는다. 실행기는 발행·소비 실패와 [비교 실패](demo/src/test/java/demo/DemoRuntimeTest.java#L201)를 확인하면 차액을 표시하기 전에 중단한다. 발행 중 예외가 발생하면 남은 메시지는 그 실행에서 보내지 않는다.
 
 구매가 10만 원과 판매가 15만 원에 회원별 혜택을 적용하는 과정은 [개인화 데모](../personalized-profit/README.md)에서 독립적으로 실행한다.

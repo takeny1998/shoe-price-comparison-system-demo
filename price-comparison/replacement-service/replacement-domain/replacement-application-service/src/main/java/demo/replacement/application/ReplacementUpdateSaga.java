@@ -45,41 +45,46 @@ public class ReplacementUpdateSaga implements SagaStep<UpdateResponse> {
     @Override
     @Transactional
     public void rollback(final UpdateResponse response) {
-        final MarketOutboxMessage saga = getUpdateSaga(response);
+        final MarketOutboxMessage updateRequest = getUpdateSaga(response);
         if (response.status() == UpdateStatus.CANCELLED) {
-            if (!Objects.equals(saga.updateId(), response.updateId())) {
-                throw new ReplacementDomainException("시장 보상 응답의 변경 ID가 원래 변경과 일치하지 않습니다.");
-            }
-            final MarketOutboxMessage cancellation = market.getSaga(response.sagaId(), MarketOutboxMessage.CANCELLATION);
-            final CollectionOutboxMessage approval = collection.getSaga(response.sagaId());
-            if (saga.sagaStatus() == SagaStatus.COMPENSATED
-                    && cancellation.sagaStatus() == SagaStatus.COMPENSATED
-                    && approval.sagaStatus() == SagaStatus.COMPENSATED) {
-                return;
-            }
-            if (saga.sagaStatus() != SagaStatus.COMPENSATING
-                    || cancellation.sagaStatus() != SagaStatus.COMPENSATING
-                    || approval.sagaStatus() != SagaStatus.COMPENSATING) {
-                throw new ReplacementDomainException("시장 보상 응답을 처리할 수 있는 사가 단계가 아닙니다.");
-            }
-            final ReplacementCancelledEvent event = domain.cancelReplacement(
-                    repository.getById(response.replacementId()), response.failures());
-            repository.save(event.replacement());
-            market.updateSaga(saga, SagaStatus.COMPENSATED, response.updateId());
-            market.updateSaga(cancellation, SagaStatus.COMPENSATED, null);
-            collection.updateSaga(approval, SagaStatus.COMPENSATED);
+            completeCompensation(updateRequest, response);
             return;
         }
-        if (saga.sagaStatus() != SagaStatus.STARTED) {
-            if (Objects.equals(saga.updateId(), response.updateId()) && wasRejectedByMarket(saga)) {
-                return;
-            }
+        if (updateRequest.sagaStatus() == SagaStatus.STARTED) {
+            cancelReplacement(updateRequest, response);
+            return;
+        }
+        if (!Objects.equals(updateRequest.updateId(), response.updateId()) || !wasRejectedByMarket(updateRequest)) {
             throw new ReplacementDomainException("기존 시장 사가 결과와 변경 실패 응답이 일치하지 않습니다.");
         }
+    }
+
+    private void completeCompensation(final MarketOutboxMessage updateRequest, final UpdateResponse response) {
+        if (!Objects.equals(updateRequest.updateId(), response.updateId())) {
+            throw new ReplacementDomainException("시장 보상 응답의 변경 ID가 원래 변경과 일치하지 않습니다.");
+        }
+        final MarketOutboxMessage cancellation = market.getSaga(response.sagaId(), MarketOutboxMessage.CANCELLATION);
+        final CollectionOutboxMessage approval = collection.getSaga(response.sagaId());
+        if (updateRequest.sagaStatus() == SagaStatus.COMPENSATED
+                && cancellation.sagaStatus() == SagaStatus.COMPENSATED
+                && approval.sagaStatus() == SagaStatus.COMPENSATED) {
+            return;
+        }
+        if (updateRequest.sagaStatus() != SagaStatus.COMPENSATING
+                || cancellation.sagaStatus() != SagaStatus.COMPENSATING
+                || approval.sagaStatus() != SagaStatus.COMPENSATING) {
+            throw new ReplacementDomainException("시장 보상 응답을 처리할 수 있는 사가 단계가 아닙니다.");
+        }
+        cancelReplacement(updateRequest, response);
+        market.updateSaga(cancellation, SagaStatus.COMPENSATED, null);
+        collection.updateSaga(approval, SagaStatus.COMPENSATED);
+    }
+
+    private void cancelReplacement(final MarketOutboxMessage updateRequest, final UpdateResponse response) {
         final ReplacementCancelledEvent event = domain.cancelReplacement(
                 repository.getById(response.replacementId()), response.failures());
         repository.save(event.replacement());
-        market.updateSaga(saga, SagaStatus.COMPENSATED, response.updateId());
+        market.updateSaga(updateRequest, SagaStatus.COMPENSATED, response.updateId());
     }
 
     private boolean wasRejectedByMarket(final MarketOutboxMessage saga) {

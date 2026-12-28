@@ -1,5 +1,6 @@
 package demo.market.domain;
 
+import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.TradeType;
 import demo.market.domain.entity.Comparison;
@@ -11,7 +12,9 @@ import demo.market.domain.event.ComparisonFailedEvent;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -26,24 +29,21 @@ public final class ComparisonDomainServiceImpl implements ComparisonDomainServic
             return ComparisonFailedEvent.builder().comparison(comparison).createdAt(now).failureMessages(failures).build();
         }
         comparison.initialize(now);
-        final List<Item> buying = new ArrayList<>();
+        final Map<ItemId, List<Item>> buyingByItemId = new HashMap<>();
         final List<Item> selling = new ArrayList<>();
         for (final Item item : current) {
             if (!item.active() || !item.validUntil().isAfter(now)) {
                 continue;
             }
             if (item.tradeType() == TradeType.BUYING) {
-                buying.add(item);
+                buyingByItemId.computeIfAbsent(item.itemId(), id -> new ArrayList<>()).add(item);
             } else {
                 selling.add(item);
             }
         }
         final List<Profit> profits = new ArrayList<>();
         for (final Item sell : selling) {
-            for (final Item buy : buying) {
-                if (!sell.itemId().equals(buy.itemId())) {
-                    continue;
-                }
+            for (final Item buy : buyingByItemId.getOrDefault(sell.itemId(), List.of())) {
                 final Money amount = sell.price().subtract(buy.price());
                 if (amount.isPositive()) {
                     profits.add(comparison.constructProfit(buy, sell, amount));

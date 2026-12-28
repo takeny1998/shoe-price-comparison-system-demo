@@ -167,7 +167,7 @@ java Demo.java sale-before-resize 100000 150000
 java Demo.java history 100000 120000 150000
 ```
 
-[가격 비교](../price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L31)는 유효한 가격을 고르고 [이력 조회](../price-comparison/market-service/market-data-access/src/main/java/demo/market/dataaccess/repository/ComparisonJpaRepository.java#L13)는 같은 사이즈에 기록된 차액을 모두 보여 준다.
+[가격 비교](../price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L34)는 유효한 가격을 고르고 [이력 조회](../price-comparison/market-service/market-data-access/src/main/java/demo/market/dataaccess/repository/ComparisonJpaRepository.java#L13)는 같은 사이즈에 기록된 차액을 모두 보여 준다.
 
 ```text
   첫 구매 수집 · 기존  판매 150,000원 − 구매 100,000원 = 차액 50,000원

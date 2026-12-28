@@ -53,7 +53,7 @@ if (!item.updateId().equals(update.updateId())) {
 |8|판매가 15만 원|구매가 10만 원|차액 5만 원|
 |6|구매가 10만 원|판매가 15만 원|구매가가 12시에 만료되어 0건|
 
-수집 시각은 구매가 11시 59분 30초, 판매가 11시 59분 55초로 고정한다. 8번은 더 일찍 수집한 구매가가 늦게 도착한다. [도착 순서 시험](demo/src/test/java/demo/DemoRuntimeTest.java)과 [유효기간 및 양수 차액 판단](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L22)을 함께 볼 수 있다.
+수집 시각은 구매가 11시 59분 30초, 판매가 11시 59분 55초로 고정한다. 8번은 더 일찍 수집한 구매가가 늦게 도착한다. [도착 순서 시험](demo/src/test/java/demo/DemoRuntimeTest.java)과 [유효기간 및 양수 차액 판단](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L25)을 함께 볼 수 있다.
 
 <details>
 <summary>4번 · 12번 · 가격을 다시 수집하지 않고 260에서 265로 고치기</summary>
@@ -139,7 +139,7 @@ sh ../mvnw -B -ntp -pl market-service/market-container -am -Dsurefire.failIfNoSp
 |2번 · 처음과 같은 시장|3만 원|없음|
 |9번 · 다른 시장|5만 원, 3만 원|5만 원|
 
-[실행기에서 두 번째 시장을 지정](demo/src/main/java/demo/PriceWalkthrough.java#L121)하면 [수집 저장소](collection-service/collection-data-access/src/main/java/demo/collection/dataaccess/adapter/ProductRepositoryImpl.java#L24)는 시장·상품 코드·거래 방향으로 두 상품을 구분한다. [가격비교](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L42)는 같은 사이즈에 연결된 구매가를 각각 판매가와 비교한다.
+[실행기에서 두 번째 시장을 지정](demo/src/main/java/demo/PriceWalkthrough.java#L121)하면 [수집 저장소](collection-service/collection-data-access/src/main/java/demo/collection/dataaccess/adapter/ProductRepositoryImpl.java#L24)는 시장·상품 코드·거래 방향으로 두 상품을 구분한다. [가격비교](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L46)는 판매가마다 [같은 품목의 모든 구매가](market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/ComparisonDomainServiceImplTest.java#L78)를 비교한다.
 
 이 실험에서 새 시장은 기존 수집 명령 형식으로 입력할 수 있다. [두 시장이 모두 남는지 검사하는 시험](demo/src/test/java/demo/DemoRuntimeTest.java#L171)을 실행해 볼 수 있다. 실제 시장의 외부 조회와 상품 표기 변환은 이 데모에서 다루지 않는다.
 
@@ -171,7 +171,7 @@ sh ../mvnw -B -ntp -pl market-service/market-container -am -Dsurefire.failIfNoSp
 
 |변경할 내용|먼저 확인할 코드|
 |---|---|
-|만료된 구매가를 제외하는 기준|[유효기간 검사](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L32)|
+|만료된 구매가를 제외하는 기준|[유효기간 검사](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L35)|
 |조회 입력과 응답에 필요한 값|[조회 요청](market-service/market-domain/market-application-service/src/main/java/demo/market/application/ports/input/handler/query/ProfitQueryHandler.java) → [응용 서비스](market-service/market-domain/market-application-service/src/main/java/demo/market/application/ProfitApplicationService.java#L17)|
 |상품별 조회가 저장소에 요구하는 기능|[저장소 포트](market-service/market-domain/market-application-service/src/main/java/demo/market/application/ports/output/repository/ProfitRepository.java) → [구현](market-service/market-data-access/src/main/java/demo/market/dataaccess/adapter/ProfitRepositoryImpl.java)|
 |한 상품의 차액만 가져오는 조건|[고정 조회문](market-service/market-data-access/src/main/java/demo/market/dataaccess/repository/ComparisonJpaRepository.java#L13)|

@@ -28,8 +28,12 @@ class ComparisonDomainServiceImplTest {
     private final UpdateId trigger = new UpdateId(UUID.randomUUID());
 
     private Item price(ItemId id, TradeType type, int value, boolean active, Instant expiry) {
+        return price(id, type, value, active, expiry, type.name());
+    }
+
+    private Item price(ItemId id, TradeType type, int value, boolean active, Instant expiry, String market) {
         return Item.builder().id(new MarketItemId(UUID.randomUUID())).itemId(id).productId(new ProductId(UUID.randomUUID()))
-                .updateId(new UpdateId(UUID.randomUUID())).marketCode(type.name()).tradeType(type)
+                .updateId(new UpdateId(UUID.randomUUID())).marketCode(market).tradeType(type)
                 .collectedAt(now.minusSeconds(5)).validUntil(expiry).active(active)
                 .price(new Money(BigDecimal.valueOf(value))).build();
     }
@@ -68,5 +72,29 @@ class ComparisonDomainServiceImplTest {
         assertInstanceOf(ComparisonCompletedEvent.class, service.compare(empty, List.of()));
         assertEquals(ComparisonStatus.COMPLETED, empty.resolvedStatus());
         assertTrue(empty.profits().isEmpty());
+    }
+
+    @Test
+    void pairsEveryMarketOnlyWithinTheSameItemAfterIdentificationChanges() {
+        var oldKey = new ItemId(UUID.randomUUID());
+        var sellOnly = new ItemId(UUID.randomUUID());
+        var future = now.plusSeconds(1);
+        var prices = List.of(
+                price(key, TradeType.BUYING, 100, true, future, "구매1"),
+                price(oldKey, TradeType.BUYING, 80, true, future, "구매2"),
+                price(key, TradeType.BUYING, 120, true, future, "구매3"),
+                price(new ItemId(key.value()), TradeType.SELLING, 150, true, future, "판매1"),
+                price(sellOnly, TradeType.SELLING, 200, true, future, "판매2"),
+                price(oldKey, TradeType.SELLING, 140, true, future, "판매3"),
+                price(key, TradeType.SELLING, 130, true, future, "판매4"));
+
+        var profits = service.compare(round(List.of(key, oldKey, sellOnly)), prices).comparison().profits();
+
+        assertEquals(List.of("구매1", "구매3", "구매2", "구매1", "구매3"),
+                profits.stream().map(profit -> profit.buyingMarketCode()).toList());
+        assertEquals(List.of("판매1", "판매1", "판매3", "판매4", "판매4"),
+                profits.stream().map(profit -> profit.sellingMarketCode()).toList());
+        assertEquals(List.of(key, key, oldKey, key, key),
+                profits.stream().map(profit -> profit.itemId()).toList());
     }
 }

@@ -9,7 +9,7 @@
 |변경 전|10만 원|5만 원|
 |변경 후|12만 원|3만 원|
 
-[실행 기록](docs/replay.md#구매가-변경과-차액-이력) · [비교 조건](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L31) · [판매가 재사용 시험](price-comparison/market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L273)
+[실행 기록](docs/replay.md#구매가-변경과-차액-이력) · [비교 조건](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L34) · [판매가 재사용 시험](price-comparison/market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L273)
 
 **JDK 21**로 저장소 루트에서 실행하세요. 첫 빌드에는 인터넷 연결이 필요합니다.
 
@@ -34,7 +34,7 @@ java Demo.java
 |---|---|---|
 |1 · 2 · 3|승인 순서를 바꾸면 취소 결과가 어떻게 달라질까?|[가격을 되돌리는 조건](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java#L90)|
 |4 · 12|[260에서 265로 정정하기 전에 판매가가 도착하면?](docs/replay.md#사이즈-정정과-판매가-도착-순서)|[식별 변경](price-comparison/collection-service/collection-domain/collection-domain-core/src/main/java/demo/collection/domain/CollectionDomainServiceImpl.java#L46)|
-|5 · 6 · 8|도착 순서와 유효기간 중 무엇이 결과를 바꿀까?|[비교할 가격 선택](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L22)|
+|5 · 6 · 8|도착 순서와 유효기간 중 무엇이 결과를 바꿀까?|[비교할 가격 선택](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L25)|
 |2 · 9|두 번째 구매가가 다른 시장에서 왔다면 첫 가격도 남을까?|[시장 구분과 차액](price-comparison/README.md#구매시장을-하나-더-연결하면)|
 |7|회원 C의 구독을 켜면 누구의 계산이 추가될까?|[회원별 견적](personalized-profit/README.md)|
 |10|공통 차액이 4만 5천 원인데 A는 왜 5만 원을 벌까?|[가격 입력](Demo.java#L49) · [할인 적용](personalized-profit/domain/src/main/java/demo/personal/domain/QuoteRequest.java#L10)|

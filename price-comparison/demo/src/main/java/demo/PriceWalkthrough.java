@@ -138,9 +138,10 @@ final class PriceWalkthrough {
             case PRICE, EXPIRED, HISTORY -> finish("첫 요청", first.flowId());
             case SALE_FIRST -> finish("260 사이즈 구매가", first.flowId());
         }
-        if (scenario == Scenario.LATE || scenario == Scenario.RESTORE || resize) {
+        if (scenario == Scenario.LATE || scenario == Scenario.RESTORE || resize || scenario == Scenario.EXPIRED) {
             var price = demo.items().findActivePrice(first.productId(), original);
-            out.println("취소 후 260 사이즈 구매가  →  " + price
+            String label = scenario == Scenario.EXPIRED ? "시장에 남은" : "취소 후";
+            out.println(label + " 260 사이즈 구매가  →  " + price
                     .map(value -> String.format(Locale.KOREA, "%,d원", value.amount().longValueExact()))
                     .orElse("활성 가격 없음"));
         }

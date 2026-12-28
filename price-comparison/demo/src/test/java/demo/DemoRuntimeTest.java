@@ -272,4 +272,16 @@ class DemoRuntimeTest {
             assertTrue(bytes.toString(StandardCharsets.UTF_8).startsWith("추가 시장 구매가 오류"));
         }
     }
+
+    @Test
+    void showsTheExpiredPurchaseStillRecordedInTheMarket() {
+        var bytes = new ByteArrayOutputStream();
+        try (var output = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
+            assertEquals(0, PriceWalkthrough.run(new String[]{"expired", "95000", "132000"}, output));
+        }
+        var trace = bytes.toString(StandardCharsets.UTF_8);
+        assertTrue(trace.contains("95,000원 수집  (유효 종료 12:00)"), trace);
+        assertTrue(trace.contains("시장에 남은 260 사이즈 구매가  →  95,000원"), trace);
+        assertTrue(trace.contains("260 사이즈  →  차액 0건"), trace);
+    }
 }

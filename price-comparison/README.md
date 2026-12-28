@@ -41,7 +41,7 @@ if (!item.updateId().equals(update.updateId())) {
 
 [260 → 265 → 270 → 260에서 마지막 정정을 취소하면](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L383) 270이 다시 활성화된다. 260에는 두 번째 변경 당시의 [비활성 상태와 변경 ID](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/entity/Item.java#L71)가 복원된다.
 
-[시장에 취소 요청을 보내기 직전](demo/src/main/java/demo/PriceWalkthrough.java#L191)에 교체를 조회하면 ‘취소 중’(`CANCELLING`)이다. [시장을 거쳐 응답을 받는 지점](demo/src/test/java/demo/DemoRuntimeTest.java#L97)에서 멈춰 보자. 시장은 이미 처리를 마쳤지만 교체는 아직 기다린다. 응답을 전달하면 ‘취소 완료’(`CANCELLED`)로 바뀐다.
+[시장에 취소 요청을 보내기 직전](demo/src/main/java/demo/PriceWalkthrough.java#L192)에 교체를 조회하면 ‘취소 중’(`CANCELLING`)이다. [시장을 거쳐 응답을 받는 지점](demo/src/test/java/demo/DemoRuntimeTest.java#L97)에서 멈춰 보자. 시장은 이미 처리를 마쳤지만 교체는 아직 기다린다. 응답을 전달하면 ‘취소 완료’(`CANCELLED`)로 바뀐다.
 
 ## 어느 시장의 가격이 먼저 도착할까?
 
@@ -53,7 +53,7 @@ if (!item.updateId().equals(update.updateId())) {
 |8|판매가 15만 원|구매가 10만 원|차액 5만 원|
 |6|구매가 10만 원|판매가 15만 원|구매가가 12시에 만료되어 0건|
 
-수집 시각은 구매가 11시 59분 30초, 판매가 11시 59분 55초로 고정한다. 8번은 더 일찍 수집한 구매가가 늦게 도착한다. [도착 순서 시험](demo/src/test/java/demo/DemoRuntimeTest.java)과 [유효기간 및 양수 차액 판단](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L25)을 함께 볼 수 있다.
+[8번](demo/src/test/java/demo/DemoRuntimeTest.java#L156)은 먼저 수집한 구매가가 늦게 도착한다. [6번](demo/src/test/java/demo/DemoRuntimeTest.java#L277)은 구매가가 시장에 남아 있어도 [만료 시각부터 비교에서 제외](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L35)한다. [취소로 이전 가격을 복원해도](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L550) 유효기간은 늘어나지 않는다.
 
 <details>
 <summary>4번 · 12번 · 가격을 다시 수집하지 않고 260에서 265로 고치기</summary>
@@ -91,7 +91,7 @@ if (!item.updateId().equals(update.updateId())) {
 |③ 늦은 승인 요청|차수 1은 현재 차수 2와 달라 거절한다. 교체 사가가 첫 변경의 취소를 요청한다.|260을 비활성화한 변경 ID가 두 번째 요청의 것이므로 그대로 둔다.|
 |④ 판매가 도착|두 사이즈의 판매가가 따로 들어온다.|260은 구매가가 없고 265만 15만 원 − 10만 원의 차액을 만든다.|
 
-[12번](../docs/replay.md#사이즈-정정과-판매가-도착-순서)은 ①과 ② 사이에 260 판매가를 받는다. 취소 후 260 구매가는 사라져도 [정정 전 차액의 ID](demo/src/main/java/demo/PriceWalkthrough.java#L241)가 조회된다. [실행 시험](demo/src/test/java/demo/DemoRuntimeTest.java#L223)
+[12번](../docs/replay.md#사이즈-정정과-판매가-도착-순서)은 ①과 ② 사이에 260 판매가를 받는다. 취소 후 260 구매가는 사라져도 [정정 전 차액의 ID](demo/src/main/java/demo/PriceWalkthrough.java#L242)가 조회된다. [실행 시험](demo/src/test/java/demo/DemoRuntimeTest.java#L223)
 
 [두 사이즈의 판매가가 모두 먼저 들어온 경우](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L327)도 확인할 수 있다. 정정한 회차의 비교 대상에는 260과 265가 모두 남고, 활성 구매가가 있는 265에만 차액이 생긴다.
 
@@ -160,7 +160,7 @@ sh ../mvnw -B -ntp -pl market-service/market-container -am -Dsurefire.failIfNoSp
 |2번|구매 10만|구매 16만|판매 15만|없음|
 |11번|구매 10만|판매 15만|구매 16만|기존 5만 원|
 
-두 시장에 남은 가격은 같다. 11번에서는 구매가가 10만 원일 때 생긴 차액을 조회할 수 있다. [실행기](demo/src/main/java/demo/PriceWalkthrough.java#L229)는 가격 변경 전후에 같은 차액 식별자가 보이면 **기존**으로 표시한다. 새 구매가를 12만 원으로 바꾸면 **신규** 3만 원도 나온다. [실행 기록](../docs/replay.md#구매가-변경과-차액-이력) · [검증 코드](demo/src/test/java/demo/DemoRuntimeTest.java#L183)
+두 시장에 남은 가격은 같다. 11번에서는 구매가가 10만 원일 때 생긴 차액을 조회할 수 있다. [실행기](demo/src/main/java/demo/PriceWalkthrough.java#L230)는 가격 변경 전후에 같은 차액 식별자가 보이면 **기존**으로 표시한다. 새 구매가를 12만 원으로 바꾸면 **신규** 3만 원도 나온다. [실행 기록](../docs/replay.md#구매가-변경과-차액-이력) · [검증 코드](demo/src/test/java/demo/DemoRuntimeTest.java#L183)
 
 [11번에서 같은 구매가를 다시 수집하면](../docs/replay.md#5만-원이-두-번-나오면-중복일까) 차액이 한 건 더 생긴다. [같은 변경을 다시 확정하면](market-service/market-domain/market-application-service/src/main/java/demo/market/application/UpdateMessageListenerImpl.java#L75) 비교를 다시 요청하지 않는다.
 

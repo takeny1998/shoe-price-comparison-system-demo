@@ -545,4 +545,34 @@ class MarketConfigurationTest {
                     .map(result -> result.amount().amount().intValueExact()).sorted().toList());
         }
     }
+
+    @Test
+    void restoringAPurchaseDoesNotExtendItsValidity() {
+        try (var context = marketContext()) {
+            var listener = context.getBean(MarketMessageListener.class);
+            var comparisons = context.getBean(ComparisonOutboxScheduler.class);
+            var active = context.getBean(ItemQueryHandler.class);
+            var buyer = new ProductId(UUID.randomUUID());
+            var item = new ItemId(UUID.randomUUID());
+            var first = new MarketMessageListener.UpdateRequest(UUID.randomUUID(), UUID.randomUUID(),
+                    new ReplacementId(UUID.randomUUID()), buyer, 1, "A", item, TradeType.BUYING,
+                    new Money(BigDecimal.valueOf(100_000)), now.minusSeconds(30), now);
+            confirmAndCompare(listener, comparisons, first);
+            var next = price(buyer, item, TradeType.BUYING, 120_000, 20);
+            listener.createUpdate(next);
+            assertEquals(next.price(), active.findActivePrice(buyer, item).orElseThrow());
+
+            listener.cancelUpdate(new MarketMessageListener.CancellationRequest(
+                    next.flowId(), UUID.randomUUID(), next.replacementId()));
+
+            assertEquals(first.price(), active.findActivePrice(buyer, item).orElseThrow());
+            var sale = price(new ProductId(UUID.randomUUID()), item, TradeType.SELLING, 150_000, 5);
+            confirmAndCompare(listener, comparisons, sale);
+            var profits = context.getBean(ProfitQueryHandler.class);
+            assertTrue(profits.find(new ProfitQueryHandler.ProfitQuery(item)).isEmpty());
+            var sql = new JdbcTemplate(context.getBean(DataSource.class));
+            assertEquals(2, sql.queryForObject("select count(*) from comparison_outbox where outbox_status = 'COMPLETED'",
+                    Integer.class));
+        }
+    }
 }

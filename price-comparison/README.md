@@ -138,6 +138,8 @@ sh mvnw -B -ntp -pl market-service/market-container -am -Dsurefire.failIfNoSpeci
 
 두 시장에 남은 가격은 같다. 11번에서는 구매가가 10만 원일 때 생긴 차액을 조회할 수 있다. [실행기](demo/src/main/java/demo/PriceWalkthrough.java#L218)는 가격 변경 전후에 같은 차액 식별자가 보이면 **기존**으로 표시한다. 새 구매가를 12만 원으로 바꾸면 **신규** 3만 원도 나온다. [실행 기록](../docs/replay.md#구매가-변경과-차액-이력) · [검증 코드](demo/src/test/java/demo/DemoRuntimeTest.java#L183)
 
+[11번에서 같은 구매가를 다시 수집하면](../docs/replay.md#5만-원이-두-번-나오면-중복일까) 차액이 한 건 더 생긴다. [같은 변경을 다시 확정하면](market-service/market-domain/market-application-service/src/main/java/demo/market/application/UpdateMessageListenerImpl.java#L75) 비교를 다시 요청하지 않는다.
+
 ## 코드에서 문제를 좁혀 가는 순서
 
 **260을 조회했는데 265의 차액도 나온다면 어디부터 열어야 할까?**

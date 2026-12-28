@@ -282,10 +282,7 @@ class MarketConfigurationTest {
             var sale = price(seller, item, TradeType.SELLING, 150_000, 5);
             var second = price(buyer, item, TradeType.BUYING, 120_000, 1);
             for (var request : List.of(first, sale, second)) {
-                listener.createUpdate(request);
-                listener.confirmUpdate(new MarketMessageListener.ConfirmRequest(
-                        request.flowId(), request.sagaId(), request.replacementId()));
-                comparisons.processOutboxMessage();
+                confirmAndCompare(listener, comparisons, request);
             }
 
             var firstId = updates.findByReplacementId(first.replacementId()).orElseThrow().updateId().value();
@@ -299,6 +296,42 @@ class MarketConfigurationTest {
             assertEquals(List.of(50_000, 30_000), sql.queryForList(
                     "select amount from profit order by buying_price", Integer.class));
         }
+    }
+
+    @Test
+    void recordsANewObservationAtTheSamePriceButNotARepeatedConfirmation() {
+        try (var context = marketContext()) {
+            var listener = context.getBean(MarketMessageListener.class);
+            var comparisons = context.getBean(ComparisonOutboxScheduler.class);
+            var item = new ItemId(UUID.randomUUID());
+            var buyer = new ProductId(UUID.randomUUID());
+            var seller = new ProductId(UUID.randomUUID());
+            var sql = new JdbcTemplate(context.getBean(DataSource.class));
+            confirmAndCompare(listener, comparisons, price(buyer, item, TradeType.BUYING, 100_000, 30));
+            confirmAndCompare(listener, comparisons, price(seller, item, TradeType.SELLING, 150_000, 5));
+            assertEquals(List.of(50_000), sql.queryForList("select amount from profit", Integer.class));
+
+            var confirmation = confirmAndCompare(listener, comparisons,
+                    price(buyer, item, TradeType.BUYING, 100_000, 1));
+            var recorded = sql.queryForList("select id from profit order by id", UUID.class);
+            assertEquals(List.of(50_000, 50_000), sql.queryForList("select amount from profit", Integer.class));
+            assertEquals(2, sql.queryForObject("select count(distinct buying_update_id) from profit", Integer.class));
+
+            listener.confirmUpdate(confirmation);
+            comparisons.processOutboxMessage();
+            assertEquals(recorded, sql.queryForList("select id from profit order by id", UUID.class));
+        }
+    }
+
+    private MarketMessageListener.ConfirmRequest confirmAndCompare(MarketMessageListener listener,
+                                                                  ComparisonOutboxScheduler comparisons,
+                                                                  MarketMessageListener.UpdateRequest request) {
+        listener.createUpdate(request);
+        var confirmation = new MarketMessageListener.ConfirmRequest(
+                request.flowId(), request.sagaId(), request.replacementId());
+        listener.confirmUpdate(confirmation);
+        comparisons.processOutboxMessage();
+        return confirmation;
     }
 
     private MarketMessageListener.UpdateRequest price(ProductId product, ItemId item, TradeType side,

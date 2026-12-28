@@ -228,9 +228,9 @@ final class PriceWalkthrough {
         int added = 0;
         for (var profit : history) {
             if (previous.contains(profit.id())) {
-                out.print("  기존");
+                out.print("  첫 구매 수집 · 기존");
             } else {
-                out.print("  신규");
+                out.print("  두 번째 구매 수집 · 신규");
                 added++;
             }
             showProfit(profit, "구매");

@@ -75,7 +75,7 @@ class Demo {
                 if (mode.equals("markets")) {
                     command.add(ask("추가 시장 구매가", "120000", Input.PRICE));
                 } else if (mode.equals("history")) {
-                    command.add(ask("판매가 도착 후 새 구매가", "160000", Input.PRICE));
+                    command.add(ask("판매가 도착 후 다시 수집한 구매가", "160000", Input.PRICE));
                 } else if (mode.equals("late") || mode.equals("order") || mode.equals("restore")) {
                     command.add(ask("새 구매가", "120000", Input.PRICE));
                 }

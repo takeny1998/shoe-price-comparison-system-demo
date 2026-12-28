@@ -9,6 +9,7 @@ import demo.common.domain.valueobject.TradeType;
 import demo.common.domain.valueobject.UpdateStatus;
 import demo.common.messaging.MemoryMessageBus;
 import demo.common.messaging.MessageBus;
+import demo.replacement.application.outbox.scheduler.market.MarketOutboxScheduler;
 import demo.replacement.application.ports.input.message.listener.ReplacementMessageListener;
 import demo.replacement.application.ports.output.repository.ReplacementRepository;
 import demo.replacement.domain.exception.ReplacementNotFoundException;
@@ -126,6 +127,34 @@ class ReplacementConfigurationTest {
             assertEquals(2, sql.queryForObject(
                     "select count(*) from market_outbox where saga_status='COMPENSATED'", Integer.class));
             assertEquals("COMPENSATED", sql.queryForObject("select saga_status from collection_outbox", String.class));
+        }
+    }
+
+    @Test
+    void recordsUnreadableMarketRequestWithoutAdvancingOrRetryingIt() {
+        try (var factory = Validation.byDefaultProvider().configure()
+                .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
+             var context = replacementContext(factory)) {
+            var sql = new JdbcTemplate(context.getBean(DataSource.class));
+            var listener = context.getBean(ReplacementMessageListener.class);
+            var publisher = context.getBean(MarketOutboxScheduler.class);
+            var bus = context.getBean(MessageBus.class);
+            var first = replacementRequest(1, now.plusSeconds(60));
+            listener.createReplacement(first);
+            sql.update("update market_outbox set payload = ?", "{");
+
+            assertThrows(IllegalStateException.class, publisher::processOutboxMessage);
+            assertEquals("FAILED", sql.queryForObject("select outbox_status from market_outbox", String.class));
+            assertEquals("STARTED", sql.queryForObject("select saga_status from market_outbox", String.class));
+            assertTrue(bus.poll().isEmpty());
+
+            var next = replacementRequest(1, now.plusSeconds(60));
+            listener.createReplacement(next);
+            publisher.processOutboxMessage();
+            assertEquals(next.flowId(), bus.poll().orElseThrow().flowId());
+            assertTrue(bus.poll().isEmpty());
+            assertEquals("FAILED", sql.queryForObject(
+                    "select outbox_status from market_outbox where flow_id = ?", String.class, first.flowId()));
         }
     }
 }

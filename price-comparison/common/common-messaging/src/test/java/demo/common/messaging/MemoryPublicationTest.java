@@ -20,9 +20,10 @@ class MemoryPublicationTest {
     @Test
     void transportFailureReportsFailed() {
         var states = new ArrayList<OutboxStatus>();
-        MemoryPublication.send("회신", (m, state) -> states.add(state), () -> {
-            throw new IllegalStateException("발행 오류");
-        });
+        var failure = new IllegalStateException("발행 오류");
+        var thrown = assertThrows(IllegalStateException.class, () ->
+                MemoryPublication.send("회신", (m, state) -> states.add(state), () -> { throw failure; }));
+        assertSame(failure, thrown);
         assertEquals(List.of(OutboxStatus.FAILED), states);
     }
 }

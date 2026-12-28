@@ -105,7 +105,7 @@ if (!item.updateId().equals(update.updateId())) {
 2. [비교 처리](market-service/market-domain/market-application-service/src/main/java/demo/market/application/ComparisonMessageListenerImpl.java#L38)는 별도 트랜잭션에서 비교 기록과 완료 표시를 함께 저장한다. 초기화가 거절되면 실패로 표시한다.
 3. 저장 도중 예외가 발생하면 비교 트랜잭션이 취소된다. [실행기](market-service/market-domain/market-application-service/src/main/java/demo/market/application/outbox/scheduler/comparison/ComparisonOutboxScheduler.java#L16)가 별도 트랜잭션으로 미처리 건에 실패를 기록한다. [확정 요청을 다시 보내도](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L211) 실패한 비교가 자동으로 재시도되지는 않는다.
 
-수집·교체·시장은 각자 Spring 문맥과 H2 데이터베이스를 사용한다. 영역 사이의 발행 대기함 네 개는 업무 상태와 함께 메시지를 저장한다. 큐에 넣지 못하면 발행 실패가 남고, 큐에 넣은 뒤 소비자가 실패하면 버스가 메시지와 예외를 보관한다. 시장 내부의 다섯 번째 대기함은 변경 ID와 비교 상태만 저장하며 큐를 거치지 않는다.
+수집·교체·시장은 각자 Spring 문맥과 H2 데이터베이스를 사용한다. 영역 사이의 발행 대기함 네 개는 업무 상태와 함께 메시지를 저장한다. 큐에 넣지 못하면 [발행 실패를 기록](replacement-service/replacement-container/src/test/java/demo/replacement/container/ReplacementConfigurationTest.java#L134)하고 [원래 예외를 전달](common/common-messaging/src/main/java/demo/common/messaging/MemoryPublication.java#L16)한다. 큐에 넣은 뒤 소비자가 실패하면 버스가 메시지와 예외를 보관한다. 시장 내부의 다섯 번째 대기함은 변경 ID와 비교 상태만 저장하며 큐를 거치지 않는다.
 
 포트폴리오의 서비스에서는 발송한 알림을 회수할 수 없어 수익 결과와 알림 발행 요청을 함께 확정했다. 이 예제에서는 알림을 발송하지 않으므로 시장 변경과 비교 의무를 함께 저장하는 시점을 되돌릴 수 없는 경계로 정했다. 비교를 시작한 변경의 확정을 요구하고, 다른 시장의 활성 가격까지 개별 승인을 마쳤는지는 검사하지 않는다.
 
@@ -194,6 +194,6 @@ sh mvnw -B -ntp -pl demo -am -Dtest=DemoRuntimeTest#lateApprovalCannotUndoTheCor
 - 조회는 [과거 차액도 포함](#구매가가-올랐는데-왜-차액이-남을까)한다. 지금 거래할 수 있는지는 별도로 확인해야 한다.
 - [수집](collection-service/collection-container/src/test/java/demo/collection/container/CollectionConfigurationTest.java)·[교체](replacement-service/replacement-container/src/test/java/demo/replacement/container/ReplacementConfigurationTest.java)·[시장](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java) 시험은 실제 저장 제약을 이용해 롤백을 확인하므로 제약 위반 로그가 출력된다. 지연 승인은 단일 프로세스에서 전달 순서를 조절한 사례다. 다중 실행기 경합이나 운영 MySQL 실행계획은 검증하지 않는다.
 - [교체 응답 시험](replacement-service/replacement-domain/replacement-application-service/src/test/java/demo/replacement/application/ReplacementUpdateSagaTest.java)에서는 저장소와 발행 대기함 도우미를 모의 객체로 바꿔 사가 상태와 재수신 시의 효과를 확인한다.
-- 종료하면 데이터가 사라진다. 자동 재시도와 재시작 복구는 제공하지 않는다. 실행기는 메시지 소비 실패와 [비교 실패](demo/src/test/java/demo/DemoRuntimeTest.java#L201)를 확인하면 차액을 표시하기 전에 중단한다. 영역 간 발행 대기함 네 개의 성공 여부는 일괄 검사하지 않는다.
+- 종료하면 데이터가 사라진다. 자동 재시도와 재시작 복구는 제공하지 않는다. 실행기는 발행·소비 실패와 [비교 실패](demo/src/test/java/demo/DemoRuntimeTest.java#L201)를 확인하면 차액을 표시하기 전에 중단한다. 발행 중 예외가 발생하면 남은 메시지는 그 실행에서 보내지 않는다.
 
 구매가 10만 원과 판매가 15만 원에 회원별 혜택을 적용하는 과정은 [개인화 데모](../personalized-profit/README.md)에서 독립적으로 실행한다.

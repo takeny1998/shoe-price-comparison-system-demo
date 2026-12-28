@@ -18,11 +18,6 @@ public final class UpdateResponseMemoryListener {
         if (sagaId == null) {
             throw new ReplacementMessagingException("사가 메시지에는 sagaId가 필요합니다.");
         }
-        final ReplacementMessageListener.UpdateResponse response = mapper.toUpdateResponse(message, sagaId);
-        switch (response.status()) {
-            case COMPLETED -> listener.onUpdateCompleted(response);
-            case FAILED -> listener.onUpdateFailed(response);
-            case CANCELLED -> listener.onUpdateCancelled(response);
-        }
+        listener.onUpdateResponse(mapper.toUpdateResponse(message, sagaId));
     }
 }

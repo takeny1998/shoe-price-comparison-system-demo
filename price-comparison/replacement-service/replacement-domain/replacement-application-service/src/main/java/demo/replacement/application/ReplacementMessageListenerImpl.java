@@ -33,27 +33,19 @@ public class ReplacementMessageListenerImpl implements ReplacementMessageListene
     }
 
     @Override
-    public void onUpdateCompleted(final UpdateResponse response) {
-        update.process(response);
+    public void onUpdateResponse(final UpdateResponse response) {
+        switch (response.status()) {
+            case COMPLETED -> update.process(response);
+            case FAILED, CANCELLED -> update.rollback(response);
+        }
     }
 
     @Override
-    public void onUpdateFailed(final UpdateResponse response) {
-        update.rollback(response);
-    }
-
-    @Override
-    public void onUpdateCancelled(final UpdateResponse response) {
-        update.rollback(response);
-    }
-
-    @Override
-    public void onReplacementApproved(final ApprovalResponse response) {
-        approval.process(response);
-    }
-
-    @Override
-    public void onReplacementFailed(final ApprovalResponse response) {
-        approval.rollback(response);
+    public void onApprovalResponse(final ApprovalResponse response) {
+        if (response.approved()) {
+            approval.process(response);
+        } else {
+            approval.rollback(response);
+        }
     }
 }

@@ -4,7 +4,6 @@ import demo.common.domain.valueobject.CollectionId;
 import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ProductId;
-import demo.common.domain.valueobject.ReplacementApprovalStatus;
 import demo.common.domain.valueobject.ReplacementId;
 import demo.common.domain.valueobject.TradeType;
 import demo.common.domain.valueobject.UpdateStatus;
@@ -22,15 +21,9 @@ import org.jspecify.annotations.Nullable;
 public interface ReplacementMessageListener {
     void createReplacement(@NotNull @Valid CreationRequest request);
 
-    void onUpdateCompleted(@NotNull @Valid UpdateResponse response);
+    void onUpdateResponse(@NotNull @Valid UpdateResponse response);
 
-    void onUpdateFailed(@NotNull @Valid UpdateResponse response);
-
-    void onUpdateCancelled(@NotNull @Valid UpdateResponse response);
-
-    void onReplacementApproved(@NotNull @Valid ApprovalResponse response);
-
-    void onReplacementFailed(@NotNull @Valid ApprovalResponse response);
+    void onApprovalResponse(@NotNull @Valid ApprovalResponse response);
 
     @Builder
     record CreationRequest(@NotNull UUID flowId, @NotNull ProductId productId, @NotNull CollectionId collectionId, @Positive long revision,
@@ -50,7 +43,9 @@ public interface ReplacementMessageListener {
     record UpdateResponse(@NotNull UUID sagaId, @NotNull ReplacementId replacementId, @Nullable UUID updateId,
                           @NotNull UpdateStatus status, @NotNull List<String> failures) {
         public UpdateResponse {
-            failures = List.copyOf(failures);
+            if (failures != null) {
+                failures = List.copyOf(failures);
+            }
         }
 
         @AssertTrue(message = "변경 완료 또는 취소 응답에는 변경 ID가 필요합니다.")
@@ -60,9 +55,11 @@ public interface ReplacementMessageListener {
     }
 
     record ApprovalResponse(@NotNull UUID sagaId, @NotNull ReplacementId replacementId,
-                            @NotNull ReplacementApprovalStatus status, @NotNull List<String> failures) {
+                            boolean approved, @NotNull List<String> failures) {
         public ApprovalResponse {
-            failures = List.copyOf(failures);
+            if (failures != null) {
+                failures = List.copyOf(failures);
+            }
         }
     }
 }

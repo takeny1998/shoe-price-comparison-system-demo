@@ -18,14 +18,6 @@ public final class CollectionApprovalResponseMemoryListener {
         if (sagaId == null) {
             throw new ReplacementMessagingException("사가 메시지에는 sagaId가 필요합니다.");
         }
-        if (message.payload().cancellation()) {
-            throw new ReplacementMessagingException("교체 승인 요청의 취소 응답은 예상되지 않습니다.");
-        }
-        final ReplacementMessageListener.ApprovalResponse response = mapper.toApprovalResponse(message, sagaId);
-        switch (response.status()) {
-            case APPROVED -> listener.onReplacementApproved(response);
-            case FAILED -> listener.onReplacementFailed(response);
-            case CANCELLED -> throw new ReplacementMessagingException("교체 승인 요청의 취소 응답은 예상되지 않습니다.");
-        }
+        listener.onApprovalResponse(mapper.toApprovalResponse(message, sagaId));
     }
 }

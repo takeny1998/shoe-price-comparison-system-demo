@@ -2,7 +2,6 @@ package demo.replacement.messaging.mapper;
 
 import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.UpdateStatus;
-import demo.common.domain.valueobject.ReplacementApprovalStatus;
 import demo.common.domain.valueobject.ReplacementId;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.CollectionId;
@@ -87,12 +86,14 @@ public final class ReplacementMessagingDataMapper {
     public ReplacementMessageListener.ApprovalResponse toApprovalResponse(
             final MessageEnvelope<CollectionMessages.ApprovalResponse> message, final UUID sagaId) {
         final CollectionMessages.ApprovalResponse payload = message.payload();
-        final ReplacementApprovalStatus status = switch (payload.status()) {
-            case "APPROVED" -> ReplacementApprovalStatus.APPROVED;
-            case "FAILED" -> ReplacementApprovalStatus.FAILED;
-            case "CANCELLED" -> ReplacementApprovalStatus.CANCELLED;
+        if (payload.cancellation() || "CANCELLED".equals(payload.status())) {
+            throw new ReplacementMessagingException("교체 승인 요청의 취소 응답은 예상되지 않습니다.");
+        }
+        final boolean approved = switch (payload.status()) {
+            case "APPROVED" -> true;
+            case "FAILED" -> false;
             case null, default -> throw new ReplacementMessagingException("알 수 없는 승인 응답 상태입니다.");
         };
-        return new ReplacementMessageListener.ApprovalResponse(sagaId, new ReplacementId(payload.replacementId()), status, payload.failures());
+        return new ReplacementMessageListener.ApprovalResponse(sagaId, new ReplacementId(payload.replacementId()), approved, payload.failures());
     }
 }

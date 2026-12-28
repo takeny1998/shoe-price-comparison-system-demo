@@ -4,7 +4,6 @@ import demo.common.domain.valueobject.CollectionId;
 import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ProductId;
-import demo.common.domain.valueobject.ReplacementApprovalStatus;
 import demo.common.domain.valueobject.ReplacementId;
 import demo.common.domain.valueobject.TradeType;
 import demo.common.domain.valueobject.UpdateStatus;
@@ -107,22 +106,23 @@ class ReplacementConfigurationTest {
             var result = new ReplacementMessageListener.UpdateResponse(saga, id, UUID.randomUUID(),
                     UpdateStatus.COMPLETED, List.of());
             sql.execute("alter table collection_outbox add constraint stop_approval check (1 = 0)");
-            assertThrows(DataIntegrityViolationException.class, () -> listener.onUpdateCompleted(result));
+            assertThrows(DataIntegrityViolationException.class, () -> listener.onUpdateResponse(result));
             assertEquals(ReplacementStatus.PENDING, repo.findById(id).orElseThrow().status());
             assertEquals("STARTED", sql.queryForObject("select saga_status from market_outbox", String.class));
             sql.execute("alter table collection_outbox drop constraint stop_approval");
-            listener.onUpdateCompleted(result);
+            listener.onUpdateResponse(result);
             var refusal = new ReplacementMessageListener.ApprovalResponse(saga, id,
-                    ReplacementApprovalStatus.FAILED, List.of("이미 변경됨"));
-            listener.onReplacementFailed(refusal);
-            listener.onReplacementFailed(refusal);
+                    false, List.of("이미 변경됨"));
+            listener.onApprovalResponse(refusal);
+            listener.onApprovalResponse(refusal);
             assertEquals(ReplacementStatus.CANCELLING, repo.findById(id).orElseThrow().status());
             assertEquals(2, sql.queryForObject("select count(*) from market_outbox", Integer.class));
             var cancelled = new ReplacementMessageListener.UpdateResponse(saga, id, result.updateId(),
                     UpdateStatus.CANCELLED, List.of());
-            listener.onUpdateCancelled(cancelled);
-            listener.onUpdateCancelled(cancelled);
+            listener.onUpdateResponse(cancelled);
+            listener.onUpdateResponse(cancelled);
             assertEquals(ReplacementStatus.CANCELLED, repo.findById(id).orElseThrow().status());
+            assertEquals(List.of("이미 변경됨"), repo.findById(id).orElseThrow().failureMessages());
             assertEquals(2, sql.queryForObject(
                     "select count(*) from market_outbox where saga_status='COMPENSATED'", Integer.class));
             assertEquals("COMPENSATED", sql.queryForObject("select saga_status from collection_outbox", String.class));

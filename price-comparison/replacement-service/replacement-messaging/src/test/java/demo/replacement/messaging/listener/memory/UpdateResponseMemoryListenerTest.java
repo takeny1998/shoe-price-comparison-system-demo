@@ -25,7 +25,7 @@ class UpdateResponseMemoryListenerTest {
                 listener.receive(new MessageEnvelope<>(UUID.randomUUID(), UUID.randomUUID(), saga, bad)));
         var failed = new MarketMessages.UpdateResponse(id, null, "FAILED", List.of("거절"));
         listener.receive(new MessageEnvelope<>(UUID.randomUUID(), UUID.randomUUID(), saga, failed));
-        verify(port).onUpdateFailed(new ReplacementMessageListener.UpdateResponse(
+        verify(port).onUpdateResponse(new ReplacementMessageListener.UpdateResponse(
                 saga, new ReplacementId(id), null, UpdateStatus.FAILED, List.of("거절")));
         verifyNoMoreInteractions(port);
     }

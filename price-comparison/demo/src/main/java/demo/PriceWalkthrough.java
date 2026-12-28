@@ -183,7 +183,6 @@ final class PriceWalkthrough {
 
     private void finish(String label, UUID flow) {
         demo.drainMessages();
-        if (!demo.bus().failed().isEmpty()) throw demo.bus().failed().getFirst().cause();
         show(label, flow).failures().forEach(reason -> out.println("  └ " + reason));
     }
 

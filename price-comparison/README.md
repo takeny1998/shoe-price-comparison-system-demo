@@ -25,7 +25,7 @@
 
 개발 환경에서 [시연 시작점](demo/src/main/java/demo/DemoApplication.java)을 실행한다. 프로그램 인자에 `late 100000 120000 150000`을 넣고, 두 번째 실행에서는 `late`를 `restore`로 바꾼다.
 
-1. [승인 요청 보류](demo/src/main/java/demo/DemoRuntime.java#L43)에서 어떤 메시지가 대기하는지 본다. 나머지 처리는 기존 실행기와 같은 버스를 사용한다.
+1. [승인 요청 보류](demo/src/main/java/demo/DemoRuntime.java#L48)에서 어떤 메시지가 대기하는지 본다. 나머지 처리는 기존 실행기와 같은 버스를 사용한다.
 2. [승인 판단](collection-service/collection-domain/collection-domain-core/src/main/java/demo/collection/domain/CollectionDomainServiceImpl.java#L66)에서 현재 수집과 승인 대상이 달라진다. 거절되면 [교체 담당 코드](replacement-service/replacement-domain/replacement-application-service/src/main/java/demo/replacement/application/ReplacementApprovalSaga.java#L47)가 시장에 취소를 요청한다. 이렇게 여러 단계의 성공과 취소를 조율하는 역할을 사가라고 부른다.
 3. [현재 가격 검사](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java#L90)에서 두 변경 ID를 비교한다. 다른 요청이 이미 바꾼 가격은 건너뛴다.
 
@@ -37,7 +37,7 @@ if (!item.updateId().equals(update.updateId())) {
 
 변경 ID가 같고 처음으로 반영한 가격이라 이력이 없으면 비활성화한다. 이력이 있으면 [선행 변경](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/valueobject/PreviousUpdates.java)을 확인해 취소된 가격이 되살아나지 않게 한다. [보상 단위 시험](market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/UpdateDomainServiceImplTest.java)은 처음 가격을 제거하는 경우와 이전 가격을 복원하는 경우를 따로 보여 준다.
 
-[시장에 취소 요청을 보내기 직전](demo/src/main/java/demo/PriceWalkthrough.java#L180)에 교체를 조회하면 ‘취소 중’(`CANCELLING`)이다. [시장을 거쳐 응답을 받는 지점](demo/src/test/java/demo/DemoRuntimeTest.java#L94)에서 멈춰 보자. 시장은 이미 처리를 마쳤지만 교체는 아직 기다린다. 응답을 전달하면 ‘취소 완료’(`CANCELLED`)로 바뀐다.
+[시장에 취소 요청을 보내기 직전](demo/src/main/java/demo/PriceWalkthrough.java#L180)에 교체를 조회하면 ‘취소 중’(`CANCELLING`)이다. [시장을 거쳐 응답을 받는 지점](demo/src/test/java/demo/DemoRuntimeTest.java#L97)에서 멈춰 보자. 시장은 이미 처리를 마쳤지만 교체는 아직 기다린다. 응답을 전달하면 ‘취소 완료’(`CANCELLED`)로 바뀐다.
 
 ## 어느 시장의 가격이 먼저 도착할까?
 
@@ -122,7 +122,7 @@ if (!item.updateId().equals(update.updateId())) {
 
 [실행기에서 두 번째 시장을 지정](demo/src/main/java/demo/PriceWalkthrough.java#L113)하면 [수집 저장소](collection-service/collection-data-access/src/main/java/demo/collection/dataaccess/adapter/ProductRepositoryImpl.java#L22)는 시장·상품 코드·거래 방향으로 두 상품을 구분한다. [가격비교](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L42)는 같은 사이즈에 연결된 구매가를 각각 판매가와 비교한다.
 
-이 실험에서 새 시장은 기존 수집 명령 형식으로 입력할 수 있다. [두 시장이 모두 남는지 검사하는 시험](demo/src/test/java/demo/DemoRuntimeTest.java#L168)을 실행해 볼 수 있다. 실제 시장의 외부 조회와 상품 표기 변환은 이 데모에서 다루지 않는다.
+이 실험에서 새 시장은 기존 수집 명령 형식으로 입력할 수 있다. [두 시장이 모두 남는지 검사하는 시험](demo/src/test/java/demo/DemoRuntimeTest.java#L171)을 실행해 볼 수 있다. 실제 시장의 외부 조회와 상품 표기 변환은 이 데모에서 다루지 않는다.
 
 ## 구매가가 올랐는데 왜 차액이 남을까
 
@@ -133,7 +133,7 @@ if (!item.updateId().equals(update.updateId())) {
 |2번|구매 10만|구매 16만|판매 15만|없음|
 |11번|구매 10만|판매 15만|구매 16만|기존 5만 원|
 
-두 시장에 남은 가격은 같다. 11번에서는 구매가가 10만 원일 때 생긴 차액을 조회할 수 있다. [실행기](demo/src/main/java/demo/PriceWalkthrough.java#L219)는 가격 변경 전후에 같은 차액 식별자가 보이면 **기존**으로 표시한다. 새 구매가를 12만 원으로 바꾸면 **신규** 3만 원도 나온다. [실행 기록](../docs/replay.md#구매가-변경과-차액-이력) · [검증 코드](demo/src/test/java/demo/DemoRuntimeTest.java#L180)
+두 시장에 남은 가격은 같다. 11번에서는 구매가가 10만 원일 때 생긴 차액을 조회할 수 있다. [실행기](demo/src/main/java/demo/PriceWalkthrough.java#L218)는 가격 변경 전후에 같은 차액 식별자가 보이면 **기존**으로 표시한다. 새 구매가를 12만 원으로 바꾸면 **신규** 3만 원도 나온다. [실행 기록](../docs/replay.md#구매가-변경과-차액-이력) · [검증 코드](demo/src/test/java/demo/DemoRuntimeTest.java#L183)
 
 ## 코드에서 문제를 좁혀 가는 순서
 
@@ -194,6 +194,6 @@ sh mvnw -B -ntp -pl demo -am -Dtest=DemoRuntimeTest#lateApprovalCannotUndoTheCor
 - 조회는 [과거 차액도 포함](#구매가가-올랐는데-왜-차액이-남을까)한다. 지금 거래할 수 있는지는 별도로 확인해야 한다.
 - [수집](collection-service/collection-container/src/test/java/demo/collection/container/CollectionConfigurationTest.java)·[교체](replacement-service/replacement-container/src/test/java/demo/replacement/container/ReplacementConfigurationTest.java)·[시장](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java) 시험은 실제 저장 제약을 이용해 롤백을 확인하므로 제약 위반 로그가 출력된다. 지연 승인은 단일 프로세스에서 전달 순서를 조절한 사례다. 다중 실행기 경합이나 운영 MySQL 실행계획은 검증하지 않는다.
 - [교체 응답 시험](replacement-service/replacement-domain/replacement-application-service/src/test/java/demo/replacement/application/ReplacementUpdateSagaTest.java)에서는 저장소와 발행 대기함 도우미를 모의 객체로 바꿔 사가 상태와 재수신 시의 효과를 확인한다.
-- 종료하면 데이터가 사라진다. 자동 재시도와 재시작 복구는 제공하지 않는다. 기본 실행은 소비 실패를 확인하지만 모든 대기함의 성공을 검사하지 않는다.
+- 종료하면 데이터가 사라진다. 자동 재시도와 재시작 복구는 제공하지 않는다. 실행기는 메시지 소비 실패와 [비교 실패](demo/src/test/java/demo/DemoRuntimeTest.java#L201)를 확인하면 차액을 표시하기 전에 중단한다. 영역 간 발행 대기함 네 개의 성공 여부는 일괄 검사하지 않는다.
 
 구매가 10만 원과 판매가 15만 원에 회원별 혜택을 적용하는 과정은 [개인화 데모](../personalized-profit/README.md)에서 독립적으로 실행한다.

@@ -3,11 +3,14 @@ package demo;
 import demo.collection.application.ports.input.service.CollectionApplicationService;
 import demo.common.messaging.MemoryMessageBus;
 import demo.common.messaging.MessageEnvelope;
+import demo.market.application.outbox.scheduler.comparison.ComparisonOutboxHelper;
 import demo.market.application.ports.input.handler.query.ItemQueryHandler;
 import demo.market.application.ports.input.handler.query.ProfitQueryHandler;
 import demo.outbox.OutboxScheduler;
+import demo.outbox.OutboxStatus;
 import demo.replacement.application.ports.input.service.ReplacementApplicationService;
 import java.util.List;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.Accessors;
@@ -26,6 +29,8 @@ public final class DemoRuntime implements AutoCloseable {
     private final ProfitQueryHandler profits;
     @Getter
     private final MemoryMessageBus bus;
+    @Getter(AccessLevel.PACKAGE)
+    private final ComparisonOutboxHelper comparisonOutbox;
     private final List<OutboxScheduler> publishers;
     private final List<ConfigurableApplicationContext> contexts;
 
@@ -56,5 +61,14 @@ public final class DemoRuntime implements AutoCloseable {
         do {
             publishPending();
         } while (bus.dispatchNext());
+        var failures = bus.failed();
+        if (!failures.isEmpty()) {
+            throw failures.getFirst().cause();
+        }
+        var failedComparisons = comparisonOutbox.findByOutboxStatus(OutboxStatus.FAILED);
+        if (!failedComparisons.isEmpty()) {
+            throw new IllegalStateException("가격은 확정됐지만 차액 비교에 실패했습니다. 변경 ID="
+                    + failedComparisons.getFirst().updateId().value());
+        }
     }
 }

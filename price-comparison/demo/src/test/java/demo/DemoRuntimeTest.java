@@ -9,7 +9,10 @@ import demo.common.domain.valueobject.TradeType;
 import demo.common.messaging.CollectionMessages.ApprovalRequest;
 import demo.common.messaging.MarketMessages.CancellationRequest;
 import demo.common.messaging.MarketMessages.UpdateResponse;
+import demo.common.messaging.MessageEnvelope;
 import demo.market.application.ports.input.handler.query.ProfitQueryHandler;
+import demo.market.domain.valueobject.UpdateId;
+import demo.outbox.OutboxStatus;
 import demo.replacement.domain.valueobject.ReplacementStatus;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
@@ -191,6 +194,28 @@ class DemoRuntimeTest {
             assertTrue(trace.contains("차액 이력 2건 · 새 기록 1건"), trace);
             assertTrue(trace.contains("기존  판매 140,000원 − 구매 97,000원 = 차액 43,000원"), trace);
             assertTrue(trace.contains("신규  판매 140,000원 − 구매 114,000원 = 차액 26,000원"), trace);
+        }
+    }
+
+    @Test
+    void reportsFailedComparisonInsteadOfReturningAnEmptyResult() {
+        try (var demo = new DemoConfiguration().start(clock)) {
+            var missing = new UpdateId(UUID.randomUUID());
+            demo.comparisonOutbox().saveComparisonOutboxMessage(missing);
+            var error = assertThrows(IllegalStateException.class, demo::drainMessages);
+            assertTrue(error.getMessage().contains(missing.value().toString()));
+            assertEquals(OutboxStatus.FAILED, demo.comparisonOutbox().getById(missing).outboxStatus());
+            assertTrue(demo.bus().failed().isEmpty());
+        }
+    }
+
+    @Test
+    void propagatesTheOriginalConsumerFailureBeforeReadingPrices() {
+        try (var demo = new DemoConfiguration().start(clock)) {
+            var failure = new IllegalArgumentException("수신 실패");
+            demo.bus().subscribe(String.class, message -> { throw failure; });
+            demo.bus().enqueue(new MessageEnvelope<>(UUID.randomUUID(), UUID.randomUUID(), null, "입력"));
+            assertSame(failure, assertThrows(IllegalArgumentException.class, demo::drainMessages));
         }
     }
 }

@@ -50,9 +50,6 @@ public final class DemoApplication {
             final CollectionReceipt collectedSelling = demo.collection().collect(selling);
             demo.collection().updateItem(new UpdateItemCommand(selling.flowId(), collectedSelling.collectionId(), itemId));
             demo.drainMessages();
-            if (!demo.bus().failed().isEmpty()) {
-                throw demo.bus().failed().getFirst().cause();
-            }
             for (final ProfitFindResult profit : demo.profits().find(query)) {
                 System.out.printf("공개 차액 %s원%n", profit.amount().amount());
             }

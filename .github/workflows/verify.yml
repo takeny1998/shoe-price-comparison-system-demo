@@ -47,6 +47,16 @@ jobs:
           grep -F '변경 후 260 사이즈 구매가  →  160,000원' "$RUNNER_TEMP/menu.log"
           grep -F '첫 구매 수집 · 기존  판매 150,000원 − 구매 100,000원 = 차액 50,000원' "$RUNNER_TEMP/menu.log"
           grep -F '차액 이력 1건 · 새 기록 0건' "$RUNNER_TEMP/menu.log"
+      - name: 의존성이 없는 오프라인 실행에서 실패 원인과 재시작 안내 확인
+        shell: bash
+        run: |
+          log="$RUNNER_TEMP/offline.log"
+          status=0
+          MAVEN_ARGS="-o -Dmaven.repo.local=$RUNNER_TEMP/empty-repository" java Demo.java price 100000 150000 > "$log" 2>&1 || status=$?
+          test "$status" -eq 1
+          grep -Fm1 '[ERROR]' "$log"
+          grep -F '가격비교 빌드 실패' "$log"
+          grep -F '같은 명령을 다시 실행하세요' "$log"
       - name: 가격비교 모듈 검증
         working-directory: price-comparison
         run: ./mvnw -B -ntp clean verify

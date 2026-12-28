@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Scanner;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 
 // 저장소 루트에서 java Demo.java로 실행한다. 두 예제는 별도 JVM에서 시작한다.
 class Demo {
@@ -116,15 +117,26 @@ class Demo {
         String project = personal ? "personalized-profit" : "price-comparison";
         String jar = personal ? "personalized-profit.jar" : "price-comparison-demo-1.0.0-SNAPSHOT.jar";
         if (built.add(project)) {
-            System.out.printf("%s 준비 중 · 처음에는 의존성을 내려받습니다.%n", personal ? "개인화" : "가격비교");
+            String name = personal ? "개인화" : "가격비교";
+            System.out.printf("%s 준비 중 · 첫 실행에는 Maven과 의존성을 내려받습니다.%n", name);
             var build = new ArrayList<>(java.io.File.separatorChar == '\\'
                     ? List.of("cmd", "/c", "mvnw.cmd") : List.of("sh", "mvnw"));
             build.addAll(List.of("-q", "-B", "-ntp", "-f", "../" + project + "/pom.xml",
                     "clean", "package", "-Dmaven.test.skip=true"));
             var builder = new ProcessBuilder(build).directory(Path.of("price-comparison").toFile());
             builder.environment().put("JAVA_HOME", System.getProperty("java.home"));
-            int exit = builder.inheritIO().start().waitFor();
-            if (exit != 0) System.exit(exit);
+            long started = System.nanoTime();
+            var process = builder.inheritIO().start();
+            while (!process.waitFor(15, TimeUnit.SECONDS)) {
+                long seconds = TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - started);
+                System.out.printf("%s 빌드 대기 %d초 · 준비가 끝나면 자동으로 실행합니다.%n", name, seconds);
+            }
+            int exit = process.exitValue();
+            if (exit != 0) {
+                System.err.printf("%s 빌드 실패 · 위 오류를 확인하세요. 다운로드 오류라면 인터넷 연결을 확인하세요.%n", name);
+                System.err.println("문제를 해결한 뒤 같은 명령을 다시 실행하세요. 메뉴로 시작하려면 java Demo.java");
+                System.exit(exit);
+            }
         }
         var command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                 "-Djava.util.logging.config.file=docs/demo-logging.properties",

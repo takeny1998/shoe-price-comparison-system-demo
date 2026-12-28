@@ -28,7 +28,7 @@ java Demo.java
 |5 · 6 · 8|도착 순서와 유효기간 중 무엇이 결과를 바꿀까?|[비교할 가격 선택](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L22)|
 |2 · 9|두 번째 구매가가 다른 시장에서 왔다면 첫 가격도 남을까?|[시장 구분과 차액](price-comparison/README.md#구매시장을-하나-더-연결하면)|
 |7|회원 C의 구독을 켜면 누구의 계산이 추가될까?|[회원별 견적](personalized-profit/README.md)|
-|10|공통 차액이 4만 5천 원인데 A는 왜 5만 원을 벌까?|[가격 입력](Demo.java#L40) · [할인 적용](personalized-profit/domain/src/main/java/demo/personal/domain/QuoteRequest.java#L10)|
+|10|공통 차액이 4만 5천 원인데 A는 왜 5만 원을 벌까?|[가격 입력](Demo.java#L43) · [할인 적용](personalized-profit/domain/src/main/java/demo/personal/domain/QuoteRequest.java#L10)|
 |2 · 11|구매가가 판매가를 넘어도 왜 5만 원이 조회될까?|[현재 가격과 차액 이력](price-comparison/README.md#구매가가-올랐는데-왜-차액이-남을까)|
 
 **10번**에서 두 번 Enter를 누르세요. 다시 10번을 고르고 판매가만 `154999`로 낮춰 보세요. 공통 차액은 여전히 양수인데 A의 알림이 사라집니다. [같은 두 가격으로 계산한 결과](docs/replay.md#같은-가격으로-회원별-수익-비교)

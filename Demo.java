@@ -22,8 +22,8 @@ class Demo {
             run(Arrays.asList(args));
             return;
         }
-        System.out.println("5번 · 구매가 먼저  │  판매가가 도착하기 전에도 가격을 저장할 수 있을까요?");
-        run(List.of("price", "100000", "150000"));
+        System.out.println("구매가가 바뀔 때마다 판매가를 다시 수집해야 할까요?");
+        run(List.of("history", "100000", "120000", "150000"));
         while (true) {
             System.out.print("""
 

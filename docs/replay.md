@@ -155,7 +155,7 @@ java Demo.java sale-before-resize 100000 150000
 
 ## 구매가 변경과 차액 이력
 
-11번에서 첫 구매가와 새 구매가 사이에 판매가가 한 번 들어온다. [두 차액의 판매 변경 ID](../price-comparison/market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L273)는 같고 구매 변경 ID는 다르다.
+첫 실행은 아래 첫 줄, 11번의 기본값은 둘째 줄이다. 두 구매가 사이에 판매가를 한 번 수집한다. [두 차액의 판매 변경 ID](../price-comparison/market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L273)는 같고 구매 변경 ID는 다르다.
 
 |첫 구매가|새 구매가|판매가|기존 차액|새로 기록한 차액|
 |---:|---:|---:|---:|---:|

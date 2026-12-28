@@ -1,23 +1,30 @@
 # 신발 가격비교 데모
 
-**구매가가 바뀔 때마다 판매가를 다시 수집해야 할까요?** 같은 신발과 사이즈라면 유효한 판매가 15만 원을 한 번만 받아도 됩니다. 구매가가 10만 원에서 12만 원으로 오르면 차액은 5만 원에서 3만 원으로 줄어듭니다.
+**구매가가 바뀔 때마다 판매가를 다시 수집해야 할까요?**
 
-[실행 결과](docs/replay.md) · [승인 거절과 복원](price-comparison/README.md) · [회원별 수익](personalized-profit/README.md) · [조회 구조](price-comparison/README.md#코드에서-문제를-좁혀-가는-순서)
+같은 신발 260 사이즈의 판매가 **15만 원**을 한 번 수집합니다. 유효기간 안에 구매가만 바꾸면 이렇게 됩니다.
 
-**JDK 21**과 첫 빌드에 필요한 인터넷 연결을 준비하세요. 저장소를 내려받아 `Demo.java`가 있는 폴더에서 실행합니다. Maven은 포함된 래퍼가 설치합니다.
+|첫 실행|구매가|차액|
+|---|---:|---:|
+|변경 전|10만 원|5만 원|
+|변경 후|12만 원|3만 원|
+
+[실행 기록](docs/replay.md#구매가-변경과-차액-이력) · [비교 조건](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L31) · [판매가 재사용 시험](price-comparison/market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L273)
+
+**JDK 21**로 저장소 루트에서 실행하세요. 첫 빌드에는 인터넷 연결이 필요합니다.
 
 ```sh
 java Demo.java
 ```
+
+새 구매가를 **16만 원**으로 올리면 이전 차액도 사라질까요? **11번**을 선택하고 세 번 Enter를 누르면 [변경 전후 기록](price-comparison/README.md#구매가가-올랐는데-왜-차액이-남을까)을 비교할 수 있습니다.
 
 <picture>
   <source media="(max-width: 600px)" srcset="docs/market-arrival-compact.svg">
   <img alt="구매가나 판매가 한 건을 수집하고 식별한 뒤 변경을 확정합니다. 별도 비교에서 판매가가 구매가보다 높은 유효한 쌍만 저장합니다." src="docs/market-arrival.svg">
 </picture>
 
-첫 실행은 **5번**입니다. 차액 5만 원을 확인한 뒤 **11번**을 고르세요. 첫 구매가는 Enter, 새 구매가는 `120000`, 판매가는 Enter로 입력하세요. [실행 기록](docs/replay.md#구매가-변경과-차액-이력) · [같은 판매가를 썼는지 확인하는 시험](price-comparison/market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L273)
-
-[승인된 가격 한 건의 처리 흐름 확대](docs/market-arrival.svg) · [8번은 판매가 먼저, 6번은 구매가 만료](docs/replay.md#두-시장의-도착-순서)
+[처리 흐름 확대](docs/market-arrival.svg) · [승인이 거절되면](price-comparison/README.md) · [회원별 수익](personalized-profit/README.md) · [조회 구조](price-comparison/README.md#코드에서-문제를-좁혀-가는-순서)
 
 ## 직접 바꿔 보기
 

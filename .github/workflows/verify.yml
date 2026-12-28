@@ -41,6 +41,12 @@ jobs:
             printf '%s\n' 12 '' ''                # 정정 전에 판매가 도착
             printf '%s\n' 0
           } | java Demo.java | tee "$RUNNER_TEMP/menu.log"
+          # 다른 메뉴에서 같은 금액이 나와도 첫 실행의 누락을 놓치지 않는다.
+          sed '/다시 실험하기/,$d' "$RUNNER_TEMP/menu.log" > "$RUNNER_TEMP/first.log"
+          test "$(grep -c '판매 시장 .*원 수집' "$RUNNER_TEMP/first.log")" -eq 1
+          test "$(grep -c '구매 시장 .*원 수집' "$RUNNER_TEMP/first.log")" -eq 2
+          grep -F '첫 구매 수집 · 기존  판매 150,000원 − 구매 100,000원 = 차액 50,000원' "$RUNNER_TEMP/first.log"
+          grep -F '두 번째 구매 수집 · 신규  판매 150,000원 − 구매 120,000원 = 차액 30,000원' "$RUNNER_TEMP/first.log"
           grep -F '0원을 포함해' "$RUNNER_TEMP/menu.log"
           grep -F '구독하려면 1' "$RUNNER_TEMP/menu.log"
           grep -F '첫 전달 실패는 1' "$RUNNER_TEMP/menu.log"

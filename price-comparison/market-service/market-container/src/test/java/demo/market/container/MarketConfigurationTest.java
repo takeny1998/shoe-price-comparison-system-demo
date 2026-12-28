@@ -323,6 +323,62 @@ class MarketConfigurationTest {
         }
     }
 
+    @Test
+    void comparesBothSizesAfterCorrectionButUsesOnlyTheActivePurchase() {
+        try (var context = marketContext()) {
+            var listener = context.getBean(MarketMessageListener.class);
+            var comparisons = context.getBean(ComparisonOutboxScheduler.class);
+            var sql = new JdbcTemplate(context.getBean(DataSource.class));
+            var buyer = new ProductId(UUID.randomUUID());
+            var size260 = new ItemId(UUID.randomUUID());
+            var size265 = new ItemId(UUID.randomUUID());
+            confirmAndCompare(listener, comparisons, price(new ProductId(UUID.randomUUID()), size260,
+                    TradeType.SELLING, 15, 5));
+            confirmAndCompare(listener, comparisons, price(new ProductId(UUID.randomUUID()), size265,
+                    TradeType.SELLING, 20, 5));
+            listener.createUpdate(purchase(buyer, size260, 1));
+            var correction = purchase(buyer, size265, 2);
+            confirmAndCompare(listener, comparisons, correction);
+
+            var update = context.getBean(UpdateRepository.class)
+                    .findByReplacementId(correction.replacementId()).orElseThrow();
+            var comparison = sql.queryForObject("select id from comparison where update_id = ?",
+                    UUID.class, update.updateId().value());
+            var targets = sql.queryForList("select item_id from comparison_item where comparison_id = ?",
+                    UUID.class, comparison);
+            assertEquals(2, targets.size());
+            assertTrue(targets.containsAll(List.of(size260.value(), size265.value())));
+            assertEquals(List.of(size265.value()), sql.queryForList(
+                    "select item_id from profit where comparison_id = ?", UUID.class, comparison));
+        }
+    }
+
+    @Test
+    void confirmedSaleComparesAnActivePurchaseBeforeItsConfirmation() {
+        try (var context = marketContext()) {
+            var listener = context.getBean(MarketMessageListener.class);
+            var comparisons = context.getBean(ComparisonOutboxScheduler.class);
+            var updates = context.getBean(UpdateRepository.class);
+            var sql = new JdbcTemplate(context.getBean(DataSource.class));
+            var item = new ItemId(UUID.randomUUID());
+            var purchase = price(new ProductId(UUID.randomUUID()), item, TradeType.BUYING, 100_000, 30);
+            var sale = price(new ProductId(UUID.randomUUID()), item, TradeType.SELLING, 150_000, 5);
+            listener.createUpdate(purchase);
+            assertEquals(0, sql.queryForObject("select count(*) from comparison_outbox", Integer.class));
+
+            confirmAndCompare(listener, comparisons, sale);
+
+            var buying = updates.findByReplacementId(purchase.replacementId()).orElseThrow();
+            var selling = updates.findByReplacementId(sale.replacementId()).orElseThrow();
+            assertNull(buying.confirmedAt());
+            assertNotNull(selling.confirmedAt());
+            assertEquals(List.of(50_000), sql.queryForList("""
+                    select p.amount from profit p join comparison c on c.id = p.comparison_id
+                    where c.update_id = ? and p.buying_update_id = ? and p.selling_update_id = ?
+                    """, Integer.class, selling.updateId().value(), buying.updateId().value(), selling.updateId().value()));
+        }
+    }
+
     private MarketMessageListener.ConfirmRequest confirmAndCompare(MarketMessageListener listener,
                                                                   ComparisonOutboxScheduler comparisons,
                                                                   MarketMessageListener.UpdateRequest request) {

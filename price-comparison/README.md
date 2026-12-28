@@ -87,6 +87,8 @@ if (!item.updateId().equals(update.updateId())) {
 |③ 늦은 승인 요청|차수 1은 현재 차수 2와 달라 거절한다. 교체 사가가 첫 변경의 취소를 요청한다.|260을 비활성화한 변경 ID가 두 번째 요청의 것이므로 그대로 둔다.|
 |④ 판매가 도착|두 사이즈의 판매가가 따로 들어온다.|260은 구매가가 없고 265만 15만 원 − 10만 원의 차액을 만든다.|
 
+[판매가가 먼저 들어온 경우](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L327)도 확인할 수 있다. 정정한 회차의 비교 대상에는 260과 265가 모두 남고, 활성 구매가가 있는 265에만 차액이 생긴다.
+
 </details>
 
 <details>
@@ -117,7 +119,7 @@ sh mvnw -B -ntp -pl market-service/market-container -am -Dsurefire.failIfNoSpeci
 |[큐에서 꺼낸 뒤 처리에 실패함](common/common-messaging/src/test/java/demo/common/messaging/MemoryMessageBusTest.java#L12)|버스가 메시지와 예외를 보관한다. [실행기는 조회 전에 멈춘다](demo/src/test/java/demo/DemoRuntimeTest.java#L213).|
 
 
-포트폴리오의 서비스에서는 발송한 알림을 회수할 수 없어 수익 결과와 알림 발행 요청을 함께 확정했다. 이 예제에서는 알림을 발송하지 않으므로 시장 변경과 비교 의무를 함께 저장하는 시점을 되돌릴 수 없는 경계로 정했다. 비교를 시작한 변경의 확정을 요구하고, 다른 시장의 활성 가격까지 개별 승인을 마쳤는지는 검사하지 않는다.
+포트폴리오의 서비스에서는 발송한 알림을 회수할 수 없어 수익 결과와 알림 발행 요청을 함께 확정했다. 이 예제에서는 알림을 발송하지 않으므로 시장 변경과 비교 의무를 함께 저장하는 시점을 되돌릴 수 없는 경계로 정했다. [구매가 10만 원을 반영하고 판매가 15만 원만 확정하는 시험](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L357)에서 판매가 확정이 비교를 시작한다. 구매가는 아직 미확정이어도 활성 상태이고 유효기간이 남아 있어 차액 5만 원이 기록된다.
 
 </details>
 

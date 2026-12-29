@@ -125,7 +125,7 @@ java Demo.java restore 100000 120000 150000
 |4번|정정 후|없음|없음|5만 원|
 |12번|정정 전|없음|정정 전 5만 원|5만 원|
 
-12번의 260 차액은 구매가가 아직 260에 연결돼 있을 때 생겼다. [정정 전후에 같은 기록인지](../price-comparison/demo/src/main/java/demo/PriceWalkthrough.java#L242) 차액 ID로 확인한다. 두 사이즈의 차액을 동시에 얻을 수는 없다.
+12번의 260 차액은 구매가가 아직 260에 연결돼 있을 때 생겼다. [정정 전후에 같은 기록인지](../price-comparison/demo/src/main/java/demo/PriceWalkthrough.java#L246) 차액 ID로 확인한다. 두 사이즈의 차액을 동시에 얻을 수는 없다.
 
 ```sh
 java Demo.java sale-before-resize 100000 150000

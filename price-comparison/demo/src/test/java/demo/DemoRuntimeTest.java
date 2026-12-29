@@ -284,4 +284,30 @@ class DemoRuntimeTest {
         assertTrue(trace.contains("시장에 남은 260 사이즈 구매가  →  95,000원"), trace);
         assertTrue(trace.contains("260 사이즈  →  차액 0건"), trace);
     }
+
+    @Test
+    void delayingOnlyTheFirstApprovalPreservesTheNewerPriceAndSpread() {
+        var bytes = new ByteArrayOutputStream();
+        try (var out = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
+            PriceWalkthrough.run(new String[]{"order", "95000", "103000", "132000"}, out);
+            String ordered = bytes.toString(StandardCharsets.UTF_8);
+            bytes.reset();
+            PriceWalkthrough.run(new String[]{"late", "95000", "103000", "132000"}, out);
+            String delayed = bytes.toString(StandardCharsets.UTF_8);
+
+            var observations = ordered.lines().filter(line -> line.contains("원 수집")).toList();
+            assertEquals(3, observations.size());
+            assertEquals(observations, delayed.lines().filter(line -> line.contains("원 수집")).toList());
+            assertTrue(ordered.contains("첫 요청  →  승인"));
+            assertTrue(ordered.contains("두 번째 요청  →  승인"));
+            assertTrue(delayed.contains("새 요청  →  승인"));
+            assertTrue(delayed.contains("뒤늦게 도착한 첫 요청  →  취소 완료"));
+            assertTrue(ordered.contains("승인 후 260 사이즈 구매가  →  103,000원"));
+            assertTrue(delayed.contains("취소 후 260 사이즈 구매가  →  103,000원"));
+            for (String trace : new String[]{ordered, delayed}) {
+                assertTrue(trace.contains("260 사이즈  →  차액 1건"), trace);
+                assertTrue(trace.contains("판매 132,000원 − 구매 103,000원 = 차액 29,000원"), trace);
+            }
+        }
+    }
 }

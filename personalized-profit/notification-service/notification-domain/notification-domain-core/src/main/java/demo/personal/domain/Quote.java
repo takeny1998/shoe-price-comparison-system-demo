@@ -10,6 +10,14 @@ public sealed interface Quote {
     }
 
     record Calculated(QuoteRequest.Key key, long netCostWon, long profitWon) implements Quote {
+        void requireMatchingAmounts(QuoteRequest request) {
+            var prices = request.opportunity();
+            if (request.discountWon() < 0 || prices.buyingWon() - netCostWon != request.discountWon()
+                    || prices.sellingWon() - netCostWon != profitWon) {
+                throw new NotificationDomainException("견적 금액이 요청 당시 가격과 할인에 맞지 않습니다.");
+            }
+        }
+
         NotificationDecision decideFor(Member current) {
             if (!current.subscribed()) {
                 return NotificationDecision.UNSUBSCRIBED;

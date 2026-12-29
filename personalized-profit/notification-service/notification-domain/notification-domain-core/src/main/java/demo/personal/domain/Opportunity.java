@@ -7,6 +7,10 @@ public record Opportunity(String id, long buyingWon, long sellingWon) {
         }
     }
 
+    public boolean hasPositiveSpread() {
+        return sellingWon > buyingWon;
+    }
+
     public long spreadWon() {
         return sellingWon - buyingWon;
     }

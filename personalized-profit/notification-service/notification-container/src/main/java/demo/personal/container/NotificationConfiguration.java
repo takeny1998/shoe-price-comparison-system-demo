@@ -1,7 +1,7 @@
 package demo.personal.container;
 
-import demo.personal.application.NotificationApplicationService;
 import demo.personal.application.MemberApplicationService;
+import demo.personal.application.NotificationApplicationService;
 import demo.personal.application.outbox.DeliveryOutboxScheduler;
 import demo.personal.application.outbox.QuoteRequestScheduler;
 import demo.personal.application.ports.output.DeliveryPublisher;
@@ -11,6 +11,7 @@ import demo.personal.dataaccess.JdbcNotificationRepository;
 import demo.personal.dataaccess.JdbcOpportunityRepository;
 import demo.personal.dataaccess.JdbcQuoteRequestOutbox;
 import demo.personal.domain.NotificationDomainService;
+import demo.personal.domain.NotificationDomainServiceImpl;
 import demo.personal.messaging.SimulatedDeliveryPublisher;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -50,7 +51,7 @@ public class NotificationConfiguration {
 
     @Bean
     NotificationDomainService notificationDomainService() {
-        return new NotificationDomainService(Clock.systemUTC());
+        return new NotificationDomainServiceImpl(Clock.systemUTC());
     }
 
     @Bean

@@ -37,7 +37,7 @@ public class MemberApplicationService implements QuoteRequestHandler, MemberSett
         var opportunity = new Opportunity(prices.opportunityId(), prices.buyingWon(), prices.sellingWon());
         var previous = opportunities.find(opportunity.id());
         previous.ifPresent(saved -> saved.requireSamePrices(opportunity));
-        if (opportunity.spreadWon() <= 0) {
+        if (!opportunity.hasPositiveSpread()) {
             return Optional.empty();
         }
         if (previous.isEmpty()) {

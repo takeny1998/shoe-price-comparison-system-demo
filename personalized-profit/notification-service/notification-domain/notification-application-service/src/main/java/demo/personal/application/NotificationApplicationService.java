@@ -7,8 +7,8 @@ import demo.personal.application.ports.output.NotificationRepository;
 import demo.personal.application.ports.output.QuoteRequestOutbox;
 import demo.personal.domain.Notification;
 import demo.personal.domain.NotificationDecision;
-import demo.personal.domain.NotificationDomainService;
 import demo.personal.domain.NotificationDomainException;
+import demo.personal.domain.NotificationDomainService;
 import java.util.Optional;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -43,11 +43,12 @@ public class NotificationApplicationService implements NotificationHandler {
             previous.get().requireSameResponse(response.quote());
             return previous;
         }
-        var member = members.findForPendingQuote(key);
-        if (member.isEmpty()) {
+        var pending = members.findForPendingQuote(key);
+        if (pending.isEmpty()) {
             return Optional.empty();
         }
-        var event = domain.evaluate(response.quote(), member.get());
+        var evaluation = pending.get();
+        var event = domain.evaluate(evaluation.request(), response.quote(), evaluation.current());
         notifications.save(event);
         if (event.notification().decision() == NotificationDecision.ELIGIBLE) {
             deliveries.enqueue(key);

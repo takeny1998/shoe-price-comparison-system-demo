@@ -1,16 +1,16 @@
 package demo.personal.container;
 
+import demo.personal.application.ports.input.MemberSettings.Change;
 import demo.personal.application.ports.input.MemberSettings;
-import demo.personal.application.ports.input.NotificationHandler;
 import demo.personal.application.ports.input.NotificationHandler.CalculationResponse;
+import demo.personal.application.ports.input.NotificationHandler;
 import demo.personal.application.ports.input.PendingDeliveries;
 import demo.personal.application.ports.input.PendingQuotes;
+import demo.personal.application.ports.input.QuoteRequestHandler.MarketPrices;
 import demo.personal.application.ports.input.QuoteRequestHandler;
 import demo.personal.application.ports.output.DeliveryPublisher;
 import demo.personal.application.ports.output.NotificationRepository;
 import demo.personal.application.ports.output.QuoteRequestOutbox;
-import demo.personal.application.ports.input.MemberSettings.Change;
-import demo.personal.application.ports.input.QuoteRequestHandler.MarketPrices;
 import demo.personal.domain.NotificationDecision;
 import demo.personal.domain.NotificationDomainException;
 import demo.personal.domain.Opportunity;
@@ -52,6 +52,30 @@ class NotificationConfigurationTest {
         quotes = context.getBean(PendingQuotes.class);
         deliveries = context.getBean(PendingDeliveries.class);
         sql = context.getBean(JdbcTemplate.class);
+    }
+
+    @Test
+    void rejectsMalformedOrInconsistentQuotesWithoutConsumingThePendingRequest() {
+        settings.update(a);
+        var request = requests.request(prices).orElseThrow().requests().getFirst();
+        var key = request.key();
+        for (Quote invalid : List.of(new Quote.Rejected(key, null), new Quote.Rejected(key, " "),
+                new Quote.Calculated(key, -100, 999), new Quote.Calculated(null, 95, 55),
+                new Quote.Calculated(new QuoteRequest.Key(" ", "A"), 95, 55))) {
+            assertThrows(ConstraintViolationException.class,
+                    () -> responses.evaluate(new CalculationResponse(key, invalid)));
+        }
+        assertThrows(ConstraintViolationException.class, () -> responses.evaluate(
+                new CalculationResponse(new QuoteRequest.Key("첫 기회", null), request.calculate())));
+        settings.update(new Change("A", true, 20, 55, true));
+        for (var inconsistent : List.of(new Quote.Calculated(key, 95, 999), new Quote.Calculated(key, 80, 70))) {
+            assertThrows(NotificationDomainException.class,
+                    () -> responses.evaluate(new CalculationResponse(key, inconsistent)));
+        }
+        assertEquals(0, sql.queryForObject("select count(*) from notification", Integer.class));
+        assertEquals(0, sql.queryForObject("select count(*) from delivery_outbox", Integer.class));
+        assertEquals(new Quote.Calculated(key, 95, 55), quotes.processPending().getFirst().notification().quote());
+        assertTrue(quotes.processPending().isEmpty());
     }
 
     @AfterEach

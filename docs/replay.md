@@ -254,7 +254,7 @@ java Demo.java member 5000 60000 0 0 110000 155000
         판매 155,000원 − 실구매가 110,000원 = 수익 45,000원 → 최소 수익 미달
 회원 A 모의 전달 완료
 전달 1건
-코드 보기  →  QuoteRequests.request  →  NotificationDecision.evaluate
+코드 보기  →  MemberApplicationService.request  →  NotificationDecision.evaluate
 ```
 
 ## 회원별 계산
@@ -279,7 +279,7 @@ java Demo.java member
         판매 150,000원 − 실구매가 100,000원 = 수익 50,000원 → 최소 수익 미달
 회원 A 모의 전달 완료
 전달 1건
-코드 보기  →  QuoteRequests.request  →  NotificationDecision.evaluate
+코드 보기  →  MemberApplicationService.request  →  NotificationDecision.evaluate
 ```
 
 ### C 구독
@@ -301,12 +301,12 @@ java Demo.java member 5000 60000 1 0
 회원 A 모의 전달 완료
 회원 C 모의 전달 완료
 전달 2건
-코드 보기  →  QuoteRequests.request  →  NotificationDecision.evaluate
+코드 보기  →  MemberApplicationService.request  →  NotificationDecision.evaluate
 ```
 
 ### 견적을 기다리는 동안 설정이 바뀌면
 
-7번에서 A 할인 `5000`, B 최소 수익 `50000`, C 구독 `0`, A 상황 `3`을 입력한다. [설정 변경](../personalized-profit/demo/src/main/java/demo/personal/demo/DemoApplication.java#L102) 직후 [요청에 담긴 할인으로 계산하고 현재 설정으로 평가한다](../personalized-profit/demo/src/main/java/demo/personal/demo/DemoApplication.java#L110).
+7번에서 A 할인 `5000`, B 최소 수익 `50000`, C 구독 `0`, A 상황 `3`을 입력한다. [설정 변경](../personalized-profit/demo/src/main/java/demo/personal/demo/DemoApplication.java#L108) 직후 [요청에 담긴 할인으로 계산하고 현재 설정으로 평가한다](../personalized-profit/notification-service/notification-domain/notification-application-service/src/main/java/demo/personal/application/outbox/QuoteRequestScheduler.java#L23).
 
 ```sh
 java Demo.java member 5000 50000 0 3
@@ -323,7 +323,7 @@ java Demo.java member 5000 50000 0 3
         판매 150,000원 − 실구매가 100,000원 = 수익 50,000원 → 전달 적격
 회원 B 모의 전달 완료
 전달 1건
-코드 보기  →  QuoteRequests.request  →  NotificationDecision.evaluate
+코드 보기  →  MemberApplicationService.request  →  NotificationDecision.evaluate
 ```
 
 A의 할인액만 `10000`으로 변경한다. [두 경우를 대조하는 시험](../personalized-profit/demo/src/test/java/demo/personal/demo/DemoApplicationTest.java#L117)에서 B의 결과도 확인할 수 있다.

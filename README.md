@@ -31,7 +31,7 @@ java Demo.java
 |---|---|---|
 |독립 수집|5 · 8 · 6|[유효기간 검사](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L35) · [판매가가 먼저 도착한 경우](price-comparison/demo/src/test/java/demo/DemoRuntimeTest.java#L156)|
 |승인 순서 역전과 조건부 보상|[2 · 1](price-comparison/README.md) · 3|[취소 대상이 현재 가격일 때만 복원](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java#L90) · [유지와 복원 비교](price-comparison/demo/src/test/java/demo/DemoRuntimeTest.java#L129)|
-|공통 차액과 개인화 수익|7 · 10|[알림 대상 결정](personalized-profit/domain/src/main/java/demo/personal/domain/NotificationDecision.java#L6) · [최소 수익 경계값](personalized-profit/demo/src/test/java/demo/personal/demo/DemoApplicationTest.java#L25)|
+|공통 차액과 개인화 수익|7 · 10|[알림 대상 결정](personalized-profit/notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/Quote.java#L13) · [회원별 롤백](personalized-profit/notification-service/notification-container/src/test/java/demo/personal/container/NotificationConfigurationTest.java#L126) · [최소 수익 경계값](personalized-profit/demo/src/test/java/demo/personal/demo/DemoApplicationTest.java#L25)|
 |조회 경로 추적|4 · 12|[상품·사이즈별 조회 조건](price-comparison/market-service/market-data-access/src/main/java/demo/market/dataaccess/repository/ComparisonJpaRepository.java#L13) · [정정 전후 이력 분리](price-comparison/market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L418)|
 
 [구매시장 추가(2·9번)](price-comparison/README.md#구매시장-추가) · [현재 가격과 차액 이력(2·11번)](price-comparison/README.md#현재-가격과-차액-이력) · [회원별 계산 결과](docs/replay.md#같은-가격으로-회원별-수익-비교)

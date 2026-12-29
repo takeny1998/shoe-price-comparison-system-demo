@@ -14,14 +14,14 @@ A는 할인 후 수익이 55,000원이라 알림을 받는다. B는 기준에 �
 java Demo.java member 5000 60000 1 0
 ```
 
-[두 실행의 출력](../docs/replay.md#회원별-계산) · [계산 대상 선택](application/src/main/java/demo/personal/application/QuoteRequests.java#L16) · [알림 판단](domain/src/main/java/demo/personal/domain/NotificationDecision.java#L6)
+[두 실행의 출력](../docs/replay.md#회원별-계산) · [계산 대상](notification-service/notification-data-access/src/main/java/demo/personal/dataaccess/JdbcMemberRepository.java#L25) · [회원별 판정](notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/Quote.java#L13) · [실패와 재처리 시험](notification-service/notification-container/src/test/java/demo/personal/container/NotificationConfigurationTest.java#L126)
 
 <picture>
   <source media="(max-width: 800px)" srcset="../docs/member-activity.svg">
   <img alt="구독자만 견적을 요청하고, 응답을 받으면 현재 구독과 최소 수익을 기준으로 전달을 결정한다." src="../docs/member-components.svg">
 </picture>
 
-[한 회원의 처리 과정](../docs/member-activity.svg) · [모듈 사이의 정보 흐름](../docs/member-components.svg)
+[한 회원의 처리 과정](../docs/member-activity.svg) · [모듈별 책임과 호출 경로](../docs/member-components.svg)
 
 설정을 바꿔가며 비교하려면 `java Demo.java 7`로 시작한다. 다음 실험도 **7번**을 고르면 다시 빌드하지 않는다.
 
@@ -31,7 +31,7 @@ java Demo.java member 5000 60000 1 0
 |A 상황 `2`|견적은 계산했지만 A에게 전달하지 않음|
 |B 기준 `50000`, A 상황 `3`|[A의 할인은 요청 당시 5천 원, 최소 수익은 새 기준 6만 원](../docs/replay.md#견적을-기다리는-동안-설정이-바뀌면). B만 전달|
 
-7번은 구매가 10만 원, 판매가 15만 원으로 고정한다. **두 가격을 바꾸려면 [10번](../docs/replay.md#같은-가격으로-회원별-수익-비교)**을 고른다. [실행기](../Demo.java#L61)가 같은 값을 두 프로젝트에 따로 입력한다. 개인화 예제는 [공개할 양수 차액이 있을 때만](demo/src/main/java/demo/personal/demo/DemoApplication.java#L68) 견적을 요청한다.
+7번은 구매가 10만 원, 판매가 15만 원으로 고정한다. **두 가격을 바꾸려면 [10번](../docs/replay.md#같은-가격으로-회원별-수익-비교)**을 고른다. [실행기](../Demo.java#L61)가 같은 값을 두 프로젝트에 따로 입력한다. 개인화 예제는 [공개할 양수 차액이 있을 때만](notification-service/notification-domain/notification-application-service/src/main/java/demo/personal/application/MemberApplicationService.java#L40) 견적을 요청한다.
 
 결제수단 20종, 쿠폰 30종, 회원등급 9단계라면 조합은 5,400개다. 데모는 정액 할인만 사용한다. 기본값에서는 회원 3명 중 **2명만 계산하고 1명에게 전달한다.**
 
@@ -41,13 +41,13 @@ java Demo.java member 5000 60000 1 0
 |B|50,000원 < 60,000원|미달|
 |C|계산 생략|미구독|
 
-## 계산 전과 계산 후에 구독을 두 번 보는 이유
+## 견적 요청과 응답 사이에 회원 설정이 바뀌는 경우
 
-1. **요청할 때** [QuoteRequests](application/src/main/java/demo/personal/application/QuoteRequests.java)는 기회 ID가 같으면 회원을 고르기 전에 구매가와 판매가가 모두 같은지 확인한다. [신규 회원도 다른 가격으로 요청할 수 없다](application/src/test/java/demo/personal/application/QuoteRequestsTest.java#L31). [접수 도중 중단](application/src/test/java/demo/personal/application/QuoteRequestsTest.java#L43)되면 재호출 시 이미 접수한 회원을 건너뛴다.
-2. **계산할 때** [QuoteRequest](domain/src/main/java/demo/personal/domain/QuoteRequest.java)는 그 할인액을 구매가에서 뺀다. 할인액이 음수이거나 구매가를 넘으면 해당 견적만 거절한다.
-3. **응답을 처음 평가할 때** [NotificationDecision](domain/src/main/java/demo/personal/domain/NotificationDecision.java)은 그동안 회원이 구독을 해제했는지 확인한다. 수익이 양수이고 현재 최소 기준 이상이며 전달 대상이 있어야 알림을 만든다.
+1. [요청](notification-service/notification-domain/notification-application-service/src/main/java/demo/personal/application/MemberApplicationService.java#L36) 시점의 구독자 중 아직 접수하지 않은 회원만 선택한다. 기회와 회원을 키로 [할인액을 저장](notification-service/notification-data-access/src/main/java/demo/personal/dataaccess/JdbcQuoteRequestOutbox.java#L18)한다. [같은 기회에 다른 가격을 보내면](notification-service/notification-domain/notification-application-service/src/test/java/demo/personal/application/MemberApplicationServiceTest.java#L37) 새 회원의 요청도 거절한다.
+2. [견적 계산](notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/QuoteRequest.java#L10)에는 저장한 할인액을 적용한다. 구매가를 초과한 할인은 해당 회원의 견적만 거절한다.
+3. [응답 처리](notification-service/notification-domain/notification-application-service/src/main/java/demo/personal/application/NotificationApplicationService.java#L35) 시점에 회원을 다시 읽는다. 대기 중 구독을 해제하면 [계산된 수익이 기준 이상이어도 발송하지 않는다](notification-service/notification-domain/notification-domain-core/src/test/java/demo/personal/domain/NotificationDecisionTest.java#L13).
 
-예를 들어 A가 견적을 기다리는 동안 구독을 해제하면 계산한 55,000원은 그대로여도 알림은 만들지 않는다. [판정 시험](domain/src/test/java/demo/personal/domain/NotificationDecisionTest.java)에서 같은 견적에 회원 상태만 바꿔 확인한다.
+**회원별 트랜잭션**에서 평가 결과, 적격 회원의 전달 요청, 견적 처리 완료를 함께 저장한다. [B의 전달 요청 저장을 실패시키는 시험](notification-service/notification-container/src/test/java/demo/personal/container/NotificationConfigurationTest.java#L126)에서 A는 확정되고 B만 미처리로 남는다. [견적 완료 기록에 실패해도](notification-service/notification-container/src/test/java/demo/personal/container/NotificationConfigurationTest.java#L149) 해당 회원의 평가와 전달 요청이 함께 취소된다.
 
 ## 계산 거절과 전달 실패의 재시도 범위
 
@@ -63,9 +63,9 @@ java Demo.java member 100001 50000 0 1
 |5,000원|A 실패 → B 완료 → A 완료|
 |100,001원|[A 견적 거절](demo/src/test/java/demo/personal/demo/DemoApplicationTest.java#L102) → B만 완료|
 
-[전달 대기 목록](application/src/main/java/demo/personal/application/Notifications.java#L36)에는 적격 견적만 들어간다. [전송 실패](application/src/test/java/demo/personal/application/NotificationsTest.java#L36)나 [전송 중 예외](application/src/test/java/demo/personal/application/NotificationsTest.java#L73)가 발생하면 해당 건만 남긴다. [A의 견적에 B의 정보를 붙이면](application/src/test/java/demo/personal/application/NotificationsTest.java#L20) 최초 평가와 재수신 모두 거절한다.
+[전달 처리기](notification-service/notification-domain/notification-application-service/src/main/java/demo/personal/application/outbox/DeliveryOutboxScheduler.java#L20)는 [모의 전송](notification-service/notification-messaging/src/main/java/demo/personal/messaging/SimulatedDeliveryPublisher.java#L17)에 성공한 요청만 완료한다. [실패](notification-service/notification-container/src/test/java/demo/personal/container/NotificationConfigurationTest.java#L161)하거나 [전송 중 예외](notification-service/notification-domain/notification-application-service/src/test/java/demo/personal/application/outbox/DeliveryOutboxSchedulerTest.java#L20)가 발생한 요청은 다음 전송 때 다시 시도한다. [같은 회원과 금액이라도 기회가 다르면 별개로 처리한다](notification-service/notification-container/src/test/java/demo/personal/container/NotificationConfigurationTest.java#L187).
 
-가격이 같아도 [서로 다른 기회라면 각각 견적을 요청한다](application/src/test/java/demo/personal/application/QuoteRequestsTest.java#L71). 같은 회원에게 보낸 알림 중 [첫 번째만 실패하면](application/src/test/java/demo/personal/application/NotificationsTest.java#L103) 두 번째가 전달된 뒤에도 첫 번째는 재시도할 수 있다.
+[조립 코드](notification-service/notification-container/src/main/java/demo/personal/container/NotificationConfiguration.java#L38) · [저장 구조](notification-service/notification-data-access/src/main/resources/notification.sql) · [요청 중단 후 이어서 접수](notification-service/notification-container/src/test/java/demo/personal/container/NotificationConfigurationTest.java#L112)
 
 <details>
 <summary>기본값으로 전체 시험과 실행 파일 확인</summary>
@@ -89,4 +89,4 @@ java -jar demo/target/personalized-profit.jar
 
 </details>
 
-[실행 입력](demo/src/main/java/demo/personal/demo/DemoApplication.java)과 [출력 시험](demo/src/test/java/demo/personal/demo/DemoApplicationTest.java)은 합성 데이터를 사용한다. 가격비교 프로젝트의 실행 결과를 자동 수신하지 않는다. 실제 결제·수수료·세금·외부 발송은 제외했다. 한 프로세스에서 순차 처리하므로 브로커 분배나 회원별 데이터베이스 트랜잭션을 검증하지 않는다. 프로세스 종료 시 기록은 사라진다.
+[실행 입력](demo/src/main/java/demo/personal/demo/DemoApplication.java)과 [출력 시험](demo/src/test/java/demo/personal/demo/DemoApplicationTest.java)은 합성 데이터를 사용한다. 가격비교 프로젝트의 실행 결과를 자동 수신하지 않는다. 외부 브로커나 실제 발송 없이 한 프로세스에서 순차 처리한다. H2 메모리 데이터는 종료 시 사라진다. 모의 전송은 평가 트랜잭션 밖에서 일어나므로 전송 성공과 완료 기록 사이에 장애가 생기면 중복 발송될 수 있다.

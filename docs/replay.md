@@ -156,7 +156,7 @@ java Demo.java sale-before-resize 100000 150000
 
 ## 구매가 변경과 차액 이력
 
-첫 실행은 첫 줄이다. 메뉴에서 Enter를 누르면 새 구매가만, 11번을 고르면 세 가격을 모두 바꿀 수 있다. 두 구매가 사이에 판매가를 한 번 수집한다. [두 차액의 판매 변경 ID](../price-comparison/market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L273)는 같고 구매 변경 ID는 다르다.
+첫 실행은 첫 줄이다. 메뉴에서 Enter를 누르면 새 구매가만, 11번을 고르면 세 가격을 모두 바꿀 수 있다. 두 구매가 사이에 판매가를 한 번 수집한다. [두 차액의 판매 변경 ID](../price-comparison/market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L329)는 같고 구매 변경 ID는 다르다.
 
 |첫 구매가|새 구매가|판매가|기존 차액|새로 기록한 차액|
 |---:|---:|---:|---:|---:|
@@ -204,7 +204,7 @@ java Demo.java history 100000 160000 150000
 java Demo.java history 100000 100000 150000
 ```
 
-구매 시장에서 11:59:30과 11:59:59에 같은 금액을 따로 수집했다. [저장 시험](../price-comparison/market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L302)에서 두 번째 확정 요청을 한 번 더 보내도 이 두 기록은 그대로 남는다.
+구매 시장에서 11:59:30과 11:59:59에 같은 금액을 따로 수집했다. [저장 시험](../price-comparison/market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L352)에서 두 번째 확정 요청을 한 번 더 보내도 이 두 기록은 그대로 남는다.
 
 ```text
   첫 구매 수집 · 기존  판매 150,000원 − 구매 100,000원 = 차액 50,000원

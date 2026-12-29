@@ -39,7 +39,7 @@ if (!item.updateId().equals(update.updateId())) {
 
 취소 뒤에도 [더 일찍 수집한 가격](market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/UpdateDomainServiceImplTest.java#L115)은 차수가 높아도 거절한다. [더 늦게 수집한 가격](market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/UpdateDomainServiceImplTest.java#L131)은 1차부터 시작할 수 있다. [수집 시각이 같을 때](market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/UpdateDomainServiceImplTest.java#L38)만 차수를 비교한다.
 
-[260 → 265 → 270 → 260에서 마지막 정정을 취소하면](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L383) 270이 다시 활성화된다. 260에는 두 번째 변경 당시의 [비활성 상태와 변경 ID](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/entity/Item.java#L71)가 복원된다.
+[260 → 265 → 270 → 260에서 마지막 정정을 취소하면](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L177) 270이 다시 활성화된다. 260에는 두 번째 변경 당시의 [비활성 상태와 변경 ID](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/entity/Item.java#L71)가 복원된다.
 
 [시장에서 가격 반영을 거절하면](replacement-service/replacement-domain/replacement-application-service/src/test/java/demo/replacement/application/ReplacementUpdateSagaTest.java#L60) 되돌릴 가격이 없으므로 바로 교체를 취소한다. 이미 반영한 가격의 승인이 거절되면 [시장의 응답을 기다린다](demo/src/main/java/demo/PriceWalkthrough.java#L192).
 
@@ -55,7 +55,7 @@ if (!item.updateId().equals(update.updateId())) {
 |8|판매가 15만 원|구매가 10만 원|차액 5만 원|
 |6|구매가 10만 원|판매가 15만 원|구매가가 12시에 만료되어 0건|
 
-[8번](demo/src/test/java/demo/DemoRuntimeTest.java#L156)은 먼저 수집한 구매가가 늦게 도착한다. [6번](demo/src/test/java/demo/DemoRuntimeTest.java#L277)은 구매가가 시장에 남아 있어도 [만료 시각부터 비교에서 제외](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L35)한다. [취소로 이전 가격을 복원해도](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L550) 유효기간은 늘어나지 않는다.
+[8번](demo/src/test/java/demo/DemoRuntimeTest.java#L156)은 먼저 수집한 구매가가 늦게 도착한다. [6번](demo/src/test/java/demo/DemoRuntimeTest.java#L277)은 구매가가 시장에 남아 있어도 [만료 시각부터 비교에서 제외](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L35)한다. [취소로 이전 가격을 복원해도](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L209) 유효기간은 늘어나지 않는다.
 
 <details>
 <summary>4번 · 12번 · 가격을 다시 수집하지 않고 260에서 265로 고치기</summary>
@@ -95,7 +95,7 @@ if (!item.updateId().equals(update.updateId())) {
 
 [12번](../docs/replay.md#사이즈-정정과-판매가-도착-순서)은 ①과 ② 사이에 260 판매가를 받는다. 취소 후 260 구매가는 사라져도 [정정 전 차액의 ID](demo/src/main/java/demo/PriceWalkthrough.java#L242)가 조회된다. [실행 시험](demo/src/test/java/demo/DemoRuntimeTest.java#L223)
 
-[두 사이즈의 판매가가 모두 먼저 들어온 경우](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L327)도 확인할 수 있다. 정정한 회차의 비교 대상에는 260과 265가 모두 남고, 활성 구매가가 있는 265에만 차액이 생긴다.
+[두 사이즈의 판매가가 모두 먼저 들어온 경우](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L391)도 확인할 수 있다. 정정한 회차의 비교 대상에는 260과 265가 모두 남고, 활성 구매가가 있는 265에만 차액이 생긴다.
 
 </details>
 
@@ -108,10 +108,10 @@ if (!item.updateId().equals(update.updateId())) {
 
 같은 변경 ID로 두 트랜잭션을 따라가 보자.
 
-1. [가격 확정](market-service/market-domain/market-application-service/src/main/java/demo/market/application/UpdateMessageListenerImpl.java#L75)과 비교 작업 생성은 함께 저장한다. [작업 생성이 막히면](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L180) 확정도 취소된다.
-2. [비교 결과와 완료 상태](market-service/market-domain/market-application-service/src/main/java/demo/market/application/ComparisonMessageListenerImpl.java#L38)는 다음 트랜잭션에 저장한다. [구매가만 있는 경우](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L219) 비교 기록은 1건, 차액은 0건이다. [완료 상태 저장을 막으면](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L204) 비교 기록도 사라진다. [실행기](market-service/market-domain/market-application-service/src/main/java/demo/market/application/outbox/scheduler/comparison/ComparisonOutboxScheduler.java#L23)가 별도 트랜잭션으로 실패를 기록한다.
+1. [가격 확정](market-service/market-domain/market-application-service/src/main/java/demo/market/application/UpdateMessageListenerImpl.java#L75)과 비교 작업 생성은 함께 저장한다. [작업 생성이 막히면](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L237) 확정도 취소된다.
+2. [비교 결과와 완료 상태](market-service/market-domain/market-application-service/src/main/java/demo/market/application/ComparisonMessageListenerImpl.java#L38)는 다음 트랜잭션에 저장한다. [구매가만 있는 경우](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L269) 비교 기록은 1건, 차액은 0건이다. [완료 상태 저장을 막으면](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L256) 비교 기록도 사라진다. [실행기](market-service/market-domain/market-application-service/src/main/java/demo/market/application/outbox/scheduler/comparison/ComparisonOutboxScheduler.java#L23)가 별도 트랜잭션으로 실패를 기록한다.
 
-[시장 모듈에서 3만 원 차액만 저장을 막으면](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L508) 다음 가격 변경도 처리할 수 있을까? 판매가는 15만 원이다.
+[시장 모듈에서 3만 원 차액만 저장을 막으면](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L292) 다음 가격 변경도 처리할 수 있을까? 판매가는 15만 원이다.
 
 |확정 구매가|이번 비교|조회되는 차액 이력|
 |---|---|---|
@@ -136,7 +136,7 @@ sh ../mvnw -B -ntp -pl market-service/market-container -am -Dsurefire.failIfNoSp
 |[큐에서 꺼낸 뒤 처리에 실패함](common/common-messaging/src/test/java/demo/common/messaging/MemoryMessageBusTest.java#L12)|버스가 메시지와 예외를 보관한다. [실행기는 조회 전에 멈춘다](demo/src/test/java/demo/DemoRuntimeTest.java#L213).|
 
 
-포트폴리오의 서비스에서는 발송한 알림을 회수할 수 없어 수익 결과와 알림 발행 요청을 함께 확정했다. 이 예제에서는 알림을 발송하지 않으므로 시장 변경과 비교 의무를 함께 저장하는 시점을 되돌릴 수 없는 경계로 정했다. [구매가 10만 원을 반영하고 판매가 15만 원만 확정하는 시험](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L357)에서 판매가 확정이 비교를 시작한다. 구매가는 아직 미확정이어도 활성 상태이고 유효기간이 남아 있어 차액 5만 원이 기록된다.
+포트폴리오의 서비스에서는 발송한 알림을 회수할 수 없어 수익 결과와 알림 발행 요청을 함께 확정했다. 이 예제에서는 알림을 발송하지 않으므로 시장 변경과 비교 의무를 함께 저장하는 시점을 되돌릴 수 없는 경계로 정했다. [구매가 10만 원을 반영하고 판매가 15만 원만 확정하는 시험](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L371)에서 판매가 확정이 비교를 시작한다. 구매가는 아직 미확정이어도 활성 상태이고 유효기간이 남아 있어 차액 5만 원이 기록된다.
 
 </details>
 
@@ -170,7 +170,7 @@ sh ../mvnw -B -ntp -pl market-service/market-container -am -Dsurefire.failIfNoSp
 
 **260을 조회했는데 265의 차액도 나온다면 어디부터 열어야 할까?**
 
-[사이즈 정정 시험](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L474)을 실행해 보자. 구매가 10원을 260에서 265로 옮긴다.
+[사이즈 정정 시험](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L416)을 실행해 보자. 구매가 10원을 260에서 265로 옮긴다.
 
 |조회할 사이즈|판매가|정정 전 차액|정정 후 차액|
 |---|---:|---:|---:|

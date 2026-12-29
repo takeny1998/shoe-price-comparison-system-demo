@@ -9,7 +9,7 @@
 |변경 전|10만 원|5만 원|
 |변경 후|12만 원|3만 원|
 
-[실행 기록](docs/replay.md#구매가-변경과-차액-이력) · [비교 조건](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L34) · [판매가 재사용 시험](price-comparison/market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L273)
+[실행 기록](docs/replay.md#구매가-변경과-차액-이력) · [비교 조건](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L34) · [판매가 재사용 시험](price-comparison/market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L329)
 
 **JDK 21**로 저장소 루트에서 실행하세요. 첫 빌드에는 인터넷 연결이 필요합니다.
 

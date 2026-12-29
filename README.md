@@ -20,7 +20,7 @@ java Demo.java
 새 구매가를 **16만 원**으로 올리면 이전 차액도 사라질까요? 메뉴에서 **Enter**를 누르고 새 구매가에 `160000`을 입력해 [변경 전후 기록](price-comparison/README.md#구매가가-올랐는데-왜-차액이-남을까)을 비교하세요.
 
 <picture>
-  <source media="(max-width: 600px)" srcset="docs/market-arrival-compact.svg">
+  <source media="(max-width: 800px)" srcset="docs/market-arrival-compact.svg">
   <img alt="구매가나 판매가 한 건을 수집하고 식별한 뒤 변경을 확정합니다. 별도 비교에서 판매가가 구매가보다 높은 유효한 쌍만 저장합니다." src="docs/market-arrival.svg">
 </picture>
 

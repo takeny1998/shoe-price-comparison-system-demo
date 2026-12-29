@@ -17,7 +17,7 @@ java Demo.java member 5000 60000 1 0
 [두 실행의 출력](../docs/replay.md#회원별-계산) · [계산 대상 선택](application/src/main/java/demo/personal/application/QuoteRequests.java#L16) · [알림 판단](domain/src/main/java/demo/personal/domain/NotificationDecision.java#L6)
 
 <picture>
-  <source media="(max-width: 600px)" srcset="../docs/member-activity.svg">
+  <source media="(max-width: 800px)" srcset="../docs/member-activity.svg">
   <img alt="구독자만 견적을 요청하고, 응답을 받으면 현재 구독과 최소 수익을 기준으로 전달을 결정한다." src="../docs/member-components.svg">
 </picture>
 
@@ -61,7 +61,7 @@ java Demo.java member 100001 50000 0 1
 |A 할인액|처리 순서|
 |---|---|
 |5,000원|A 실패 → B 완료 → A 완료|
-|100,001원|[A 견적 거절](demo/src/test/java/demo/personal/demo/DemoApplicationTest.java#L101) → B만 완료|
+|100,001원|[A 견적 거절](demo/src/test/java/demo/personal/demo/DemoApplicationTest.java#L102) → B만 완료|
 
 [전달 대기 목록](application/src/main/java/demo/personal/application/Notifications.java#L36)에는 적격 견적만 들어간다. [전송 실패](application/src/test/java/demo/personal/application/NotificationsTest.java#L36)나 [전송 중 예외](application/src/test/java/demo/personal/application/NotificationsTest.java#L73)가 발생하면 해당 건만 남긴다. [A의 견적에 B의 정보를 붙이면](application/src/test/java/demo/personal/application/NotificationsTest.java#L20) 최초 평가와 재수신 모두 거절한다.
 

@@ -13,7 +13,7 @@
 1번에서 첫 요청을 취소할 때는 12만 원이 이미 승인됐다. 3번에서는 같은 12만 원을 한 번 더 수집하되 아직 사이즈를 지정하지 않는다. 두 번째 요청의 근거는 오래됐지만 시장에는 그 요청의 가격이 남아 있다. [실행 기록](../docs/replay.md#늦은-승인과-복원)
 
 <picture>
-  <source media="(max-width: 600px)" srcset="../docs/price-cancellation.svg">
+  <source media="(max-width: 800px)" srcset="../docs/price-cancellation.svg">
   <img alt="수집은 승인 시점의 식별을 확인하고 교체는 거절된 요청의 취소를 요청합니다. 시장은 취소 대상이 여전히 적용된 가격만 되돌립니다." src="../docs/price-activity.svg">
 </picture>
 
@@ -43,7 +43,7 @@ if (!item.updateId().equals(update.updateId())) {
 
 [시장에서 가격 반영을 거절하면](replacement-service/replacement-domain/replacement-application-service/src/test/java/demo/replacement/application/ReplacementUpdateSagaTest.java#L60) 되돌릴 가격이 없으므로 바로 교체를 취소한다. 이미 반영한 가격의 승인이 거절되면 [시장의 응답을 기다린다](demo/src/main/java/demo/PriceWalkthrough.java#L192).
 
-[취소 응답 전달 직전](demo/src/test/java/demo/DemoRuntimeTest.java#L97)에 멈춰 보자. 시장 처리가 끝났어도 교체는 취소 중(`CANCELLING`)이다. [원래 변경과 응답을 대조한 뒤](replacement-service/replacement-domain/replacement-application-service/src/main/java/demo/replacement/application/ReplacementUpdateSaga.java#L62) 취소 완료(`CANCELLED`)로 바뀐다.
+[취소 응답 전달 직전](demo/src/test/java/demo/DemoRuntimeTest.java#L102)에 멈춰 보자. 시장 처리가 끝났어도 교체는 취소 중(`CANCELLING`)이다. [원래 변경과 응답을 대조한 뒤](replacement-service/replacement-domain/replacement-application-service/src/main/java/demo/replacement/application/ReplacementUpdateSaga.java#L62) 취소 완료(`CANCELLED`)로 바뀐다.
 
 ## 어느 시장의 가격이 먼저 도착할까?
 
@@ -184,7 +184,7 @@ where p.itemId = :itemId and :itemId member of c.itemIds
 ```
 
 <picture>
-  <source media="(max-width: 760px)" srcset="../docs/market-query-compact.svg">
+  <source media="(max-width: 920px)" srcset="../docs/market-query-compact.svg">
   <img alt="실행기는 차액 조회 입력 포트에 의존합니다. 응용 서비스는 입력 포트를 구현하고 데이터 접근 모듈은 출력 포트를 구현합니다." src="../docs/market-query.svg">
 </picture>
 

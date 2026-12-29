@@ -33,19 +33,17 @@ java Demo.java member 5000 60000 1 0
 
 7번은 구매가 10만 원, 판매가 15만 원으로 고정한다. **두 가격을 바꾸려면 [10번](../docs/replay.md#같은-가격으로-회원별-수익-비교)**을 고른다. [실행기](../Demo.java#L61)가 같은 값을 두 프로젝트에 따로 입력한다. 개인화 예제는 [공개할 양수 차액이 있을 때만](demo/src/main/java/demo/personal/demo/DemoApplication.java#L68) 견적을 요청한다.
 
-시장 가격이 바뀔 때마다 결제수단 20종, 쿠폰 30종, 회원등급 9단계를 모두 조합하면 기회 하나에 후보가 5,400개다. 실제 구독자가 그중 몇 가지 조건만 사용한다면 어떻게 될까? 여기서는 가격 두 개를 공통으로 두고, **구독자에게 필요한 견적만 요청한다.** 예제에서는 혜택을 정액 할인 하나로 단순화했다.
+결제수단 20종, 쿠폰 30종, 회원등급 9단계라면 조합은 5,400개다. 데모는 정액 할인만 사용한다. 기본값에서는 회원 3명 중 **2명만 계산하고 1명에게 전달한다.**
 
-|회원|할인 후 수익|최소 수익|판정|
-|---|---:|---:|---|
-|A|55,000원|50,000원|전달|
-|B|50,000원|60,000원|미달|
-|C|계산 생략|30,000원|미구독|
-
-A는 구매가에서 5천 원을 뺀 9만 5천 원을 낸다. 판매가 15만 원과의 차이는 5만 5천 원이다. B는 할인이 없어 5만 원이 남는다. C의 할인액은 1만 원이지만 견적 요청 자체가 없다.
+|회원|수익과 최소 기준|판정|
+|---|---|---|
+|A|55,000원 ≥ 50,000원|전달|
+|B|50,000원 < 60,000원|미달|
+|C|계산 생략|미구독|
 
 ## 계산 전과 계산 후에 구독을 두 번 보는 이유
 
-1. **요청할 때** [QuoteRequests](application/src/main/java/demo/personal/application/QuoteRequests.java)는 기회 ID가 같으면 회원을 고르기 전에 구매가와 판매가가 모두 같은지 확인한다. [신규 회원도 다른 가격으로 요청할 수 없다](application/src/test/java/demo/personal/application/QuoteRequestsTest.java#L31). [접수 도중 중단](application/src/test/java/demo/personal/application/QuoteRequestsTest.java#L43)되면 재호출 시 이미 접수한 회원을 건너뛴다. 가격이 같아도 [다른 기회](application/src/test/java/demo/personal/application/QuoteRequestsTest.java#L71)라면 다시 계산한다.
+1. **요청할 때** [QuoteRequests](application/src/main/java/demo/personal/application/QuoteRequests.java)는 기회 ID가 같으면 회원을 고르기 전에 구매가와 판매가가 모두 같은지 확인한다. [신규 회원도 다른 가격으로 요청할 수 없다](application/src/test/java/demo/personal/application/QuoteRequestsTest.java#L31). [접수 도중 중단](application/src/test/java/demo/personal/application/QuoteRequestsTest.java#L43)되면 재호출 시 이미 접수한 회원을 건너뛴다.
 2. **계산할 때** [QuoteRequest](domain/src/main/java/demo/personal/domain/QuoteRequest.java)는 그 할인액을 구매가에서 뺀다. 할인액이 음수이거나 구매가를 넘으면 해당 견적만 거절한다.
 3. **응답을 처음 평가할 때** [NotificationDecision](domain/src/main/java/demo/personal/domain/NotificationDecision.java)은 그동안 회원이 구독을 해제했는지 확인한다. 수익이 양수이고 현재 최소 기준 이상이며 전달 대상이 있어야 알림을 만든다.
 
@@ -66,6 +64,8 @@ java Demo.java member 100001 50000 0 1
 |100,001원|[A 견적 거절](demo/src/test/java/demo/personal/demo/DemoApplicationTest.java#L101) → B만 완료|
 
 [전달 대기 목록](application/src/main/java/demo/personal/application/Notifications.java#L36)에는 적격 견적만 들어간다. [전송 실패](application/src/test/java/demo/personal/application/NotificationsTest.java#L36)나 [전송 중 예외](application/src/test/java/demo/personal/application/NotificationsTest.java#L73)가 발생하면 해당 건만 남긴다. [A의 견적에 B의 정보를 붙이면](application/src/test/java/demo/personal/application/NotificationsTest.java#L20) 최초 평가와 재수신 모두 거절한다.
+
+가격이 같아도 [서로 다른 기회라면 각각 견적을 요청한다](application/src/test/java/demo/personal/application/QuoteRequestsTest.java#L71). 같은 회원에게 보낸 알림 중 [첫 번째만 실패하면](application/src/test/java/demo/personal/application/NotificationsTest.java#L103) 두 번째가 전달된 뒤에도 첫 번째는 재시도할 수 있다.
 
 <details>
 <summary>기본값으로 전체 시험과 실행 파일 확인</summary>

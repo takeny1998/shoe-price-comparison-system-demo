@@ -98,4 +98,23 @@ class NotificationsTest {
         assertTrue(notifications.deliverPending(channel).isEmpty());
         verifyNoInteractions(channel);
     }
+
+    @Test
+    void retriesOnlyTheUndeliveredOpportunityForTheSameMemberAtIdenticalPrices() {
+        var member = new Member("A", true, 5, 50, true);
+        var first = new Quote.Calculated(new QuoteRequest.Key("첫 기회", "A"), 95, 55);
+        var next = new Quote.Calculated(new QuoteRequest.Key("다음 기회", "A"), 95, 55);
+        notifications.evaluate(first, member);
+        notifications.evaluate(next, member);
+        when(channel.send(first)).thenReturn(false, true);
+        when(channel.send(next)).thenReturn(true);
+
+        assertEquals(List.of(next.key()), notifications.deliverPending(channel));
+        notifications.evaluate(next, member);
+        assertEquals(List.of(first.key()), notifications.deliverPending(channel));
+
+        verify(channel, times(2)).send(first);
+        verify(channel).send(next);
+        verifyNoMoreInteractions(channel);
+    }
 }

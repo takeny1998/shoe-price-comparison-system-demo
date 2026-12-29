@@ -14,7 +14,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 public final class DemoApplication {
-    private static final Opportunity DEFAULT_PRICES = new Opportunity("상품-1", 100_000, 150_000);
+    private static final Opportunity DEFAULT_OPPORTUNITY = new Opportunity("기회-1", 100_000, 150_000);
 
     private enum Scenario {
         NORMAL, FIRST_DELIVERY_FAILS, UNSUBSCRIBE, CHANGE_SETTINGS
@@ -27,7 +27,7 @@ public final class DemoApplication {
 
     static int run(PrintStream output, String... args) {
         if (args.length == 0 || (args.length == 1 && args[0].equals("member"))) {
-            simulate(output, DEFAULT_PRICES, 5_000, 60_000, false, Scenario.NORMAL, args.length == 1);
+            simulate(output, DEFAULT_OPPORTUNITY, 5_000, 60_000, false, Scenario.NORMAL, args.length == 1);
             return 0;
         }
         if ((args.length != 5 && args.length != 7) || !args[0].equals("member")) {
@@ -56,7 +56,7 @@ public final class DemoApplication {
                 return 2;
             }
         }
-        var opportunity = DEFAULT_PRICES;
+        var opportunity = DEFAULT_OPPORTUNITY;
         if (args.length == 7) {
             for (int i = 5; i <= 6; i++) {
                 if (!args[i].matches("[1-9][0-9]{0,8}")) {
@@ -64,7 +64,7 @@ public final class DemoApplication {
                     return 2;
                 }
             }
-            opportunity = new Opportunity("상품-1", Long.parseLong(args[5]), Long.parseLong(args[6]));
+            opportunity = new Opportunity("기회-1", Long.parseLong(args[5]), Long.parseLong(args[6]));
             if (opportunity.spreadWon() <= 0) {
                 output.println("공개할 차액이 없어 회원별 계산을 생략합니다.");
                 return 0;

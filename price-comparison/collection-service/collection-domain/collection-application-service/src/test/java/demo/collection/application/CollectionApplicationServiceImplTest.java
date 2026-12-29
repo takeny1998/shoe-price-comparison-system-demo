@@ -1,19 +1,24 @@
 package demo.collection.application;
 
 import demo.collection.application.mapper.CollectionDataMapper;
+import demo.collection.application.outbox.model.replacement.ProductReplacementEventPayload;
 import demo.collection.application.outbox.scheduler.replacement.ReplacementOutboxHelper;
 import demo.collection.application.ports.input.service.CollectionApplicationService;
 import demo.collection.application.ports.output.repository.CollectionRepository;
 import demo.collection.application.ports.output.repository.ProductRepository;
+import demo.collection.application.ports.output.repository.ReplacementOutboxRepository;
 import demo.collection.domain.CollectionDomainServiceImpl;
 import demo.collection.domain.entity.Collection;
 import demo.collection.domain.entity.Product;
+import demo.collection.domain.exception.CollectionNotFoundException;
 import demo.common.domain.valueobject.CollectionId;
 import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.ProductMarketId;
 import demo.common.domain.valueobject.TradeType;
+import demo.outbox.OutboxJson;
+import demo.outbox.OutboxStatus;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
 import java.math.BigDecimal;
@@ -42,12 +47,12 @@ class CollectionApplicationServiceImplTest {
     void rejectsBadInputBeforeStorageAndDoesNotRepublishUnchangedItem() {
         var products = mock(ProductRepository.class);
         var collections = mock(CollectionRepository.class);
-        var outbox = mock(ReplacementOutboxHelper.class);
+        var outbox = mock(ReplacementOutboxRepository.class);
         var domain = new CollectionDomainServiceImpl(clock);
         try (var factory = Validation.byDefaultProvider().configure()
                 .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory()) {
             var target = new CollectionApplicationServiceImpl(products, collections, domain,
-                    new CollectionDataMapper(), outbox);
+                    new CollectionDataMapper(), new ReplacementOutboxHelper(outbox));
             var proxy = new ProxyFactory(target);
             proxy.addAdvice(new MethodValidationInterceptor(factory.getValidator()));
             var service = (CollectionApplicationService) proxy.getProxy();
@@ -64,18 +69,38 @@ class CollectionApplicationServiceImplTest {
             service.updateItem(cmd);
             service.updateItem(cmd);
             verify(collections).save(collection);
-            verify(outbox).saveRequestOutboxMessage(argThat(p -> p.itemId().equals(cmd.itemId().value())
-                    && p.revision() == 1 && p.collectionId().equals(collection.id().value())), eq(cmd.flowId()), eq(now));
+            verify(outbox).save(argThat(message -> {
+                var payload = OutboxJson.read(message.payload(), ProductReplacementEventPayload.class);
+                return message.flowId().equals(cmd.flowId()) && message.createdAt().equals(now)
+                        && message.outboxStatus() == OutboxStatus.STARTED && payload.itemId().equals(cmd.itemId().value())
+                        && payload.revision() == 1 && payload.collectionId().equals(collection.id().value());
+            }));
         }
+    }
+
+    @Test
+    void missingCollectionCannotStartAReplacement() {
+        var products = mock(ProductRepository.class);
+        var collections = mock(CollectionRepository.class);
+        var outbox = mock(ReplacementOutboxRepository.class);
+        var service = new CollectionApplicationServiceImpl(products, collections, new CollectionDomainServiceImpl(clock),
+                new CollectionDataMapper(), new ReplacementOutboxHelper(outbox));
+        var command = new CollectionApplicationService.UpdateItemCommand(UUID.randomUUID(),
+                collection.id(), new ItemId(UUID.randomUUID()));
+        when(collections.findById(command.collectionId())).thenReturn(Optional.empty());
+
+        assertThrows(CollectionNotFoundException.class, () -> service.updateItem(command));
+        verify(collections, never()).save(any());
+        verifyNoInteractions(products, outbox);
     }
 
     @Test
     void repeatedCollectionReturnsTheStoredReceiptWithoutReapplyingItsPrice() {
         var products = mock(ProductRepository.class);
         var collections = mock(CollectionRepository.class);
-        var outbox = mock(ReplacementOutboxHelper.class);
+        var outbox = mock(ReplacementOutboxRepository.class);
         var service = new CollectionApplicationServiceImpl(products, collections,
-                new CollectionDomainServiceImpl(clock), new CollectionDataMapper(), outbox);
+                new CollectionDomainServiceImpl(clock), new CollectionDataMapper(), new ReplacementOutboxHelper(outbox));
         when(collections.findById(collection.id())).thenReturn(Optional.of(collection));
         var command = new CollectionApplicationService.CollectionCommand(UUID.randomUUID(), collection.id(),
                 product.marketId(), product.tradeType(), collection.price(), collection.collectedAt(), collection.validUntil());

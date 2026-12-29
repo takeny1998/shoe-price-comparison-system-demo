@@ -1,5 +1,6 @@
 package demo.collection.application.ports.input.service;
 
+import demo.common.application.validation.RequiredId;
 import demo.common.domain.valueobject.CollectionId;
 import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.Money;
@@ -21,9 +22,9 @@ public interface CollectionApplicationService {
 
     void updateItem(@NotNull @Valid UpdateItemCommand command);
 
-    Optional<CollectionFindResult> findCollection(@NotNull CollectionId id);
+    Optional<CollectionFindResult> findCollection(@RequiredId CollectionId id);
 
-    record CollectionCommand(@NotNull UUID flowId, @NotNull CollectionId collectionId, @NotNull ProductMarketId marketId,
+    record CollectionCommand(@NotNull UUID flowId, @RequiredId CollectionId collectionId, @NotNull ProductMarketId marketId,
                              @NotNull TradeType tradeType, @NotNull Money price, @NotNull Instant collectedAt, @NotNull Instant validUntil) {
         @AssertTrue(message = "수집한 시장의 코드가 필요합니다.")
         public boolean isMarketCodePresent() {
@@ -46,7 +47,7 @@ public interface CollectionApplicationService {
         }
     }
 
-    record UpdateItemCommand(@NotNull UUID flowId, @NotNull CollectionId collectionId, @NotNull ItemId itemId) {}
+    record UpdateItemCommand(@NotNull UUID flowId, @RequiredId CollectionId collectionId, @RequiredId ItemId itemId) {}
 
     @Builder
     record CollectionReceipt(ProductId productId, CollectionId collectionId) {}

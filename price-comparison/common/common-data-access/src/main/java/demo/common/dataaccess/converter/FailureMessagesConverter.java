@@ -17,7 +17,10 @@ public class FailureMessagesConverter implements AttributeConverter<List<String>
 
     @Override
     public String convertToDatabaseColumn(final @Nullable List<String> messages) {
-        if (messages == null || messages.isEmpty()) {
+        if (messages == null) {
+            throw new IllegalArgumentException("저장할 실패 사유 목록이 누락됐습니다.");
+        }
+        if (messages.isEmpty()) {
             return "";
         }
 
@@ -44,7 +47,10 @@ public class FailureMessagesConverter implements AttributeConverter<List<String>
 
     @Override
     public List<String> convertToEntityAttribute(final @Nullable String value) {
-        if (value == null || value.isEmpty()) {
+        if (value == null) {
+            throw new IllegalArgumentException("저장된 실패 사유 목록이 누락됐습니다.");
+        }
+        if (value.isEmpty()) {
             return List.of();
         }
 

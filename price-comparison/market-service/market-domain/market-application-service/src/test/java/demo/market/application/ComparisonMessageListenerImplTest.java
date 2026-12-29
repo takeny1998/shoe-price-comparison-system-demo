@@ -9,6 +9,7 @@ import demo.market.application.mapper.ComparisonDataMapper;
 import demo.market.application.outbox.model.comparison.ComparisonOutboxMessage;
 import demo.market.application.outbox.scheduler.comparison.ComparisonOutboxHelper;
 import demo.market.application.ports.input.message.listener.ComparisonMessageListener;
+import demo.market.application.ports.output.repository.ComparisonOutboxRepository;
 import demo.market.application.ports.output.repository.ComparisonRepository;
 import demo.market.application.ports.output.repository.ItemRepository;
 import demo.market.application.ports.output.repository.UpdateRepository;
@@ -22,6 +23,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import static org.mockito.Mockito.*;
@@ -49,20 +51,21 @@ class ComparisonMessageListenerImplTest {
         var updates = mock(UpdateRepository.class);
         var items = mock(ItemRepository.class);
         var results = mock(ComparisonRepository.class);
-        var outbox = mock(ComparisonOutboxHelper.class);
+        var outbox = mock(ComparisonOutboxRepository.class);
         var message = new ComparisonOutboxMessage(id, OutboxStatus.STARTED);
-        when(outbox.getById(id)).thenReturn(message, message.withOutboxStatus(OutboxStatus.COMPLETED),
-                message.withOutboxStatus(OutboxStatus.FAILED));
+        when(outbox.findById(id)).thenReturn(Optional.of(message),
+                Optional.of(message.withOutboxStatus(OutboxStatus.COMPLETED)),
+                Optional.of(message.withOutboxStatus(OutboxStatus.FAILED)));
         when(updates.getById(id)).thenReturn(change);
         var listener = new ComparisonMessageListenerImpl(updates, items, results,
-                new ComparisonDomainServiceImpl(clock), new ComparisonDataMapper(), outbox);
+                new ComparisonDomainServiceImpl(clock), new ComparisonDataMapper(), new ComparisonOutboxHelper(outbox));
         var request = new ComparisonMessageListener.ComparisonRequest(id);
         listener.compare(request);
         listener.compare(request);
         listener.compare(request);
         verify(items).findAllByItemIds(List.of(itemId));
         verify(results).save(argThat(c -> c.updateId().equals(id) && c.profits().isEmpty()));
-        verify(outbox).updateOutboxMessage(message, OutboxStatus.COMPLETED);
+        verify(outbox).save(message.withOutboxStatus(OutboxStatus.COMPLETED));
         verifyNoMoreInteractions(results);
     }
 }

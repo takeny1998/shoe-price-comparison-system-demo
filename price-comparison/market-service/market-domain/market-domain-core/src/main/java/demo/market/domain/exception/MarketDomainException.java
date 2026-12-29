@@ -6,8 +6,4 @@ public class MarketDomainException extends DomainException {
     public MarketDomainException(final String message) {
         super(message);
     }
-
-    public MarketDomainException(final String message, final Throwable cause) {
-        super(message, cause);
-    }
 }

@@ -2,6 +2,8 @@ package demo.common.messaging;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -20,7 +22,9 @@ public final class CollectionMessages {
     @Builder
     public record ApprovalResponse(UUID replacementId, String status, boolean cancellation, List<String> failures) {
         public ApprovalResponse {
-            failures = List.copyOf(failures);
+            if (failures != null) {
+                failures = Collections.unmodifiableList(new ArrayList<>(failures));
+            }
         }
     }
 }

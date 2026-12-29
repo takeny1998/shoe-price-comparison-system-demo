@@ -1,5 +1,6 @@
 package demo.replacement.application.ports.input.message.listener;
 
+import demo.common.application.validation.RequiredId;
 import demo.common.domain.valueobject.CollectionId;
 import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.Money;
@@ -13,6 +14,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import lombok.Builder;
@@ -26,8 +29,8 @@ public interface ReplacementMessageListener {
     void onApprovalResponse(@NotNull @Valid ApprovalResponse response);
 
     @Builder
-    record CreationRequest(@NotNull UUID flowId, @NotNull ProductId productId, @NotNull CollectionId collectionId, @Positive long revision,
-                           @NotBlank String marketCode, @NotNull TradeType tradeType, @NotNull ItemId itemId, @NotNull Money price,
+    record CreationRequest(@NotNull UUID flowId, @RequiredId ProductId productId, @RequiredId CollectionId collectionId, @Positive long revision,
+                           @NotBlank String marketCode, @NotNull TradeType tradeType, @RequiredId ItemId itemId, @NotNull Money price,
                            @NotNull Instant collectedAt, @NotNull Instant validUntil) {
         @AssertTrue(message = "교체 회차의 가격은 양수여야 합니다.")
         public boolean isPricePositive() {
@@ -40,11 +43,11 @@ public interface ReplacementMessageListener {
         }
     }
 
-    record UpdateResponse(@NotNull UUID sagaId, @NotNull ReplacementId replacementId, @Nullable UUID updateId,
-                          @NotNull UpdateStatus status, @NotNull List<String> failures) {
+    record UpdateResponse(@NotNull UUID sagaId, @RequiredId ReplacementId replacementId, @Nullable UUID updateId,
+                          @NotNull UpdateStatus status, @NotNull List<@NotNull String> failures) {
         public UpdateResponse {
             if (failures != null) {
-                failures = List.copyOf(failures);
+                failures = Collections.unmodifiableList(new ArrayList<>(failures));
             }
         }
 
@@ -54,11 +57,11 @@ public interface ReplacementMessageListener {
         }
     }
 
-    record ApprovalResponse(@NotNull UUID sagaId, @NotNull ReplacementId replacementId,
-                            boolean approved, @NotNull List<String> failures) {
+    record ApprovalResponse(@NotNull UUID sagaId, @RequiredId ReplacementId replacementId,
+                            boolean approved, @NotNull List<@NotNull String> failures) {
         public ApprovalResponse {
             if (failures != null) {
-                failures = List.copyOf(failures);
+                failures = Collections.unmodifiableList(new ArrayList<>(failures));
             }
         }
     }

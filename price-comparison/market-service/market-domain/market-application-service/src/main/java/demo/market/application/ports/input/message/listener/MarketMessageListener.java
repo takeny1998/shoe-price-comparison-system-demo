@@ -1,5 +1,6 @@
 package demo.market.application.ports.input.message.listener;
 
+import demo.common.application.validation.RequiredId;
 import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ProductId;
@@ -22,9 +23,9 @@ public interface MarketMessageListener {
     void confirmUpdate(@NotNull @Valid ConfirmRequest request);
 
     @Builder
-    record UpdateRequest(@NotNull UUID flowId, @NotNull UUID sagaId, @NotNull ReplacementId replacementId,
-                         @NotNull ProductId productId, @Positive long revision, @NotBlank String marketCode,
-                         @NotNull ItemId itemId, @NotNull TradeType tradeType, @NotNull Money price,
+    record UpdateRequest(@NotNull UUID flowId, @NotNull UUID sagaId, @RequiredId ReplacementId replacementId,
+                         @RequiredId ProductId productId, @Positive long revision, @NotBlank String marketCode,
+                         @RequiredId ItemId itemId, @NotNull TradeType tradeType, @NotNull Money price,
                          @NotNull Instant collectedAt, @NotNull Instant validUntil) {
         @AssertTrue(message = "가격은 양수여야 합니다.")
         public boolean isPricePositive() {
@@ -38,8 +39,8 @@ public interface MarketMessageListener {
     }
 
     @Builder
-    record CancellationRequest(@NotNull UUID flowId, @NotNull UUID sagaId, @NotNull ReplacementId replacementId) {}
+    record CancellationRequest(@NotNull UUID flowId, @NotNull UUID sagaId, @RequiredId ReplacementId replacementId) {}
 
     @Builder
-    record ConfirmRequest(@NotNull UUID flowId, @NotNull UUID sagaId, @NotNull ReplacementId replacementId) {}
+    record ConfirmRequest(@NotNull UUID flowId, @NotNull UUID sagaId, @RequiredId ReplacementId replacementId) {}
 }

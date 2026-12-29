@@ -22,8 +22,8 @@ import demo.market.domain.exception.MarketNotFoundException;
 import demo.market.domain.valueobject.ComparisonStatus;
 import demo.market.domain.valueobject.ProfitId;
 import demo.market.domain.valueobject.UpdateId;
-import jakarta.validation.ConstraintViolationException;
 import jakarta.persistence.EntityManagerFactory;
+import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
@@ -77,6 +77,7 @@ class MarketConfigurationTest {
         assertThrows(ConstraintViolationException.class, () -> listener.createUpdate(null));
         var status = context.getBean(UpdateQueryHandler.class);
         assertThrows(ConstraintViolationException.class, () -> status.findStatus(null));
+        assertThrows(ConstraintViolationException.class, () -> status.findStatus(new ReplacementId(null)));
         var product = new ProductId(UUID.randomUUID());
         var key = new ItemId(UUID.randomUUID());
         var items = context.getBean(ItemQueryHandler.class);

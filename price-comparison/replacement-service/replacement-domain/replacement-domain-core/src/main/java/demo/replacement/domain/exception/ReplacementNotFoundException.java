@@ -6,8 +6,4 @@ public class ReplacementNotFoundException extends DomainException {
     public ReplacementNotFoundException(final String message) {
         super(message);
     }
-
-    public ReplacementNotFoundException(final String message, final Throwable cause) {
-        super(message, cause);
-    }
 }

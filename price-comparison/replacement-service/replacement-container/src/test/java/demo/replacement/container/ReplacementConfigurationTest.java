@@ -7,13 +7,19 @@ import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.ReplacementId;
 import demo.common.domain.valueobject.TradeType;
 import demo.common.domain.valueobject.UpdateStatus;
+import demo.common.messaging.CollectionMessages;
+import demo.common.messaging.MarketMessages;
 import demo.common.messaging.MemoryMessageBus;
 import demo.common.messaging.MessageBus;
+import demo.common.messaging.MessageEnvelope;
 import demo.replacement.application.outbox.scheduler.market.MarketOutboxScheduler;
 import demo.replacement.application.ports.input.message.listener.ReplacementMessageListener;
+import demo.replacement.application.ports.input.service.ReplacementApplicationService;
 import demo.replacement.application.ports.output.repository.ReplacementRepository;
 import demo.replacement.domain.exception.ReplacementNotFoundException;
 import demo.replacement.domain.valueobject.ReplacementStatus;
+import demo.replacement.messaging.listener.memory.CollectionApprovalResponseMemoryListener;
+import demo.replacement.messaging.listener.memory.UpdateResponseMemoryListener;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -77,6 +83,37 @@ class ReplacementConfigurationTest {
                             () -> listener.createReplacement(replacementRequest(1, now.minusSeconds(1)))),
                     () -> assertEquals(0, sql.queryForObject("select count(*) from replacements", Integer.class)),
                     () -> assertEquals(0, sql.queryForObject("select count(*) from market_outbox", Integer.class)));
+        }
+    }
+
+    @Test
+    void rejectsMissingIdentifierValuesAndNullFailureEntriesBeforeLookup() {
+        try (var factory = Validation.byDefaultProvider().configure()
+                .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
+             var context = replacementContext(factory, new MemoryMessageBus())) {
+            var queries = context.getBean(ReplacementApplicationService.class);
+            var listener = context.getBean(ReplacementMessageListener.class);
+            var saga = UUID.randomUUID();
+            var id = new ReplacementId(UUID.randomUUID());
+            var failures = java.util.Arrays.asList("사유", (String) null);
+            var approval = new ReplacementMessageListener.ApprovalResponse(saga, id, false, failures);
+            var update = new ReplacementMessageListener.UpdateResponse(saga, id, null, UpdateStatus.FAILED, failures);
+            var marketMessage = new MarketMessages.UpdateResponse(id.value(), null, "FAILED", failures);
+            var collectionMessage = new CollectionMessages.ApprovalResponse(id.value(), "FAILED", false, failures);
+            var market = context.getBean(UpdateResponseMemoryListener.class);
+            var collection = context.getBean(CollectionApprovalResponseMemoryListener.class);
+            failures.set(1, "변경");
+            assertThrows(ConstraintViolationException.class, () -> market.receive(
+                    new MessageEnvelope<>(UUID.randomUUID(), UUID.randomUUID(), saga, marketMessage)));
+            assertThrows(ConstraintViolationException.class, () -> collection.receive(
+                    new MessageEnvelope<>(UUID.randomUUID(), UUID.randomUUID(), saga, collectionMessage)));
+            assertAll(
+                    () -> assertThrows(ConstraintViolationException.class, () -> queries.findById(null)),
+                    () -> assertThrows(ConstraintViolationException.class, () -> queries.findById(new ReplacementId(null))),
+                    () -> assertThrows(ConstraintViolationException.class, () -> listener.onApprovalResponse(approval)),
+                    () -> assertThrows(ConstraintViolationException.class, () -> listener.onUpdateResponse(update)),
+                    () -> assertThrows(ConstraintViolationException.class, () -> listener.onApprovalResponse(
+                            new ReplacementMessageListener.ApprovalResponse(saga, new ReplacementId(null), true, List.of()))));
         }
     }
 

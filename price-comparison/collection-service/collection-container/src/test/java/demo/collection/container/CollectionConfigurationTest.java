@@ -83,6 +83,7 @@ class CollectionConfigurationTest {
             var sql = new JdbcTemplate(context.getBean(DataSource.class));
             var service = context.getBean(CollectionApplicationService.class);
             assertThrows(ConstraintViolationException.class, () -> service.collect(null));
+            assertThrows(ConstraintViolationException.class, () -> service.findCollection(new CollectionId(null)));
             var flow = UUID.randomUUID();
             var id = new CollectionId(UUID.randomUUID());
             var cmd = new CollectionApplicationService.CollectionCommand(flow, id, new ProductMarketId("A", "001"),

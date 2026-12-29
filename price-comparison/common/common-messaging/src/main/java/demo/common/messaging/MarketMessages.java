@@ -6,6 +6,8 @@ import lombok.NoArgsConstructor;
 import lombok.Builder;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -21,7 +23,9 @@ public final class MarketMessages {
     @Builder
     public record UpdateResponse(UUID replacementId, @Nullable UUID updateId, String status, List<String> failures) {
         public UpdateResponse {
-            failures = List.copyOf(failures);
+            if (failures != null) {
+                failures = Collections.unmodifiableList(new ArrayList<>(failures));
+            }
         }
     }
 

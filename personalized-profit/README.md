@@ -14,7 +14,7 @@ A는 할인 후 수익이 55,000원이라 알림을 받는다. B는 기준에 �
 java Demo.java member 5000 60000 1 0
 ```
 
-[두 실행의 출력](../docs/replay.md#회원별-계산) · [계산 대상](notification-service/notification-data-access/src/main/java/demo/personal/dataaccess/JdbcMemberRepository.java#L25) · [회원별 판정](notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/Quote.java#L13) · [실패와 재처리 시험](notification-service/notification-container/src/test/java/demo/personal/container/NotificationConfigurationTest.java#L126)
+[두 실행의 출력](../docs/replay.md#회원별-계산) · [계산 대상](notification-service/notification-data-access/src/main/java/demo/personal/dataaccess/JdbcMemberRepository.java#L27) · [회원별 판정](notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/Quote.java#L13) · [실패와 재처리 시험](notification-service/notification-container/src/test/java/demo/personal/container/NotificationConfigurationTest.java#L126)
 
 <picture>
   <source media="(max-width: 800px)" srcset="../docs/member-activity.svg">
@@ -48,6 +48,8 @@ java Demo.java member 5000 60000 1 0
 3. [응답 처리](notification-service/notification-domain/notification-application-service/src/main/java/demo/personal/application/NotificationApplicationService.java#L35) 시점에 회원을 다시 읽는다. 대기 중 구독을 해제하면 [계산된 수익이 기준 이상이어도 발송하지 않는다](notification-service/notification-domain/notification-domain-core/src/test/java/demo/personal/domain/NotificationDecisionTest.java#L13).
 
 **회원별 트랜잭션**에서 평가 결과, 적격 회원의 전달 요청, 견적 처리 완료를 함께 저장한다. [B의 전달 요청 저장을 실패시키는 시험](notification-service/notification-container/src/test/java/demo/personal/container/NotificationConfigurationTest.java#L126)에서 A는 확정되고 B만 미처리로 남는다. [견적 완료 기록에 실패해도](notification-service/notification-container/src/test/java/demo/personal/container/NotificationConfigurationTest.java#L149) 해당 회원의 평가와 전달 요청이 함께 취소된다.
+
+[요청하지 않은 회원의 응답](notification-service/notification-container/src/test/java/demo/personal/container/NotificationConfigurationTest.java#L78)은 평가하지 않는다. 같은 견적의 응답이 다시 오면 처음 저장한 판정을 반환한다.
 
 ## 계산 거절과 전달 실패의 재시도 범위
 

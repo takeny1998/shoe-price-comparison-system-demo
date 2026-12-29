@@ -20,7 +20,7 @@ class Demo {
         }
         String choice;
         if (args.length == 0) {
-            System.out.println("구매가가 바뀔 때마다 판매가를 다시 수집해야 할까요?");
+            System.out.println("시장별 가격 갱신 · 판매가 15만 원을 한 번 수집하고 구매가만 변경합니다.");
             run(List.of("history", "100000", "120000", "150000"));
             choice = chooseExperiment();
         } else if (args.length == 1 && args[0].matches("[0-9]+")) {

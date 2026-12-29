@@ -198,7 +198,7 @@ java Demo.java history 100000 160000 150000
 이력 조회  →  ComparisonJpaRepository.findProfitsByItemId
 ```
 
-### 5만 원이 두 번 나오면 중복일까?
+### 동일 금액의 재수집과 중복 확정
 
 ```sh
 java Demo.java history 100000 100000 150000
@@ -325,7 +325,7 @@ java Demo.java member 5000 50000 0 3
 코드 보기  →  QuoteRequests.request  →  NotificationDecision.evaluate
 ```
 
-A 할인만 `10000`으로 바꿔 보자. [두 경우를 대조하는 시험](../personalized-profit/demo/src/test/java/demo/personal/demo/DemoApplicationTest.java#L117)에서 B의 결과도 확인할 수 있다.
+A의 할인액만 `10000`으로 변경한다. [두 경우를 대조하는 시험](../personalized-profit/demo/src/test/java/demo/personal/demo/DemoApplicationTest.java#L117)에서 B의 결과도 확인할 수 있다.
 
 |A의 요청 시 할인|A의 수익|평가 시 최소 수익|알림을 받는 회원|
 |---:|---:|---:|---|

@@ -41,6 +41,8 @@ if (!item.updateId().equals(update.updateId())) {
 
 [260 → 265 → 270 → 260에서 마지막 정정을 취소하면](market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L180) 270이 다시 활성화된다. 260에는 두 번째 변경 당시의 [비활성 상태와 변경 ID](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/entity/Item.java#L71)가 복원된다.
 
+같은 [수집 ID](collection-service/collection-container/src/test/java/demo/collection/container/CollectionConfigurationTest.java#L81)나 [교체 요청의 흐름 ID](replacement-service/replacement-container/src/test/java/demo/replacement/container/ReplacementConfigurationTest.java#L123)로 같은 내용을 다시 보내면 처음 처리한 결과를 유지한다. 내용이 다르면 거절한다. 가격을 정정할 때는 새 수집 ID와 더 늦은 수집 시각을 사용한다.
+
 [시장에서 가격 반영을 거절하면](replacement-service/replacement-domain/replacement-application-service/src/test/java/demo/replacement/application/ReplacementUpdateSagaTest.java#L63) 되돌릴 가격이 없으므로 바로 교체를 취소한다. 이미 반영한 가격의 승인이 거절되면 [시장의 응답을 기다린다](demo/src/main/java/demo/PriceWalkthrough.java#L196).
 
 [취소 응답 전달 직전](demo/src/test/java/demo/DemoRuntimeTest.java#L102)에 중단점을 둔다. 시장 처리가 끝났어도 교체는 취소 중(`CANCELLING`)이다. [원래 변경과 응답을 대조한 뒤](replacement-service/replacement-domain/replacement-application-service/src/main/java/demo/replacement/application/ReplacementUpdateSaga.java#L62) 취소 완료(`CANCELLED`)로 바뀐다.
@@ -130,9 +132,9 @@ sh ../mvnw -B -ntp -pl market-service/market-container -am -Dsurefire.failIfNoSp
 
 |메시지 처리 중 실패한 지점|확인할 결과|
 |---|---|
-|[승인 후 확정 요청 또는 거절 후 취소 요청 저장 실패](replacement-service/replacement-container/src/test/java/demo/replacement/container/ReplacementConfigurationTest.java#L258)|교체 상태와 두 대기함을 함께 되돌린다. 같은 응답을 다시 받으면 해당 요청 한 건을 저장한다.|
-|[대기함의 메시지를 읽지 못함](replacement-service/replacement-container/src/test/java/demo/replacement/container/ReplacementConfigurationTest.java#L176)|발행 실패를 기록한다. 큐에는 들어가지 않는다.|
-|[큐에 넣을 때 예외 발생](replacement-service/replacement-container/src/test/java/demo/replacement/container/ReplacementConfigurationTest.java#L204)|발행 실패를 기록하고 [원래 예외를 전달한다](common/common-messaging/src/main/java/demo/common/messaging/MemoryPublication.java#L16). 사가는 시작 상태에 머문다.|
+|[승인 후 확정 요청 또는 거절 후 취소 요청 저장 실패](replacement-service/replacement-container/src/test/java/demo/replacement/container/ReplacementConfigurationTest.java#L304)|교체 상태와 두 대기함을 함께 되돌린다. 같은 응답을 다시 받으면 해당 요청 한 건을 저장한다.|
+|[대기함의 메시지를 읽지 못함](replacement-service/replacement-container/src/test/java/demo/replacement/container/ReplacementConfigurationTest.java#L222)|발행 실패를 기록한다. 큐에는 들어가지 않는다.|
+|[큐에 넣을 때 예외 발생](replacement-service/replacement-container/src/test/java/demo/replacement/container/ReplacementConfigurationTest.java#L250)|발행 실패를 기록하고 [원래 예외를 전달한다](common/common-messaging/src/main/java/demo/common/messaging/MemoryPublication.java#L16). 사가는 시작 상태에 머문다.|
 |[큐에서 꺼낸 뒤 처리에 실패함](common/common-messaging/src/test/java/demo/common/messaging/MemoryMessageBusTest.java#L12)|버스가 메시지와 예외를 보관한다. [실행기는 조회 전에 멈춘다](demo/src/test/java/demo/DemoRuntimeTest.java#L213).|
 
 

@@ -102,6 +102,7 @@ class CollectionApplicationServiceImplTest {
         var service = new CollectionApplicationServiceImpl(products, collections,
                 new CollectionDomainServiceImpl(clock), new CollectionDataMapper(), new ReplacementOutboxHelper(outbox));
         when(collections.findById(collection.id())).thenReturn(Optional.of(collection));
+        when(products.findById(product.productId())).thenReturn(Optional.of(product));
         var command = new CollectionApplicationService.CollectionCommand(UUID.randomUUID(), collection.id(),
                 product.marketId(), product.tradeType(), collection.price(), collection.collectedAt(), collection.validUntil());
 
@@ -109,6 +110,8 @@ class CollectionApplicationServiceImplTest {
                 service.collect(command));
         verify(collections).findById(collection.id());
         verifyNoMoreInteractions(collections);
-        verifyNoInteractions(products, outbox);
+        verify(products).findById(product.productId());
+        verifyNoMoreInteractions(products);
+        verifyNoInteractions(outbox);
     }
 }

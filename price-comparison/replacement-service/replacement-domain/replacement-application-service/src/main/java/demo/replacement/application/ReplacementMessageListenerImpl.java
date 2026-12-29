@@ -5,7 +5,10 @@ import demo.replacement.application.outbox.scheduler.market.MarketOutboxHelper;
 import demo.replacement.application.ports.input.message.listener.ReplacementMessageListener;
 import demo.replacement.application.ports.output.repository.ReplacementRepository;
 import demo.replacement.domain.ReplacementDomainService;
+import demo.replacement.domain.entity.Replacement;
 import demo.replacement.domain.event.ReplacementCreatedEvent;
+import demo.common.domain.valueobject.ReplacementId;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,10 +27,13 @@ public class ReplacementMessageListenerImpl implements ReplacementMessageListene
     @Override
     @Transactional
     public void createReplacement(final CreationRequest request) {
-        if (repository.findByFlowId(request.flowId()).isPresent()) {
+        final Replacement incoming = mapper.toReplacement(request);
+        final Optional<ReplacementId> previous = repository.findByFlowId(request.flowId());
+        if (previous.isPresent()) {
+            repository.getById(previous.get()).requireSameRequest(incoming);
             return;
         }
-        final ReplacementCreatedEvent created = domain.createReplacement(mapper.toReplacement(request));
+        final ReplacementCreatedEvent created = domain.createReplacement(incoming);
         repository.saveCreated(created.replacement(), request.flowId());
         market.saveUpdateOutboxMessage(mapper.toUpdate(created), request.flowId(), UUID.randomUUID(), created.createdAt());
     }

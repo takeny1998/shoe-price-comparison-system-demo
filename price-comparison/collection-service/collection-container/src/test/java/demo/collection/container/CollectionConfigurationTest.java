@@ -2,6 +2,8 @@ package demo.collection.container;
 
 import demo.collection.application.ports.input.message.listener.CollectionMessageListener;
 import demo.collection.application.ports.input.service.CollectionApplicationService;
+import demo.collection.domain.exception.CollectionDomainException;
+import demo.collection.application.ports.input.service.CollectionApplicationService.CollectionCommand;
 import demo.common.domain.valueobject.CollectionId;
 import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.Money;
@@ -72,6 +74,47 @@ class CollectionConfigurationTest {
             approvals.approveReplacement(stale);
             assertEquals(List.of("FAILED"), sql.queryForList("select status from replacement_approval", String.class));
             assertEquals(3, sql.queryForObject("select count(*) from replacement_outbox", Integer.class));
+        }
+    }
+
+    @Test
+    void replayKeepsTheIdentifiedCollectionAndCorrectionsNeedANewId() {
+        try (var factory = Validation.byDefaultProvider().configure()
+                .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
+             var context = collectionContext(factory)) {
+            var service = context.getBean(CollectionApplicationService.class);
+            var sql = new JdbcTemplate(context.getBean(DataSource.class));
+            var id = new CollectionId(UUID.randomUUID());
+            var flow = UUID.randomUUID();
+            var market = new ProductMarketId("A", "001");
+            var buy = TradeType.BUYING;
+            var price = new Money(BigDecimal.TEN);
+            var start = now.plusNanos(123);
+            var end = start.plusSeconds(60);
+            var original = new CollectionCommand(flow, id, market, buy, price, start, end);
+            var receipt = service.collect(original);
+            service.updateItem(new CollectionApplicationService.UpdateItemCommand(flow, id, new ItemId(UUID.randomUUID())));
+            var identified = service.findCollection(id).orElseThrow();
+            assertEquals(receipt, service.collect(new CollectionCommand(UUID.randomUUID(), id, market, buy, price, start, end)));
+
+            var corrected = new Money(BigDecimal.ONE);
+            for (var conflict : List.of(
+                    new CollectionCommand(flow, id, new ProductMarketId("B", "001"), buy, price, start, end),
+                    new CollectionCommand(flow, id, new ProductMarketId("A", "002"), buy, price, start, end),
+                    new CollectionCommand(flow, id, market, TradeType.SELLING, price, start, end),
+                    new CollectionCommand(flow, id, market, buy, corrected, start, end),
+                    new CollectionCommand(flow, id, market, buy, price, start.plusNanos(1), end),
+                    new CollectionCommand(flow, id, market, buy, price, start, end.plusNanos(1)))) {
+                assertThrows(CollectionDomainException.class, () -> service.collect(conflict), conflict::toString);
+            }
+            var next = new CollectionId(UUID.randomUUID());
+            var correction = new CollectionCommand(UUID.randomUUID(), next, market, buy, corrected, start.plusSeconds(1), end);
+            assertEquals(receipt.productId(), service.collect(correction).productId());
+            assertEquals(corrected, service.findCollection(next).orElseThrow().price());
+            assertEquals(receipt, service.collect(original));
+            assertEquals(identified, service.findCollection(id).orElseThrow());
+            assertEquals(1, sql.queryForObject("select count(*) from products", Integer.class));
+            assertEquals(1, sql.queryForObject("select count(*) from replacement_outbox", Integer.class));
         }
     }
 

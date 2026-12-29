@@ -46,6 +46,12 @@ public final class Product extends BaseEntity<@Nullable ProductId> {
         return productId;
     }
 
+    public void requireSameMarket(final ProductMarketId requestedMarket, final TradeType requestedTrade) {
+        if (!marketId.equals(requestedMarket) || tradeType != requestedTrade) {
+            throw new CollectionDomainException("같은 수집 ID로 시장 상품이나 거래 방향을 변경할 수 없습니다.");
+        }
+    }
+
     public void updateCollection(final CollectionId id, final Instant time) {
         collectionId = id;
         collectedAt = time;

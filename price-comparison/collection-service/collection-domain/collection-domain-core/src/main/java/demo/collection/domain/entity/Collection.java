@@ -72,6 +72,12 @@ public final class Collection extends AggregateRoot<CollectionId> {
         return time;
     }
 
+    public void requireSameObservation(final Money requestedPrice, final Instant requestedAt, final Instant requestedUntil) {
+        if (!price.equals(requestedPrice) || !collectedAt.equals(requestedAt) || !validUntil.equals(requestedUntil)) {
+            throw new CollectionDomainException("가격이나 수집·만료 시각을 정정하려면 새 수집 ID가 필요합니다.");
+        }
+    }
+
     public void updateItem(final ItemId next) {
         itemId = next;
         revision++;

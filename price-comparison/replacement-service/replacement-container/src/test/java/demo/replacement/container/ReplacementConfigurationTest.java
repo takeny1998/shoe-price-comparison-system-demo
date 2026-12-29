@@ -16,6 +16,8 @@ import demo.replacement.application.outbox.scheduler.market.MarketOutboxSchedule
 import demo.replacement.application.ports.input.message.listener.ReplacementMessageListener;
 import demo.replacement.application.ports.input.service.ReplacementApplicationService;
 import demo.replacement.application.ports.output.repository.ReplacementRepository;
+import demo.replacement.application.ports.input.message.listener.ReplacementMessageListener.CreationRequest;
+import demo.replacement.domain.exception.ReplacementDomainException;
 import demo.replacement.domain.exception.ReplacementNotFoundException;
 import demo.replacement.domain.valueobject.ReplacementStatus;
 import demo.replacement.messaging.listener.memory.CollectionApprovalResponseMemoryListener;
@@ -114,6 +116,50 @@ class ReplacementConfigurationTest {
                     () -> assertThrows(ConstraintViolationException.class, () -> listener.onUpdateResponse(update)),
                     () -> assertThrows(ConstraintViolationException.class, () -> listener.onApprovalResponse(
                             new ReplacementMessageListener.ApprovalResponse(saga, new ReplacementId(null), true, List.of()))));
+        }
+    }
+
+    @Test
+    void replayMatchesEveryOriginalFieldEvenAfterTheSagaProgresses() {
+        try (var factory = Validation.byDefaultProvider().configure()
+                .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
+             var context = replacementContext(factory, new MemoryMessageBus())) {
+            var listener = context.getBean(ReplacementMessageListener.class);
+            var repo = context.getBean(ReplacementRepository.class);
+            var sql = new JdbcTemplate(context.getBean(DataSource.class));
+            var flow = UUID.randomUUID();
+            var product = new ProductId(UUID.randomUUID());
+            var collection = new CollectionId(UUID.randomUUID());
+            var item = new ItemId(UUID.randomUUID());
+            var price = new Money(BigDecimal.TEN);
+            var buy = TradeType.BUYING;
+            var start = now.plusNanos(123);
+            var end = start.plusSeconds(60);
+            var original = new CreationRequest(flow, product, collection, 1, "A", buy, item, price, start, end);
+            listener.createReplacement(original);
+            var id = repo.findByFlowId(flow).orElseThrow();
+            var saga = sql.queryForObject("select saga_id from market_outbox", UUID.class);
+            listener.onUpdateResponse(new ReplacementMessageListener.UpdateResponse(
+                    saga, id, UUID.randomUUID(), UpdateStatus.COMPLETED, List.of()));
+            listener.createReplacement(original);
+            for (var conflict : List.of(
+                    new CreationRequest(flow, new ProductId(UUID.randomUUID()), collection, 1, "A", buy, item, price, start, end),
+                    new CreationRequest(flow, product, new CollectionId(UUID.randomUUID()), 1, "A", buy, item, price, start, end),
+                    new CreationRequest(flow, product, collection, 2, "A", buy, item, price, start, end),
+                    new CreationRequest(flow, product, collection, 1, "B", buy, item, price, start, end),
+                    new CreationRequest(flow, product, collection, 1, "A", TradeType.SELLING, item, price, start, end),
+                    new CreationRequest(flow, product, collection, 1, "A", buy, new ItemId(UUID.randomUUID()), price, start, end),
+                    new CreationRequest(flow, product, collection, 1, "A", buy, item, new Money(BigDecimal.ONE), start, end),
+                    new CreationRequest(flow, product, collection, 1, "A", buy, item, price, start.plusNanos(1), end),
+                    new CreationRequest(flow, product, collection, 1, "A", buy, item, price, start, end.plusNanos(1)))) {
+                assertThrows(ReplacementDomainException.class, () -> listener.createReplacement(conflict), conflict::toString);
+            }
+            assertEquals(id, repo.findByFlowId(flow).orElseThrow());
+            assertEquals(ReplacementStatus.UPDATED, repo.getById(id).status());
+            assertEquals(price, repo.getById(id).price());
+            assertEquals(1, sql.queryForObject("select count(*) from replacements", Integer.class));
+            assertEquals(1, sql.queryForObject("select count(*) from market_outbox", Integer.class));
+            assertEquals(1, sql.queryForObject("select count(*) from collection_outbox", Integer.class));
         }
     }
 

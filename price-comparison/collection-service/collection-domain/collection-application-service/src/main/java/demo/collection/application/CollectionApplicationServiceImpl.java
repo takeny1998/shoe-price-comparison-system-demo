@@ -30,7 +30,10 @@ public class CollectionApplicationServiceImpl implements CollectionApplicationSe
     public CollectionReceipt collect(final CollectionCommand command) {
         final Optional<Collection> repeated = collections.findById(command.collectionId());
         if (repeated.isPresent()) {
-            return mapper.toCollectionReceipt(repeated.get());
+            final Collection original = repeated.get();
+            original.requireSameObservation(command.price(), command.collectedAt(), command.validUntil());
+            productOf(original).requireSameMarket(command.marketId(), command.tradeType());
+            return mapper.toCollectionReceipt(original);
         }
         final Product product = products.findByMarket(command.marketId(), command.tradeType())
                 .orElseGet(() -> {
@@ -50,13 +53,17 @@ public class CollectionApplicationServiceImpl implements CollectionApplicationSe
     public void updateItem(final UpdateItemCommand command) {
         final Collection collection = collections.findById(command.collectionId()).orElseThrow(
                 () -> new CollectionNotFoundException("수집을 찾을 수 없습니다. ID=" + command.collectionId()));
-        final Product product = products.findById(collection.productId()).orElseThrow(
-                () -> new CollectionNotFoundException("수집의 상품을 찾을 수 없습니다. ID=" + collection.productId()));
+        final Product product = productOf(collection);
         if (domain.updateItem(product, collection, command.itemId()) instanceof CollectionItemUpdatedEvent event) {
             collections.save(event.collection());
             outbox.saveRequestOutboxMessage(mapper.toReplacementEventPayload(product, event),
                     command.flowId(), event.createdAt());
         }
+    }
+
+    private Product productOf(final Collection collection) {
+        return products.findById(collection.productId()).orElseThrow(
+                () -> new CollectionNotFoundException("수집의 상품을 찾을 수 없습니다. ID=" + collection.productId()));
     }
 
     @Override

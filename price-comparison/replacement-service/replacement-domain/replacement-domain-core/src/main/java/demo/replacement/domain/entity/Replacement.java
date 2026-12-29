@@ -113,6 +113,16 @@ public final class Replacement extends AggregateRoot<@Nullable ReplacementId> {
         return reasons;
     }
 
+    public void requireSameRequest(final Replacement incoming) {
+        if (!productId.equals(incoming.productId) || !collectionId.equals(incoming.collectionId)
+                || revision != incoming.revision || !marketCode.equals(incoming.marketCode)
+                || tradeType != incoming.tradeType || !itemId.equals(incoming.itemId)
+                || !price.equals(incoming.price) || !collectedAt.equals(incoming.collectedAt)
+                || !validUntil.equals(incoming.validUntil)) {
+            throw new ReplacementDomainException("같은 흐름 ID에 최초 교체 요청과 다른 내용이 도착했습니다.");
+        }
+    }
+
     public void updateStatus(final ReplacementStatus next) {
         final boolean allowed = switch (status()) {
             case PENDING -> next == ReplacementStatus.UPDATED || next == ReplacementStatus.CANCELLED;

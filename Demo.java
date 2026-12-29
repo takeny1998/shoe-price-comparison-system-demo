@@ -18,79 +18,90 @@ class Demo {
             System.err.println("JDK 21 이상으로 실행해 주세요.");
             System.exit(1);
         }
-        if (args.length > 0) {
+        String choice;
+        if (args.length == 0) {
+            System.out.println("구매가가 바뀔 때마다 판매가를 다시 수집해야 할까요?");
+            run(List.of("history", "100000", "120000", "150000"));
+            choice = chooseExperiment();
+        } else if (args.length == 1 && args[0].matches("[0-9]+")) {
+            choice = args[0];
+        } else {
             run(Arrays.asList(args));
             return;
         }
-        System.out.println("구매가가 바뀔 때마다 판매가를 다시 수집해야 할까요?");
-        run(List.of("history", "100000", "120000", "150000"));
-        while (true) {
-            System.out.print("""
-
-                    ── 다시 실험하기 · 매번 새 데이터로 시작합니다 ──
-                    가격 도착   5 구매가 먼저    8 판매가 먼저    6 구매가 만료
-                    가격 변경   9 구매시장 추가  11 같은 시장의 구매가 변경과 이력
-                    승인 순서   2 순서대로       1 첫 승인 지연   3 이전 가격 복원
-                    260 → 265   4 정정 후 판매가 도착    12 정정 전 판매가 도착
-                    회원 알림   7 회원 설정 변경         10 같은 가격으로 수익 비교
-
-                    Enter  새 구매가만 바꾸기 (처음 10만 원 · 판매 15만 원)    0 종료
-                    번호를 고르세요 >\s""");
-            if (!input.hasNextLine()) return;
-            String choice = input.nextLine().strip();
-            if (choice.equals("0")) return;
-            if (choice.isEmpty()) {
-                String next = ask("새 구매가 (원)", "160000", Input.PRICE);
-                run(List.of("history", "100000", next, "150000"));
-                continue;
-            }
-            if (choice.equals("10")) {
-                System.out.println("같은 두 가격으로 가격비교와 회원별 계산을 각각 실행합니다. Enter는 기본값입니다.");
-                String buying = ask("구매가", "110000", Input.PRICE);
-                String selling = ask("판매가", "155000", Input.PRICE);
-                run(List.of("price", buying, selling));
-                System.out.println("회원별 계산 · A만 5천 원 할인, C는 미구독");
-                run(List.of("member", "5000", "60000", "0", "0", buying, selling));
-                continue;
-            }
-            String mode;
-            switch (choice) {
-                case "1" -> mode = "late";
-                case "2" -> mode = "order";
-                case "3" -> mode = "restore";
-                case "4" -> mode = "resize";
-                case "5" -> mode = "price";
-                case "6" -> mode = "expired";
-                case "7" -> mode = "member";
-                case "8" -> mode = "sale-first";
-                case "9" -> mode = "markets";
-                case "11" -> mode = "history";
-                case "12" -> mode = "sale-before-resize";
-                default -> {
-                    System.out.println("0부터 12까지 메뉴 번호를 입력하세요.");
-                    continue;
-                }
-            }
-            System.out.println("Enter를 누르면 대괄호 안의 값을 사용합니다. 금액은 원 단위입니다.");
-            var command = new ArrayList<>(List.of(mode));
-            if (mode.equals("member")) {
-                command.add(ask("회원 A 할인", "5000", Input.AMOUNT));
-                command.add(ask("회원 B 최소 수익", "60000", Input.AMOUNT));
-                command.add(ask("회원 C 구독 (1 켜기 / 0 끄기)", "0", Input.SUBSCRIPTION));
-                command.add(ask("회원 A 상황 (0 정상 / 1 첫 전달 실패 / 2 구독 해제 / 3 할인과 최소 수익 변경)", "0", Input.SCENARIO));
-            } else {
-                command.add(ask("구매가", "100000", Input.PRICE));
-                if (mode.equals("markets")) {
-                    command.add(ask("추가 시장 구매가", "120000", Input.PRICE));
-                } else if (mode.equals("history")) {
-                    command.add(ask("판매가 도착 후 다시 수집한 구매가", "160000", Input.PRICE));
-                } else if (mode.equals("late") || mode.equals("order") || mode.equals("restore")) {
-                    command.add(ask("새 구매가", "120000", Input.PRICE));
-                }
-                command.add(ask("판매가", "150000", Input.PRICE));
-            }
-            run(command);
+        while (!choice.equals("0")) {
+            runExperiment(choice);
+            choice = chooseExperiment();
         }
+    }
+
+    private static String chooseExperiment() {
+        System.out.print("""
+
+                ── 다시 실험하기 · 매번 새 데이터로 시작합니다 ──
+                가격 도착   5 구매가 먼저    8 판매가 먼저    6 구매가 만료
+                가격 변경   9 구매시장 추가  11 같은 시장의 구매가 변경과 이력
+                승인 순서   2 순서대로       1 첫 승인 지연   3 이전 가격 복원
+                260 → 265   4 정정 후 판매가 도착    12 정정 전 판매가 도착
+                회원 알림   7 회원 설정 변경         10 같은 가격으로 수익 비교
+
+                Enter  새 구매가만 바꾸기 (처음 10만 원 · 판매 15만 원)    0 종료
+                번호를 고르세요 >\s""");
+        return input.hasNextLine() ? input.nextLine().strip() : "0";
+    }
+
+    private static void runExperiment(String choice) throws IOException, InterruptedException {
+        if (choice.isEmpty()) {
+            String next = ask("새 구매가 (원)", "160000", Input.PRICE);
+            run(List.of("history", "100000", next, "150000"));
+            return;
+        }
+        if (choice.equals("10")) {
+            System.out.println("같은 두 가격으로 가격비교와 회원별 계산을 각각 실행합니다. Enter는 기본값입니다.");
+            String buying = ask("구매가", "110000", Input.PRICE);
+            String selling = ask("판매가", "155000", Input.PRICE);
+            run(List.of("price", buying, selling));
+            System.out.println("회원별 계산 · A만 5천 원 할인, C는 미구독");
+            run(List.of("member", "5000", "60000", "0", "0", buying, selling));
+            return;
+        }
+        String mode;
+        switch (choice) {
+            case "1" -> mode = "late";
+            case "2" -> mode = "order";
+            case "3" -> mode = "restore";
+            case "4" -> mode = "resize";
+            case "5" -> mode = "price";
+            case "6" -> mode = "expired";
+            case "7" -> mode = "member";
+            case "8" -> mode = "sale-first";
+            case "9" -> mode = "markets";
+            case "11" -> mode = "history";
+            case "12" -> mode = "sale-before-resize";
+            default -> {
+                System.out.println("0부터 12까지 메뉴 번호를 입력하세요.");
+                return;
+            }
+        }
+        System.out.println("Enter를 누르면 대괄호 안의 값을 사용합니다. 금액은 원 단위입니다.");
+        var command = new ArrayList<>(List.of(mode));
+        if (mode.equals("member")) {
+            command.add(ask("회원 A 할인", "5000", Input.AMOUNT));
+            command.add(ask("회원 B 최소 수익", "60000", Input.AMOUNT));
+            command.add(ask("회원 C 구독 (1 켜기 / 0 끄기)", "0", Input.SUBSCRIPTION));
+            command.add(ask("회원 A 상황 (0 정상 / 1 첫 전달 실패 / 2 구독 해제 / 3 할인과 최소 수익 변경)", "0", Input.SCENARIO));
+        } else {
+            command.add(ask("구매가", "100000", Input.PRICE));
+            if (mode.equals("markets")) {
+                command.add(ask("추가 시장 구매가", "120000", Input.PRICE));
+            } else if (mode.equals("history")) {
+                command.add(ask("판매가 도착 후 다시 수집한 구매가", "160000", Input.PRICE));
+            } else if (mode.equals("late") || mode.equals("order") || mode.equals("restore")) {
+                command.add(ask("새 구매가", "120000", Input.PRICE));
+            }
+            command.add(ask("판매가", "150000", Input.PRICE));
+        }
+        run(command);
     }
 
     private enum Input {

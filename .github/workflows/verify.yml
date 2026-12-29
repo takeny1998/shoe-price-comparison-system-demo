@@ -33,6 +33,16 @@ jobs:
           grep -F '계산 대상  →  [A, B]' "$RUNNER_TEMP/member.log"
           grep -F '회원 A 모의 전달 완료' "$RUNNER_TEMP/member.log"
           test ! -d price-comparison/demo/target
+      - name: 7번부터 시작해 C 구독만 바꿔 재실행
+        shell: bash
+        run: |
+          log="$RUNNER_TEMP/repeat.log"
+          printf '%s\n' '' '' '' '' 7 '' '' 1 '' 0 | java Demo.java 7 | tee "$log"
+          test ! -d price-comparison/demo/target
+          test "$(grep -Fc '개인화 준비 중' "$log")" -eq 1
+          grep -F '계산 대상  →  [A, B]' "$log"
+          grep -F '계산 대상  →  [A, B, C]' "$log"
+          test "$(grep -Fc '회원 C 모의 전달 완료' "$log")" -eq 1
       - name: 첫 실행과 구매시장 추가, 회원별 전달, 가격 변경 이력 확인
         shell: bash
         run: |

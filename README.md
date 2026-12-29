@@ -14,7 +14,7 @@ java Demo.java
 
 260 사이즈 판매가 15만 원을 한 번 수집합니다. 구매가가 10만 원에서 12만 원으로 바뀌면 같은 판매가로 계산한 차액 **5만 원과 3만 원**이 이력에 남습니다. 메뉴에서 Enter를 두 번 누르면 새 구매가가 16만 원이 되어 기존 5만 원만 남습니다.
 
-[실행 기록](docs/replay.md#구매가-변경과-차액-이력) · [비교 대상 선택](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L34) · [두 차액의 판매가 ID가 같은지 검증](price-comparison/market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L329)
+[실행 기록](docs/replay.md#구매가-변경과-차액-이력) · [비교 대상 선택](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L34) · [두 차액의 판매가 ID가 같은지 검증](price-comparison/market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L331)
 
 <picture>
   <source media="(max-width: 800px)" srcset="docs/market-arrival-compact.svg">
@@ -32,7 +32,7 @@ java Demo.java
 |독립 수집|5 · 8 · 6|[유효기간 검사](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L35) · [판매가가 먼저 도착한 경우](price-comparison/demo/src/test/java/demo/DemoRuntimeTest.java#L156)|
 |승인 순서 역전과 조건부 보상|[2 · 1](price-comparison/README.md) · 3|[취소 대상이 현재 가격일 때만 복원](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java#L90) · [유지와 복원 비교](price-comparison/demo/src/test/java/demo/DemoRuntimeTest.java#L129)|
 |공통 차액과 개인화 수익|7 · 10|[알림 대상 결정](personalized-profit/domain/src/main/java/demo/personal/domain/NotificationDecision.java#L6) · [최소 수익 경계값](personalized-profit/demo/src/test/java/demo/personal/demo/DemoApplicationTest.java#L25)|
-|조회 경로 추적|4 · 12|[상품·사이즈별 조회 조건](price-comparison/market-service/market-data-access/src/main/java/demo/market/dataaccess/repository/ComparisonJpaRepository.java#L13) · [정정 전후 이력 분리](price-comparison/market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L416)|
+|조회 경로 추적|4 · 12|[상품·사이즈별 조회 조건](price-comparison/market-service/market-data-access/src/main/java/demo/market/dataaccess/repository/ComparisonJpaRepository.java#L13) · [정정 전후 이력 분리](price-comparison/market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L418)|
 
 [구매시장 추가(2·9번)](price-comparison/README.md#구매시장-추가) · [현재 가격과 차액 이력(2·11번)](price-comparison/README.md#현재-가격과-차액-이력) · [회원별 계산 결과](docs/replay.md#같은-가격으로-회원별-수익-비교)
 

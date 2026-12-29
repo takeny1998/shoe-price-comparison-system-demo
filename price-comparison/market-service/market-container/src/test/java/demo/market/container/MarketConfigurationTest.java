@@ -23,6 +23,7 @@ import demo.market.domain.valueobject.ComparisonStatus;
 import demo.market.domain.valueobject.ProfitId;
 import demo.market.domain.valueobject.UpdateId;
 import jakarta.validation.ConstraintViolationException;
+import jakarta.persistence.EntityManagerFactory;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
@@ -33,6 +34,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import javax.sql.DataSource;
+import org.hibernate.SessionFactory;
 import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -467,6 +469,32 @@ class MarketConfigurationTest {
         var expected = new ProfitQueryHandler.ProfitFindResult(new ProfitId(profit.id()), target, "A", "B",
                 new Money(BigDecimal.TEN), new Money(BigDecimal.valueOf(34)), new Money(BigDecimal.valueOf(24)), now);
         assertEquals(List.of(expected), query.find(new ProfitQueryHandler.ProfitQuery(target)));
+    }
+
+    @Test
+    void readsOneOrSeveralSpreadsInOneStatementWithoutLoadingEntities() {
+        var item = new ItemId(UUID.randomUUID());
+        var buyer = new ProductId(UUID.randomUUID());
+        confirmAndCompare(price(buyer, item, TradeType.BUYING, 100_000, 30));
+        confirmAndCompare(price(new ProductId(UUID.randomUUID()), item, TradeType.SELLING, 150_000, 20));
+
+        var profits = context.getBean(ProfitQueryHandler.class);
+        var query = new ProfitQueryHandler.ProfitQuery(item);
+        var statistics = context.getBean(EntityManagerFactory.class)
+                .unwrap(SessionFactory.class).getStatistics();
+        statistics.setStatisticsEnabled(true);
+        assertEquals(1, profits.find(query).size());
+        assertEquals(1, statistics.getPrepareStatementCount());
+        assertEquals(0, statistics.getEntityLoadCount());
+
+        confirmAndCompare(price(buyer, item, TradeType.BUYING, 120_000, 10));
+        confirmAndCompare(price(buyer, item, TradeType.BUYING, 130_000, 1));
+        statistics.clear();
+        var history = profits.find(query);
+        assertEquals(List.of(20_000, 30_000, 50_000), history.stream()
+                .map(row -> row.amount().amount().intValueExact()).sorted().toList());
+        assertEquals(1, statistics.getPrepareStatementCount());
+        assertEquals(0, statistics.getEntityLoadCount());
     }
 
     private MarketMessageListener.UpdateRequest purchase(ProductId product, ItemId item, long revision) {

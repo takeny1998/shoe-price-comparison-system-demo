@@ -4,6 +4,8 @@ import demo.common.domain.valueobject.TradeType;
 import demo.personal.application.ports.input.PendingQuotes.Evaluation;
 import demo.personal.application.ports.input.QuoteRequestHandler.Submission;
 import demo.personal.domain.PurchaseOffer;
+import demo.personal.domain.Quote;
+import demo.personal.domain.QuoteRequest;
 
 import java.io.PrintStream;
 import java.util.List;
@@ -14,16 +16,19 @@ final class IntegratedWalkthrough {
         out.println("1. 가격 반영 취소 · 구매가 100,000원 승인 보류 → 판매가 150,000원 승인");
         for (long latest : List.of(120000L, 100000L)) {
             try (Notebook book = new Notebook(false)) {
-                book.observe(TradeType.BUYING, 100000, true);
+                var held = book.observe(TradeType.BUYING, 100000, true);
                 var sale = book.observe(TradeType.SELLING, 150000, false);
-                book.collectOnly(latest);
+                var collection = book.collectOnly(latest);
                 var cancelled = book.resume();
-                out.printf(Locale.KOREA, "새 수집 %,d원 · 보류한 변경 %s · 시장 구매가 %s%n",
-                        latest, cancelled.status(), java.util.Objects.toString(cancelled.activePrice(), "없음"));
-                out.printf(Locale.KOREA, "판매 승인 시 차액 %,d원 · 취소 후 같은 이력 %s%n",
+                out.printf(Locale.KOREA, "새 수집 %,d원 · %s · %s %s%n",
+                        latest, collection.equals(held.collectionId()) ? "같은 수집" : "수집 번호 변경",
+                        held.replacementId().equals(cancelled.replacementId()) ? "보류한 변경" : "다른 변경",
+                        cancelled.status());
+                out.printf("승인 거절 사유 · %s%n", String.join(", ", cancelled.reasons()));
+                out.printf(Locale.KOREA, "시장 구매가 %s · 판매 승인 시 차액 %,d원 · 이력 %s%n",
+                        java.util.Objects.toString(cancelled.activePrice(), "없음"),
                         sale.history().getFirst().amountWon(), sale.history().equals(cancelled.history()) ? "유지" : "변경");
-                book.request();
-                evaluateAndDeliver(book, out);
+                printCaseResult(book, latest, out);
             }
         }
 
@@ -34,15 +39,31 @@ final class IntegratedWalkthrough {
                 book.observe(TradeType.SELLING, 120000, false);
                 book.observe(TradeType.BUYING, 120000, false);
                 out.printf("할인 없이 접수한 후보 %d건%n", book.request().size());
-                var selected = book.buy(new PurchaseOffer(120000, discounts), false);
+                var offer = new PurchaseOffer(120000, discounts);
+                var selected = book.buy(offer, false);
                 var candidate = selected.history().getFirst();
                 out.printf(Locale.KOREA, "할인 목록 %s · 선별가 %,d원 · 후보 차액 %,d원%n",
                         discounts.stream().map(won -> String.format(Locale.KOREA, "%,d원", won)).toList(),
                         candidate.buyingWon(), candidate.amountWon());
-                book.request();
-                evaluateAndDeliver(book, out);
+                printCaseResult(book, offer.baseWon(), out);
             }
         }
+    }
+
+    private static void printCaseResult(Notebook book, long baseWon, PrintStream out) {
+        book.request();
+        for (Evaluation row : book.evaluate()) {
+            var notification = row.notification();
+            if (notification.quote() instanceof Quote.Calculated quote) {
+                out.printf(Locale.KOREA, "%s · 할인 한도 %,d원 · 적용 %,d원 · 수익 %,d원 · 기준 %,d원%n",
+                        row.request().memberId(), row.request().discountWon(), baseWon - quote.netCostWon(),
+                        quote.profitWon(), notification.minimumProfitWon());
+            } else {
+                out.printf("%s · 견적 거절%n", row.request().memberId());
+            }
+        }
+        var recipients = book.deliver().sent().stream().map(QuoteRequest.Key::memberId).toList();
+        out.println("모의 전달 " + (recipients.isEmpty() ? "없음" : String.join(", ", recipients)));
     }
 
     static void run(String[] args, PrintStream out) {

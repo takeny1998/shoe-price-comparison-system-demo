@@ -196,11 +196,11 @@ class NotebookTest {
             assertEquals(50000, sale.history().getFirst().amountWon());
             var latest = book.collectOnly(latestPrice);
             assertNotEquals(held.collectionId(), latest);
-
             var cancelled = book.resume();
             assertEquals(held.replacementId(), cancelled.replacementId());
             assertEquals("CANCELLED", cancelled.status());
             assertNull(cancelled.activePrice());
+            assertEquals(List.of("요청한 수집이 현재 수집이 아닙니다."), cancelled.reasons());
             assertEquals(sale.history(), cancelled.history());
 
             var batch = book.request().getFirst();
@@ -243,7 +243,7 @@ class NotebookTest {
             var batch = book.request().getFirst();
             assertEquals(offer.id().toString(), batch.opportunity().id());
             assertEquals(2, batch.requests().size());
-
+            assertEquals(5000, batch.requests().getFirst().discountWon());
             var result = book.evaluate();
             assertEquals(2, result.size());
             var a = result.getFirst().notification();

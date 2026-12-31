@@ -1,6 +1,7 @@
 package demo.common.messaging;
 
 import demo.common.messaging.exception.MessageContractException;
+
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -46,6 +47,7 @@ public final class MemoryMessageBus implements MessageBus {
             recordFailure(message, new MessageContractException("수신기가 등록되지 않은 메시지입니다."));
             return;
         }
+
         try {
             handler.accept(message);
         } catch (final RuntimeException failure) {

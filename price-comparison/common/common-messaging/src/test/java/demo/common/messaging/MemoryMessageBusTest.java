@@ -1,24 +1,27 @@
 package demo.common.messaging;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import demo.common.messaging.exception.MessageContractException;
+
+import org.junit.jupiter.api.Test;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
 
 class MemoryMessageBusTest {
     @Test
     void preservesFailuresAndContinuesDispatch() {
-        var bus = new MemoryMessageBus();
-        var received = new ArrayList<String>();
-        var failure = new IllegalArgumentException("소비 오류");
+        MemoryMessageBus bus = new MemoryMessageBus();
+        ArrayList<String> received = new ArrayList<String>();
+        IllegalArgumentException failure = new IllegalArgumentException("소비 오류");
         bus.subscribe(String.class, message -> {
             if (message.payload().isEmpty()) throw failure;
             received.add(message.payload());
         });
         assertThrows(MessageContractException.class, () -> bus.subscribe(String.class, m -> {}));
-        var first = new MessageEnvelope<>(UUID.randomUUID(), UUID.randomUUID(), null, "");
+        MessageEnvelope<String> first = new MessageEnvelope<>(UUID.randomUUID(), UUID.randomUUID(), null, "");
         bus.enqueue(first);
         bus.enqueue(new MessageEnvelope<>(UUID.randomUUID(), first.flowId(), null, 1));
         bus.enqueue(new MessageEnvelope<>(UUID.randomUUID(), first.flowId(), null, "다음"));

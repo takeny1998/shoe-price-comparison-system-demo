@@ -1,15 +1,18 @@
 package demo.common.messaging;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import demo.outbox.OutboxStatus;
+
+import org.junit.jupiter.api.Test;
+
 import java.util.ArrayList;
 import java.util.List;
-import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
 
 class MemoryPublicationTest {
     @Test
     void callbackFailureDoesNotReclassifySuccessfulTransport() {
-        var states = new ArrayList<OutboxStatus>();
+        ArrayList<OutboxStatus> states = new ArrayList<OutboxStatus>();
         assertThrows(IllegalStateException.class, () -> MemoryPublication.send("회신", (m, state) -> {
             states.add(state);
             throw new IllegalStateException("저장 오류");
@@ -19,9 +22,9 @@ class MemoryPublicationTest {
 
     @Test
     void transportFailureReportsFailed() {
-        var states = new ArrayList<OutboxStatus>();
-        var failure = new IllegalStateException("발행 오류");
-        var thrown = assertThrows(IllegalStateException.class, () ->
+        ArrayList<OutboxStatus> states = new ArrayList<OutboxStatus>();
+        IllegalStateException failure = new IllegalStateException("발행 오류");
+        IllegalStateException thrown = assertThrows(IllegalStateException.class, () ->
                 MemoryPublication.send("회신", (m, state) -> states.add(state), () -> { throw failure; }));
         assertSame(failure, thrown);
         assertEquals(List.of(OutboxStatus.FAILED), states);

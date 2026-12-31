@@ -1,9 +1,11 @@
 package demo.common.messaging;
 
 import demo.outbox.OutboxStatus;
-import java.util.function.BiConsumer;
+
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+
+import java.util.function.BiConsumer;
 
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class MemoryPublication {
@@ -15,6 +17,7 @@ public final class MemoryPublication {
             callback.accept(message, OutboxStatus.FAILED);
             throw failure;
         }
+
         callback.accept(message, OutboxStatus.COMPLETED);
     }
 }

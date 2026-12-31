@@ -1,9 +1,9 @@
 package demo.common.dataaccess.converter;
 
-import org.jspecify.annotations.Nullable;
-
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
+
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,6 +20,7 @@ public class FailureMessagesConverter implements AttributeConverter<List<String>
         if (messages == null) {
             throw new IllegalArgumentException("저장할 실패 사유 목록이 누락됐습니다.");
         }
+
         if (messages.isEmpty()) {
             return "";
         }
@@ -38,6 +39,7 @@ public class FailureMessagesConverter implements AttributeConverter<List<String>
                 if (character == ESCAPE || character == SEPARATOR) {
                     result.append(ESCAPE);
                 }
+
                 result.append(character);
             }
         }
@@ -50,6 +52,7 @@ public class FailureMessagesConverter implements AttributeConverter<List<String>
         if (value == null) {
             throw new IllegalArgumentException("저장된 실패 사유 목록이 누락됐습니다.");
         }
+
         if (value.isEmpty()) {
             return List.of();
         }
@@ -68,6 +71,7 @@ public class FailureMessagesConverter implements AttributeConverter<List<String>
                 if (character != SEPARATOR && character != ESCAPE) {
                     throw new IllegalArgumentException("Invalid failure messages escape sequence.");
                 }
+
                 current.append(character);
                 escaped = false;
                 continue;

@@ -53,12 +53,12 @@
 |실험|관찰할 결과|근거|
 |---|---|---|
 |AC-1 · 2번과 11번|판매가 15만 원을 공유하는 차액 5만·3만 원. 같은 금액을 새로 수집해도 출처가 구별된다.|[판매 변경 번호](../price-comparison/market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L477)|
-|AC-2 · 1번과 3번, 노트북 1절|처음 쓴 가격을 늦게 취소하면 12만 원 유지, 최신 가격을 취소하면 10만 원 복원|[두 취소의 결과](../demo/src/test/java/demo/DemoRuntimeTest.java#L195)|
+|AC-2 · 1번과 3번, 노트북 후속 가격 보호|처음 쓴 가격을 늦게 취소하면 12만 원 유지, 최신 가격을 취소하면 10만 원 복원|[두 취소의 결과](../demo/src/test/java/demo/DemoRuntimeTest.java#L195)|
 |AC-3 · 4번과 12번|260에서 265로 정정해도 이전 차액은 원래 사이즈에 남는다.|[이력 분리](../demo/src/test/java/demo/DemoRuntimeTest.java#L306)|
 |AC-4 · 5·6·8번|도착 순서가 달라도 유효한 가격만 사용한다. 만료된 가격은 남아 있어도 비교하지 않는다.|[만료 경계](../demo/src/test/java/demo/DemoRuntimeTest.java#L385)|
 |AC-5 · 9번|구매시장이 다르면 같은 상품 코드도 서로 덮어쓰지 않는다.|[시장별 분리](../demo/src/test/java/demo/DemoRuntimeTest.java#L241)|
 |AC-6 · 노트북 3·4절|수익 5만 원은 기준 5만 원에서 통과한다. 별도 설정 변경 사례는 수익 5만 5천 원에 새 기준 6만 원을 적용해 제외한다.|[회원별 판정](../personalized-profit/notification-service/notification-domain/notification-domain-core/src/test/java/demo/personal/domain/NotificationDecisionTest.java)|
-|노트북 2절|B의 전달 예약 저장 실패 후 A의 판정과 예약은 남는다. B의 판정은 취소되고 견적은 미완료로 남는다.|[저장 상태 검증](../demo/src/test/java/demo/NotebookTest.java#L49-L68)|
+|노트북 회원별 저장과 재시도|B의 전달 예약 저장 실패 후 A의 판정과 예약은 남는다. B의 판정은 취소되고 견적은 미완료로 남는다.|[저장 상태 검증](../demo/src/test/java/demo/NotebookTest.java#L49-L68)|
 |AC-7 · 개인화 전달 실패|실패한 건만 재시도하며 성공한 회원은 다시 보내지 않는다.|[재시도](../personalized-profit/notification-service/notification-container/src/test/java/demo/personal/container/NotificationConfigurationTest.java#L382)|
 |AC-8 · 노트북 9절|동일 금액 재수집은 새 차액 두 건, 재발행은 0건. 판매 변경 번호는 동일하다.|[통합 실행 시험](../demo/src/test/java/demo/NotebookTest.java)|
 |AC-9 · 완료 표시 장애|개인화 접수 직후 시장에 완료를 쓰지 못해도 재시도 시 같은 회원에게 견적·전달이 하나씩만 생긴다.|[실패 주입](../demo/src/test/java/demo/ProfitRelayTest.java)|

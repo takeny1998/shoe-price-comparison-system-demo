@@ -4,7 +4,7 @@
 
 [모델과 처리 순서](notification-service/README.md) · [메서드별 판정과 시험](../docs/domain/notification.md)
 
-통합 입력은 [노트북](../demo.ipynb)과 `java Demo.java 10`이다. 아래 명령은 구매가와 회원 할인액을 직접 지정해 비교하는 단독 시나리오다.
+[노트북](../demo.ipynb) 2절과 `java Demo.java cases`에서 같은 할인 목록 두 가지를 비교한다. 아래 명령은 구매가와 회원 할인액을 직접 지정해 비교하는 단독 시나리오다.
 
 ```sh
 java Demo.java member

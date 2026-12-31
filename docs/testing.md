@@ -1,14 +1,28 @@
 # 업무 규칙을 시험하는 방법
 
-루트에서 JDK 21로 실행한다. 첫 명령은 전체 빌드와 시험, 둘째는 저장된 차액부터 모의 전달까지의 실제 출력, 셋째는 시장 변경 규칙만 확인한다.
+## 대표 사례
+
+저장소 루트에서 JDK 21로 실행한다. 첫 명령은 실제 응답을 출력한다. 두 번째 명령은 [두 사례의 네 가지 입력](../demo/src/test/java/demo/NotebookTest.java#L186-L262)을 포함해 노트북의 Java 통합 시험을 실행한다.
+
+```sh
+java Demo.java cases
+./mvnw -pl demo -am -Dtest=NotebookTest -Dsurefire.failIfNoSpecifiedTests=false test
+```
+
+|검증할 조건|확인할 값|
+|---|---|
+|[가격 반영 취소](../demo/src/test/java/demo/NotebookTest.java#L186-L223)|같은 차액 번호가 견적에 도달한다. 수집가에 따라 수익이 3만 원에서 5만 원으로 바뀌고 두 번째 입력에서만 A에게 전달한다.|
+|[회원별 재계산](../demo/src/test/java/demo/NotebookTest.java#L225-L262)|후보 차액이 1만 6천 원으로 같아도 5천 원 할인을 빼면 A의 수익이 0원이 된다. 두 입력 모두 B에게 전달하지 않는다.|
+|[회원별 저장](../demo/src/test/java/demo/NotebookTest.java#L49-L68)|B의 예약 저장을 실패시킨 뒤 A의 완료와 예약은 보존하고 B만 재평가한다.|
+
+## 전체 빌드와 개별 규칙
+
+첫 명령은 전체 시험, 둘째는 시장 변경 규칙만 확인한다. [할인 선택 단위 시험](../personalized-profit/notification-service/notification-domain/notification-domain-core/src/test/java/demo/personal/domain/PurchaseOfferTest.java)은 적용 가능한 할인과 입력 범위를 검증한다.
 
 ```sh
 ./mvnw clean verify
-java Demo.java integrated 120000 165000
 ./mvnw -pl :market-domain-core -am '-Dtest=UpdateDomainServiceImplTest*' -Dsurefire.failIfNoSpecifiedTests=false test
 ```
-
-[가격 취소와 회원별 계산](../demo/src/test/java/demo/NotebookTest.java#L186-L295)은 차액 번호 보존, 같은 표시 가격에서의 후보 생성, 요청 후 할인 목록 교체, 잘못된 할인 입력을 확인한다. [단위 시험](../personalized-profit/notification-service/notification-domain/notification-domain-core/src/test/java/demo/personal/domain/PurchaseOfferTest.java)은 할인 선택과 입력 범위를 확인한다.
 
 ## 노트북 회귀 검증
 
@@ -18,7 +32,7 @@ java Demo.java integrated 120000 165000
 uv run --python 3.12 --with-requirements notebooks/requirements.txt python notebooks/verify.py
 ```
 
-[검증 코드](../notebooks/verify.py)는 저장된 출력을 지우고 새 커널에서 [노트북](../demo.ipynb)을 실행한다. 첫 두 시연은 늦은 승인 취소 전후의 차액 이력과 판매가 재사용, B의 예약 저장 실패 직후와 재평가·모의 전달 후의 회원별 저장 상태를 확인한다. 이어서 차액 번호가 견적에 도달하는지, 재수집과 재발행이 구분되는지, 취소 후의 활성 가격, 설정 변경 전후의 금액, 부분 실패와 재시도, 차액이 없는 경우를 실제 JSON으로 대조한다.
+[검증 코드](../notebooks/verify.py)는 저장된 출력을 지우고 새 커널에서 [노트북](../demo.ipynb)을 실행한다. 1절은 같은 차액 이력에서 새 구매가만 바꿔 수익과 전달 결과를 비교한다. 2절은 같은 후보에서 할인 목록에 따른 전달 결과를 비교한다. 추가 실험은 후속 가격 보호와 B의 예약 저장 실패 직후, 재평가·모의 전달 후의 회원별 저장 상태를 확인한다. 이어서 차액 번호가 견적에 도달하는지, 재수집과 재발행이 구분되는지, 취소 후의 활성 가격, 설정 변경 전후의 금액, 부분 실패와 재시도, 차액이 없는 경우를 실제 JSON으로 대조한다.
 
 [통합 시험](../demo/src/test/java/demo/NotebookTest.java)은 네 경계의 H2 저장소를 함께 사용한다. [중계 시험](../demo/src/test/java/demo/ProfitRelayTest.java)은 시장 완료 기록만 실패시키고 실제 개인화 저장소에서 중복을 확인한다. [입출력 시험](../demo/src/test/java/demo/NotebookCommandsTest.java)은 잘못된 입력 뒤의 상태와 초기화 범위를 확인한다.
 

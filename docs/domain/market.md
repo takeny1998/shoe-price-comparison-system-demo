@@ -2,6 +2,8 @@
 
 [모델과 도식](../../price-comparison/market-service/README.md) · [규칙 번호와 완료 기준](../requirements.md)
 
+취소 후 현재 값은 바뀔 수 있다. 이전 차액을 설명하려면 비교한 양쪽 변경 번호와 당시 금액이 필요하다.
+
 |메서드|규칙|먼저 확인할 것|적용 결과와 거절 처리|검증|
 |---|---|---|---|---|
 |[`PriceValidityPeriod.isExpiredAt`](../../price-comparison/common/common-domain/src/main/java/demo/common/domain/valueobject/PriceValidityPeriod.java#L14)|INV-1·PRE-1|생성할 때 수집 시각과 종료 시각의 선후를 검사. 사용할 때 현재 시각 대조|기간 역전은 예외. 종료 시각과 같아지면 만료|[시험](../../price-comparison/common/common-domain/src/test/java/demo/common/domain/valueobject/PriceValidityPeriodTest.java)|

@@ -2,6 +2,8 @@
 
 [모델과 도식](../../personalized-profit/notification-service/README.md) · [규칙 번호와 완료 기준](../requirements.md)
 
+견적에는 요청 당시의 할인 한도를 쓴다. 전달 여부는 평가할 때의 구독과 최소 수익으로 정한다. 한 회원의 실패는 다른 회원의 완료를 되돌리지 않는다.
+
 |메서드|규칙|먼저 확인할 것|적용 결과와 거절 처리|검증|
 |---|---|---|---|---|
 |[`MemberApplicationService.update`](../../personalized-profit/notification-service/notification-domain/notification-application-service/src/main/java/demo/personal/application/MemberApplicationService.java#L35)|INV-10|입력 포트에서 회원 번호와 최소 수익 확인|현재 설정만 저장. 이미 요청한 할인 한도는 유지|[시험](../../personalized-profit/notification-service/notification-data-access/src/test/java/demo/personal/dataaccess/NotificationStorageTest.java#L147)|

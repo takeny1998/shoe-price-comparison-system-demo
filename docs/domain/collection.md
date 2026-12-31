@@ -2,6 +2,8 @@
 
 [모델과 도식](../../price-comparison/collection-service/README.md) · [규칙 번호와 완료 기준](../requirements.md)
 
+가격이 같아도 재수집하면 이전 요청을 승인할 수 없다. 같은 수집에서 사이즈만 정정하면 차수가 이전인 요청을 거절해야 한다.
+
 |메서드|규칙|먼저 확인할 것|적용 결과와 거절 처리|검증|
 |---|---|---|---|---|
 |[`CollectionApplicationServiceImpl.collect`](../../price-comparison/collection-service/collection-domain/collection-application-service/src/main/java/demo/collection/application/CollectionApplicationServiceImpl.java#L40)|INV-1·2|입력 제약 후 기간 생성. 같은 수집 번호면 관측값과 시장·상품 코드·방향 대조|같으면 원래 접수 결과, 다르면 예외. 새 수집만 상품과 함께 저장|[시험](../../price-comparison/collection-service/collection-container/src/test/java/demo/collection/container/CollectionConfigurationTest.java)|

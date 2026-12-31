@@ -1,10 +1,25 @@
 # 가격 변경과 알림 사이의 일관성
 
-[업무 규칙](requirements.md) · [시나리오](demo.md) · [통합 시험](../demo/src/test/java/demo/NotebookTest.java)
+[업무 규칙](requirements.md) · [시나리오](demo.md) · [후속 가격 보호 시험](../demo/src/test/java/demo/NotebookTest.java#L22-L46) · [회원별 저장 시험](../demo/src/test/java/demo/NotebookTest.java#L49-L68)
+
+## 두 가지 비용을 어디에서 줄였는가
+
+|기존 처리|설계 결정|새로 지켜야 하는 조건|
+|---|---|---|
+|비교할 때마다 두 시장의 응답을 기다림|시장별 수집과 저장 가격 비교를 분리|[만료된 가격 제외](domain/market.md), [수집이 가격 승인을 거절하면 그 변경만 취소](domain/replacement.md)|
+|상품마다 모든 회원의 수익을 계산|양수 차액만 넘기고 회원 단위로 평가·저장|[선별가와 회원별 원가 구분](domain/notification.md), 재시도할 때 완료한 회원 보호|
+
+**가격 승인**은 시장에 반영한 가격을 유지할지 결정한다. 이후 **회원 견적**이 늦게 도착하면 현재 구독과 최소 수익을 확인한다. 이때 바뀌는 것은 알림 여부이며 시장 가격은 그대로다.
+
+데모는 외부 호출 시간이나 운영 처리량을 측정하지 않는다. [노트북](../demo.ipynb)에서는 두 차액의 판매가 변경 번호, 견적 요청 건수, 실패 직후 남은 예약으로 설계의 효과를 확인한다.
 
 ## 비교의 기준 시점
 
-구매 시장과 판매 시장의 응답 시간을 묶지 않으면 한 쌍의 가격이 서로 다른 시점에 관측된다. 비교 시점에 같은 품목이고 활성 상태이며 유효기간이 남은 가격만 사용한다. 차액에는 양쪽 변경 번호와 가격이 남는다. 한 시장에서 동일한 금액을 다시 관측해도 새 변경 번호를 부여한다.
+두 시장에서 서로 다른 시점에 관측한 가격을 비교한다. 같은 품목의 활성 가격만 사용하고 [유효 종료 시각에 도달하면 제외한다](../price-comparison/common/common-domain/src/main/java/demo/common/domain/valueobject/PriceValidityPeriod.java#L14-L16).
+
+셀 실행 간격에 따라 결과가 바뀌지 않도록 노트북은 [비교 시각을 12시로 고정](../demo/src/main/java/demo/Notebook.java#L65-L76)하고 [종료 시각을 12시 1분으로 설정](../demo/src/main/java/demo/Notebook.java#L134)한다. 이 값은 시연용이다. [만료 경계 시험](../demo/src/test/java/demo/DemoRuntimeTest.java#L384-L395)에서는 12시에 만료된 구매가가 남아 있어도 차액은 0건이다.
+
+차액에는 양쪽 변경 번호와 가격이 남는다. 한 시장에서 동일한 금액을 다시 관측해도 새 변경 번호를 부여한다.
 
 수집의 최신 근거와 시장의 현재 가격은 별개다. 수집은 상품의 최신 관측 번호와 식별 차수를 대조한다. 시장은 취소할 변경 번호와 현재 가격을 쓴 변경 번호를 대조한다. [교체 상태 전이](../price-comparison/replacement-service/README.md) · [복구 규칙](domain/market.md)
 

@@ -2,6 +2,8 @@
 
 [모델과 도식](../../price-comparison/replacement-service/README.md) · [규칙 번호와 완료 기준](../requirements.md)
 
+처음부터 반영을 거절한 경우와 이미 반영한 뒤 승인이 거절된 경우를 구분한다. 후자만 취소 응답을 기다린다.
+
 |메서드|규칙|먼저 확인할 것|적용 결과와 거절 처리|검증|
 |---|---|---|---|---|
 |[`ReplacementMessageListenerImpl.createReplacement`](../../price-comparison/replacement-service/replacement-domain/replacement-application-service/src/main/java/demo/replacement/application/ReplacementMessageListenerImpl.java#L37)|INV-1·4|기간 생성 후 같은 흐름 번호의 최초 요청 대조|일치하면 종료, 충돌하면 예외. 새 요청은 교체와 시장 요청을 함께 저장|[시험](../../price-comparison/replacement-service/replacement-container/src/test/java/demo/replacement/container/ReplacementConfigurationTest.java#L233)|

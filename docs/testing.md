@@ -11,8 +11,8 @@ java Demo.java cases
 
 |검증할 조건|확인할 값|
 |---|---|
-|[가격 반영 취소](../demo/src/test/java/demo/NotebookTest.java#L186-L223)|같은 차액 번호가 견적에 도달한다. 수집가에 따라 수익이 3만 원에서 5만 원으로 바뀌고 두 번째 입력에서만 A에게 전달한다.|
-|[회원별 재계산](../demo/src/test/java/demo/NotebookTest.java#L225-L262)|후보 차액이 1만 6천 원으로 같아도 5천 원 할인을 빼면 A의 수익이 0원이 된다. 두 입력 모두 B에게 전달하지 않는다.|
+|[가격 반영 취소](../demo/src/test/java/demo/NotebookTest.java#L186-L223)|같은 금액을 다시 수집해도 수집 번호가 달라 승인이 거절된다. 취소 전의 차액 번호가 견적에 도달한다. 수집가에 따라 수익이 3만 원에서 5만 원으로 바뀌고 두 번째 입력에서만 A에게 전달한다.|
+|[회원별 재계산](../demo/src/test/java/demo/NotebookTest.java#L225-L262)|A의 요청 한도를 5천 원, 후보 차액을 1만 6천 원으로 고정하고 5천 원 할인을 빼면 A의 수익이 0원이 된다. 두 입력 모두 B에게 전달하지 않는다.|
 |[회원별 저장](../demo/src/test/java/demo/NotebookTest.java#L49-L68)|B의 예약 저장을 실패시킨 뒤 A의 완료와 예약은 보존하고 B만 재평가한다.|
 
 ## 전체 빌드와 개별 규칙
@@ -26,7 +26,7 @@ java Demo.java cases
 
 ## 노트북 회귀 검증
 
-1·2절은 실행 결과 요약을 저장한다. 아래 명령은 새 커널에서 계산한 요약과 저장본도 대조한다. 시연 변경으로 결과가 달라졌다면 원인을 확인하고 같은 명령 끝에 `--refresh-preview`를 붙인다. 모든 응답 검증이 통과한 뒤에만 요약을 갱신한다.
+첫 셀은 터미널의 네 결과를 발췌하고 1·2절은 단계별 실행 결과를 저장한다. 아래 명령은 새 커널에서 계산한 요약과 저장본도 대조한다. 시연 변경으로 결과가 달라졌다면 원인을 확인하고 같은 명령 끝에 `--refresh-preview`를 붙인다. 모든 응답 검증이 통과한 뒤에만 요약을 갱신한다.
 
 ```sh
 uv run --python 3.12 --with-requirements notebooks/requirements.txt python notebooks/verify.py

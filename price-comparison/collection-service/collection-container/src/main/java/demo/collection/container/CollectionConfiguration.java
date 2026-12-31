@@ -14,6 +14,10 @@ import demo.collection.dataaccess.mapper.CollectionDataAccessMapper;
 import demo.collection.dataaccess.mapper.ProductDataAccessMapper;
 import demo.collection.dataaccess.mapper.ReplacementApprovalDataAccessMapper;
 import demo.collection.dataaccess.mapper.ReplacementOutboxDataAccessMapper;
+import demo.collection.dataaccess.repository.CollectionJpaRepository;
+import demo.collection.dataaccess.repository.ProductJpaRepository;
+import demo.collection.dataaccess.repository.ReplacementApprovalJpaRepository;
+import demo.collection.dataaccess.repository.ReplacementOutboxJpaRepository;
 import demo.collection.domain.CollectionDomainServiceImpl;
 import demo.collection.messaging.listener.memory.CollectionApprovalRequestMemoryListener;
 import demo.collection.messaging.mapper.CollectionMessagingDataMapper;
@@ -21,22 +25,15 @@ import demo.collection.messaging.publisher.memory.ReplacementApprovalResponseMem
 import demo.collection.messaging.publisher.memory.ReplacementRequestMemoryPublisher;
 import demo.common.messaging.CollectionMessages;
 import demo.common.messaging.MessageBus;
+
+import jakarta.persistence.EntityManagerFactory;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
-import java.time.Clock;
+
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.validation.beanvalidation.MethodValidationPostProcessor;
-
-import demo.collection.dataaccess.repository.CollectionJpaRepository;
-import demo.collection.dataaccess.repository.ProductJpaRepository;
-import demo.collection.dataaccess.repository.ReplacementApprovalJpaRepository;
-import demo.collection.dataaccess.repository.ReplacementOutboxJpaRepository;
-import jakarta.persistence.EntityManagerFactory;
-import java.util.Map;
-import javax.sql.DataSource;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.jdbc.datasource.embedded.EmbeddedDatabase;
 import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseBuilder;
@@ -46,6 +43,12 @@ import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
 import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
+import org.springframework.validation.beanvalidation.MethodValidationPostProcessor;
+
+import java.time.Clock;
+import java.util.Map;
+
+import javax.sql.DataSource;
 
 @Configuration(proxyBeanMethods = false)
 @EnableTransactionManagement(proxyTargetClass = true)
@@ -83,12 +86,14 @@ public class CollectionConfiguration {
     }
 
     @Bean
-    ProductRepositoryImpl collectionProducts(final ProductJpaRepository repository, final ProductDataAccessMapper mapper) {
+    ProductRepositoryImpl collectionProducts(
+            final ProductJpaRepository repository, final ProductDataAccessMapper mapper) {
         return new ProductRepositoryImpl(repository, mapper);
     }
 
     @Bean
-    CollectionRepositoryImpl collections(final CollectionJpaRepository repository, final CollectionDataAccessMapper mapper) {
+    CollectionRepositoryImpl collections(
+            final CollectionJpaRepository repository, final CollectionDataAccessMapper mapper) {
         return new CollectionRepositoryImpl(repository, mapper);
     }
 
@@ -122,8 +127,10 @@ public class CollectionConfiguration {
     }
 
     @Bean
-    ReplacementOutboxScheduler collectionReplacementOutbound(final ReplacementOutboxHelper helper,
-            final ReplacementRequestMemoryPublisher requests, final ReplacementApprovalResponseMemoryPublisher approvals) {
+    ReplacementOutboxScheduler collectionReplacementOutbound(
+            final ReplacementOutboxHelper helper,
+            final ReplacementRequestMemoryPublisher requests,
+            final ReplacementApprovalResponseMemoryPublisher approvals) {
         return new ReplacementOutboxScheduler(helper, requests, approvals);
     }
 

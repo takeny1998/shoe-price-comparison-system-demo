@@ -4,7 +4,6 @@ import demo.collection.application.ports.input.service.CollectionApplicationServ
 import demo.common.domain.valueobject.CollectionId;
 import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.Money;
-import demo.common.domain.valueobject.ProductMarketId;
 import demo.common.domain.valueobject.TradeType;
 import demo.common.messaging.CollectionMessages.ApprovalRequest;
 import demo.common.messaging.MarketMessages.CancellationRequest;
@@ -38,8 +37,8 @@ class DemoRuntimeTest {
             for (var type : List.of(TradeType.BUYING, TradeType.SELLING)) {
                 var buying = type == TradeType.BUYING;
                 var cmd = new CollectionApplicationService.CollectionCommand(UUID.randomUUID(),
-                        new CollectionId(UUID.randomUUID()), new ProductMarketId(buying ? "구매" : "판매", "001"),
-                        type, new Money(BigDecimal.valueOf(buying ? 100000 : 150000)), now, now.plusSeconds(30));
+                        new CollectionId(UUID.randomUUID()), buying ? "구매" : "판매", "001",
+                        type, BigDecimal.valueOf(buying ? 100000 : 150000), now, now.plusSeconds(30));
                 var receipt = demo.collection().collect(cmd);
                 demo.collection().updateItem(new CollectionApplicationService.UpdateItemCommand(
                         cmd.flowId(), receipt.collectionId(), item));
@@ -64,8 +63,8 @@ class DemoRuntimeTest {
             var size260 = new ItemId(UUID.randomUUID());
             var size265 = new ItemId(UUID.randomUUID());
             var purchase = new CollectionApplicationService.CollectionCommand(UUID.randomUUID(),
-                    new CollectionId(UUID.randomUUID()), new ProductMarketId("구매", "001"), TradeType.BUYING,
-                    new Money(BigDecimal.valueOf(100000)), now.minusSeconds(10), now.plusSeconds(30));
+                    new CollectionId(UUID.randomUUID()), "구매", "001", TradeType.BUYING,
+                    BigDecimal.valueOf(100000), now.minusSeconds(10), now.plusSeconds(30));
             demo.collection().collect(purchase);
             demo.collection().updateItem(new CollectionApplicationService.UpdateItemCommand(
                     purchase.flowId(), purchase.collectionId(), size260));
@@ -85,7 +84,7 @@ class DemoRuntimeTest {
             var observation = demo.collection().findCollection(purchase.collectionId()).orElseThrow();
             assertEquals(2, observation.revision());
             assertEquals(size265, observation.itemId());
-            assertEquals(purchase.price(), observation.price());
+            assertEquals(new Money(purchase.price()), observation.price());
             assertEquals(purchase.collectedAt(), observation.collectedAt());
 
             demo.bus().dispatch(delayed);
@@ -108,8 +107,8 @@ class DemoRuntimeTest {
             // 취소 뒤 두 사이즈 모두에 판매가를 넣어 실제 비교에 남은 구매가를 확인한다.
             for (var item : List.of(size260, size265)) {
                 var sale = new CollectionApplicationService.CollectionCommand(UUID.randomUUID(),
-                        new CollectionId(UUID.randomUUID()), new ProductMarketId("판매", item.equals(size260) ? "260" : "265"),
-                        TradeType.SELLING, new Money(BigDecimal.valueOf(150000)), now, now.plusSeconds(30));
+                        new CollectionId(UUID.randomUUID()), "판매", item.equals(size260) ? "260" : "265",
+                        TradeType.SELLING, BigDecimal.valueOf(150000), now, now.plusSeconds(30));
                 demo.collection().collect(sale);
                 demo.collection().updateItem(new CollectionApplicationService.UpdateItemCommand(
                         sale.flowId(), sale.collectionId(), item));
@@ -244,7 +243,7 @@ class DemoRuntimeTest {
     void closingAnotherRunKeepsTheFirstRunsCollectionAndMessagesIsolated() {
         var id = new CollectionId(UUID.randomUUID());
         var command = new CollectionApplicationService.CollectionCommand(UUID.randomUUID(), id,
-                new ProductMarketId("구매", "001"), TradeType.BUYING, new Money(BigDecimal.TEN), now, now.plusSeconds(30));
+                "구매", "001", TradeType.BUYING, BigDecimal.TEN, now, now.plusSeconds(30));
         try (var first = new DemoConfiguration().start(clock)) {
             first.collection().collect(command);
             first.collection().updateItem(new CollectionApplicationService.UpdateItemCommand(

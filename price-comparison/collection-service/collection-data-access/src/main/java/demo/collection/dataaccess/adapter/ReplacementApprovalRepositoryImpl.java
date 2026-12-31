@@ -1,20 +1,26 @@
 package demo.collection.dataaccess.adapter;
 
 import demo.collection.application.ports.output.repository.ReplacementApprovalRepository;
-import demo.collection.dataaccess.repository.ReplacementApprovalJpaRepository;
 import demo.collection.dataaccess.mapper.ReplacementApprovalDataAccessMapper;
+import demo.collection.dataaccess.repository.ReplacementApprovalJpaRepository;
 import demo.collection.domain.entity.ReplacementApproval;
 import demo.common.domain.valueobject.ReplacementId;
-import java.util.Optional;
+
 import lombok.RequiredArgsConstructor;
+
+import java.util.Optional;
 
 @RequiredArgsConstructor
 public final class ReplacementApprovalRepositoryImpl implements ReplacementApprovalRepository {
     private final ReplacementApprovalJpaRepository repository;
+
     private final ReplacementApprovalDataAccessMapper mapper;
+
     @Override
     public Optional<ReplacementApproval> findById(final ReplacementId id) {
-        return repository.findById(id.value()).map(mapper::toDomain);
+        return repository
+                .findById(id.value())
+                .map(mapper::toDomain);
     }
 
     @Override

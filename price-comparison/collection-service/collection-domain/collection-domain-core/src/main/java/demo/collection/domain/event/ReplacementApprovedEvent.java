@@ -1,8 +1,11 @@
 package demo.collection.domain.event;
 
 import demo.collection.domain.entity.ReplacementApproval;
-import java.time.Instant;
+
 import lombok.Builder;
 
+import java.time.Instant;
+
 @Builder
-public record ReplacementApprovedEvent(ReplacementApproval approval, Instant createdAt) implements ReplacementApprovalEvent {}
+public record ReplacementApprovedEvent(ReplacementApproval approval, Instant createdAt)
+        implements ReplacementApprovalEvent {}

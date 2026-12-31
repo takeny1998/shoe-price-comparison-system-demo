@@ -9,8 +9,13 @@ import demo.collection.application.ports.input.service.CollectionApplicationServ
 import demo.collection.domain.entity.Collection;
 import demo.collection.domain.entity.Product;
 import demo.collection.domain.event.CollectionItemUpdatedEvent;
+import demo.common.domain.valueobject.Money;
+import demo.common.domain.valueobject.PriceValidityPeriod;
 import demo.common.domain.valueobject.ProductId;
+import demo.common.domain.valueobject.ProductMarketId;
 import demo.common.domain.valueobject.ReplacementApprovalStatus;
+import demo.common.domain.valueobject.TradeType;
+
 import java.util.List;
 
 public final class CollectionDataMapper {
@@ -21,20 +26,20 @@ public final class CollectionDataMapper {
                 .build();
     }
 
-    public Product toProduct(final CollectionCommand command) {
+    public Product toProduct(final ProductMarketId marketId, final TradeType tradeType) {
         return Product.builder()
-                .marketId(command.marketId())
-                .tradeType(command.tradeType())
+                .marketId(marketId)
+                .tradeType(tradeType)
                 .build();
     }
 
-    public Collection toCollection(final CollectionCommand command, final ProductId productId) {
+    public Collection toCollection(final CollectionCommand command, final ProductId productId,
+                                   final PriceValidityPeriod period) {
         return Collection.builder()
                 .id(command.collectionId())
                 .productId(productId)
-                .price(command.price())
-                .collectedAt(command.collectedAt())
-                .validUntil(command.validUntil())
+                .price(new Money(command.price()))
+                .period(period)
                 .build();
     }
 
@@ -43,14 +48,15 @@ public final class CollectionDataMapper {
                 .productId(collection.productId())
                 .collectionId(collection.id())
                 .price(collection.price())
-                .collectedAt(collection.collectedAt())
-                .validUntil(collection.validUntil())
+                .collectedAt(collection.period().collectedAt())
+                .validUntil(collection.period().validUntil())
                 .revision(collection.revision())
                 .itemId(collection.itemId())
                 .build();
     }
 
-    public ProductReplacementEventPayload toReplacementEventPayload(final Product product, final CollectionItemUpdatedEvent event) {
+    public ProductReplacementEventPayload toReplacementEventPayload(
+            final Product product, final CollectionItemUpdatedEvent event) {
         final Collection collection = event.collection();
         return ProductReplacementEventPayload.builder()
                 .productId(product.productId().value())
@@ -60,8 +66,8 @@ public final class CollectionDataMapper {
                 .tradeType(product.tradeType())
                 .price(collection.price().amount())
                 .revision(collection.revision())
-                .collectedAt(collection.collectedAt())
-                .validUntil(collection.validUntil())
+                .collectedAt(collection.period().collectedAt())
+                .validUntil(collection.period().validUntil())
                 .build();
     }
 

@@ -1,26 +1,32 @@
 package demo.collection.domain.entity;
 
+import demo.collection.domain.exception.CollectionDomainException;
 import demo.common.domain.entity.BaseEntity;
 import demo.common.domain.valueobject.CollectionId;
 import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.ProductMarketId;
 import demo.common.domain.valueobject.TradeType;
-import demo.collection.domain.exception.CollectionDomainException;
-import java.time.Instant;
-import java.util.UUID;
+
 import lombok.Builder;
 import lombok.Getter;
 import lombok.experimental.Accessors;
+
 import org.jspecify.annotations.Nullable;
+
+import java.time.Instant;
+import java.util.UUID;
 
 @Accessors(fluent = true)
 public final class Product extends BaseEntity<@Nullable ProductId> {
     @Getter
     private final ProductMarketId marketId;
+
     @Getter
     private final TradeType tradeType;
+
     @Getter
     private @Nullable CollectionId collectionId;
+
     @Getter
     private @Nullable Instant collectedAt;
 
@@ -43,6 +49,7 @@ public final class Product extends BaseEntity<@Nullable ProductId> {
         if (productId == null) {
             throw new CollectionDomainException("초기화된 상품의 ID가 필요합니다.");
         }
+
         return productId;
     }
 

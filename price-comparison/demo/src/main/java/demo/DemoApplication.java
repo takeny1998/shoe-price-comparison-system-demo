@@ -5,8 +5,6 @@ import demo.collection.application.ports.input.service.CollectionApplicationServ
 import demo.collection.application.ports.input.service.CollectionApplicationService.UpdateItemCommand;
 import demo.common.domain.valueobject.CollectionId;
 import demo.common.domain.valueobject.ItemId;
-import demo.common.domain.valueobject.Money;
-import demo.common.domain.valueobject.ProductMarketId;
 import demo.common.domain.valueobject.TradeType;
 import demo.market.application.ports.input.handler.query.ProfitQueryHandler.ProfitFindResult;
 import demo.market.application.ports.input.handler.query.ProfitQueryHandler.ProfitQuery;
@@ -35,11 +33,11 @@ public final class DemoApplication {
         try (final DemoRuntime demo = new DemoConfiguration().start(
                 Clock.fixed(processedAt, ZoneOffset.UTC))) {
             final CollectionCommand buying = new CollectionCommand(UUID.randomUUID(),
-                    new CollectionId(UUID.randomUUID()), new ProductMarketId("BUY-A", "001"),
-                    TradeType.BUYING, new Money(new BigDecimal("100000")), collectedAt, validUntil);
+                    new CollectionId(UUID.randomUUID()), "BUY-A", "001",
+                    TradeType.BUYING, new BigDecimal("100000"), collectedAt, validUntil);
             final CollectionCommand selling = new CollectionCommand(UUID.randomUUID(),
-                    new CollectionId(UUID.randomUUID()), new ProductMarketId("SELL-B", "001"),
-                    TradeType.SELLING, new Money(new BigDecimal("150000")), collectedAt, validUntil);
+                    new CollectionId(UUID.randomUUID()), "SELL-B", "001",
+                    TradeType.SELLING, new BigDecimal("150000"), collectedAt, validUntil);
 
             final CollectionReceipt collectedBuying = demo.collection().collect(buying);
             demo.collection().updateItem(new UpdateItemCommand(buying.flowId(), collectedBuying.collectionId(), itemId));

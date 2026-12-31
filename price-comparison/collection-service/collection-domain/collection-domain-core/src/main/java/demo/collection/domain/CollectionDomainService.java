@@ -6,6 +6,7 @@ import demo.collection.domain.entity.ReplacementApproval;
 import demo.collection.domain.event.CollectionCreatedEvent;
 import demo.collection.domain.event.CollectionEvent;
 import demo.collection.domain.event.ReplacementApprovalEvent;
+import demo.common.domain.valueobject.CollectionId;
 import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.ReplacementId;
 
@@ -17,5 +18,5 @@ public interface CollectionDomainService {
     ReplacementApprovalEvent approveReplacement(Product product, Collection collection,
                                                 ReplacementId replacementId, long revision);
 
-    ReplacementApprovalEvent cancelReplacement(ReplacementApproval approval);
+    ReplacementApprovalEvent cancelReplacement(ReplacementApproval approval, CollectionId collectionId, long revision);
 }

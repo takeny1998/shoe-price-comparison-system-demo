@@ -1,21 +1,29 @@
 package demo.collection.dataaccess.entity;
 
+import demo.common.domain.valueobject.TradeType;
+
 import jakarta.persistence.*;
-import java.time.Instant;
-import java.util.UUID;
+
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
+
 import org.jspecify.annotations.Nullable;
-import demo.common.domain.valueobject.TradeType;
+
+import java.time.Instant;
+import java.util.UUID;
 
 @Entity
 @Getter
 @Accessors(fluent = true)
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-@Table(name = "products", uniqueConstraints = @UniqueConstraint(columnNames = {"market_code", "market_product_code", "trade_type"}))
+@Table(
+        name = "products",
+        uniqueConstraints =
+                @UniqueConstraint(
+                        columnNames = {"market_code", "market_product_code", "trade_type"}))
 public class ProductEntity {
     @Id
     @Column(name = "id", nullable = false)

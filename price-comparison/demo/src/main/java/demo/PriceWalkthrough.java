@@ -176,12 +176,12 @@ final class PriceWalkthrough {
 
     private Collected collect(TradeType side, ProductMarketId market, Money price, long age, long lifetimeLeft) {
         var command = new CollectionCommand(UUID.randomUUID(), new CollectionId(UUID.randomUUID()),
-                market, side,
-                price, NOW.minusSeconds(age), NOW.plusSeconds(lifetimeLeft));
+                market.marketCode(), market.marketProductCode(), side,
+                price.amount(), NOW.minusSeconds(age), NOW.plusSeconds(lifetimeLeft));
         demo.collection().collect(command);
         var saved = demo.collection().findCollection(command.collectionId()).orElseThrow();
         out.printf(Locale.KOREA, "%s  %s 시장  %,d원 수집  (유효 종료 %s)%n",
-                saved.collectedAt().atOffset(ZoneOffset.UTC).toLocalTime(), command.marketId().marketCode(),
+                saved.collectedAt().atOffset(ZoneOffset.UTC).toLocalTime(), command.marketCode(),
                 saved.price().amount().longValueExact(), saved.validUntil().atOffset(ZoneOffset.UTC).toLocalTime());
         return new Collected(command.flowId(), saved.collectionId(), saved.productId());
     }

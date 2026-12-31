@@ -1,20 +1,26 @@
 package demo.collection.dataaccess.adapter;
 
 import demo.collection.application.ports.output.repository.CollectionRepository;
-import demo.collection.dataaccess.repository.CollectionJpaRepository;
 import demo.collection.dataaccess.mapper.CollectionDataAccessMapper;
+import demo.collection.dataaccess.repository.CollectionJpaRepository;
 import demo.collection.domain.entity.Collection;
 import demo.common.domain.valueobject.CollectionId;
-import java.util.Optional;
+
 import lombok.RequiredArgsConstructor;
+
+import java.util.Optional;
 
 @RequiredArgsConstructor
 public final class CollectionRepositoryImpl implements CollectionRepository {
     private final CollectionJpaRepository repository;
+
     private final CollectionDataAccessMapper mapper;
+
     @Override
     public Optional<Collection> findById(final CollectionId id) {
-        return repository.findById(id.value()).map(mapper::toDomain);
+        return repository
+                .findById(id.value())
+                .map(mapper::toDomain);
     }
 
     @Override

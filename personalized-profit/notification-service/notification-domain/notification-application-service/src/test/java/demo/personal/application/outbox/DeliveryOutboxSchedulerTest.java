@@ -1,20 +1,29 @@
 package demo.personal.application.outbox;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
 import demo.personal.application.ports.output.DeliveryOutbox;
 import demo.personal.application.ports.output.DeliveryPublisher;
 import demo.personal.domain.Quote;
 import demo.personal.domain.QuoteRequest.Key;
-import java.util.List;
+
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+
+import java.util.List;
 
 class DeliveryOutboxSchedulerTest {
     private final DeliveryPublisher channel = mock(DeliveryPublisher.class);
     private final DeliveryOutbox outbox = mock(DeliveryOutbox.class);
     private final DeliveryOutboxScheduler scheduler = new DeliveryOutboxScheduler(outbox, channel);
-    private final Quote.Calculated a = new Quote.Calculated(new Key("기회", "A"), 95, 55);
-    private final Quote.Calculated b = new Quote.Calculated(new Key("기회", "B"), 100, 50);
+    private final Quote.Calculated a =
+            Quote.Calculated.builder().key(new Key("기회", "A")).netCostWon(95).profitWon(55).build();
+    private final Quote.Calculated b =
+            Quote.Calculated.builder()
+                    .key(new Key("기회", "B"))
+                    .netCostWon(100)
+                    .profitWon(50)
+                    .build();
 
     @Test
     void deliveryExceptionLeavesOnlyTheInterruptedMemberPending() {
@@ -34,7 +43,7 @@ class DeliveryOutboxSchedulerTest {
     void doesNotTreatAStorageFailureAsATransportFailure() {
         when(outbox.pending()).thenReturn(List.of(a));
         when(channel.send(a)).thenReturn(true);
-        var failure = new IllegalStateException("완료 저장 실패");
+        IllegalStateException failure = new IllegalStateException("완료 저장 실패");
         doThrow(failure).when(outbox).complete(a.key());
         assertSame(failure, assertThrows(IllegalStateException.class, scheduler::deliverPending));
     }

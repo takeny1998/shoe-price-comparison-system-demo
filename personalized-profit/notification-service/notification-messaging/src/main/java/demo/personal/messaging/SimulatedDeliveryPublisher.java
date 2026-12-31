@@ -2,10 +2,12 @@ package demo.personal.messaging;
 
 import demo.personal.application.ports.output.DeliveryPublisher;
 import demo.personal.domain.Quote;
+
 import java.io.PrintStream;
 
 public final class SimulatedDeliveryPublisher implements DeliveryPublisher {
     private final PrintStream output;
+
     private boolean failFirstDeliveryToA;
 
     public SimulatedDeliveryPublisher(PrintStream output, boolean failFirstDeliveryToA) {
@@ -21,6 +23,7 @@ public final class SimulatedDeliveryPublisher implements DeliveryPublisher {
             output.println("회원 A 모의 전달 실패");
             return false;
         }
+
         output.printf("회원 %s 모의 전달 완료%n", member);
         return true;
     }

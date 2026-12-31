@@ -1,5 +1,8 @@
 package demo.personal.domain;
 
+import lombok.Builder;
+
+@Builder
 public record Notification(Quote quote, long minimumProfitWon, NotificationDecision decision) {
     public void requireSameResponse(Quote incoming) {
         if (!quote.equals(incoming)) {

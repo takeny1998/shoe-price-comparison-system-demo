@@ -1,5 +1,7 @@
 package demo.personal.dataaccess;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import demo.personal.domain.Member;
 import demo.personal.domain.Notification;
 import demo.personal.domain.NotificationDecision;
@@ -7,8 +9,7 @@ import demo.personal.domain.NotificationEvaluatedEvent;
 import demo.personal.domain.Opportunity;
 import demo.personal.domain.Quote;
 import demo.personal.domain.QuoteRequest;
-import java.time.Instant;
-import java.util.List;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DuplicateKeyException;
@@ -16,7 +17,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.embedded.EmbeddedDatabase;
 import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseBuilder;
 import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseType;
-import static org.junit.jupiter.api.Assertions.*;
+
+import java.time.Instant;
+import java.util.List;
 
 class NotificationStorageTest {
     private final EmbeddedDatabase database =
@@ -31,23 +34,133 @@ class NotificationStorageTest {
 
     @Test
     void restoresRejectionAndOriginalDiscountAfterSettingsChange() {
-        var opportunity = new Opportunity("기회", 111, 177);
-        var members = new JdbcMemberRepository(sql);
-        var requests = new JdbcQuoteRequestOutbox(sql);
-        var notifications = new JdbcNotificationRepository(sql);
+        Opportunity opportunity =
+                Opportunity.builder().id("기회").buyingWon(111).sellingWon(177).build();
+        JdbcMemberRepository members = new JdbcMemberRepository(sql);
+        JdbcQuoteRequestOutbox requests = new JdbcQuoteRequestOutbox(sql);
+        JdbcNotificationRepository notifications = new JdbcNotificationRepository(sql);
         new JdbcOpportunityRepository(sql).save(opportunity);
-        members.save(new Member("A", true, 112, 87, true));
-        var request = new QuoteRequest(opportunity, "A", 112);
+        members.save(
+                Member.builder()
+                        .id("A")
+                        .subscribed(true)
+                        .discountWon(112)
+                        .minimumProfitWon(87)
+                        .deliveryAvailable(true)
+                        .build());
+        QuoteRequest request =
+                QuoteRequest.builder()
+                        .opportunity(opportunity)
+                        .memberId("A")
+                        .discountWon(112)
+                        .build();
         requests.enqueue(request);
-        members.save(new Member("A", false, 1, 39, false));
+        members.save(
+                Member.builder()
+                        .id("A")
+                        .subscribed(false)
+                        .discountWon(1)
+                        .minimumProfitWon(39)
+                        .deliveryAvailable(false)
+                        .build());
         assertEquals(List.of(request), requests.pending());
         assertTrue(members.findUnrequestedSubscribers("다음").isEmpty());
-        var notification = new Notification(new Quote.Rejected(request.key(), "계산 거절"), 39,
-                NotificationDecision.QUOTE_REJECTED);
-        notifications.save(new NotificationEvaluatedEvent(notification, Instant.EPOCH));
+        Notification notification =
+                Notification.builder()
+                        .quote(Quote.Rejected.builder().key(request.key()).reason("계산 거절").build())
+                        .minimumProfitWon(39)
+                        .decision(NotificationDecision.QUOTE_REJECTED)
+                        .build();
+        notifications.save(
+                NotificationEvaluatedEvent.builder()
+                        .notification(notification)
+                        .occurredAt(Instant.EPOCH)
+                        .build());
         assertEquals(notification, notifications.find(request.key()).orElseThrow());
         requests.complete(request.key());
         assertTrue(requests.pending().isEmpty());
         assertThrows(DuplicateKeyException.class, () -> requests.enqueue(request));
+    }
+
+    @Test
+    void completesOnlyTheSelectedMemberAndOpportunityAndKeepsRequestOrder() {
+        JdbcOpportunityRepository opportunities = new JdbcOpportunityRepository(sql);
+        JdbcMemberRepository members = new JdbcMemberRepository(sql);
+        JdbcQuoteRequestOutbox requests = new JdbcQuoteRequestOutbox(sql);
+        JdbcNotificationRepository notifications = new JdbcNotificationRepository(sql);
+        JdbcDeliveryOutbox deliveries = new JdbcDeliveryOutbox(sql);
+        Opportunity first = Opportunity.builder().id("첫째").buyingWon(111).sellingWon(177).build();
+        Opportunity next = Opportunity.builder().id("다음").buyingWon(131).sellingWon(198).build();
+        opportunities.save(first);
+        opportunities.save(next);
+        members.save(
+                Member.builder()
+                        .id("B")
+                        .subscribed(true)
+                        .discountWon(7)
+                        .minimumProfitWon(30)
+                        .deliveryAvailable(true)
+                        .build());
+        members.save(
+                Member.builder()
+                        .id("A")
+                        .subscribed(true)
+                        .discountWon(3)
+                        .minimumProfitWon(30)
+                        .deliveryAvailable(true)
+                        .build());
+        QuoteRequest b =
+                QuoteRequest.builder().opportunity(first).memberId("B").discountWon(7).build();
+        QuoteRequest a =
+                QuoteRequest.builder().opportunity(first).memberId("A").discountWon(3).build();
+        QuoteRequest later =
+                QuoteRequest.builder().opportunity(next).memberId("A").discountWon(3).build();
+        for (QuoteRequest request : List.of(b, a, later)) {
+            requests.enqueue(request);
+            Notification result =
+                    Notification.builder()
+                            .quote(request.calculate())
+                            .minimumProfitWon(30)
+                            .decision(NotificationDecision.ELIGIBLE)
+                            .build();
+            notifications.save(
+                    NotificationEvaluatedEvent.builder()
+                            .notification(result)
+                            .occurredAt(Instant.EPOCH)
+                            .build());
+        }
+        requests.complete(a.key());
+        assertEquals(List.of(b, later), requests.pending());
+        assertTrue(members.findForPendingQuote(a.key()).isEmpty());
+        assertTrue(members.findUnrequestedSubscribers("첫째").isEmpty());
+
+        deliveries.enqueue(later.key());
+        deliveries.enqueue(a.key());
+        deliveries.enqueue(b.key());
+        deliveries.complete(a.key());
+
+        assertEquals(List.of(Quote.Calculated.builder().key(later.key()).netCostWon(128).profitWon(70).build(),
+                Quote.Calculated.builder().key(b.key()).netCostWon(104).profitWon(73).build()), deliveries.pending());
+    }
+
+    @Test
+    void INV_10_재구독하면_새_기회에만_바뀐_할인을_사용한다() {
+        JdbcMemberRepository members = new JdbcMemberRepository(sql);
+        JdbcQuoteRequestOutbox requests = new JdbcQuoteRequestOutbox(sql);
+        Opportunity first = Opportunity.builder().id("첫째").buyingWon(100).sellingWon(150).build();
+        new JdbcOpportunityRepository(sql).save(first);
+        members.save(Member.builder().id("A").subscribed(true).discountWon(5)
+                .minimumProfitWon(50).deliveryAvailable(true).build());
+        QuoteRequest original = QuoteRequest.builder().opportunity(first).memberId("A").discountWon(5).build();
+        requests.enqueue(original);
+        members.save(Member.builder().id("A").subscribed(false).discountWon(10)
+                .minimumProfitWon(50).deliveryAvailable(true).build());
+        assertTrue(members.findUnrequestedSubscribers("둘째").isEmpty());
+
+        members.save(Member.builder().id("A").subscribed(true).discountWon(20)
+                .minimumProfitWon(50).deliveryAvailable(true).build());
+        assertTrue(members.findUnrequestedSubscribers("첫째").isEmpty());
+        assertEquals(20, members.findUnrequestedSubscribers("둘째").getFirst().discountWon());
+        assertEquals(List.of(original), requests.pending());
     }
 }

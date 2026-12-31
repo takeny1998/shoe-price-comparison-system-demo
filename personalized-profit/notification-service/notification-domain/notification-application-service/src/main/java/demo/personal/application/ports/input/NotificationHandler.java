@@ -1,14 +1,20 @@
 package demo.personal.application.ports.input;
 
+import demo.personal.domain.PurchaseOffer;
 import demo.personal.domain.Notification;
 import demo.personal.domain.Quote;
 import demo.personal.domain.QuoteRequest.Key;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
+
+import lombok.Builder;
+
 import java.util.Optional;
 
 public interface NotificationHandler {
+    @Builder
     record CalculationResponse(@NotNull Key requestKey, @NotNull Quote quote) {
         @AssertTrue(message = "요청과 견적에는 기회와 회원 식별자가 필요합니다.")
         public boolean isIdentified() {
@@ -31,4 +37,6 @@ public interface NotificationHandler {
     }
 
     Optional<Notification> evaluate(@NotNull @Valid CalculationResponse response);
+
+    Optional<Notification> evaluateCurrent(@NotNull Key key, @NotNull PurchaseOffer offer);
 }

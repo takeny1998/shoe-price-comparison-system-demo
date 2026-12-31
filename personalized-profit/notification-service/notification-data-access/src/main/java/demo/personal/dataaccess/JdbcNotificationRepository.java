@@ -6,8 +6,10 @@ import demo.personal.domain.NotificationDecision;
 import demo.personal.domain.NotificationEvaluatedEvent;
 import demo.personal.domain.Quote;
 import demo.personal.domain.QuoteRequest.Key;
-import java.util.Optional;
+
 import org.springframework.jdbc.core.JdbcTemplate;
+
+import java.util.Optional;
 
 public final class JdbcNotificationRepository implements NotificationRepository {
     private final JdbcTemplate sql;
@@ -18,36 +20,72 @@ public final class JdbcNotificationRepository implements NotificationRepository 
 
     @Override
     public Optional<Notification> find(Key key) {
-        return sql.query("""
-                select net_cost_won, profit_won, rejection, minimum_won, decision
-                from notification where opportunity_id = ? and member_id = ?
-                """, (row, index) -> {
-            String reason = row.getString("rejection");
-            Quote quote = reason == null
-                    ? new Quote.Calculated(key, row.getLong("net_cost_won"), row.getLong("profit_won"))
-                    : new Quote.Rejected(key, reason);
-            return new Notification(quote, row.getLong("minimum_won"),
-                    NotificationDecision.valueOf(NotificationColumns.text(row, "decision")));
-        }, key.opportunityId(), key.memberId()).stream().findFirst();
+        return sql
+                .query(
+                        """
+                        select net_cost_won, profit_won, rejection, minimum_won, decision
+                        from notification where opportunity_id = ? and member_id = ?
+                        """,
+                        (row, index) -> {
+                            String reason = row.getString("rejection");
+                            Quote quote =
+                                    reason == null
+                                            ? Quote.Calculated.builder()
+                                                    .key(key)
+                                                    .netCostWon(row.getLong("net_cost_won"))
+                                                    .profitWon(row.getLong("profit_won"))
+                                                    .build()
+                                            : Quote.Rejected.builder()
+                                                    .key(key)
+                                                    .reason(reason)
+                                                    .build();
+                            return Notification.builder()
+                                    .quote(quote)
+                                    .minimumProfitWon(row.getLong("minimum_won"))
+                                    .decision(
+                                            NotificationDecision.valueOf(
+                                                    NotificationColumns.text(row, "decision")))
+                                    .build();
+                        },
+                        key.opportunityId(),
+                        key.memberId())
+                .stream()
+                .findFirst();
     }
 
     @Override
     public void save(NotificationEvaluatedEvent event) {
-        var notification = event.notification();
-        var key = notification.quote().key();
+        Notification notification = event.notification();
+        Key key = notification.quote().key();
         switch (notification.quote()) {
-            case Quote.Calculated result -> sql.update("""
-                    insert into notification
-                        (opportunity_id, member_id, net_cost_won, profit_won, minimum_won, decision, evaluated_at)
-                    values (?, ?, ?, ?, ?, ?, ?)
-                    """, key.opportunityId(), key.memberId(), result.netCostWon(), result.profitWon(),
-                    notification.minimumProfitWon(), notification.decision().name(), event.occurredAt());
-            case Quote.Rejected failure -> sql.update("""
-                    insert into notification
-                        (opportunity_id, member_id, rejection, minimum_won, decision, evaluated_at)
-                    values (?, ?, ?, ?, ?, ?)
-                    """, key.opportunityId(), key.memberId(), failure.reason(),
-                    notification.minimumProfitWon(), notification.decision().name(), event.occurredAt());
+            case Quote.Calculated result ->
+                    sql.update(
+                            """
+                            insert into notification
+                                (opportunity_id, member_id, net_cost_won, profit_won, minimum_won,
+                                 decision, evaluated_at)
+                            values (?, ?, ?, ?, ?, ?, ?)
+                            """,
+                            key.opportunityId(),
+                            key.memberId(),
+                            result.netCostWon(),
+                            result.profitWon(),
+                            notification.minimumProfitWon(),
+                            notification.decision().name(),
+                            event.occurredAt());
+            case Quote.Rejected failure ->
+                    sql.update(
+                            """
+                            insert into notification
+                                (opportunity_id, member_id, rejection, minimum_won, decision, evaluated_at)
+                            values (?, ?, ?, ?, ?, ?)
+                            """,
+                            key.opportunityId(),
+                            key.memberId(),
+                            failure.reason(),
+                            notification.minimumProfitWon(),
+                            notification.decision().name(),
+                            event.occurredAt());
         }
     }
 }

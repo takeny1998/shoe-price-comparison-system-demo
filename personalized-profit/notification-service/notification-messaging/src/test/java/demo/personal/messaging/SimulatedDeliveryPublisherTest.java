@@ -1,22 +1,37 @@
 package demo.personal.messaging;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import demo.personal.domain.Quote;
+import demo.personal.domain.Quote.Calculated;
 import demo.personal.domain.QuoteRequest.Key;
+
+import org.junit.jupiter.api.Test;
+
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
 
 class SimulatedDeliveryPublisherTest {
     @Test
     void anotherRecipientDoesNotConsumeTheFirstFailureForA() {
-        var bytes = new ByteArrayOutputStream();
-        try (var out = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
-            var channel = new SimulatedDeliveryPublisher(out, true);
-            var a = new Quote.Calculated(new Key("기회", "A"), 95, 55);
-            assertTrue(channel.send(new Quote.Calculated(new Key("기회", "B"), 100, 50)));
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (PrintStream out = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
+            SimulatedDeliveryPublisher channel = new SimulatedDeliveryPublisher(out, true);
+            Calculated a =
+                    Quote.Calculated.builder()
+                            .key(new Key("기회", "A"))
+                            .netCostWon(95)
+                            .profitWon(55)
+                            .build();
+            assertTrue(
+                    channel.send(
+                            Quote.Calculated.builder()
+                                    .key(new Key("기회", "B"))
+                                    .netCostWon(100)
+                                    .profitWon(50)
+                                    .build()));
             assertFalse(channel.send(a));
             assertTrue(channel.send(a));
         }

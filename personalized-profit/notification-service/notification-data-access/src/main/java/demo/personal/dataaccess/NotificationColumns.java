@@ -11,6 +11,7 @@ final class NotificationColumns {
         if (value == null) {
             throw new SQLException("알림 저장소의 필수 열이 비어 있습니다. " + column);
         }
+
         return value;
     }
 }

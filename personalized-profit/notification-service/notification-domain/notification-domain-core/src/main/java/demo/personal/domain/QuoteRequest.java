@@ -1,5 +1,8 @@
 package demo.personal.domain;
 
+import lombok.Builder;
+
+@Builder
 public record QuoteRequest(Opportunity opportunity, String memberId, long discountWon) {
     public record Key(String opportunityId, String memberId) {}
 
@@ -7,11 +10,26 @@ public record QuoteRequest(Opportunity opportunity, String memberId, long discou
         return new Key(opportunity.id(), memberId);
     }
 
+    public Basis pricedAt(PurchaseOffer offer) {
+        return new Basis(key(), offer.baseWon(), opportunity.sellingWon(), offer.bestDiscountWithin(discountWon));
+    }
+
+    public Basis fixedPrices() {
+        return new Basis(key(), opportunity.buyingWon(), opportunity.sellingWon(), discountWon);
+    }
+
     public Quote calculate() {
-        if (discountWon < 0 || discountWon > opportunity.buyingWon()) {
-            return new Quote.Rejected(key(), "할인액이 구매 가격 범위를 벗어났습니다.");
+        return fixedPrices().calculate();
+    }
+
+    public record Basis(Key key, long baseWon, long sellingWon, long appliedDiscountWon) {
+        public Quote calculate() {
+            if (appliedDiscountWon < 0 || appliedDiscountWon > baseWon) {
+                return Quote.Rejected.builder().key(key).reason("할인액이 구매 가격 범위를 벗어났습니다.").build();
+            }
+            long netCost = baseWon - appliedDiscountWon;
+            return Quote.Calculated.builder().key(key).netCostWon(netCost)
+                    .profitWon(sellingWon - netCost).build();
         }
-        long netCost = opportunity.buyingWon() - discountWon;
-        return new Quote.Calculated(key(), netCost, opportunity.sellingWon() - netCost);
     }
 }

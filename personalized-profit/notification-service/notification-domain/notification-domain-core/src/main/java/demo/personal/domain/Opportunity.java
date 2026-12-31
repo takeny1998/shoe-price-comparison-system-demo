@@ -1,5 +1,8 @@
 package demo.personal.domain;
 
+import lombok.Builder;
+
+@Builder
 public record Opportunity(String id, long buyingWon, long sellingWon) {
     public void requireSamePrices(Opportunity incoming) {
         if (!equals(incoming)) {

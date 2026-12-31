@@ -1,27 +1,127 @@
 package demo.personal.domain;
 
 import static demo.personal.domain.NotificationDecision.*;
+
 import static org.junit.jupiter.api.Assertions.*;
+
+import demo.personal.domain.Quote.Rejected;
 
 import org.junit.jupiter.api.Test;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+
 class NotificationDecisionTest {
-    private final QuoteRequest.Key key = new QuoteRequest.Key("기회", "A");
-    private final Quote quote = new Quote.Calculated(key, 95, 55);
+    private final NotificationDomainService service = new NotificationDomainServiceImpl(
+            Clock.fixed(Instant.EPOCH, ZoneOffset.UTC));
+    private final QuoteRequest request =
+            QuoteRequest.builder()
+                    .opportunity(
+                            Opportunity.builder().id("기회").buyingWon(100).sellingWon(150).build())
+                    .memberId("A")
+                    .discountWon(5)
+                    .build();
+    private final Quote quote = Quote.Calculated.builder().key(request.key()).netCostWon(95).profitWon(55).build();
 
     @Test
     void evaluatesCurrentSubscriptionAndThresholdWithoutRepricing() {
-        assertEquals(UNSUBSCRIBED, evaluate(quote, new Member("A", false, 0, 0, true)));
-        assertEquals(BELOW_MINIMUM, evaluate(quote, new Member("A", true, 10, 56, true)));
-        assertEquals(ELIGIBLE, evaluate(quote, new Member("A", true, 0, 55, true)));
-        assertEquals(NO_DESTINATION, evaluate(quote, new Member("A", true, 0, 55, false)));
+        assertEquals(
+                UNSUBSCRIBED,
+                service.evaluate(
+                                request,
+                                quote,
+                                Member.builder()
+                                        .id("A")
+                                        .subscribed(false)
+                                        .discountWon(0)
+                                        .minimumProfitWon(0)
+                                        .deliveryAvailable(true)
+                                        .build())
+                        .notification()
+                        .decision());
+        assertEquals(
+                BELOW_MINIMUM,
+                service.evaluate(
+                                request,
+                                quote,
+                                Member.builder()
+                                        .id("A")
+                                        .subscribed(true)
+                                        .discountWon(10)
+                                        .minimumProfitWon(56)
+                                        .deliveryAvailable(true)
+                                        .build())
+                        .notification()
+                        .decision());
+        assertEquals(
+                ELIGIBLE,
+                service.evaluate(
+                                request,
+                                quote,
+                                Member.builder()
+                                        .id("A")
+                                        .subscribed(true)
+                                        .discountWon(0)
+                                        .minimumProfitWon(55)
+                                        .deliveryAvailable(true)
+                                        .build())
+                        .notification()
+                        .decision());
+        assertEquals(
+                NO_DESTINATION,
+                service.evaluate(
+                                request,
+                                quote,
+                                Member.builder()
+                                        .id("A")
+                                        .subscribed(true)
+                                        .discountWon(0)
+                                        .minimumProfitWon(55)
+                                        .deliveryAvailable(false)
+                                        .build())
+                        .notification()
+                        .decision());
     }
 
     @Test
     void separatesRejectedQuoteAndNonPositiveProfit() {
-        var member = new Member("A", true, 0, 0, true);
-        assertEquals(QUOTE_REJECTED, evaluate(new Quote.Rejected(key, "가격 오류"), member));
-        assertEquals(NO_PROFIT, evaluate(new Quote.Calculated(key, 100, 0), member));
-        assertThrows(IllegalArgumentException.class, () -> evaluate(quote, new Member("B", true, 0, 0, true)));
+        Member member =
+                Member.builder()
+                        .id("A")
+                        .subscribed(true)
+                        .discountWon(0)
+                        .minimumProfitWon(0)
+                        .deliveryAvailable(true)
+                        .build();
+        Rejected rejected = Quote.Rejected.builder().key(request.key()).reason("가격 오류").build();
+        QuoteRequest even =
+                QuoteRequest.builder()
+                        .opportunity(
+                                Opportunity.builder()
+                                        .id("동일가")
+                                        .buyingWon(100)
+                                        .sellingWon(100)
+                                        .build())
+                        .memberId("A")
+                        .discountWon(0)
+                        .build();
+        assertEquals(QUOTE_REJECTED, service.evaluate(request, rejected, member).notification().decision());
+        assertEquals(NO_PROFIT, service.evaluate(even, even.calculate(), member).notification().decision());
+        for (Quote response : java.util.List.of(quote, rejected)) {
+            assertThrows(
+                    NotificationDomainException.class,
+                    () ->
+                            service.evaluate(
+                                    request,
+                                    response,
+                                    Member.builder()
+                                            .id("B")
+                                            .subscribed(true)
+                                            .discountWon(0)
+                                            .minimumProfitWon(0)
+                                            .deliveryAvailable(true)
+                                            .build()));
+        }
     }
 }

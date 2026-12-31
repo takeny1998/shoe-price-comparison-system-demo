@@ -3,12 +3,15 @@ package demo.personal.application.outbox;
 import demo.personal.application.ports.input.PendingDeliveries;
 import demo.personal.application.ports.output.DeliveryOutbox;
 import demo.personal.application.ports.output.DeliveryPublisher;
+import demo.personal.domain.Quote.Calculated;
 import demo.personal.domain.QuoteRequest.Key;
+
 import java.util.ArrayList;
 import java.util.List;
 
 public final class DeliveryOutboxScheduler implements PendingDeliveries {
     private final DeliveryOutbox deliveries;
+
     private final DeliveryPublisher publisher;
 
     public DeliveryOutboxScheduler(DeliveryOutbox deliveries, DeliveryPublisher publisher) {
@@ -18,8 +21,8 @@ public final class DeliveryOutboxScheduler implements PendingDeliveries {
 
     @Override
     public List<Key> deliverPending() {
-        var sent = new ArrayList<Key>();
-        for (var quote : deliveries.pending()) {
+        ArrayList<Key> sent = new ArrayList<Key>();
+        for (Calculated quote : deliveries.pending()) {
             boolean delivered;
             try {
                 delivered = publisher.send(quote);
@@ -28,11 +31,13 @@ public final class DeliveryOutboxScheduler implements PendingDeliveries {
                         System.Logger.Level.WARNING, "전송 중단으로 해당 알림을 대기 상태에 유지합니다.", failure);
                 continue;
             }
+
             if (delivered) {
                 deliveries.complete(quote.key());
                 sent.add(quote.key());
             }
         }
+
         return List.copyOf(sent);
     }
 }

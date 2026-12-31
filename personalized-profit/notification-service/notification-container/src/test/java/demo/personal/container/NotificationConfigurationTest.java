@@ -1,39 +1,63 @@
 package demo.personal.container;
 
-import demo.personal.application.ports.input.MemberSettings.Change;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
 import demo.personal.application.ports.input.MemberSettings;
-import demo.personal.application.ports.input.NotificationHandler.CalculationResponse;
+import demo.personal.application.ports.input.MemberSettings.Change;
 import demo.personal.application.ports.input.NotificationHandler;
+import demo.personal.application.ports.input.NotificationHandler.CalculationResponse;
 import demo.personal.application.ports.input.PendingDeliveries;
 import demo.personal.application.ports.input.PendingQuotes;
-import demo.personal.application.ports.input.QuoteRequestHandler.MarketPrices;
+import demo.personal.application.ports.input.PendingQuotes.Evaluation;
 import demo.personal.application.ports.input.QuoteRequestHandler;
+import demo.personal.application.ports.input.QuoteRequestHandler.MarketPrices;
 import demo.personal.application.ports.output.DeliveryPublisher;
 import demo.personal.application.ports.output.NotificationRepository;
 import demo.personal.application.ports.output.QuoteRequestOutbox;
+import demo.personal.domain.Notification;
 import demo.personal.domain.NotificationDecision;
 import demo.personal.domain.NotificationDomainException;
 import demo.personal.domain.Opportunity;
 import demo.personal.domain.Quote;
+import demo.personal.domain.Quote.Calculated;
 import demo.personal.domain.QuoteRequest;
+import demo.personal.domain.QuoteRequest.Key;
+
 import jakarta.validation.ConstraintViolationException;
-import java.util.List;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+
+import java.util.List;
 
 class NotificationConfigurationTest {
     private final AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
     private final DeliveryPublisher channel = mock(DeliveryPublisher.class);
-    private final Opportunity opportunity = new Opportunity("첫 기회", 100, 150);
-    private final MarketPrices prices = new MarketPrices("첫 기회", 100, 150);
-    private final Change a = new Change("A", true, 5, 55, true);
-    private final Change b = new Change("B", true, 0, 50, true);
+    private final Opportunity opportunity =
+            Opportunity.builder().id("첫 기회").buyingWon(100).sellingWon(150).build();
+    private final MarketPrices prices =
+            MarketPrices.builder().opportunityId("첫 기회").buyingWon(100).sellingWon(150).build();
+    private final Change a =
+            Change.builder()
+                    .memberId("A")
+                    .subscribed(true)
+                    .discountWon(5)
+                    .minimumProfitWon(55)
+                    .deliveryAvailable(true)
+                    .build();
+    private final Change b =
+            Change.builder()
+                    .memberId("B")
+                    .subscribed(true)
+                    .discountWon(0)
+                    .minimumProfitWon(50)
+                    .deliveryAvailable(true)
+                    .build();
     private MemberSettings settings;
     private QuoteRequestHandler requests;
     private NotificationHandler responses;
@@ -57,24 +81,57 @@ class NotificationConfigurationTest {
     @Test
     void rejectsMalformedOrInconsistentQuotesWithoutConsumingThePendingRequest() {
         settings.update(a);
-        var request = requests.request(prices).orElseThrow().requests().getFirst();
-        var key = request.key();
-        for (Quote invalid : List.of(new Quote.Rejected(key, null), new Quote.Rejected(key, " "),
-                new Quote.Calculated(key, -100, 999), new Quote.Calculated(null, 95, 55),
-                new Quote.Calculated(new QuoteRequest.Key(" ", "A"), 95, 55))) {
+        QuoteRequest request = requests.request(prices)
+                .orElseThrow().requests().getFirst();
+        Key key = request.key();
+        for (Quote invalid :
+                List.of(
+                        Quote.Rejected.builder().key(key).reason(null).build(),
+                        Quote.Rejected.builder().key(key).reason(" ").build(),
+                        Quote.Calculated.builder().key(key).netCostWon(-100).profitWon(999).build(),
+                        Quote.Calculated.builder().key(null).netCostWon(95).profitWon(55).build(),
+                        Quote.Calculated.builder()
+                                .key(new QuoteRequest.Key(" ", "A"))
+                                .netCostWon(95)
+                                .profitWon(55)
+                                .build())) {
             assertThrows(ConstraintViolationException.class,
-                    () -> responses.evaluate(new CalculationResponse(key, invalid)));
+                    () -> responses.evaluate(CalculationResponse.builder().requestKey(key).quote(invalid).build()));
         }
-        assertThrows(ConstraintViolationException.class, () -> responses.evaluate(
-                new CalculationResponse(new QuoteRequest.Key("첫 기회", null), request.calculate())));
-        settings.update(new Change("A", true, 20, 55, true));
-        for (var inconsistent : List.of(new Quote.Calculated(key, 95, 999), new Quote.Calculated(key, 80, 70))) {
-            assertThrows(NotificationDomainException.class,
-                    () -> responses.evaluate(new CalculationResponse(key, inconsistent)));
+        assertThrows(
+                ConstraintViolationException.class,
+                () ->
+                        responses.evaluate(
+                                CalculationResponse.builder()
+                                        .requestKey(new QuoteRequest.Key("첫 기회", null))
+                                        .quote(request.calculate())
+                                        .build()));
+        settings.update(
+                Change.builder()
+                        .memberId("A")
+                        .subscribed(true)
+                        .discountWon(20)
+                        .minimumProfitWon(55)
+                        .deliveryAvailable(true)
+                        .build());
+        for (Calculated inconsistent :
+                List.of(
+                        Quote.Calculated.builder().key(key).netCostWon(95).profitWon(999).build(),
+                        Quote.Calculated.builder().key(key).netCostWon(80).profitWon(70).build())) {
+            assertThrows(
+                    NotificationDomainException.class,
+                    () ->
+                            responses.evaluate(
+                                    CalculationResponse.builder()
+                                            .requestKey(key)
+                                            .quote(inconsistent)
+                                            .build()));
         }
         assertEquals(0, sql.queryForObject("select count(*) from notification", Integer.class));
         assertEquals(0, sql.queryForObject("select count(*) from delivery_outbox", Integer.class));
-        assertEquals(new Quote.Calculated(key, 95, 55), quotes.processPending().getFirst().notification().quote());
+        assertEquals(
+                Quote.Calculated.builder().key(key).netCostWon(95).profitWon(55).build(),
+                quotes.processPending().getFirst().notification().quote());
         assertTrue(quotes.processPending().isEmpty());
     }
 
@@ -87,12 +144,62 @@ class NotificationConfigurationTest {
     void rejectsInvalidCommandsBeforeWriting() {
         assertThrows(ConstraintViolationException.class, () -> settings.update(null));
         assertThrows(ConstraintViolationException.class, () -> requests.request(null));
-        assertThrows(ConstraintViolationException.class, () -> responses.evaluate(new CalculationResponse(null, null)));
-        assertThrows(ConstraintViolationException.class, () -> settings.update(new Change(" ", true, 0, 0, true)));
-        assertThrows(ConstraintViolationException.class, () -> settings.update(new Change("A", true, 5, -1, true)));
-        assertThrows(ConstraintViolationException.class, () -> requests.request(new MarketPrices("기회", 0, 120)));
-        assertThrows(ConstraintViolationException.class, () -> requests.request(new MarketPrices("기회", 100, 0)));
-        assertTrue(requests.request(new MarketPrices("역전", 100, 95)).isEmpty());
+        assertThrows(
+                ConstraintViolationException.class,
+                () ->
+                        responses.evaluate(
+                                CalculationResponse.builder()
+                                        .requestKey(null)
+                                        .quote(null)
+                                        .build()));
+        assertThrows(
+                ConstraintViolationException.class,
+                () ->
+                        settings.update(
+                                Change.builder()
+                                        .memberId(" ")
+                                        .subscribed(true)
+                                        .discountWon(0)
+                                        .minimumProfitWon(0)
+                                        .deliveryAvailable(true)
+                                        .build()));
+        assertThrows(
+                ConstraintViolationException.class,
+                () ->
+                        settings.update(
+                                Change.builder()
+                                        .memberId("A")
+                                        .subscribed(true)
+                                        .discountWon(5)
+                                        .minimumProfitWon(-1)
+                                        .deliveryAvailable(true)
+                                        .build()));
+        assertThrows(
+                ConstraintViolationException.class,
+                () ->
+                        requests.request(
+                                MarketPrices.builder()
+                                        .opportunityId("기회")
+                                        .buyingWon(0)
+                                        .sellingWon(120)
+                                        .build()));
+        assertThrows(
+                ConstraintViolationException.class,
+                () ->
+                        requests.request(
+                                MarketPrices.builder()
+                                        .opportunityId("기회")
+                                        .buyingWon(100)
+                                        .sellingWon(0)
+                                        .build()));
+        assertTrue(
+                requests.request(
+                                MarketPrices.builder()
+                                        .opportunityId("역전")
+                                        .buyingWon(100)
+                                        .sellingWon(95)
+                                        .build())
+                        .isEmpty());
         assertEquals(0, sql.queryForObject("select count(*) from member_settings", Integer.class));
         assertEquals(0, sql.queryForObject("select count(*) from opportunity", Integer.class));
         assertEquals(0, sql.queryForObject("select count(*) from notification", Integer.class));
@@ -103,30 +210,94 @@ class NotificationConfigurationTest {
         settings.update(a);
         requests.request(prices);
         settings.update(b);
-        var key = new QuoteRequest.Key(prices.opportunityId(), b.memberId());
-        assertTrue(responses.evaluate(new CalculationResponse(key, new Quote.Calculated(key, 90, 60))).isEmpty());
+        Key key = new QuoteRequest.Key(prices.opportunityId(), b.memberId());
+        assertTrue(
+                responses
+                        .evaluate(
+                                CalculationResponse.builder()
+                                        .requestKey(key)
+                                        .quote(
+                                                Quote.Calculated.builder()
+                                                        .key(key)
+                                                        .netCostWon(90)
+                                                        .profitWon(60)
+                                                        .build())
+                                        .build())
+                        .isEmpty());
         assertEquals(0, sql.queryForObject("select count(*) from notification", Integer.class));
         assertEquals(0, sql.queryForObject("select count(*) from delivery_outbox", Integer.class));
-        assertEquals(List.of(new QuoteRequest(opportunity, "A", 5)),
+        assertEquals(
+                List.of(
+                        QuoteRequest.builder()
+                                .opportunity(opportunity)
+                                .memberId("A")
+                                .discountWon(5)
+                                .build()),
                 context.getBean(QuoteRequestOutbox.class).pending());
         verifyNoInteractions(channel);
     }
 
     @Test
     void bindsPricesEvenBeforeTheFirstSubscriptionAndSkipsAcceptedMembers() {
-        settings.update(new Change("B", false, 0, 0, true));
-        assertTrue(requests.request(prices).orElseThrow().requests().isEmpty());
+        settings.update(
+                Change.builder()
+                        .memberId("B")
+                        .subscribed(false)
+                        .discountWon(0)
+                        .minimumProfitWon(0)
+                        .deliveryAvailable(true)
+                        .build());
+        assertTrue(requests.request(prices)
+                .orElseThrow().requests().isEmpty());
         settings.update(a);
-        assertThrows(NotificationDomainException.class, () ->
-                requests.request(new MarketPrices("첫 기회", 90, 150)));
-        assertEquals(List.of(new QuoteRequest(opportunity, "A", 5)), requests.request(prices).orElseThrow().requests());
-        settings.update(new Change("A", true, 10, 60, true));
-        assertTrue(requests.request(prices).orElseThrow().requests().isEmpty());
+        assertThrows(
+                NotificationDomainException.class,
+                () ->
+                        requests.request(
+                                MarketPrices.builder()
+                                        .opportunityId("첫 기회")
+                                        .buyingWon(90)
+                                        .sellingWon(150)
+                                        .build()));
+        assertEquals(
+                List.of(
+                        QuoteRequest.builder()
+                                .opportunity(opportunity)
+                                .memberId("A")
+                                .discountWon(5)
+                                .build()),
+                requests.request(prices)
+                        .orElseThrow().requests());
+        settings.update(
+                Change.builder()
+                        .memberId("A")
+                        .subscribed(true)
+                        .discountWon(10)
+                        .minimumProfitWon(60)
+                        .deliveryAvailable(true)
+                        .build());
+        assertTrue(requests.request(prices)
+                .orElseThrow().requests().isEmpty());
         settings.update(b);
-        assertThrows(NotificationDomainException.class, () ->
-                requests.request(new MarketPrices("첫 기회", 100, 180)));
-        assertEquals(List.of(new QuoteRequest(opportunity, "B", 0)), requests.request(prices).orElseThrow().requests());
-        var first = quotes.processPending().getFirst();
+        assertThrows(
+                NotificationDomainException.class,
+                () ->
+                        requests.request(
+                                MarketPrices.builder()
+                                        .opportunityId("첫 기회")
+                                        .buyingWon(100)
+                                        .sellingWon(180)
+                                        .build()));
+        assertEquals(
+                List.of(
+                        QuoteRequest.builder()
+                                .opportunity(opportunity)
+                                .memberId("B")
+                                .discountWon(0)
+                                .build()),
+                requests.request(prices)
+                        .orElseThrow().requests());
+        Evaluation first = quotes.processPending().getFirst();
         assertEquals(5, first.request().discountWon());
         assertEquals(60, first.notification().minimumProfitWon());
         assertEquals(NotificationDecision.BELOW_MINIMUM, first.notification().decision());
@@ -137,12 +308,28 @@ class NotificationConfigurationTest {
         settings.update(a);
         settings.update(b);
         sql.execute("alter table quote_request add constraint stop_b check (member_id <> 'B')");
-        assertThrows(DataIntegrityViolationException.class, () -> requests.request(prices).orElseThrow().requests());
-        assertEquals(List.of(new QuoteRequest(opportunity, "A", 5)),
+        assertThrows(DataIntegrityViolationException.class, () -> requests.request(prices)
+                .orElseThrow().requests());
+        assertEquals(
+                List.of(
+                        QuoteRequest.builder()
+                                .opportunity(opportunity)
+                                .memberId("A")
+                                .discountWon(5)
+                                .build()),
                 context.getBean(QuoteRequestOutbox.class).pending());
         sql.execute("alter table quote_request drop constraint stop_b");
-        assertEquals(List.of(new QuoteRequest(opportunity, "B", 0)), requests.request(prices).orElseThrow().requests());
-        assertTrue(requests.request(prices).orElseThrow().requests().isEmpty());
+        assertEquals(
+                List.of(
+                        QuoteRequest.builder()
+                                .opportunity(opportunity)
+                                .memberId("B")
+                                .discountWon(0)
+                                .build()),
+                requests.request(prices)
+                        .orElseThrow().requests());
+        assertTrue(requests.request(prices)
+                .orElseThrow().requests().isEmpty());
         assertEquals(2, quotes.processPending().size());
     }
 
@@ -150,19 +337,27 @@ class NotificationConfigurationTest {
     void rollsBackOnlyTheMemberWhoseDeliveryCannotBeStored() {
         settings.update(a);
         settings.update(b);
-        var submitted = requests.request(prices).orElseThrow().requests();
+        List<QuoteRequest> submitted = requests.request(prices)
+                .orElseThrow().requests();
         sql.execute("alter table delivery_outbox add constraint stop_b check (member_id <> 'B')");
         assertThrows(DataIntegrityViolationException.class, quotes::processPending);
-        assertEquals(List.of("A"), sql.queryForList("select member_id from notification", String.class));
-        assertEquals(List.of("A"), sql.queryForList("select member_id from delivery_outbox", String.class));
+        assertEquals(
+                List.of("A"), sql.queryForList("select member_id from notification", String.class));
+        assertEquals(
+                List.of("A"),
+                sql.queryForList("select member_id from delivery_outbox", String.class));
         assertEquals(List.of(submitted.getLast()), context.getBean(QuoteRequestOutbox.class).pending());
         sql.execute("alter table delivery_outbox drop constraint stop_b");
-        var resumed = quotes.processPending();
+        List<Evaluation> resumed = quotes.processPending();
         assertEquals(1, resumed.size());
         assertEquals(submitted.getLast(), resumed.getFirst().request());
         assertTrue(quotes.processPending().isEmpty());
         when(channel.send(any())).thenReturn(true);
-        assertEquals(submitted.stream().map(QuoteRequest::key).toList(), deliveries.deliverPending());
+        final List<Key> submittedKeys = submitted
+                .stream()
+                .map(QuoteRequest::key)
+                .toList();
+        assertEquals(submittedKeys, deliveries.deliverPending());
         assertTrue(deliveries.deliverPending().isEmpty());
         verify(channel).send((Quote.Calculated) submitted.getFirst().calculate());
         verify(channel).send((Quote.Calculated) submitted.getLast().calculate());
@@ -172,8 +367,10 @@ class NotificationConfigurationTest {
     @Test
     void rollsBackEvaluationAndPendingDeliveryWhenRequestCompletionFails() {
         settings.update(a);
-        var submitted = requests.request(prices).orElseThrow().requests();
-        sql.execute("alter table quote_request add constraint stop_completion check (not completed)");
+        List<QuoteRequest> submitted = requests.request(prices)
+                .orElseThrow().requests();
+        sql.execute(
+                "alter table quote_request add constraint stop_completion check (not completed)");
         assertThrows(DataIntegrityViolationException.class, quotes::processPending);
         assertEquals(submitted, context.getBean(QuoteRequestOutbox.class).pending());
         assertTrue(context.getBean(NotificationRepository.class).find(submitted.getFirst().key()).isEmpty());
@@ -185,22 +382,57 @@ class NotificationConfigurationTest {
     void retriesOnlyFailedDeliveryAndNeverReopensCompletedResult() {
         settings.update(a);
         settings.update(b);
-        var submitted = requests.request(prices).orElseThrow().requests();
-        var saved = quotes.processPending().getFirst().notification();
-        var first = (Quote.Calculated) saved.quote();
-        var second = (Quote.Calculated) submitted.getLast().calculate();
+        List<QuoteRequest> submitted = requests.request(prices)
+                .orElseThrow().requests();
+        Notification saved = quotes.processPending().getFirst().notification();
+        Calculated first = (Quote.Calculated) saved.quote();
+        Calculated second = (Quote.Calculated) submitted.getLast().calculate();
         when(channel.send(first)).thenReturn(false, true);
         when(channel.send(second)).thenReturn(true);
-        var wrong = new CalculationResponse(second.key(), first);
+        CalculationResponse wrong = CalculationResponse.builder().requestKey(second.key()).quote(first).build();
         assertThrows(NotificationDomainException.class, () -> responses.evaluate(wrong));
         assertEquals(List.of(second.key()), deliveries.deliverPending());
-        settings.update(new Change("A", false, 0, 70, false));
-        assertEquals(saved, responses.evaluate(new CalculationResponse(first.key(), first)).orElseThrow());
+        settings.update(
+                Change.builder()
+                        .memberId("A")
+                        .subscribed(false)
+                        .discountWon(0)
+                        .minimumProfitWon(70)
+                        .deliveryAvailable(false)
+                        .build());
+        assertEquals(
+                saved,
+                responses
+                        .evaluate(
+                                CalculationResponse.builder()
+                                        .requestKey(first.key())
+                                        .quote(first)
+                                        .build())
+                        .orElseThrow());
         assertEquals(List.of(first.key()), deliveries.deliverPending());
         assertThrows(NotificationDomainException.class, () -> responses.evaluate(wrong));
-        assertThrows(NotificationDomainException.class, () -> responses.evaluate(
-                new CalculationResponse(first.key(), new Quote.Calculated(first.key(), 80, 70))));
-        assertEquals(saved, responses.evaluate(new CalculationResponse(first.key(), first)).orElseThrow());
+        assertThrows(
+                NotificationDomainException.class,
+                () ->
+                        responses.evaluate(
+                                CalculationResponse.builder()
+                                        .requestKey(first.key())
+                                        .quote(
+                                                Quote.Calculated.builder()
+                                                        .key(first.key())
+                                                        .netCostWon(80)
+                                                        .profitWon(70)
+                                                        .build())
+                                        .build()));
+        assertEquals(
+                saved,
+                responses
+                        .evaluate(
+                                CalculationResponse.builder()
+                                        .requestKey(first.key())
+                                        .quote(first)
+                                        .build())
+                        .orElseThrow());
         assertTrue(deliveries.deliverPending().isEmpty());
         verify(channel, times(2)).send(first);
         verify(channel).send(second);
@@ -210,19 +442,90 @@ class NotificationConfigurationTest {
     @Test
     void retriesOnlyTheUndeliveredOpportunityForTheSameMemberAtIdenticalPrices() {
         settings.update(a);
-        requests.request(prices).orElseThrow().requests();
-        requests.request(new MarketPrices("다음 기회", 100, 150));
-        var evaluated = quotes.processPending();
-        var first = (Quote.Calculated) evaluated.getFirst().notification().quote();
-        var next = (Quote.Calculated) evaluated.getLast().notification().quote();
+        requests.request(prices)
+                .orElseThrow().requests();
+        requests.request(
+                MarketPrices.builder()
+                        .opportunityId("다음 기회")
+                        .buyingWon(100)
+                        .sellingWon(150)
+                        .build());
+        List<Evaluation> evaluated = quotes.processPending();
+        Calculated first = (Quote.Calculated) evaluated.getFirst().notification().quote();
+        Calculated next = (Quote.Calculated) evaluated.getLast().notification().quote();
         assertNotEquals(first.key(), next.key());
         when(channel.send(first)).thenReturn(false, true);
         when(channel.send(next)).thenReturn(true);
         assertEquals(List.of(next.key()), deliveries.deliverPending());
-        responses.evaluate(new CalculationResponse(next.key(), next));
+        responses.evaluate(CalculationResponse.builder().requestKey(next.key()).quote(next).build());
         assertEquals(List.of(first.key()), deliveries.deliverPending());
         verify(channel, times(2)).send(first);
         verify(channel).send(next);
         verifyNoMoreInteractions(channel);
+    }
+
+    @Test
+    void lowerThresholdOnlyAppliesToTheNextOpportunityAfterACompletedMiss() {
+        settings.update(
+                Change.builder()
+                        .memberId("A")
+                        .subscribed(true)
+                        .discountWon(5)
+                        .minimumProfitWon(60)
+                        .deliveryAvailable(true)
+                        .build());
+        QuoteRequest request = requests.request(prices)
+                .orElseThrow().requests().getFirst();
+        CalculationResponse response =
+                CalculationResponse.builder()
+                        .requestKey(request.key())
+                        .quote(request.calculate())
+                        .build();
+        Notification missed = responses.evaluate(response)
+                .orElseThrow();
+        assertEquals(NotificationDecision.BELOW_MINIMUM, missed.decision());
+        assertEquals(60, missed.minimumProfitWon());
+
+        settings.update(a);
+        assertEquals(missed, responses.evaluate(response).orElseThrow());
+        assertTrue(deliveries.deliverPending().isEmpty());
+        verifyNoInteractions(channel);
+
+        QuoteRequest next =
+                requests.request(
+                                MarketPrices.builder()
+                                        .opportunityId("다음 기회")
+                                        .buyingWon(100)
+                                        .sellingWon(150)
+                                        .build())
+                        .orElseThrow()
+                        .requests()
+                        .getFirst();
+        Notification result = quotes.processPending().getFirst().notification();
+        assertEquals(NotificationDecision.ELIGIBLE, result.decision());
+        assertEquals(55, result.minimumProfitWon());
+        Calculated calculated = (Quote.Calculated) next.calculate();
+        when(channel.send(calculated)).thenReturn(true);
+        assertEquals(List.of(next.key()), deliveries.deliverPending());
+        verify(channel).send(calculated);
+        verifyNoMoreInteractions(channel);
+    }
+
+    @Test
+    void INV_12_평가할_때_전달처가_없었다면_복구해도_같은_기회를_다시_보내지_않는다() {
+        settings.update(a);
+        QuoteRequest request = requests.request(prices).orElseThrow().requests().getFirst();
+        settings.update(Change.builder().memberId("A").subscribed(true).discountWon(20)
+                .minimumProfitWon(55).deliveryAvailable(false).build());
+
+        Notification result = quotes.processPending().getFirst().notification();
+        assertEquals(NotificationDecision.NO_DESTINATION, result.decision());
+        assertEquals(request.calculate(), result.quote());
+        settings.update(a);
+        assertTrue(requests.request(prices).orElseThrow().requests().isEmpty());
+        assertTrue(quotes.processPending().isEmpty());
+        assertEquals(result, context.getBean(NotificationRepository.class).find(request.key()).orElseThrow());
+        assertTrue(deliveries.deliverPending().isEmpty());
+        verifyNoInteractions(channel);
     }
 }

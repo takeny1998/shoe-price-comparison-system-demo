@@ -1,22 +1,26 @@
 package demo.market.dataaccess.entity;
 
+import demo.common.dataaccess.converter.FailureMessagesConverter;
+import demo.common.domain.valueobject.UpdateStatus;
+
 import jakarta.persistence.*;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
+
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
-import org.jspecify.annotations.Nullable;
-import demo.common.domain.valueobject.UpdateStatus;
-import demo.common.dataaccess.converter.FailureMessagesConverter;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
+
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+import org.jspecify.annotations.Nullable;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 
 @Entity
 @Getter
@@ -94,6 +98,7 @@ public class UpdateEntity {
             this.histories.add(history);
             history.setUpdate(this);
         }
+
         this.failureMessages = new ArrayList<>(failureMessages);
         this.createdAt = createdAt;
         this.confirmedAt = confirmedAt;

@@ -138,7 +138,7 @@ class DemoRuntimeTest {
             String restored = bytes.toString(StandardCharsets.UTF_8);
             assertTrue(restored.contains("취소 후 260 사이즈 구매가  →  95,000원"), restored);
             assertTrue(restored.contains("두 번째 요청  →  취소 완료"));
-            assertTrue(restored.contains("판매 132,000원 − 구매 95,000원 = 차액 37,000원"));
+            assertTrue(restored.contains("260 사이즈  →  차액 0건"), restored);
         }
     }
 
@@ -203,7 +203,7 @@ class DemoRuntimeTest {
             demo.comparisonOutbox().saveComparisonOutboxMessage(missing);
             var error = assertThrows(IllegalStateException.class, demo::drainMessages);
             assertTrue(error.getMessage().contains(missing.value().toString()));
-            assertEquals(OutboxStatus.FAILED, demo.comparisonOutbox().getById(missing).outboxStatus());
+            assertEquals(OutboxStatus.FAILED, demo.comparisonOutbox().getComparisonOutboxMessageByUpdateId(missing).outboxStatus());
             assertTrue(demo.bus().failed().isEmpty());
         }
     }

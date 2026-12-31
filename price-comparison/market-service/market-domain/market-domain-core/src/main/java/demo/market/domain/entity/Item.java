@@ -3,35 +3,44 @@ package demo.market.domain.entity;
 import demo.common.domain.entity.BaseEntity;
 import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.Money;
+import demo.common.domain.valueobject.PriceValidityPeriod;
 import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.TradeType;
 import demo.market.domain.valueobject.ItemHistoryId;
 import demo.market.domain.valueobject.MarketItemId;
 import demo.market.domain.valueobject.UpdateId;
-import java.time.Instant;
-import java.util.UUID;
+
 import lombok.Builder;
 import lombok.Getter;
 import lombok.experimental.Accessors;
+
+import java.util.UUID;
 
 @Getter
 @Accessors(fluent = true)
 public final class Item extends BaseEntity<MarketItemId> {
     private final ProductId productId;
+
     private final ItemId itemId;
+
     private final String marketCode;
+
     private final TradeType tradeType;
+
     private UpdateId updateId;
+
     private Money price;
+
     private long revision;
-    private Instant collectedAt;
-    private Instant validUntil;
+
+    private PriceValidityPeriod period;
+
     private boolean active;
 
     @Builder
     public Item(final MarketItemId id, final ProductId productId, final ItemId itemId, final String marketCode,
                 final TradeType tradeType, final UpdateId updateId, final Money price, final long revision,
-                final Instant collectedAt, final Instant validUntil, final boolean active) {
+                final PriceValidityPeriod period, final boolean active) {
         super(id);
         this.productId = productId;
         this.itemId = itemId;
@@ -40,27 +49,24 @@ public final class Item extends BaseEntity<MarketItemId> {
         this.updateId = updateId;
         this.price = price;
         this.revision = revision;
-        this.collectedAt = collectedAt;
-        this.validUntil = validUntil;
+        this.period = period;
         this.active = active;
     }
 
     public void replacePrice(final UpdateId nextId, final Money nextPrice, final long nextRevision,
-                       final Instant nextCollectedAt, final Instant nextValidUntil) {
+                       final PriceValidityPeriod nextPeriod) {
         updateId = nextId;
         price = nextPrice;
         revision = nextRevision;
-        collectedAt = nextCollectedAt;
-        validUntil = nextValidUntil;
+        period = nextPeriod;
         active = true;
     }
 
     public void supersede(final UpdateId nextId, final long nextRevision,
-                               final Instant nextCollectedAt, final Instant nextValidUntil) {
+                               final PriceValidityPeriod nextPeriod) {
         updateId = nextId;
         revision = nextRevision;
-        collectedAt = nextCollectedAt;
-        validUntil = nextValidUntil;
+        period = nextPeriod;
         active = false;
     }
 
@@ -72,8 +78,7 @@ public final class Item extends BaseEntity<MarketItemId> {
         updateId = history.previousUpdateId();
         price = history.price();
         revision = history.revision();
-        collectedAt = history.collectedAt();
-        validUntil = history.validUntil();
+        period = history.period();
         active = history.active();
     }
 
@@ -84,8 +89,7 @@ public final class Item extends BaseEntity<MarketItemId> {
                 .previousUpdateId(updateId)
                 .price(price)
                 .revision(revision)
-                .collectedAt(collectedAt)
-                .validUntil(validUntil)
+                .period(period)
                 .active(active)
                 .build();
     }

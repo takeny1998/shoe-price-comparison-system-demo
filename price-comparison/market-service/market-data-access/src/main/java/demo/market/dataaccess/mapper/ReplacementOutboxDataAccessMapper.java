@@ -10,7 +10,14 @@ public final class ReplacementOutboxDataAccessMapper {
     }
 
     public ReplacementOutboxMessage toDomain(final ReplacementOutboxEntity entity) {
-        return new ReplacementOutboxMessage(entity.messageId(), entity.flowId(), entity.sagaId(), entity.createdAt(),
-                entity.type(), entity.payload(), entity.outboxStatus());
+        return ReplacementOutboxMessage.builder()
+                .messageId(entity.messageId())
+                .flowId(entity.flowId())
+                .sagaId(entity.sagaId())
+                .createdAt(entity.createdAt())
+                .type(entity.type())
+                .payload(entity.payload())
+                .outboxStatus(entity.outboxStatus())
+                .build();
     }
 }

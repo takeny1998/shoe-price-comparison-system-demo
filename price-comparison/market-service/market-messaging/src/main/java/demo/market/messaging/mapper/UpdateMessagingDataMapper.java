@@ -1,17 +1,18 @@
 package demo.market.messaging.mapper;
 
 import demo.common.domain.valueobject.ItemId;
-import demo.common.domain.valueobject.ReplacementId;
-import demo.common.domain.valueobject.Money;
-import demo.common.domain.valueobject.TradeType;
-import demo.market.messaging.exception.MarketMessagingException;
 import demo.common.domain.valueobject.ProductId;
+import demo.common.domain.valueobject.ReplacementId;
+import demo.common.domain.valueobject.TradeType;
 import demo.common.messaging.MarketMessages;
 import demo.market.application.ports.input.message.listener.MarketMessageListener;
+import demo.market.messaging.exception.MarketMessagingException;
+
 import java.util.UUID;
 
 public final class UpdateMessagingDataMapper {
-    public MarketMessageListener.UpdateRequest toUpdateRequest(final MarketMessages.UpdateRequest payload, final UUID flowId, final UUID sagaId) {
+    public MarketMessageListener.UpdateRequest toUpdateRequest(
+            final MarketMessages.UpdateRequest payload, final UUID flowId, final UUID sagaId) {
         return MarketMessageListener.UpdateRequest.builder()
                 .flowId(flowId)
                 .sagaId(sagaId)
@@ -25,13 +26,14 @@ public final class UpdateMessagingDataMapper {
                     case "SELLING" -> TradeType.SELLING;
                     case null, default -> throw new MarketMessagingException("알 수 없는 거래 방향입니다.");
                 })
-                .price(new Money(payload.price()))
+                .price(payload.price())
                 .collectedAt(payload.collectedAt())
                 .validUntil(payload.validUntil())
                 .build();
     }
 
-    public MarketMessageListener.CancellationRequest toCancellationRequest(final UUID replacementId, final UUID flowId, final UUID sagaId) {
+    public MarketMessageListener.CancellationRequest toCancellationRequest(
+            final UUID replacementId, final UUID flowId, final UUID sagaId) {
         return MarketMessageListener.CancellationRequest.builder()
                 .flowId(flowId)
                 .sagaId(sagaId)

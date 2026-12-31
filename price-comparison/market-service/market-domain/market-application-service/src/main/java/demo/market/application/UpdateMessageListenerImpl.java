@@ -8,7 +8,6 @@ import demo.market.application.ports.input.message.listener.MarketMessageListene
 import demo.market.application.ports.output.repository.ItemRepository;
 import demo.market.application.ports.output.repository.UpdateRepository;
 import demo.market.domain.UpdateDomainService;
-import demo.market.domain.entity.ItemHistory;
 import demo.market.domain.entity.Update;
 import demo.market.domain.event.UpdateCancelledEvent;
 import demo.market.domain.event.UpdateConfirmedEvent;
@@ -16,9 +15,9 @@ import demo.market.domain.event.UpdateEvent;
 import demo.market.domain.event.UpdateFailedEvent;
 import demo.market.domain.exception.MarketNotFoundException;
 import demo.market.domain.valueobject.PreviousUpdates;
-import demo.market.domain.valueobject.UpdateId;
-import java.util.List;
+
 import lombok.RequiredArgsConstructor;
+
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
@@ -26,19 +25,25 @@ import org.springframework.validation.annotation.Validated;
 @RequiredArgsConstructor
 public class UpdateMessageListenerImpl implements MarketMessageListener {
     private final UpdateRepository updates;
+
     private final ItemRepository items;
+
     private final ReplacementOutboxHelper responses;
+
     private final UpdateDomainService domain;
+
     private final ComparisonOutboxHelper comparisonOutbox;
+
     private final UpdateDataMapper mapper;
 
     @Override
     @Transactional
     public void createUpdate(final UpdateRequest request) {
+        final Update update = mapper.toUpdate(request);
         if (responses.replayResponse(request.sagaId(), false)) {
             return;
         }
-        final Update update = mapper.toUpdate(request);
+
         final UpdateEvent event = domain.createUpdate(update, items.findAllByProductId(request.productId()));
         if (event instanceof UpdateFailedEvent failed) {
             if (failed.updateId() != null) {
@@ -48,7 +53,12 @@ public class UpdateMessageListenerImpl implements MarketMessageListener {
             updates.save(event.update());
             items.saveAll(event.changedItems());
         }
-        responses.saveResponseOutboxMessage(request.flowId(), request.sagaId(), mapper.toResponsePayload(event), event.createdAt());
+
+        responses.saveResponseOutboxMessage(
+                request.flowId(),
+                request.sagaId(),
+                mapper.toResponsePayload(event),
+                event.createdAt());
     }
 
     @Override
@@ -57,17 +67,20 @@ public class UpdateMessageListenerImpl implements MarketMessageListener {
         if (responses.replayResponse(request.sagaId(), true)) {
             return;
         }
+
         final Update update = getUpdate(request.replacementId());
-        final List<UpdateId> predecessorIds = update.histories().stream()
-                .filter(ItemHistory::active)
-                .map(ItemHistory::previousUpdateId)
-                .distinct()
-                .toList();
-        final PreviousUpdates predecessors = updates.getStatusesByIds(predecessorIds);
-        final UpdateCancelledEvent event = domain.cancelUpdate(update, items.findAllByProductId(update.productId()), predecessors);
+        final PreviousUpdates predecessors = updates.getStatusesByIds(mapper.activePredecessorIds(update));
+
+        final UpdateCancelledEvent event =
+                domain.cancelUpdate(
+                        update, items.findAllByProductId(update.productId()), predecessors);
         items.saveAll(event.changedItems());
         updates.save(event.update());
-        responses.saveResponseOutboxMessage(request.flowId(), request.sagaId(), mapper.toResponsePayload(event), event.createdAt());
+        responses.saveResponseOutboxMessage(
+                request.flowId(),
+                request.sagaId(),
+                mapper.toResponsePayload(event),
+                event.createdAt());
     }
 
     @Override
@@ -81,7 +94,9 @@ public class UpdateMessageListenerImpl implements MarketMessageListener {
     }
 
     private Update getUpdate(final ReplacementId replacementId) {
-        return updates.findByReplacementId(replacementId).orElseThrow(
+        return updates
+                .findByReplacementId(replacementId)
+                .orElseThrow(
                 () -> new MarketNotFoundException("변경을 찾을 수 없습니다. 교체 ID=" + replacementId));
     }
 }

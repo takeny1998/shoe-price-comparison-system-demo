@@ -14,5 +14,5 @@ public interface ItemRepository {
 
     List<Item> findAllByProductId(ProductId productId);
 
-    List<Item> findAllByItemIds(List<ItemId> itemIds);
+    List<Item> findComparisonCandidates(List<ItemId> itemIds);
 }

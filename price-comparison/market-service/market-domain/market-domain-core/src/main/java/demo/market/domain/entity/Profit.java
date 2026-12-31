@@ -5,6 +5,7 @@ import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.Money;
 import demo.market.domain.valueobject.ProfitId;
 import demo.market.domain.valueobject.UpdateId;
+
 import lombok.Builder;
 import lombok.Getter;
 import lombok.experimental.Accessors;
@@ -13,12 +14,19 @@ import lombok.experimental.Accessors;
 @Accessors(fluent = true)
 public final class Profit extends BaseEntity<ProfitId> {
     private final ItemId itemId;
+
     private final UpdateId buyingUpdateId;
+
     private final UpdateId sellingUpdateId;
+
     private final String buyingMarketCode;
+
     private final String sellingMarketCode;
+
     private final Money buyingPrice;
+
     private final Money sellingPrice;
+
     private final Money amount;
 
     @Builder

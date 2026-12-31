@@ -1,12 +1,13 @@
 package demo.market.dataaccess.mapper;
 
+import demo.common.domain.valueobject.ItemId;
+import demo.common.domain.valueobject.Money;
+import demo.common.domain.valueobject.PriceValidityPeriod;
+import demo.common.domain.valueobject.ProductId;
 import demo.market.dataaccess.entity.ItemEntity;
 import demo.market.domain.entity.Item;
 import demo.market.domain.valueobject.MarketItemId;
-import demo.common.domain.valueobject.ProductId;
-import demo.common.domain.valueobject.ItemId;
 import demo.market.domain.valueobject.UpdateId;
-import demo.common.domain.valueobject.Money;
 
 public final class ItemDataAccessMapper {
     public ItemEntity toEntity(final Item source) {
@@ -19,8 +20,8 @@ public final class ItemDataAccessMapper {
                 .updateId(source.updateId().value())
                 .price(source.price().amount())
                 .revision(source.revision())
-                .collectedAt(source.collectedAt())
-                .validUntil(source.validUntil())
+                .collectedAt(source.period().collectedAt())
+                .validUntil(source.period().validUntil())
                 .active(source.active())
                 .build();
     }
@@ -35,8 +36,7 @@ public final class ItemDataAccessMapper {
                 .updateId(new UpdateId(entity.updateId()))
                 .price(new Money(entity.price()))
                 .revision(entity.revision())
-                .collectedAt(entity.collectedAt())
-                .validUntil(entity.validUntil())
+                .period(new PriceValidityPeriod(entity.collectedAt(), entity.validUntil()))
                 .active(entity.active())
                 .build();
     }

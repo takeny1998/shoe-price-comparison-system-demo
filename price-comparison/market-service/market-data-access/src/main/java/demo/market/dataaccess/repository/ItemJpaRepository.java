@@ -17,5 +17,19 @@ public interface ItemJpaRepository extends JpaRepository<ItemEntity, UUID> {
     Optional<BigDecimal> findActivePrice(@Param("productId") UUID productId, @Param("itemId") UUID itemId);
 
     List<ItemEntity> findAllByProductId(UUID productId);
-    List<ItemEntity> findAllByItemIdIn(List<UUID> itemIds);
+
+    // 같은 수집의 식별 차수는 달라져도 수집 시각은 유지된다.
+    @Query("""
+            select i from ItemEntity i
+            join UpdateEntity origin on origin.id = i.updateId
+            where i.itemId in :itemIds
+              and origin.status = demo.common.domain.valueobject.UpdateStatus.COMPLETED
+              and i.collectedAt = (
+                  select max(u.collectedAt) from UpdateEntity u
+                  where u.productId = i.productId
+                    and u.status in (demo.common.domain.valueobject.UpdateStatus.COMPLETED,
+                                     demo.common.domain.valueobject.UpdateStatus.CANCELLED)
+              )
+            """)
+    List<ItemEntity> findComparisonCandidates(@Param("itemIds") List<UUID> itemIds);
 }

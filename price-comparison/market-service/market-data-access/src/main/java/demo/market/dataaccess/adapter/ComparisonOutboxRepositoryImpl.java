@@ -6,13 +6,16 @@ import demo.market.dataaccess.mapper.ComparisonOutboxDataAccessMapper;
 import demo.market.dataaccess.repository.ComparisonOutboxJpaRepository;
 import demo.market.domain.valueobject.UpdateId;
 import demo.outbox.OutboxStatus;
+
+import lombok.RequiredArgsConstructor;
+
 import java.util.List;
 import java.util.Optional;
-import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class ComparisonOutboxRepositoryImpl implements ComparisonOutboxRepository {
     private final ComparisonOutboxJpaRepository repository;
+
     private final ComparisonOutboxDataAccessMapper mapper;
 
     @Override
@@ -22,11 +25,17 @@ public final class ComparisonOutboxRepositoryImpl implements ComparisonOutboxRep
 
     @Override
     public Optional<ComparisonOutboxMessage> findById(final UpdateId updateId) {
-        return repository.findById(updateId.value()).map(mapper::toDomain);
+        return repository
+                .findById(updateId.value())
+                .map(mapper::toDomain);
     }
 
     @Override
     public List<ComparisonOutboxMessage> findByOutboxStatus(final OutboxStatus status) {
-        return repository.findByOutboxStatus(status).stream().map(mapper::toDomain).toList();
+        return repository
+                .findByOutboxStatus(status)
+                .stream()
+                .map(mapper::toDomain)
+                .toList();
     }
 }

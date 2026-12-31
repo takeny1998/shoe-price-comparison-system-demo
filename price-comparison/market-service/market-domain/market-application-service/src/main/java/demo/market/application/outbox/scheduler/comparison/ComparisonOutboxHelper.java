@@ -5,9 +5,12 @@ import demo.market.application.ports.output.repository.ComparisonOutboxRepositor
 import demo.market.domain.exception.MarketNotFoundException;
 import demo.market.domain.valueobject.UpdateId;
 import demo.outbox.OutboxStatus;
-import java.util.List;
+
 import lombok.RequiredArgsConstructor;
+
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 @RequiredArgsConstructor
 public class ComparisonOutboxHelper {
@@ -15,12 +18,18 @@ public class ComparisonOutboxHelper {
 
     @Transactional
     public void saveComparisonOutboxMessage(final UpdateId updateId) {
-        repository.save(new ComparisonOutboxMessage(updateId, OutboxStatus.STARTED));
+        repository.save(
+                ComparisonOutboxMessage.builder()
+                        .updateId(updateId)
+                        .outboxStatus(OutboxStatus.STARTED)
+                        .build());
     }
 
     @Transactional(readOnly = true)
-    public ComparisonOutboxMessage getById(final UpdateId updateId) {
-        return repository.findById(updateId).orElseThrow(
+    public ComparisonOutboxMessage getComparisonOutboxMessageByUpdateId(final UpdateId updateId) {
+        return repository
+                .findById(updateId)
+                .orElseThrow(
                 () -> new MarketNotFoundException("비교 실행 의무를 찾을 수 없습니다. 변경 ID=" + updateId));
     }
 
@@ -30,15 +39,15 @@ public class ComparisonOutboxHelper {
     }
 
     @Transactional
-    public void updateOutboxMessage(final ComparisonOutboxMessage message, final OutboxStatus status) {
+    public void updateOutboxStatus(final ComparisonOutboxMessage message, final OutboxStatus status) {
         repository.save(message.withOutboxStatus(status));
     }
 
     @Transactional
     public void recordFailure(final UpdateId updateId) {
-        final ComparisonOutboxMessage message = getById(updateId);
+        final ComparisonOutboxMessage message = getComparisonOutboxMessageByUpdateId(updateId);
         if (message.outboxStatus() == OutboxStatus.STARTED) {
-            updateOutboxMessage(message, OutboxStatus.FAILED);
+            updateOutboxStatus(message, OutboxStatus.FAILED);
         }
     }
 }

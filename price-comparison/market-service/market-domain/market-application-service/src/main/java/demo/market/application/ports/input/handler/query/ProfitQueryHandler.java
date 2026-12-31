@@ -4,8 +4,13 @@ import demo.common.application.validation.RequiredId;
 import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.Money;
 import demo.market.domain.valueobject.ProfitId;
+import demo.market.domain.valueobject.UpdateId;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+
+import lombok.Builder;
+
 import java.time.Instant;
 import java.util.List;
 
@@ -14,6 +19,25 @@ public interface ProfitQueryHandler {
 
     record ProfitQuery(@RequiredId ItemId itemId) {}
 
-    record ProfitFindResult(ProfitId id, ItemId itemId, String buyingMarketCode, String sellingMarketCode,
-                            Money buyingPrice, Money sellingPrice, Money amount, Instant createdAt) {}
+    @Builder
+    record ProfitFindResult(
+            ProfitId id,
+
+            ItemId itemId,
+
+            UpdateId buyingUpdateId,
+
+            UpdateId sellingUpdateId,
+
+            String buyingMarketCode,
+
+            String sellingMarketCode,
+
+            Money buyingPrice,
+
+            Money sellingPrice,
+
+            Money amount,
+
+            Instant createdAt) {}
 }

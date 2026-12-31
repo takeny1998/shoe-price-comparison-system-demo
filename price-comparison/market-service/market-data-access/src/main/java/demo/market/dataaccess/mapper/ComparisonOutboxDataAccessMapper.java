@@ -10,6 +10,9 @@ public final class ComparisonOutboxDataAccessMapper {
     }
 
     public ComparisonOutboxMessage toDomain(final ComparisonOutboxEntity entity) {
-        return new ComparisonOutboxMessage(new UpdateId(entity.updateId()), entity.outboxStatus());
+        return ComparisonOutboxMessage.builder()
+                .updateId(new UpdateId(entity.updateId()))
+                .outboxStatus(entity.outboxStatus())
+                .build();
     }
 }

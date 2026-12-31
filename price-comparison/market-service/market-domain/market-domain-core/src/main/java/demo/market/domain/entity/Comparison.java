@@ -8,23 +8,31 @@ import demo.market.domain.valueobject.ComparisonId;
 import demo.market.domain.valueobject.ComparisonStatus;
 import demo.market.domain.valueobject.ProfitId;
 import demo.market.domain.valueobject.UpdateId;
+
+import lombok.Builder;
+import lombok.Getter;
+import lombok.experimental.Accessors;
+
+import org.jspecify.annotations.Nullable;
+
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.experimental.Accessors;
-import org.jspecify.annotations.Nullable;
 
 @Getter
 @Accessors(fluent = true)
 public final class Comparison extends AggregateRoot<@Nullable ComparisonId> {
     private final UpdateId updateId;
+
     private final List<ItemId> itemIds;
+
     private @Nullable Instant createdAt;
+
     private @Nullable ComparisonStatus status;
+
     private List<Profit> profits;
+
     private final List<String> failureMessages;
 
     @Builder
@@ -45,21 +53,27 @@ public final class Comparison extends AggregateRoot<@Nullable ComparisonId> {
         if (itemIds.isEmpty()) {
             failures.add("비교 대상은 하나 이상이어야 합니다.");
         }
+
         if (id() != null) {
             failures.add("초기화 전 비교 ID가 없어야 합니다.");
         }
+
         if (createdAt != null) {
             failures.add("초기화 전 생성 시각이 없어야 합니다.");
         }
+
         if (status != null) {
             failures.add("초기화 전 비교 상태가 없어야 합니다.");
         }
+
         if (!profits.isEmpty()) {
             failures.add("초기화 전 수익이 없어야 합니다.");
         }
+
         if (!failureMessages.isEmpty()) {
             failures.add("초기화 전 실패 사유가 없어야 합니다.");
         }
+
         return failures;
     }
 
@@ -73,6 +87,7 @@ public final class Comparison extends AggregateRoot<@Nullable ComparisonId> {
         if (current == null) {
             throw new MarketDomainException("초기화된 비교 ID가 필요합니다.");
         }
+
         return current;
     }
 
@@ -81,6 +96,7 @@ public final class Comparison extends AggregateRoot<@Nullable ComparisonId> {
         if (current == null) {
             throw new MarketDomainException("비교 생성 시각이 필요합니다.");
         }
+
         return current;
     }
 
@@ -89,6 +105,7 @@ public final class Comparison extends AggregateRoot<@Nullable ComparisonId> {
         if (current == null) {
             throw new MarketDomainException("비교 결과 상태가 필요합니다.");
         }
+
         return current;
     }
 

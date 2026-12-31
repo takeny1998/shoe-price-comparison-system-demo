@@ -1,22 +1,28 @@
 package demo.market.dataaccess.adapter;
 
-import demo.market.application.ports.output.repository.ReplacementOutboxRepository;
 import demo.market.application.outbox.model.replacement.ReplacementOutboxMessage;
+import demo.market.application.ports.output.repository.ReplacementOutboxRepository;
 import demo.market.dataaccess.mapper.ReplacementOutboxDataAccessMapper;
 import demo.market.dataaccess.repository.ReplacementOutboxJpaRepository;
 import demo.outbox.OutboxStatus;
+
+import lombok.RequiredArgsConstructor;
+
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class ReplacementOutboxRepositoryImpl implements ReplacementOutboxRepository {
     private final ReplacementOutboxJpaRepository repository;
+
     private final ReplacementOutboxDataAccessMapper mapper;
+
     @Override
     public Optional<ReplacementOutboxMessage> findResponse(final UUID sagaId, final String type) {
-        return repository.findFirstBySagaIdAndTypeOrderByCreatedAtAscMessageIdAsc(sagaId, type).map(mapper::toDomain);
+        return repository
+                .findFirstBySagaIdAndTypeOrderByCreatedAtAscMessageIdAsc(sagaId, type)
+                .map(mapper::toDomain);
     }
 
     @Override
@@ -33,7 +39,11 @@ public final class ReplacementOutboxRepositoryImpl implements ReplacementOutboxR
 
     @Override
     public List<ReplacementOutboxMessage> findResponsesByOutboxStatus(final OutboxStatus status) {
-        return repository.findByOutboxStatusOrderByCreatedAtAscMessageIdAsc(status).stream().map(mapper::toDomain).toList();
+        return repository
+                .findByOutboxStatusOrderByCreatedAtAscMessageIdAsc(status)
+                .stream()
+                .map(mapper::toDomain)
+                .toList();
     }
 
     @Override

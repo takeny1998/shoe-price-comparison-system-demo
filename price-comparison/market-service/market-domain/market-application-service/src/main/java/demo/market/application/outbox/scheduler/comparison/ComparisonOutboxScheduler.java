@@ -5,12 +5,14 @@ import demo.market.application.ports.input.message.listener.ComparisonMessageLis
 import demo.market.application.ports.input.message.listener.ComparisonMessageListener.ComparisonRequest;
 import demo.outbox.OutboxScheduler;
 import demo.outbox.OutboxStatus;
+
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class ComparisonOutboxScheduler implements OutboxScheduler {
     private static final System.Logger LOGGER = System.getLogger(ComparisonOutboxScheduler.class.getName());
     private final ComparisonOutboxHelper outbox;
+
     private final ComparisonMessageListener comparisons;
 
     @Override

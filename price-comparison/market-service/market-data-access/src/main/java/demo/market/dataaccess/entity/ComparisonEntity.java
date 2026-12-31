@@ -1,21 +1,25 @@
 package demo.market.dataaccess.entity;
 
+import demo.common.dataaccess.converter.FailureMessagesConverter;
+import demo.market.domain.valueobject.ComparisonStatus;
+
 import jakarta.persistence.*;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
+
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
-import demo.market.domain.valueobject.ComparisonStatus;
-import demo.common.dataaccess.converter.FailureMessagesConverter;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
+
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 
 @Entity
 @Getter
@@ -69,6 +73,7 @@ public class ComparisonEntity {
             this.profits.add(profit);
             profit.setComparison(this);
         }
+
         this.failureMessages = new ArrayList<>(failureMessages);
     }
 }

@@ -12,6 +12,7 @@ import org.springframework.data.repository.query.Param;
 public interface ComparisonJpaRepository extends JpaRepository<ComparisonEntity, UUID> {
     @Query("""
             select p.id as id, p.itemId as itemId,
+                   p.buyingUpdateId as buyingUpdateId, p.sellingUpdateId as sellingUpdateId,
                    p.buyingMarketCode as buyingMarketCode, p.sellingMarketCode as sellingMarketCode,
                    p.buyingPrice as buyingPrice, p.sellingPrice as sellingPrice,
                    p.amount as amount, c.createdAt as createdAt
@@ -23,6 +24,8 @@ public interface ComparisonJpaRepository extends JpaRepository<ComparisonEntity,
     interface ProfitRow {
         UUID getId();
         UUID getItemId();
+        UUID getBuyingUpdateId();
+        UUID getSellingUpdateId();
         String getBuyingMarketCode();
         String getSellingMarketCode();
         BigDecimal getBuyingPrice();
@@ -30,4 +33,21 @@ public interface ComparisonJpaRepository extends JpaRepository<ComparisonEntity,
         BigDecimal getAmount();
         Instant getCreatedAt();
     }
+
+    @Query("""
+            select p.id as id, p.buyingPrice as buyingPrice, p.sellingPrice as sellingPrice
+            from ProfitEntity p where p.published = false
+            order by p.comparison.createdAt, p.id
+            """)
+    List<UnpublishedPrice> findUnpublished();
+
+    interface UnpublishedPrice {
+        UUID getId();
+        BigDecimal getBuyingPrice();
+        BigDecimal getSellingPrice();
+    }
+
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("update ProfitEntity p set p.published = true where p.id = :id and p.published = false")
+    void markPublished(@Param("id") UUID id);
 }

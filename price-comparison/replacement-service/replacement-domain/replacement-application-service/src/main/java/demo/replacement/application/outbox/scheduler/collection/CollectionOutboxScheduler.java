@@ -1,16 +1,21 @@
 package demo.replacement.application.outbox.scheduler.collection;
 
-import demo.replacement.application.ports.output.message.publisher.CollectionRequestMessagePublisher;
 import demo.outbox.OutboxScheduler;
+import demo.replacement.application.outbox.model.collection.CollectionOutboxMessage;
+import demo.replacement.application.ports.output.message.publisher.CollectionRequestMessagePublisher;
+
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class CollectionOutboxScheduler implements OutboxScheduler {
     private final CollectionOutboxHelper outbox;
+
     private final CollectionRequestMessagePublisher publisher;
 
     @Override
     public void processOutboxMessage() {
-        outbox.findReadyApprovals().forEach(message -> publisher.publish(message, outbox::updateOutboxMessage));
+        for (final CollectionOutboxMessage message : outbox.findReadyApprovals()) {
+            publisher.publish(message, outbox::updateOutboxStatus);
+        }
     }
 }

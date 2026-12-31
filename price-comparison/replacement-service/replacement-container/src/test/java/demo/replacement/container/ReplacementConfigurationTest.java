@@ -1,5 +1,11 @@
 package demo.replacement.container;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+
+import demo.common.domain.exception.InvalidPricePeriodException;
 import demo.common.domain.valueobject.CollectionId;
 import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.Money;
@@ -14,25 +20,22 @@ import demo.common.messaging.MessageBus;
 import demo.common.messaging.MessageEnvelope;
 import demo.replacement.application.outbox.scheduler.market.MarketOutboxScheduler;
 import demo.replacement.application.ports.input.message.listener.ReplacementMessageListener;
+import demo.replacement.application.ports.input.message.listener.ReplacementMessageListener.ApprovalResponse;
+import demo.replacement.application.ports.input.message.listener.ReplacementMessageListener.CreationRequest;
+import demo.replacement.application.ports.input.message.listener.ReplacementMessageListener.UpdateResponse;
 import demo.replacement.application.ports.input.service.ReplacementApplicationService;
 import demo.replacement.application.ports.output.repository.ReplacementRepository;
-import demo.replacement.application.ports.input.message.listener.ReplacementMessageListener.CreationRequest;
 import demo.replacement.domain.exception.ReplacementDomainException;
 import demo.replacement.domain.exception.ReplacementNotFoundException;
 import demo.replacement.domain.valueobject.ReplacementStatus;
 import demo.replacement.messaging.listener.memory.CollectionApprovalResponseMemoryListener;
 import demo.replacement.messaging.listener.memory.UpdateResponseMemoryListener;
+
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
-import java.math.BigDecimal;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
-import java.util.List;
-import java.util.UUID;
-import javax.sql.DataSource;
+
 import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -40,17 +43,23 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.any;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.mock;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import javax.sql.DataSource;
 
 class ReplacementConfigurationTest {
     private final Instant now = Instant.parse("2026-12-05T00:01:00Z");
     private final Clock clock = Clock.fixed(now, ZoneOffset.UTC);
 
     private AnnotationConfigApplicationContext replacementContext(ValidatorFactory factory, MessageBus bus) {
-        var context = new AnnotationConfigApplicationContext();
+        AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
         context.registerBean(Clock.class, () -> clock);
         context.registerBean(MessageBus.class, () -> bus);
         context.registerBean(ValidatorFactory.class, () -> factory);
@@ -61,238 +70,553 @@ class ReplacementConfigurationTest {
     }
 
     private ReplacementMessageListener.CreationRequest replacementRequest(long revision, Instant validUntil) {
-        return new ReplacementMessageListener.CreationRequest(UUID.randomUUID(),
-                new ProductId(UUID.randomUUID()), new CollectionId(UUID.randomUUID()), revision,
-                "A", TradeType.BUYING, new ItemId(UUID.randomUUID()),
-                new Money(BigDecimal.TEN), now, validUntil);
+        return ReplacementMessageListener.CreationRequest.builder()
+                .flowId(UUID.randomUUID())
+                .productId(new ProductId(UUID.randomUUID()))
+                .collectionId(new CollectionId(UUID.randomUUID()))
+                .revision(revision)
+                .marketCode("A")
+                .tradeType(TradeType.BUYING)
+                .itemId(new ItemId(UUID.randomUUID()))
+                .price(BigDecimal.TEN)
+                .collectedAt(now)
+                .validUntil(validUntil)
+                .build();
     }
 
     @Test
     void rejectsInvalidReplacementRevisionAndPeriodBeforeWriting() {
-        try (var factory = Validation.byDefaultProvider().configure()
+        try (ValidatorFactory factory = Validation.byDefaultProvider().configure()
                 .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
-             var context = replacementContext(factory, new MemoryMessageBus())) {
-            var sql = new JdbcTemplate(context.getBean(DataSource.class));
-            var listener = context.getBean(ReplacementMessageListener.class);
+             AnnotationConfigApplicationContext context = replacementContext(factory, new MemoryMessageBus())) {
+            JdbcTemplate sql = new JdbcTemplate(context.getBean(DataSource.class));
+            ReplacementMessageListener listener = context.getBean(ReplacementMessageListener.class);
             assertAll(
-                    () -> assertThrows(ConstraintViolationException.class,
-                            () -> listener.createReplacement(replacementRequest(0, now.plusSeconds(60)))),
-                    () -> assertThrows(ConstraintViolationException.class,
-                            () -> listener.createReplacement(replacementRequest(-1, now.plusSeconds(60)))),
-                    () -> assertThrows(ConstraintViolationException.class,
-                            () -> listener.createReplacement(replacementRequest(1, now))),
-                    () -> assertThrows(ConstraintViolationException.class,
-                            () -> listener.createReplacement(replacementRequest(1, now.minusSeconds(1)))),
-                    () -> assertEquals(0, sql.queryForObject("select count(*) from replacements", Integer.class)),
-                    () -> assertEquals(0, sql.queryForObject("select count(*) from market_outbox", Integer.class)));
+                    () ->
+                            assertThrows(
+                                    ConstraintViolationException.class,
+                                    () ->
+                                            listener.createReplacement(
+                                                    replacementRequest(0, now.plusSeconds(60)))),
+                    () ->
+                            assertThrows(
+                                    ConstraintViolationException.class,
+                                    () ->
+                                            listener.createReplacement(
+                                                    replacementRequest(-1, now.plusSeconds(60)))),
+                    () ->
+                            assertThrows(
+                                    InvalidPricePeriodException.class,
+                                    () -> listener.createReplacement(replacementRequest(1, now))),
+                    () ->
+                            assertThrows(
+                                    InvalidPricePeriodException.class,
+                                    () ->
+                                            listener.createReplacement(
+                                                    replacementRequest(1, now.minusSeconds(1)))),
+                    () ->
+                            assertEquals(
+                                    0,
+                                    sql.queryForObject(
+                                            "select count(*) from replacements", Integer.class)),
+                    () ->
+                            assertEquals(
+                                    0,
+                                    sql.queryForObject(
+                                            "select count(*) from market_outbox", Integer.class)));
         }
     }
 
     @Test
-    void rejectsMissingIdentifierValuesAndNullFailureEntriesBeforeLookup() {
-        try (var factory = Validation.byDefaultProvider().configure()
+    void rejectsMissingIdentifiersAndBlankFailureEntriesBeforeLookup() {
+        try (ValidatorFactory factory = Validation.byDefaultProvider().configure()
                 .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
-             var context = replacementContext(factory, new MemoryMessageBus())) {
-            var queries = context.getBean(ReplacementApplicationService.class);
-            var listener = context.getBean(ReplacementMessageListener.class);
-            var saga = UUID.randomUUID();
-            var id = new ReplacementId(UUID.randomUUID());
-            var failures = java.util.Arrays.asList("사유", (String) null);
-            var approval = new ReplacementMessageListener.ApprovalResponse(saga, id, false, failures);
-            var update = new ReplacementMessageListener.UpdateResponse(saga, id, null, UpdateStatus.FAILED, failures);
-            var marketMessage = new MarketMessages.UpdateResponse(id.value(), null, "FAILED", failures);
-            var collectionMessage = new CollectionMessages.ApprovalResponse(id.value(), "FAILED", false, failures);
-            var market = context.getBean(UpdateResponseMemoryListener.class);
-            var collection = context.getBean(CollectionApprovalResponseMemoryListener.class);
+             AnnotationConfigApplicationContext context = replacementContext(factory, new MemoryMessageBus())) {
+            ReplacementApplicationService queries = context.getBean(ReplacementApplicationService.class);
+            ReplacementMessageListener listener = context.getBean(ReplacementMessageListener.class);
+            UUID saga = UUID.randomUUID();
+            ReplacementId id = new ReplacementId(UUID.randomUUID());
+            List<String> failures = java.util.Arrays.asList("사유", (String) null);
+            ApprovalResponse approval =
+                    ReplacementMessageListener.ApprovalResponse.builder()
+                            .sagaId(saga)
+                            .replacementId(id)
+                            .approved(false)
+                            .failures(failures)
+                            .build();
+            UpdateResponse update =
+                    ReplacementMessageListener.UpdateResponse.builder()
+                            .sagaId(saga)
+                            .replacementId(id)
+                            .updateId(null)
+                            .status(UpdateStatus.FAILED)
+                            .failures(failures)
+                            .build();
+            demo.common.messaging.MarketMessages.UpdateResponse marketMessage =
+                    MarketMessages.UpdateResponse.builder()
+                            .replacementId(id.value())
+                            .updateId(null)
+                            .status("FAILED")
+                            .failures(failures)
+                            .build();
+            demo.common.messaging.CollectionMessages.ApprovalResponse collectionMessage =
+                    CollectionMessages.ApprovalResponse.builder()
+                            .replacementId(id.value())
+                            .status("FAILED")
+                            .cancellation(false)
+                            .failures(failures)
+                            .build();
+            UpdateResponseMemoryListener market = context.getBean(UpdateResponseMemoryListener.class);
+            CollectionApprovalResponseMemoryListener collection =
+                    context.getBean(CollectionApprovalResponseMemoryListener.class);
             failures.set(1, "변경");
+            for (String blank : List.of("", "  ")) {
+                assertThrows(
+                        ConstraintViolationException.class,
+                        () ->
+                                listener.onApprovalResponse(
+                                        ReplacementMessageListener.ApprovalResponse.builder()
+                                                .sagaId(saga)
+                                                .replacementId(id)
+                                                .approved(false)
+                                                .failures(List.of("거절", blank))
+                                                .build()));
+                assertThrows(
+                        ConstraintViolationException.class,
+                        () ->
+                                listener.onUpdateResponse(
+                                        ReplacementMessageListener.UpdateResponse.builder()
+                                                .sagaId(saga)
+                                                .replacementId(id)
+                                                .updateId(null)
+                                                .status(UpdateStatus.FAILED)
+                                                .failures(List.of(blank))
+                                                .build()));
+            }
             assertThrows(ConstraintViolationException.class, () -> market.receive(
                     new MessageEnvelope<>(UUID.randomUUID(), UUID.randomUUID(), saga, marketMessage)));
             assertThrows(ConstraintViolationException.class, () -> collection.receive(
                     new MessageEnvelope<>(UUID.randomUUID(), UUID.randomUUID(), saga, collectionMessage)));
             assertAll(
-                    () -> assertThrows(ConstraintViolationException.class, () -> queries.findById(null)),
-                    () -> assertThrows(ConstraintViolationException.class, () -> queries.findById(new ReplacementId(null))),
-                    () -> assertThrows(ConstraintViolationException.class, () -> listener.onApprovalResponse(approval)),
-                    () -> assertThrows(ConstraintViolationException.class, () -> listener.onUpdateResponse(update)),
-                    () -> assertThrows(ConstraintViolationException.class, () -> listener.onApprovalResponse(
-                            new ReplacementMessageListener.ApprovalResponse(saga, new ReplacementId(null), true, List.of()))));
+                    () ->
+                            assertThrows(
+                                    ConstraintViolationException.class,
+                                    () -> queries.findById(null)),
+                    () ->
+                            assertThrows(
+                                    ConstraintViolationException.class,
+                                    () -> queries.findById(new ReplacementId(null))),
+                    () ->
+                            assertThrows(
+                                    ConstraintViolationException.class,
+                                    () -> listener.onApprovalResponse(approval)),
+                    () ->
+                            assertThrows(
+                                    ConstraintViolationException.class,
+                                    () -> listener.onUpdateResponse(update)),
+                    () ->
+                            assertThrows(
+                                    ConstraintViolationException.class,
+                                    () ->
+                                            listener.onApprovalResponse(
+                                                    ReplacementMessageListener.ApprovalResponse
+                                                            .builder()
+                                                            .sagaId(saga)
+                                                            .replacementId(new ReplacementId(null))
+                                                            .approved(true)
+                                                            .failures(List.of())
+                                                            .build())));
         }
     }
 
     @Test
     void replayMatchesEveryOriginalFieldEvenAfterTheSagaProgresses() {
-        try (var factory = Validation.byDefaultProvider().configure()
+        try (ValidatorFactory factory = Validation.byDefaultProvider().configure()
                 .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
-             var context = replacementContext(factory, new MemoryMessageBus())) {
-            var listener = context.getBean(ReplacementMessageListener.class);
-            var repo = context.getBean(ReplacementRepository.class);
-            var sql = new JdbcTemplate(context.getBean(DataSource.class));
-            var flow = UUID.randomUUID();
-            var product = new ProductId(UUID.randomUUID());
-            var collection = new CollectionId(UUID.randomUUID());
-            var item = new ItemId(UUID.randomUUID());
-            var price = new Money(BigDecimal.TEN);
-            var buy = TradeType.BUYING;
-            var start = now.plusNanos(123);
-            var end = start.plusSeconds(60);
-            var original = new CreationRequest(flow, product, collection, 1, "A", buy, item, price, start, end);
+             AnnotationConfigApplicationContext context = replacementContext(factory, new MemoryMessageBus())) {
+            ReplacementMessageListener listener = context.getBean(ReplacementMessageListener.class);
+            ReplacementRepository repo = context.getBean(ReplacementRepository.class);
+            JdbcTemplate sql = new JdbcTemplate(context.getBean(DataSource.class));
+            UUID flow = UUID.randomUUID();
+            ProductId product = new ProductId(UUID.randomUUID());
+            CollectionId collection = new CollectionId(UUID.randomUUID());
+            ItemId item = new ItemId(UUID.randomUUID());
+            Money price = new Money(BigDecimal.TEN);
+            TradeType buy = TradeType.BUYING;
+            Instant start = now.plusNanos(123);
+            Instant end = start.plusSeconds(60);
+            CreationRequest original =
+                    CreationRequest.builder()
+                            .flowId(flow)
+                            .productId(product)
+                            .collectionId(collection)
+                            .revision(1)
+                            .marketCode("A")
+                            .tradeType(buy)
+                            .itemId(item)
+                            .price(price.amount())
+                            .collectedAt(start)
+                            .validUntil(end)
+                            .build();
             listener.createReplacement(original);
-            var id = repo.findByFlowId(flow).orElseThrow();
-            var saga = sql.queryForObject("select saga_id from market_outbox", UUID.class);
-            listener.onUpdateResponse(new ReplacementMessageListener.UpdateResponse(
-                    saga, id, UUID.randomUUID(), UpdateStatus.COMPLETED, List.of()));
+            ReplacementId id = repo
+                    .findByFlowId(flow)
+                    .orElseThrow();
+            UUID saga = sql.queryForObject("select saga_id from market_outbox", UUID.class);
+            listener.onUpdateResponse(
+                    ReplacementMessageListener.UpdateResponse.builder()
+                            .sagaId(saga)
+                            .replacementId(id)
+                            .updateId(UUID.randomUUID())
+                            .status(UpdateStatus.COMPLETED)
+                            .failures(List.of())
+                            .build());
             listener.createReplacement(original);
-            for (var conflict : List.of(
-                    new CreationRequest(flow, new ProductId(UUID.randomUUID()), collection, 1, "A", buy, item, price, start, end),
-                    new CreationRequest(flow, product, new CollectionId(UUID.randomUUID()), 1, "A", buy, item, price, start, end),
-                    new CreationRequest(flow, product, collection, 2, "A", buy, item, price, start, end),
-                    new CreationRequest(flow, product, collection, 1, "B", buy, item, price, start, end),
-                    new CreationRequest(flow, product, collection, 1, "A", TradeType.SELLING, item, price, start, end),
-                    new CreationRequest(flow, product, collection, 1, "A", buy, new ItemId(UUID.randomUUID()), price, start, end),
-                    new CreationRequest(flow, product, collection, 1, "A", buy, item, new Money(BigDecimal.ONE), start, end),
-                    new CreationRequest(flow, product, collection, 1, "A", buy, item, price, start.plusNanos(1), end),
-                    new CreationRequest(flow, product, collection, 1, "A", buy, item, price, start, end.plusNanos(1)))) {
-                assertThrows(ReplacementDomainException.class, () -> listener.createReplacement(conflict), conflict::toString);
+            for (CreationRequest conflict :
+                    List.of(
+                            CreationRequest.builder()
+                                    .flowId(flow)
+                                    .productId(new ProductId(UUID.randomUUID()))
+                                    .collectionId(collection)
+                                    .revision(1)
+                                    .marketCode("A")
+                                    .tradeType(buy)
+                                    .itemId(item)
+                                    .price(price.amount())
+                                    .collectedAt(start)
+                                    .validUntil(end)
+                                    .build(),
+                            CreationRequest.builder()
+                                    .flowId(flow)
+                                    .productId(product)
+                                    .collectionId(new CollectionId(UUID.randomUUID()))
+                                    .revision(1)
+                                    .marketCode("A")
+                                    .tradeType(buy)
+                                    .itemId(item)
+                                    .price(price.amount())
+                                    .collectedAt(start)
+                                    .validUntil(end)
+                                    .build(),
+                            CreationRequest.builder()
+                                    .flowId(flow)
+                                    .productId(product)
+                                    .collectionId(collection)
+                                    .revision(2)
+                                    .marketCode("A")
+                                    .tradeType(buy)
+                                    .itemId(item)
+                                    .price(price.amount())
+                                    .collectedAt(start)
+                                    .validUntil(end)
+                                    .build(),
+                            CreationRequest.builder()
+                                    .flowId(flow)
+                                    .productId(product)
+                                    .collectionId(collection)
+                                    .revision(1)
+                                    .marketCode("B")
+                                    .tradeType(buy)
+                                    .itemId(item)
+                                    .price(price.amount())
+                                    .collectedAt(start)
+                                    .validUntil(end)
+                                    .build(),
+                            CreationRequest.builder()
+                                    .flowId(flow)
+                                    .productId(product)
+                                    .collectionId(collection)
+                                    .revision(1)
+                                    .marketCode("A")
+                                    .tradeType(TradeType.SELLING)
+                                    .itemId(item)
+                                    .price(price.amount())
+                                    .collectedAt(start)
+                                    .validUntil(end)
+                                    .build(),
+                            CreationRequest.builder()
+                                    .flowId(flow)
+                                    .productId(product)
+                                    .collectionId(collection)
+                                    .revision(1)
+                                    .marketCode("A")
+                                    .tradeType(buy)
+                                    .itemId(new ItemId(UUID.randomUUID()))
+                                    .price(price.amount())
+                                    .collectedAt(start)
+                                    .validUntil(end)
+                                    .build(),
+                            CreationRequest.builder()
+                                    .flowId(flow)
+                                    .productId(product)
+                                    .collectionId(collection)
+                                    .revision(1)
+                                    .marketCode("A")
+                                    .tradeType(buy)
+                                    .itemId(item)
+                                    .price(BigDecimal.ONE)
+                                    .collectedAt(start)
+                                    .validUntil(end)
+                                    .build(),
+                            CreationRequest.builder()
+                                    .flowId(flow)
+                                    .productId(product)
+                                    .collectionId(collection)
+                                    .revision(1)
+                                    .marketCode("A")
+                                    .tradeType(buy)
+                                    .itemId(item)
+                                    .price(price.amount())
+                                    .collectedAt(start.plusNanos(1))
+                                    .validUntil(end)
+                                    .build(),
+                            CreationRequest.builder()
+                                    .flowId(flow)
+                                    .productId(product)
+                                    .collectionId(collection)
+                                    .revision(1)
+                                    .marketCode("A")
+                                    .tradeType(buy)
+                                    .itemId(item)
+                                    .price(price.amount())
+                                    .collectedAt(start)
+                                    .validUntil(end.plusNanos(1))
+                                    .build())) {
+                assertThrows(
+                        ReplacementDomainException.class,
+                        () -> listener.createReplacement(conflict),
+                        conflict::toString);
             }
             assertEquals(id, repo.findByFlowId(flow).orElseThrow());
             assertEquals(ReplacementStatus.UPDATED, repo.getById(id).status());
             assertEquals(price, repo.getById(id).price());
             assertEquals(1, sql.queryForObject("select count(*) from replacements", Integer.class));
-            assertEquals(1, sql.queryForObject("select count(*) from market_outbox", Integer.class));
-            assertEquals(1, sql.queryForObject("select count(*) from collection_outbox", Integer.class));
+            assertEquals(
+                    1, sql.queryForObject("select count(*) from market_outbox", Integer.class));
+            assertEquals(
+                    1, sql.queryForObject("select count(*) from collection_outbox", Integer.class));
         }
     }
 
     @Test
     void keepsSagaAndReplacementInStepAfterFailedApprovalRequest() {
-        try (var factory = Validation.byDefaultProvider().configure()
+        try (ValidatorFactory factory = Validation.byDefaultProvider().configure()
                 .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
-             var context = replacementContext(factory, new MemoryMessageBus())) {
-            var sql = new JdbcTemplate(context.getBean(DataSource.class));
-            var listener = context.getBean(ReplacementMessageListener.class);
+             AnnotationConfigApplicationContext context = replacementContext(factory, new MemoryMessageBus())) {
+            JdbcTemplate sql = new JdbcTemplate(context.getBean(DataSource.class));
+            ReplacementMessageListener listener = context.getBean(ReplacementMessageListener.class);
             assertThrows(ConstraintViolationException.class, () -> listener.createReplacement(null));
-            var flow = UUID.randomUUID();
-            var request = new ReplacementMessageListener.CreationRequest(flow, new ProductId(UUID.randomUUID()),
-                    new CollectionId(UUID.randomUUID()), 1, "A", TradeType.BUYING, new ItemId(UUID.randomUUID()),
-                    new Money(BigDecimal.TEN), now, now.plusSeconds(60));
-            var invalid = new ReplacementMessageListener.CreationRequest(flow, request.productId(),
-                    request.collectionId(), 1, "A", TradeType.BUYING, request.itemId(),
-                    new Money(BigDecimal.ZERO), now, now.plusSeconds(60));
+            UUID flow = UUID.randomUUID();
+            CreationRequest request =
+                    ReplacementMessageListener.CreationRequest.builder()
+                            .flowId(flow)
+                            .productId(new ProductId(UUID.randomUUID()))
+                            .collectionId(new CollectionId(UUID.randomUUID()))
+                            .revision(1)
+                            .marketCode("A")
+                            .tradeType(TradeType.BUYING)
+                            .itemId(new ItemId(UUID.randomUUID()))
+                            .price(BigDecimal.TEN)
+                            .collectedAt(now)
+                            .validUntil(now.plusSeconds(60))
+                            .build();
+            CreationRequest invalid =
+                    ReplacementMessageListener.CreationRequest.builder()
+                            .flowId(flow)
+                            .productId(request.productId())
+                            .collectionId(request.collectionId())
+                            .revision(1)
+                            .marketCode("A")
+                            .tradeType(TradeType.BUYING)
+                            .itemId(request.itemId())
+                            .price(BigDecimal.ZERO)
+                            .collectedAt(now)
+                            .validUntil(now.plusSeconds(60))
+                            .build();
             assertThrows(ConstraintViolationException.class, () -> listener.createReplacement(invalid));
-            var unmarked = new ReplacementMessageListener.CreationRequest(flow, request.productId(),
-                    request.collectionId(), 1, " ", TradeType.BUYING, request.itemId(),
-                    request.price(), request.collectedAt(), request.validUntil());
+            CreationRequest unmarked =
+                    ReplacementMessageListener.CreationRequest.builder()
+                            .flowId(flow)
+                            .productId(request.productId())
+                            .collectionId(request.collectionId())
+                            .revision(1)
+                            .marketCode(" ")
+                            .tradeType(TradeType.BUYING)
+                            .itemId(request.itemId())
+                            .price(request.price())
+                            .collectedAt(request.collectedAt())
+                            .validUntil(request.validUntil())
+                            .build();
             assertThrows(ConstraintViolationException.class, () -> listener.createReplacement(unmarked));
-            assertEquals(0, sql.queryForObject("select count(*) from market_outbox", Integer.class));
+            assertEquals(
+                    0, sql.queryForObject("select count(*) from market_outbox", Integer.class));
             listener.createReplacement(request);
             listener.createReplacement(request);
-            var repo = context.getBean(ReplacementRepository.class);
-            var missing = new ReplacementId(UUID.randomUUID());
+            ReplacementRepository repo = context.getBean(ReplacementRepository.class);
+            ReplacementId missing = new ReplacementId(UUID.randomUUID());
             assertTrue(repo.findById(missing).isEmpty());
             assertThrows(ReplacementNotFoundException.class, () -> repo.getById(missing));
-            var id = repo.findByFlowId(flow).orElseThrow();
-            var saga = sql.queryForObject("select saga_id from market_outbox", UUID.class);
-            var result = new ReplacementMessageListener.UpdateResponse(saga, id, UUID.randomUUID(),
-                    UpdateStatus.COMPLETED, List.of());
+            ReplacementId id = repo
+                    .findByFlowId(flow)
+                    .orElseThrow();
+            UUID saga = sql.queryForObject("select saga_id from market_outbox", UUID.class);
+            UpdateResponse result =
+                    ReplacementMessageListener.UpdateResponse.builder()
+                            .sagaId(saga)
+                            .replacementId(id)
+                            .updateId(UUID.randomUUID())
+                            .status(UpdateStatus.COMPLETED)
+                            .failures(List.of())
+                            .build();
             sql.execute("alter table collection_outbox add constraint stop_approval check (1 = 0)");
             assertThrows(DataIntegrityViolationException.class, () -> listener.onUpdateResponse(result));
             assertEquals(ReplacementStatus.PENDING, repo.findById(id).orElseThrow().status());
-            assertEquals("STARTED", sql.queryForObject("select saga_status from market_outbox", String.class));
+            assertEquals(
+                    "STARTED",
+                    sql.queryForObject("select saga_status from market_outbox", String.class));
             sql.execute("alter table collection_outbox drop constraint stop_approval");
             listener.onUpdateResponse(result);
-            var refusal = new ReplacementMessageListener.ApprovalResponse(saga, id,
-                    false, List.of("이미 변경됨"));
+            ApprovalResponse refusal =
+                    ReplacementMessageListener.ApprovalResponse.builder()
+                            .sagaId(saga)
+                            .replacementId(id)
+                            .approved(false)
+                            .failures(List.of("이미 변경됨"))
+                            .build();
             listener.onApprovalResponse(refusal);
             listener.onApprovalResponse(refusal);
             assertEquals(ReplacementStatus.CANCELLING, repo.findById(id).orElseThrow().status());
-            assertEquals(2, sql.queryForObject("select count(*) from market_outbox", Integer.class));
-            var cancelled = new ReplacementMessageListener.UpdateResponse(saga, id, result.updateId(),
-                    UpdateStatus.CANCELLED, List.of());
+            assertEquals(
+                    2, sql.queryForObject("select count(*) from market_outbox", Integer.class));
+            UpdateResponse cancelled =
+                    ReplacementMessageListener.UpdateResponse.builder()
+                            .sagaId(saga)
+                            .replacementId(id)
+                            .updateId(result.updateId())
+                            .status(UpdateStatus.CANCELLED)
+                            .failures(List.of())
+                            .build();
             listener.onUpdateResponse(cancelled);
             listener.onUpdateResponse(cancelled);
             assertEquals(ReplacementStatus.CANCELLED, repo.findById(id).orElseThrow().status());
             assertEquals(List.of("이미 변경됨"), repo.findById(id).orElseThrow().failureMessages());
-            assertEquals(2, sql.queryForObject(
-                    "select count(*) from market_outbox where saga_status='COMPENSATED'", Integer.class));
-            assertEquals("COMPENSATED", sql.queryForObject("select saga_status from collection_outbox", String.class));
+            assertEquals(
+                    2,
+                    sql.queryForObject(
+                            "select count(*) from market_outbox where saga_status='COMPENSATED'",
+                            Integer.class));
+            assertEquals(
+                    "COMPENSATED",
+                    sql.queryForObject("select saga_status from collection_outbox", String.class));
         }
     }
 
     @Test
     void recordsUnreadableMarketRequestWithoutAdvancingOrRetryingIt() {
-        try (var factory = Validation.byDefaultProvider().configure()
+        try (ValidatorFactory factory = Validation.byDefaultProvider().configure()
                 .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
-             var context = replacementContext(factory, new MemoryMessageBus())) {
-            var sql = new JdbcTemplate(context.getBean(DataSource.class));
-            var listener = context.getBean(ReplacementMessageListener.class);
-            var publisher = context.getBean(MarketOutboxScheduler.class);
-            var bus = context.getBean(MessageBus.class);
-            var first = replacementRequest(1, now.plusSeconds(60));
+             AnnotationConfigApplicationContext context = replacementContext(factory, new MemoryMessageBus())) {
+            JdbcTemplate sql = new JdbcTemplate(context.getBean(DataSource.class));
+            ReplacementMessageListener listener = context.getBean(ReplacementMessageListener.class);
+            MarketOutboxScheduler publisher = context.getBean(MarketOutboxScheduler.class);
+            MessageBus bus = context.getBean(MessageBus.class);
+            CreationRequest first = replacementRequest(1, now.plusSeconds(60));
             listener.createReplacement(first);
             sql.update("update market_outbox set payload = ?", "{");
 
             assertThrows(IllegalStateException.class, publisher::processOutboxMessage);
-            assertEquals("FAILED", sql.queryForObject("select outbox_status from market_outbox", String.class));
-            assertEquals("STARTED", sql.queryForObject("select saga_status from market_outbox", String.class));
+            assertEquals(
+                    "FAILED",
+                    sql.queryForObject("select outbox_status from market_outbox", String.class));
+            assertEquals(
+                    "STARTED",
+                    sql.queryForObject("select saga_status from market_outbox", String.class));
             assertTrue(bus.poll().isEmpty());
 
-            var next = replacementRequest(1, now.plusSeconds(60));
+            CreationRequest next = replacementRequest(1, now.plusSeconds(60));
             listener.createReplacement(next);
             publisher.processOutboxMessage();
             assertEquals(next.flowId(), bus.poll().orElseThrow().flowId());
             assertTrue(bus.poll().isEmpty());
-            assertEquals("FAILED", sql.queryForObject(
-                    "select outbox_status from market_outbox where flow_id = ?", String.class, first.flowId()));
+            assertEquals(
+                    "FAILED",
+                    sql.queryForObject(
+                            "select outbox_status from market_outbox where flow_id = ?",
+                            String.class,
+                            first.flowId()));
         }
     }
 
     @Test
     void recordsFailedPublicationAndPropagatesTheQueueFailure() {
-        var bus = mock(MessageBus.class);
-        var failure = new IllegalStateException("시장 요청을 큐에 넣지 못했습니다.");
+        MessageBus bus = mock(MessageBus.class);
+        IllegalStateException failure = new IllegalStateException("시장 요청을 큐에 넣지 못했습니다.");
         doThrow(failure).when(bus).enqueue(any());
-        try (var factory = Validation.byDefaultProvider().configure()
+        try (ValidatorFactory factory = Validation.byDefaultProvider().configure()
                 .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
-             var context = replacementContext(factory, bus)) {
-            var listener = context.getBean(ReplacementMessageListener.class);
-            var publisher = context.getBean(MarketOutboxScheduler.class);
-            var sql = new JdbcTemplate(context.getBean(DataSource.class));
+             AnnotationConfigApplicationContext context = replacementContext(factory, bus)) {
+            ReplacementMessageListener listener = context.getBean(ReplacementMessageListener.class);
+            MarketOutboxScheduler publisher = context.getBean(MarketOutboxScheduler.class);
+            JdbcTemplate sql = new JdbcTemplate(context.getBean(DataSource.class));
             listener.createReplacement(replacementRequest(1, now.plusSeconds(60)));
 
             assertSame(failure, assertThrows(IllegalStateException.class, publisher::processOutboxMessage));
-            assertEquals("FAILED", sql.queryForObject("select outbox_status from market_outbox", String.class));
-            assertEquals("STARTED", sql.queryForObject("select saga_status from market_outbox", String.class));
+            assertEquals(
+                    "FAILED",
+                    sql.queryForObject("select outbox_status from market_outbox", String.class));
+            assertEquals(
+                    "STARTED",
+                    sql.queryForObject("select saga_status from market_outbox", String.class));
         }
     }
 
     @Test
     void progressedSagaSuppressesLatePublicationAndRepeatedRepliesCreateOneConfirmation() {
-        try (var factory = Validation.byDefaultProvider().configure()
+        try (ValidatorFactory factory = Validation.byDefaultProvider().configure()
                 .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
-             var context = replacementContext(factory, new MemoryMessageBus())) {
-            var sql = new JdbcTemplate(context.getBean(DataSource.class));
-            var listener = context.getBean(ReplacementMessageListener.class);
-            var publisher = context.getBean(MarketOutboxScheduler.class);
-            var bus = context.getBean(MessageBus.class);
-            var request = replacementRequest(1, now.plusSeconds(60));
+             AnnotationConfigApplicationContext context = replacementContext(factory, new MemoryMessageBus())) {
+            JdbcTemplate sql = new JdbcTemplate(context.getBean(DataSource.class));
+            ReplacementMessageListener listener = context.getBean(ReplacementMessageListener.class);
+            MarketOutboxScheduler publisher = context.getBean(MarketOutboxScheduler.class);
+            MessageBus bus = context.getBean(MessageBus.class);
+            CreationRequest request = replacementRequest(1, now.plusSeconds(60));
             listener.createReplacement(request);
-            var id = context.getBean(ReplacementRepository.class).findByFlowId(request.flowId()).orElseThrow();
-            var saga = sql.queryForObject("select saga_id from market_outbox", UUID.class);
-            var update = new ReplacementMessageListener.UpdateResponse(saga, id, UUID.randomUUID(),
-                    UpdateStatus.COMPLETED, List.of());
+            ReplacementId id =
+                    context.getBean(ReplacementRepository.class)
+                            .findByFlowId(request.flowId())
+                            .orElseThrow();
+            UUID saga = sql.queryForObject("select saga_id from market_outbox", UUID.class);
+            UpdateResponse update =
+                    ReplacementMessageListener.UpdateResponse.builder()
+                            .sagaId(saga)
+                            .replacementId(id)
+                            .updateId(UUID.randomUUID())
+                            .status(UpdateStatus.COMPLETED)
+                            .failures(List.of())
+                            .build();
 
             // 시장 응답이 전송 완료 기록보다 먼저 도착했다.
             listener.onUpdateResponse(update);
             listener.onUpdateResponse(update);
-            assertEquals("STARTED", sql.queryForObject("select outbox_status from market_outbox", String.class));
-            assertEquals(1, sql.queryForObject("select count(*) from collection_outbox", Integer.class));
+            assertEquals(
+                    "STARTED",
+                    sql.queryForObject("select outbox_status from market_outbox", String.class));
+            assertEquals(
+                    1, sql.queryForObject("select count(*) from collection_outbox", Integer.class));
             publisher.processOutboxMessage();
             assertTrue(bus.poll().isEmpty());
 
-            var approval = new ReplacementMessageListener.ApprovalResponse(saga, id, true, List.of());
+            ApprovalResponse approval =
+                    ReplacementMessageListener.ApprovalResponse.builder()
+                            .sagaId(saga)
+                            .replacementId(id)
+                            .approved(true)
+                            .failures(List.of())
+                            .build();
             listener.onApprovalResponse(approval);
             listener.onApprovalResponse(approval);
-            assertEquals(2, sql.queryForObject("select count(*) from market_outbox", Integer.class));
+            assertEquals(
+                    2, sql.queryForObject("select count(*) from market_outbox", Integer.class));
             publisher.processOutboxMessage();
             assertTrue(bus.poll().isPresent());
             assertTrue(bus.poll().isEmpty());
@@ -302,26 +626,42 @@ class ReplacementConfigurationTest {
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void rollsBackBothSagasWhenConfirmationOrCancellationCannotBeStored(boolean approved) {
-        try (var factory = Validation.byDefaultProvider().configure()
+        try (ValidatorFactory factory = Validation.byDefaultProvider().configure()
                 .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
-             var context = replacementContext(factory, new MemoryMessageBus())) {
-            var sql = new JdbcTemplate(context.getBean(DataSource.class));
-            var listener = context.getBean(ReplacementMessageListener.class);
-            var repo = context.getBean(ReplacementRepository.class);
-            var request = replacementRequest(1, now.plusSeconds(60));
+             AnnotationConfigApplicationContext context = replacementContext(factory, new MemoryMessageBus())) {
+            JdbcTemplate sql = new JdbcTemplate(context.getBean(DataSource.class));
+            ReplacementMessageListener listener = context.getBean(ReplacementMessageListener.class);
+            ReplacementRepository repo = context.getBean(ReplacementRepository.class);
+            CreationRequest request = replacementRequest(1, now.plusSeconds(60));
             listener.createReplacement(request);
-            var id = repo.findByFlowId(request.flowId()).orElseThrow();
-            var saga = sql.queryForObject("select saga_id from market_outbox", UUID.class);
-            listener.onUpdateResponse(new ReplacementMessageListener.UpdateResponse(
-                    saga, id, UUID.randomUUID(), UpdateStatus.COMPLETED, List.of()));
-            var reply = new ReplacementMessageListener.ApprovalResponse(
-                    saga, id, approved, approved ? List.of() : List.of("식별 변경"));
-            String market = "select message_id, update_id, saga_status, outbox_status from market_outbox";
-            String collection = "select message_id, saga_status, outbox_status from collection_outbox";
-            var originalMarket = sql.queryForMap(market);
-            var originalCollection = sql.queryForMap(collection);
+            ReplacementId id = repo
+                    .findByFlowId(request.flowId())
+                    .orElseThrow();
+            UUID saga = sql.queryForObject("select saga_id from market_outbox", UUID.class);
+            listener.onUpdateResponse(
+                    ReplacementMessageListener.UpdateResponse.builder()
+                            .sagaId(saga)
+                            .replacementId(id)
+                            .updateId(UUID.randomUUID())
+                            .status(UpdateStatus.COMPLETED)
+                            .failures(List.of())
+                            .build());
+            ApprovalResponse reply =
+                    ReplacementMessageListener.ApprovalResponse.builder()
+                            .sagaId(saga)
+                            .replacementId(id)
+                            .approved(approved)
+                            .failures(approved ? List.of() : List.of("식별 변경"))
+                            .build();
+            String market =
+                    "select message_id, update_id, saga_status, outbox_status from market_outbox";
+            String collection =
+                    "select message_id, saga_status, outbox_status from collection_outbox";
+            Map<String, Object> originalMarket = sql.queryForMap(market);
+            Map<String, Object> originalCollection = sql.queryForMap(collection);
 
-            sql.execute("alter table market_outbox add constraint stop_next check (type = 'UPDATE')");
+            sql.execute(
+                    "alter table market_outbox add constraint stop_next check (type = 'UPDATE')");
             assertThrows(DataIntegrityViolationException.class, () -> listener.onApprovalResponse(reply));
             assertEquals(ReplacementStatus.UPDATED, repo.getById(id).status());
             assertTrue(repo.getById(id).failureMessages().isEmpty());
@@ -330,9 +670,13 @@ class ReplacementConfigurationTest {
 
             sql.execute("alter table market_outbox drop constraint stop_next");
             listener.onApprovalResponse(reply);
-            assertEquals(approved ? ReplacementStatus.APPROVED : ReplacementStatus.CANCELLING, repo.getById(id).status());
-            assertEquals(approved ? "UPDATE_CONFIRM" : "UPDATE_CANCELLATION",
-                    sql.queryForObject("select type from market_outbox where type <> 'UPDATE'", String.class));
+            assertEquals(
+                    approved ? ReplacementStatus.APPROVED : ReplacementStatus.CANCELLING,
+                    repo.getById(id).status());
+            assertEquals(
+                    approved ? "UPDATE_CONFIRM" : "UPDATE_CANCELLATION",
+                    sql.queryForObject(
+                            "select type from market_outbox where type <> 'UPDATE'", String.class));
         }
     }
 }

@@ -8,14 +8,18 @@ import demo.replacement.dataaccess.repository.ReplacementFlowJpaRepository;
 import demo.replacement.dataaccess.repository.ReplacementJpaRepository;
 import demo.replacement.domain.entity.Replacement;
 import demo.replacement.domain.exception.ReplacementNotFoundException;
+
+import lombok.RequiredArgsConstructor;
+
 import java.util.Optional;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class ReplacementRepositoryImpl implements ReplacementRepository {
     private final ReplacementJpaRepository repository;
+
     private final ReplacementFlowJpaRepository flows;
+
     private final ReplacementDataAccessMapper mapper;
 
     @Override
@@ -31,17 +35,22 @@ public final class ReplacementRepositoryImpl implements ReplacementRepository {
 
     @Override
     public Replacement getById(final ReplacementId id) {
-        return findById(id).orElseThrow(
+        return findById(id)
+                .orElseThrow(
                 () -> new ReplacementNotFoundException("교체 회차를 찾을 수 없습니다. ID=" + id));
     }
 
     @Override
     public Optional<Replacement> findById(final ReplacementId id) {
-        return repository.findById(id.value()).map(mapper::toDomain);
+        return repository
+                .findById(id.value())
+                .map(mapper::toDomain);
     }
 
     @Override
     public Optional<ReplacementId> findByFlowId(final UUID flowId) {
-        return flows.findById(flowId).map(entity -> new ReplacementId(entity.replacementId()));
+        return flows
+                .findById(flowId)
+                .map(entity -> new ReplacementId(entity.replacementId()));
     }
 }

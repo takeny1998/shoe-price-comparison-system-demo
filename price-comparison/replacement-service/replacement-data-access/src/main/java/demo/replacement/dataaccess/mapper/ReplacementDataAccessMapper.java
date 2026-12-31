@@ -1,12 +1,13 @@
 package demo.replacement.dataaccess.mapper;
 
-import demo.replacement.dataaccess.entity.ReplacementEntity;
-import demo.replacement.domain.entity.Replacement;
-import demo.common.domain.valueobject.ReplacementId;
-import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.CollectionId;
 import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.Money;
+import demo.common.domain.valueobject.PriceValidityPeriod;
+import demo.common.domain.valueobject.ProductId;
+import demo.common.domain.valueobject.ReplacementId;
+import demo.replacement.dataaccess.entity.ReplacementEntity;
+import demo.replacement.domain.entity.Replacement;
 
 public final class ReplacementDataAccessMapper {
     public ReplacementEntity toEntity(final Replacement source) {
@@ -19,8 +20,8 @@ public final class ReplacementDataAccessMapper {
                 .tradeType(source.tradeType())
                 .itemId(source.itemId().value())
                 .price(source.price().amount())
-                .collectedAt(source.collectedAt())
-                .validUntil(source.validUntil())
+                .collectedAt(source.period().collectedAt())
+                .validUntil(source.period().validUntil())
                 .createdAt(source.createdAt())
                 .status(source.status())
                 .failureMessages(source.failureMessages())
@@ -37,8 +38,7 @@ public final class ReplacementDataAccessMapper {
                 .tradeType(entity.tradeType())
                 .itemId(new ItemId(entity.itemId()))
                 .price(new Money(entity.price()))
-                .collectedAt(entity.collectedAt())
-                .validUntil(entity.validUntil())
+                .period(new PriceValidityPeriod(entity.collectedAt(), entity.validUntil()))
                 .createdAt(entity.createdAt())
                 .status(entity.status())
                 .failureMessages(entity.failureMessages())

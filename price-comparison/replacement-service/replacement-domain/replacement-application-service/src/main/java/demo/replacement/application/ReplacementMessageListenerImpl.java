@@ -1,5 +1,6 @@
 package demo.replacement.application;
 
+import demo.common.domain.valueobject.ReplacementId;
 import demo.replacement.application.mapper.ReplacementDataMapper;
 import demo.replacement.application.outbox.scheduler.market.MarketOutboxHelper;
 import demo.replacement.application.ports.input.message.listener.ReplacementMessageListener;
@@ -7,21 +8,28 @@ import demo.replacement.application.ports.output.repository.ReplacementRepositor
 import demo.replacement.domain.ReplacementDomainService;
 import demo.replacement.domain.entity.Replacement;
 import demo.replacement.domain.event.ReplacementCreatedEvent;
-import demo.common.domain.valueobject.ReplacementId;
-import java.util.Optional;
-import java.util.UUID;
+
 import lombok.RequiredArgsConstructor;
+
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
+
+import java.util.Optional;
+import java.util.UUID;
 
 @Validated
 @RequiredArgsConstructor
 public class ReplacementMessageListenerImpl implements ReplacementMessageListener {
     private final ReplacementRepository repository;
+
     private final ReplacementDomainService domain;
+
     private final ReplacementDataMapper mapper;
+
     private final MarketOutboxHelper market;
+
     private final ReplacementUpdateSaga update;
+
     private final ReplacementApprovalSaga approval;
 
     @Override
@@ -33,9 +41,11 @@ public class ReplacementMessageListenerImpl implements ReplacementMessageListene
             repository.getById(previous.get()).requireSameRequest(incoming);
             return;
         }
+
         final ReplacementCreatedEvent created = domain.createReplacement(incoming);
         repository.saveCreated(created.replacement(), request.flowId());
-        market.saveUpdateOutboxMessage(mapper.toUpdate(created), request.flowId(), UUID.randomUUID(), created.createdAt());
+        market.saveUpdateOutboxMessage(
+                mapper.toUpdate(created), request.flowId(), UUID.randomUUID(), created.createdAt());
     }
 
     @Override

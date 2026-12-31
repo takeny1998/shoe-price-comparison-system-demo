@@ -1,15 +1,18 @@
 package demo.replacement.dataaccess.entity;
 
+import demo.outbox.OutboxStatus;
+import demo.saga.SagaStatus;
+
 import jakarta.persistence.*;
-import java.time.Instant;
-import java.util.UUID;
+
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
-import demo.saga.SagaStatus;
-import demo.outbox.OutboxStatus;
+
+import java.time.Instant;
+import java.util.UUID;
 
 @Entity
 @Getter
@@ -70,6 +73,15 @@ public class CollectionOutboxEntity {
     }
 
     public CollectionOutboxEntity withOutboxStatus(final OutboxStatus next) {
-        return new CollectionOutboxEntity(messageId, flowId, sagaId, replacementId, createdAt, type, payload, sagaStatus, next);
+        return new CollectionOutboxEntity(
+                messageId,
+                flowId,
+                sagaId,
+                replacementId,
+                createdAt,
+                type,
+                payload,
+                sagaStatus,
+                next);
     }
 }

@@ -1,21 +1,28 @@
 package demo.replacement.application.mapper;
 
-import demo.replacement.application.outbox.model.market.UpdateEventPayload;
+import demo.common.domain.valueobject.Money;
+import demo.common.domain.valueobject.PriceValidityPeriod;
+import demo.replacement.application.outbox.model.collection.ReplacementApprovalEventPayload;
 import demo.replacement.application.outbox.model.market.UpdateCancellationEventPayload;
 import demo.replacement.application.outbox.model.market.UpdateConfirmEventPayload;
-import demo.replacement.application.outbox.model.collection.ReplacementApprovalEventPayload;
+import demo.replacement.application.outbox.model.market.UpdateEventPayload;
 import demo.replacement.application.ports.input.message.listener.ReplacementMessageListener.CreationRequest;
 import demo.replacement.application.ports.input.service.ReplacementApplicationService.ReplacementResult;
 import demo.replacement.domain.entity.Replacement;
-import demo.replacement.domain.event.ReplacementCreatedEvent;
-import demo.replacement.domain.event.ReplacementUpdatedEvent;
 import demo.replacement.domain.event.ReplacementApprovedEvent;
 import demo.replacement.domain.event.ReplacementCancellationStartedEvent;
+import demo.replacement.domain.event.ReplacementCreatedEvent;
+import demo.replacement.domain.event.ReplacementUpdatedEvent;
+
 import java.util.List;
 
 public final class ReplacementDataMapper {
     public ReplacementResult toFindResult(final Replacement replacement) {
-        return new ReplacementResult(replacement.replacementId(), replacement.status(), replacement.failureMessages());
+        return ReplacementResult.builder()
+                .id(replacement.replacementId())
+                .status(replacement.status())
+                .failures(replacement.failureMessages())
+                .build();
     }
 
     public Replacement toReplacement(final CreationRequest request) {
@@ -27,9 +34,8 @@ public final class ReplacementDataMapper {
                 .marketCode(request.marketCode())
                 .tradeType(request.tradeType())
                 .itemId(request.itemId())
-                .price(request.price())
-                .collectedAt(request.collectedAt())
-                .validUntil(request.validUntil())
+                .price(new Money(request.price()))
+                .period(new PriceValidityPeriod(request.collectedAt(), request.validUntil()))
                 .build();
     }
 
@@ -43,15 +49,18 @@ public final class ReplacementDataMapper {
                 .tradeType(replacement.tradeType())
                 .price(replacement.price().amount())
                 .revision(replacement.revision())
-                .collectedAt(replacement.collectedAt())
-                .validUntil(replacement.validUntil())
+                .collectedAt(replacement.period().collectedAt())
+                .validUntil(replacement.period().validUntil())
                 .build();
     }
 
     public ReplacementApprovalEventPayload toApproval(final ReplacementUpdatedEvent event) {
         final Replacement replacement = event.replacement();
-        return new ReplacementApprovalEventPayload(replacement.replacementId().value(),
-                replacement.collectionId().value(), replacement.revision());
+        return ReplacementApprovalEventPayload.builder()
+                .replacementId(replacement.replacementId().value())
+                .collectionId(replacement.collectionId().value())
+                .revision(replacement.revision())
+                .build();
     }
 
     public UpdateCancellationEventPayload toCancellation(final ReplacementCancellationStartedEvent event) {

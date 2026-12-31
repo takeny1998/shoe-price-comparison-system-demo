@@ -1,19 +1,23 @@
 package demo.replacement.dataaccess.adapter;
 
-import demo.replacement.application.ports.output.repository.MarketOutboxRepository;
+import demo.outbox.OutboxStatus;
 import demo.replacement.application.outbox.model.market.MarketOutboxMessage;
+import demo.replacement.application.ports.output.repository.MarketOutboxRepository;
 import demo.replacement.dataaccess.mapper.MarketOutboxDataAccessMapper;
 import demo.replacement.dataaccess.repository.MarketOutboxJpaRepository;
-import demo.outbox.OutboxStatus;
+
+import lombok.RequiredArgsConstructor;
+
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class MarketOutboxRepositoryImpl implements MarketOutboxRepository {
     private final MarketOutboxJpaRepository repository;
+
     private final MarketOutboxDataAccessMapper mapper;
+
     @Override
     public void save(final MarketOutboxMessage message) {
         repository.save(mapper.toEntity(message));
@@ -28,7 +32,9 @@ public final class MarketOutboxRepositoryImpl implements MarketOutboxRepository 
     @Override
     public List<MarketOutboxMessage> findByTypeAndStatus(final String type, final OutboxStatus status) {
         return repository.findByTypeAndOutboxStatusOrderByCreatedAtAscMessageIdAsc(type, status)
-                .stream().map(mapper::toDomain).toList();
+                .stream()
+                .map(mapper::toDomain)
+                .toList();
     }
 
     @Override

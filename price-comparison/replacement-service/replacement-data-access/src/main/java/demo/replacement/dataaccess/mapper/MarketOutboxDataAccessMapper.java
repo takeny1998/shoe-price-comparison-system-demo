@@ -20,7 +20,17 @@ public final class MarketOutboxDataAccessMapper {
     }
 
     public MarketOutboxMessage toDomain(final MarketOutboxEntity entity) {
-        return new MarketOutboxMessage(entity.messageId(), entity.flowId(), entity.sagaId(), entity.replacementId(),
-                entity.createdAt(), entity.type(), entity.payload(), entity.updateId(), entity.sagaStatus(), entity.outboxStatus());
+        return MarketOutboxMessage.builder()
+                .messageId(entity.messageId())
+                .flowId(entity.flowId())
+                .sagaId(entity.sagaId())
+                .replacementId(entity.replacementId())
+                .createdAt(entity.createdAt())
+                .type(entity.type())
+                .payload(entity.payload())
+                .updateId(entity.updateId())
+                .sagaStatus(entity.sagaStatus())
+                .outboxStatus(entity.outboxStatus())
+                .build();
     }
 }

@@ -1,19 +1,23 @@
 package demo.replacement.dataaccess.adapter;
 
-import demo.replacement.application.ports.output.repository.CollectionOutboxRepository;
+import demo.outbox.OutboxStatus;
 import demo.replacement.application.outbox.model.collection.CollectionOutboxMessage;
+import demo.replacement.application.ports.output.repository.CollectionOutboxRepository;
 import demo.replacement.dataaccess.mapper.CollectionOutboxDataAccessMapper;
 import demo.replacement.dataaccess.repository.CollectionOutboxJpaRepository;
-import demo.outbox.OutboxStatus;
+
+import lombok.RequiredArgsConstructor;
+
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public final class CollectionOutboxRepositoryImpl implements CollectionOutboxRepository {
     private final CollectionOutboxJpaRepository repository;
+
     private final CollectionOutboxDataAccessMapper mapper;
+
     @Override
     public void save(final CollectionOutboxMessage message) {
         repository.save(mapper.toEntity(message));
@@ -28,7 +32,9 @@ public final class CollectionOutboxRepositoryImpl implements CollectionOutboxRep
     @Override
     public List<CollectionOutboxMessage> findByTypeAndStatus(final String type, final OutboxStatus status) {
         return repository.findByTypeAndOutboxStatusOrderByCreatedAtAscMessageIdAsc(type, status)
-                .stream().map(mapper::toDomain).toList();
+                .stream()
+                .map(mapper::toDomain)
+                .toList();
     }
 
     @Override

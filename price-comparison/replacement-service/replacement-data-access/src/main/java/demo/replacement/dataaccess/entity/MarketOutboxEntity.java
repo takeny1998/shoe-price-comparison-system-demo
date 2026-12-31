@@ -1,16 +1,20 @@
 package demo.replacement.dataaccess.entity;
 
+import demo.outbox.OutboxStatus;
+import demo.saga.SagaStatus;
+
 import jakarta.persistence.*;
-import java.time.Instant;
-import java.util.UUID;
+
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
+
 import org.jspecify.annotations.Nullable;
-import demo.saga.SagaStatus;
-import demo.outbox.OutboxStatus;
+
+import java.time.Instant;
+import java.util.UUID;
 
 @Entity
 @Getter
@@ -76,6 +80,16 @@ public class MarketOutboxEntity {
     }
 
     public MarketOutboxEntity withOutboxStatus(final OutboxStatus next) {
-        return new MarketOutboxEntity(messageId, flowId, sagaId, replacementId, createdAt, type, payload, updateId, sagaStatus, next);
+        return new MarketOutboxEntity(
+                messageId,
+                flowId,
+                sagaId,
+                replacementId,
+                createdAt,
+                type,
+                payload,
+                updateId,
+                sagaStatus,
+                next);
     }
 }

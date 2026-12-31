@@ -19,6 +19,10 @@ import demo.replacement.dataaccess.adapter.ReplacementRepositoryImpl;
 import demo.replacement.dataaccess.mapper.CollectionOutboxDataAccessMapper;
 import demo.replacement.dataaccess.mapper.MarketOutboxDataAccessMapper;
 import demo.replacement.dataaccess.mapper.ReplacementDataAccessMapper;
+import demo.replacement.dataaccess.repository.CollectionOutboxJpaRepository;
+import demo.replacement.dataaccess.repository.MarketOutboxJpaRepository;
+import demo.replacement.dataaccess.repository.ReplacementFlowJpaRepository;
+import demo.replacement.dataaccess.repository.ReplacementJpaRepository;
 import demo.replacement.domain.ReplacementDomainServiceImpl;
 import demo.replacement.messaging.listener.memory.CollectionApprovalResponseMemoryListener;
 import demo.replacement.messaging.listener.memory.ReplacementRequestMemoryListener;
@@ -26,22 +30,15 @@ import demo.replacement.messaging.listener.memory.UpdateResponseMemoryListener;
 import demo.replacement.messaging.mapper.ReplacementMessagingDataMapper;
 import demo.replacement.messaging.publisher.memory.CollectionRequestMemoryPublisher;
 import demo.replacement.messaging.publisher.memory.MarketRequestMemoryPublisher;
+
+import jakarta.persistence.EntityManagerFactory;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
-import java.time.Clock;
+
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.validation.beanvalidation.MethodValidationPostProcessor;
-
-import demo.replacement.dataaccess.repository.CollectionOutboxJpaRepository;
-import demo.replacement.dataaccess.repository.MarketOutboxJpaRepository;
-import demo.replacement.dataaccess.repository.ReplacementFlowJpaRepository;
-import demo.replacement.dataaccess.repository.ReplacementJpaRepository;
-import jakarta.persistence.EntityManagerFactory;
-import java.util.Map;
-import javax.sql.DataSource;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.jdbc.datasource.embedded.EmbeddedDatabase;
 import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseBuilder;
@@ -51,6 +48,12 @@ import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
 import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
+import org.springframework.validation.beanvalidation.MethodValidationPostProcessor;
+
+import java.time.Clock;
+import java.util.Map;
+
+import javax.sql.DataSource;
 
 @Configuration(proxyBeanMethods = false)
 @EnableTransactionManagement(proxyTargetClass = true)
@@ -88,12 +91,16 @@ public class ReplacementConfiguration {
     }
 
     @Bean
-    ReplacementRepositoryImpl replacements(final ReplacementJpaRepository repository, final ReplacementFlowJpaRepository flows, final ReplacementDataAccessMapper mapper) {
+    ReplacementRepositoryImpl replacements(
+            final ReplacementJpaRepository repository,
+            final ReplacementFlowJpaRepository flows,
+            final ReplacementDataAccessMapper mapper) {
         return new ReplacementRepositoryImpl(repository, flows, mapper);
     }
 
     @Bean
-    MarketOutboxRepositoryImpl replacementMarketOutbox(final MarketOutboxJpaRepository repository, final MarketOutboxDataAccessMapper mapper) {
+    MarketOutboxRepositoryImpl replacementMarketOutbox(
+            final MarketOutboxJpaRepository repository, final MarketOutboxDataAccessMapper mapper) {
         return new MarketOutboxRepositoryImpl(repository, mapper);
     }
 
@@ -124,23 +131,33 @@ public class ReplacementConfiguration {
     }
 
     @Bean
-    ReplacementUpdateSaga replacementUpdateSaga(final ReplacementRepositoryImpl repository, final MarketOutboxHelper market,
-            final CollectionOutboxHelper collection, final ReplacementDomainServiceImpl domain,
+    ReplacementUpdateSaga replacementUpdateSaga(
+            final ReplacementRepositoryImpl repository,
+            final MarketOutboxHelper market,
+            final CollectionOutboxHelper collection,
+            final ReplacementDomainServiceImpl domain,
             final ReplacementDataMapper mapper) {
         return new ReplacementUpdateSaga(repository, market, collection, domain, mapper);
     }
 
     @Bean
-    ReplacementApprovalSaga replacementApprovalSaga(final ReplacementRepositoryImpl repository, final MarketOutboxHelper market,
-            final CollectionOutboxHelper collection, final ReplacementDomainServiceImpl domain,
+    ReplacementApprovalSaga replacementApprovalSaga(
+            final ReplacementRepositoryImpl repository,
+            final MarketOutboxHelper market,
+            final CollectionOutboxHelper collection,
+            final ReplacementDomainServiceImpl domain,
             final ReplacementDataMapper mapper) {
         return new ReplacementApprovalSaga(repository, market, collection, domain, mapper);
     }
 
     @Bean
-    ReplacementMessageListenerImpl replacementListener(final ReplacementRepositoryImpl repository,
-            final ReplacementDomainServiceImpl domain, final ReplacementDataMapper mapper, final MarketOutboxHelper market,
-            final ReplacementUpdateSaga update, final ReplacementApprovalSaga approval) {
+    ReplacementMessageListenerImpl replacementListener(
+            final ReplacementRepositoryImpl repository,
+            final ReplacementDomainServiceImpl domain,
+            final ReplacementDataMapper mapper,
+            final MarketOutboxHelper market,
+            final ReplacementUpdateSaga update,
+            final ReplacementApprovalSaga approval) {
         return new ReplacementMessageListenerImpl(repository, domain, mapper, market, update, approval);
     }
 
@@ -157,39 +174,48 @@ public class ReplacementConfiguration {
     }
 
     @Bean
-    CollectionApprovalResponseMemoryListener replacementApprovalResponseListener(final ReplacementMessageListener listener,
-                                                                                final ReplacementMessagingDataMapper mapper) {
+    CollectionApprovalResponseMemoryListener replacementApprovalResponseListener(
+            final ReplacementMessageListener listener,
+            final ReplacementMessagingDataMapper mapper) {
         return new CollectionApprovalResponseMemoryListener(listener, mapper);
     }
 
     @Bean
-    MarketRequestMemoryPublisher replacementMarketPublisher(final MessageBus bus, final ReplacementMessagingDataMapper mapper) {
+    MarketRequestMemoryPublisher replacementMarketPublisher(
+            final MessageBus bus, final ReplacementMessagingDataMapper mapper) {
         return new MarketRequestMemoryPublisher(bus::enqueue, mapper);
     }
 
     @Bean
-    CollectionRequestMemoryPublisher replacementCollectionPublisher(final MessageBus bus, final ReplacementMessagingDataMapper mapper) {
+    CollectionRequestMemoryPublisher replacementCollectionPublisher(
+            final MessageBus bus, final ReplacementMessagingDataMapper mapper) {
         return new CollectionRequestMemoryPublisher(bus::enqueue, mapper);
     }
 
     @Bean
-    MarketOutboxScheduler replacementMarketOutbound(final MarketOutboxHelper helper, final MarketRequestMemoryPublisher publisher) {
+    MarketOutboxScheduler replacementMarketOutbound(
+            final MarketOutboxHelper helper, final MarketRequestMemoryPublisher publisher) {
         return new MarketOutboxScheduler(helper, publisher);
     }
 
     @Bean
-    CollectionOutboxScheduler replacementCollectionOutbound(final CollectionOutboxHelper helper, final CollectionRequestMemoryPublisher publisher) {
+    CollectionOutboxScheduler replacementCollectionOutbound(
+            final CollectionOutboxHelper helper, final CollectionRequestMemoryPublisher publisher) {
         return new CollectionOutboxScheduler(helper, publisher);
     }
 
     @Bean
-    ReplacementApplicationServiceImpl replacementApplication(final ReplacementRepositoryImpl repository, final ReplacementDataMapper mapper) {
+    ReplacementApplicationServiceImpl replacementApplication(
+            final ReplacementRepositoryImpl repository, final ReplacementDataMapper mapper) {
         return new ReplacementApplicationServiceImpl(repository, mapper);
     }
 
     @Bean
-    SmartInitializingSingleton replacementSubscriptions(final MessageBus bus, final ReplacementRequestMemoryListener requests,
-            final UpdateResponseMemoryListener updates, final CollectionApprovalResponseMemoryListener approvals) {
+    SmartInitializingSingleton replacementSubscriptions(
+            final MessageBus bus,
+            final ReplacementRequestMemoryListener requests,
+            final UpdateResponseMemoryListener updates,
+            final CollectionApprovalResponseMemoryListener approvals) {
         return () -> {
             bus.subscribe(CollectionMessages.ReplacementRequest.class, requests::receive);
             bus.subscribe(MarketMessages.UpdateResponse.class, updates::receive);

@@ -8,7 +8,7 @@ java Demo.java integrated 120000 165000
 ./mvnw -pl :market-domain-core -am '-Dtest=UpdateDomainServiceImplTest*' -Dsurefire.failIfNoSpecifiedTests=false test
 ```
 
-[가격 취소와 회원별 계산](../demo/src/test/java/demo/NotebookTest.java#L183-L266)은 차액 번호 보존, 같은 표시 가격에서의 후보 생성, 요청 후 할인 목록 교체, 잘못된 할인 입력을 확인한다. [단위 시험](../personalized-profit/notification-service/notification-domain/notification-domain-core/src/test/java/demo/personal/domain/PurchaseOfferTest.java)은 할인 선택과 입력 범위를 확인한다.
+[가격 취소와 회원별 계산](../demo/src/test/java/demo/NotebookTest.java#L186-L295)은 차액 번호 보존, 같은 표시 가격에서의 후보 생성, 요청 후 할인 목록 교체, 잘못된 할인 입력을 확인한다. [단위 시험](../personalized-profit/notification-service/notification-domain/notification-domain-core/src/test/java/demo/personal/domain/PurchaseOfferTest.java)은 할인 선택과 입력 범위를 확인한다.
 
 ## 노트북 회귀 검증
 

@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Scanner;
 import java.util.concurrent.TimeUnit;
 
-// 저장소 루트에서 java Demo.java로 실행한다. 하나의 실행 파일에서 웹과 터미널 시연을 제공한다.
+// java Demo.java cases로 두 사례를 실행한다. java Demo.java는 기존 실험 메뉴를 연다.
 class Demo {
     private static final Scanner input = new Scanner(System.in);
     private static boolean built;

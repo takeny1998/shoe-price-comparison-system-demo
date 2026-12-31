@@ -58,11 +58,11 @@
 |AC-4 · 5·6·8번|도착 순서가 달라도 유효한 가격만 사용한다. 만료된 가격은 남아 있어도 비교하지 않는다.|[만료 경계](../demo/src/test/java/demo/DemoRuntimeTest.java#L385)|
 |AC-5 · 9번|구매시장이 다르면 같은 상품 코드도 서로 덮어쓰지 않는다.|[시장별 분리](../demo/src/test/java/demo/DemoRuntimeTest.java#L241)|
 |AC-6 · 노트북 3·4절|수익 5만 원은 기준 5만 원에서 통과한다. 별도 설정 변경 사례는 수익 5만 5천 원에 새 기준 6만 원을 적용해 제외한다.|[회원별 판정](../personalized-profit/notification-service/notification-domain/notification-domain-core/src/test/java/demo/personal/domain/NotificationDecisionTest.java)|
-|노트북 2절|B의 전달 예약 저장 실패 후 A의 판정과 예약은 남는다. B의 판정은 취소되고 견적은 미완료로 남는다.|[저장 상태 검증](../demo/src/test/java/demo/NotebookTest.java#L45-L65)|
+|노트북 2절|B의 전달 예약 저장 실패 후 A의 판정과 예약은 남는다. B의 판정은 취소되고 견적은 미완료로 남는다.|[저장 상태 검증](../demo/src/test/java/demo/NotebookTest.java#L49-L68)|
 |AC-7 · 개인화 전달 실패|실패한 건만 재시도하며 성공한 회원은 다시 보내지 않는다.|[재시도](../personalized-profit/notification-service/notification-container/src/test/java/demo/personal/container/NotificationConfigurationTest.java#L382)|
 |AC-8 · 노트북 9절|동일 금액 재수집은 새 차액 두 건, 재발행은 0건. 판매 변경 번호는 동일하다.|[통합 실행 시험](../demo/src/test/java/demo/NotebookTest.java)|
 |AC-9 · 완료 표시 장애|개인화 접수 직후 시장에 완료를 쓰지 못해도 재시도 시 같은 회원에게 견적·전달이 하나씩만 생긴다.|[실패 주입](../demo/src/test/java/demo/ProfitRelayTest.java)|
 |AC-10 · 노트북 6절|최대 할인 후에도 양수 차액이 없으면 견적을 생략한다.|[실제 응답 대조](../notebooks/verify.py)|
 |AC-11 · 노트북 7·8절|복원된 10만 원과 판매가 15만 원에서 새 수집 취소는 차액과 회원 요청이 없다. 식별 정정 취소는 차액 5만 원과 회원 요청 두 건이 생긴다.|[통합 시험](../demo/src/test/java/demo/NotebookTest.java)|
-|AC-12 · 노트북 1절|판매가 승인으로 기록한 차액은 구매가 취소 후에도 남는다. 새 구매 조건으로 평가한다.|[이력과 판정](../demo/src/test/java/demo/NotebookTest.java#L183-L207)|
-|AC-13 · 노트북 2절|기준가와 판매가가 같아도 선별 차액이 양수면 각자 계산한다.|[할인 중복 방지](../demo/src/test/java/demo/NotebookTest.java#L209-L232)|
+|AC-12 · 노트북 1절|판매가 승인으로 기록한 차액은 구매가 취소 후에도 남는다. 새 구매 조건으로 평가한다.|[이력과 판정](../demo/src/test/java/demo/NotebookTest.java#L186-L223)|
+|AC-13 · 노트북 2절|기준가와 판매가가 같아도 선별 차액이 양수면 각자 계산한다.|[할인 중복 방지](../demo/src/test/java/demo/NotebookTest.java#L225-L262)|

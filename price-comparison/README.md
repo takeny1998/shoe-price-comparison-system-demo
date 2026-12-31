@@ -1,6 +1,6 @@
 # 가격비교와 조건부 보상
 
-가격 변경 요청이 늦게 거절되면 해당 요청이 적용한 가격만 되돌린다. 이후 다른 요청이 갱신한 가격은 유지한다. 반대쪽이 먼저 승인되면 승인 대기 중인 가격으로 차액이 생길 수 있다. [구매가 취소 전후에 같은 차액 번호가 남는 시험](../demo/src/test/java/demo/NotebookTest.java#L183-L207)
+가격 변경 요청이 늦게 거절되면 해당 요청이 적용한 가격만 되돌린다. 이후 다른 요청이 갱신한 가격은 유지한다. 반대쪽이 먼저 승인되면 승인 대기 중인 가격으로 차액이 생길 수 있다. [구매가 취소 전후에 같은 차액 번호가 남는 시험](../demo/src/test/java/demo/NotebookTest.java#L186-L223)
 
 [수집과 사이즈 식별](collection-service/README.md) → [교체와 승인](replacement-service/README.md) → [시장 가격과 차액](market-service/README.md) · [완료 기준](../docs/requirements.md#완료-기준)
 

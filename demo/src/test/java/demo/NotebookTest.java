@@ -6,10 +6,13 @@ import demo.common.domain.valueobject.TradeType;
 import demo.personal.application.ports.input.PendingQuotes.Evaluation;
 import demo.personal.application.ports.input.QuoteRequestHandler.Submission;
 import demo.personal.domain.NotificationDecision;
-import demo.personal.domain.Quote;
 import demo.personal.domain.PurchaseOffer;
+import demo.personal.domain.Quote;
+import demo.personal.domain.QuoteRequest;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.List;
 import java.util.Set;
@@ -180,52 +183,79 @@ class NotebookTest {
         }
     }
 
-    @Test
-    void oppositeApprovalCanCreateASpreadBeforeThePendingPurchaseIsCancelled() {
+    @ParameterizedTest
+    @CsvSource({
+            "120000, 30000, BELOW_MINIMUM, 0",
+            "100000, 50000, ELIGIBLE,      1"
+    })
+    void oppositeApprovalCanCreateASpreadBeforeThePendingPurchaseIsCancelled(
+            long latestPrice, long profit, NotificationDecision decisionForA, int deliveries) {
         try (Notebook book = new Notebook(false)) {
             var held = book.observe(TradeType.BUYING, 100000, true);
             var sale = book.observe(TradeType.SELLING, 150000, false);
             assertEquals(50000, sale.history().getFirst().amountWon());
-            book.collectOnly(120000);
+            var latest = book.collectOnly(latestPrice);
+            assertNotEquals(held.collectionId(), latest);
+
             var cancelled = book.resume();
             assertEquals(held.replacementId(), cancelled.replacementId());
             assertEquals("CANCELLED", cancelled.status());
             assertNull(cancelled.activePrice());
             assertEquals(sale.history(), cancelled.history());
+
             var batch = book.request().getFirst();
             assertEquals(sale.history().getFirst().id().toString(), batch.opportunity().id());
             var evaluated = book.evaluate();
             assertEquals(2, evaluated.size());
             for (var row : evaluated) {
                 var quote = assertInstanceOf(Quote.Calculated.class, row.notification().quote());
-                assertEquals(120000, quote.netCostWon());
-                assertEquals(30000, quote.profitWon());
-                assertEquals(NotificationDecision.BELOW_MINIMUM, row.notification().decision());
+                assertEquals(latestPrice, quote.netCostWon());
+                assertEquals(profit, quote.profitWon());
             }
-            assertTrue(book.deliver().sent().isEmpty());
+            assertEquals(decisionForA, evaluated.getFirst().notification().decision());
+            assertEquals(NotificationDecision.BELOW_MINIMUM, evaluated.getLast().notification().decision());
+            var sent = book.deliver().sent();
+            assertEquals(deliveries, sent.size());
+            if (deliveries == 1) {
+                assertEquals(new QuoteRequest.Key(batch.opportunity().id(), "A"), sent.getFirst());
+            }
         }
     }
 
-    @Test
-    void benefitsCanCreateACandidateEvenWithEqualStickerPrices() {
+    @ParameterizedTest
+    @CsvSource({
+            "true,  115000, 5000, ELIGIBLE",
+            "false, 120000,    0, NO_PROFIT"
+    })
+    void benefitsCanCreateACandidateEvenWithEqualStickerPrices(
+            boolean offersSmallDiscount, long costForA, long profitForA, NotificationDecision decisionForA) {
         try (Notebook book = new Notebook(false)) {
             book.settings(5000, 5000, true);
             book.observe(TradeType.SELLING, 120000, false);
             book.observe(TradeType.BUYING, 120000, false);
             assertTrue(book.request().isEmpty());
-            var selected = book.buy(new PurchaseOffer(120000, List.of(5000L, 16000L)), false);
+
+            var discounts = offersSmallDiscount ? List.of(5000L, 16000L) : List.of(16000L);
+            var selected = book.buy(new PurchaseOffer(120000, discounts), false);
             var offer = selected.history().getFirst();
             assertEquals(104000, offer.buyingWon());
             assertEquals(16000, offer.amountWon());
             var batch = book.request().getFirst();
             assertEquals(offer.id().toString(), batch.opportunity().id());
             assertEquals(2, batch.requests().size());
+
             var result = book.evaluate();
-            assertEquals(NotificationDecision.ELIGIBLE, result.getFirst().notification().decision());
-            assertEquals(NotificationDecision.NO_PROFIT, result.getLast().notification().decision());
-            assertEquals(5000, assertInstanceOf(Quote.Calculated.class,
-                    result.getFirst().notification().quote()).profitWon());
-            assertEquals(List.of("회원 A 모의 전달 완료"), book.deliver().attempts());
+            assertEquals(2, result.size());
+            var a = result.getFirst().notification();
+            var b = result.getLast().notification();
+            assertEquals(decisionForA, a.decision());
+            var quote = assertInstanceOf(Quote.Calculated.class, a.quote());
+            assertEquals(costForA, quote.netCostWon());
+            assertEquals(profitForA, quote.profitWon());
+            assertEquals(NotificationDecision.NO_PROFIT, b.decision());
+            assertEquals(0, assertInstanceOf(Quote.Calculated.class, b.quote()).profitWon());
+            var expected = offersSmallDiscount ? List.of(new QuoteRequest.Key(batch.opportunity().id(), "A")) : List.of();
+            assertEquals(expected, book.deliver().sent());
             assertTrue(book.request().isEmpty());
             assertTrue(book.evaluate().isEmpty());
         }

@@ -13,7 +13,7 @@
 
 두 번째 경우 판매가를 승인할 때는 10만 원이 시장에 있었다. 회원 견적에서는 새로 수집한 12만 원을 사용해 수익을 3만 원으로 다시 계산한다.
 
-[취소 조건](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java#L107-L130) · [후속 가격 보호 시험](demo/src/test/java/demo/NotebookTest.java#L19-L44) · [판매가 선승인 시험](demo/src/test/java/demo/NotebookTest.java#L183-L207)
+[취소 조건](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java#L107-L130) · [후속 가격 보호 시험](demo/src/test/java/demo/NotebookTest.java#L22-L47) · [판매가 선승인 시험](demo/src/test/java/demo/NotebookTest.java#L186-L223)
 
 ## 2. 최대 할인으로 후보 선별 후 회원별 수익 재계산
 
@@ -24,7 +24,7 @@
 |A|5,000원|5,000원|115,000원|5,000원|5,000원|전달|
 |B|0원|없음|120,000원|0원|60,000원|제외|
 
-[최적 조건 선별](personalized-profit/notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/PurchaseOffer.java) · [회원별 원가](personalized-profit/notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/QuoteRequest.java#L13-L15) · [같은 가격에서 결과가 갈리는 시험](demo/src/test/java/demo/NotebookTest.java#L209-L232)
+[최적 조건 선별](personalized-profit/notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/PurchaseOffer.java) · [회원별 원가](personalized-profit/notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/QuoteRequest.java#L13-L15) · [같은 가격에서 결과가 갈리는 시험](demo/src/test/java/demo/NotebookTest.java#L225-L262)
 
 ## 실행
 

@@ -141,6 +141,26 @@ jobs:
           sed -n '/^3\/4 /,/^4\/4 /p' "$log" | grep -Fx '전달 1건'
           sed -n '/^4\/4 /,$p' "$log" | grep -F '수익 55,000원 → 최소 수익 미달'
           sed -n '/^4\/4 /,$p' "$log" | grep -Fx '전달 0건'
+      - name: 두 업무의 입력별 차액과 최종 전달 대조
+        run: |
+          java Demo.java cases | tee "$RUNNER_TEMP/cases.log"
+          grep -E '^(새 수집|판매 승인 시|할인 없이|할인 목록|회원 .*모의 전달|전달 [0-9]+건)' "$RUNNER_TEMP/cases.log" > "$RUNNER_TEMP/results.log"
+          diff -u - "$RUNNER_TEMP/results.log" <<'EXPECTED'
+          새 수집 120,000원 · 보류한 변경 CANCELLED · 시장 구매가 없음
+          판매 승인 시 차액 50,000원 · 취소 후 같은 이력 유지
+          전달 0건
+          새 수집 100,000원 · 보류한 변경 CANCELLED · 시장 구매가 없음
+          판매 승인 시 차액 50,000원 · 취소 후 같은 이력 유지
+          회원 A 모의 전달 완료
+          전달 1건
+          할인 없이 접수한 후보 0건
+          할인 목록 [5,000원, 16,000원] · 선별가 104,000원 · 후보 차액 16,000원
+          회원 A 모의 전달 완료
+          전달 1건
+          할인 없이 접수한 후보 0건
+          할인 목록 [16,000원] · 선별가 104,000원 · 후보 차액 16,000원
+          전달 0건
+          EXPECTED
       - name: 가격비교와 개인화 전체 검증
         run: ./mvnw -B -ntp clean verify
       - name: 새 커널에서 노트북 응답 검증

@@ -22,6 +22,10 @@ import java.util.UUID;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class DemoApplication {
     public static void main(final String[] args) throws java.io.IOException {
+        if (args.length == 1 && args[0].equals("cases")) {
+            IntegratedWalkthrough.runCases(System.out);
+            return;
+        }
         if (args.length > 0 && args[0].equals("integrated")) {
             IntegratedWalkthrough.run(args, System.out);
             return;

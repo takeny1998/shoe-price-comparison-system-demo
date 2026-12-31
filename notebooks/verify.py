@@ -64,6 +64,7 @@ def verify_members(rows, delivery, spread, expected):
 first = responses["cross-sale"] + responses["cross-cancel"] + responses["cross-result"]
 for sequence, price, decision in [(first, 120000, "BELOW_MINIMUM"), (responses["cross-again"], 100000, "ELIGIBLE")]:
     _, waiting, opposite, latest, undone, batches, reviewed, delivery = sequence
+    assert undone["reasons"] == ["요청한 수집이 현재 수집이 아닙니다."]
     assert latest != waiting["collectionId"]
     assert waiting["replacementId"] == undone["replacementId"]
     assert undone["status"] == "CANCELLED" and undone["activePrice"] is None
@@ -86,6 +87,7 @@ for sequence, expected_a in [
     selected, = market["history"]
     assert (selected["sellingWon"], selected["buyingWon"], selected["amountWon"]) == (120000, 104000, 16000)
     assert len(submissions) == 1 and submissions[0]["opportunity"]["id"] == selected["id"]
+    assert {r["request"]["memberId"]: r["request"]["discountWon"] for r in evaluated} == {"A": 5000, "B": 0}
     verify_members(evaluated, sent, selected, {"A": expected_a, "B": (120000, 0, 60000, "NO_PROFIT")})
 
 _, _, market, submissions = responses["both-members"]
@@ -155,7 +157,7 @@ for step in ("fresh-buy", "included"):
 for saved, executed in zip(original.cells, book.cells, strict=True):
     if saved.id == "profit":
         break
-    if saved.cell_type != "code" or saved.id == "open":
+    if saved.cell_type != "code":
         continue
     lines = [
         line for out in executed.outputs
@@ -163,6 +165,10 @@ for saved, executed in zip(original.cells, book.cells, strict=True):
         for line in out.text.splitlines() if line and not line.startswith("요청 ")
     ]
     assert lines, saved.id
+    if saved.id == "open":
+        assert [line.split(" → ")[-1] for line in lines if line.startswith("A · ")] == [
+            "모의 전달 없음", "모의 전달 A", "모의 전달 A", "모의 전달 없음"
+        ]
     preview = nbformat.v4.new_output("stream", name="stdout", text="\n".join(lines) + "\n")
     if args.refresh_preview:
         saved.outputs = [preview]

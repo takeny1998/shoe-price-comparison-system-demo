@@ -17,12 +17,20 @@ class Demo:
             [*wrapper, "-q", "-B", "-ntp", "-pl", "demo", "-am", "package", "-Dmaven.test.skip=true"],
             cwd=ROOT, check=True,
         )
+        self.command = ["java", "-Djava.util.logging.config.file=docs/demo-logging.properties",
+                        "-jar", "demo/target/demo.jar"]
         self.process = subprocess.Popen(
-            ["java", "-Djava.util.logging.config.file=docs/demo-logging.properties",
-             "-jar", "demo/target/demo.jar", "notebook"],
+            [*self.command, "notebook"],
             cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf-8",
         )
         atexit.register(self.close)
+
+    def show_cases(self):
+        cases = subprocess.run([*self.command, "cases"], cwd=ROOT, check=True,
+                               stdout=subprocess.PIPE, encoding="utf-8")
+        for line in cases.stdout.splitlines():
+            if line.startswith(("1. ", "2. ", "새 수집 ", "시장 구매가 ", "할인 목록 ", "A · ", "모의 전달 ")):
+                print(line, end=" → " if line.startswith("A · ") else "\n")
 
     def __call__(self, action, **inputs):
         request = {"action": action, **inputs}
@@ -45,3 +53,14 @@ class Demo:
             self.process.stdin.close()
             self.process.wait()
         atexit.unregister(self.close)
+
+
+def show_results(rows, delivery, base=None):
+    for row in rows:
+        member, result = row["request"]["memberId"], row["notification"]
+        quote = result["quote"]
+        if base is not None:
+            print(f"{member} · 한도 {row['request']['discountWon']:,}원 · 적용 할인 {base - quote['netCostWon']:,}원")
+        print(f"{member} · 실구매가 {quote['netCostWon']:,}원 · 수익 {quote['profitWon']:,}원"
+              f" · 기준 {result['minimumProfitWon']:,}원 · {result['decision']}")
+    print("모의 전달", ", ".join(key["memberId"] for key in delivery["sent"]) or "없음")

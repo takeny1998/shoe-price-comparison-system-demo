@@ -39,7 +39,7 @@ text{font-family:Arial,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-siz
 <text x="960" y="184">요청 시 할인으로 계산</text>
 <text x="960" y="212" class="tag">QuoteRequest</text>
 <text x="960" y="259">구독 · 수익 기준 · 대상</text>
-<text x="960" y="286" class="tag">NotificationDecision</text>
+<text x="960" y="286" class="tag">Member.decideNotification</text>
 <rect x="844" y="350" width="232" height="205" class="module" rx="9"/>
 <text x="960" y="382" class="name">notification-data-access</text>
 <text x="960" y="414">H2 메모리 저장소</text>

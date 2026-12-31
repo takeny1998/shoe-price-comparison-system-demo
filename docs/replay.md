@@ -1,6 +1,6 @@
 # 실행 기록
 
-[메뉴로 돌아가기](../README.md) · JDK 21에서 두 실행 파일의 표준 출력을 기록했다. 아래 명령은 저장소 루트에서 각 실험을 한 번만 실행한다.
+[메뉴로 돌아가기](../README.md) · JDK 21에서 통합 실행 파일의 시나리오별 출력을 기록했다. 아래 명령은 저장소 루트에서 각 실험을 한 번만 실행한다.
 
 ## 두 시장의 도착 순서
 
@@ -62,9 +62,16 @@ java Demo.java expired 100000 150000
 
 ## 늦은 승인과 복원
 
-![첫 요청을 취소할 때와 두 번째 요청을 취소할 때의 구매가와 차액 비교](approval.gif)
+```mermaid
+flowchart LR
+    A[10만 원 반영] --> B[12만 원 반영]
+    B -->|첫 요청 취소| C[12만 원 유지]
+    B -->|두 번째 요청 취소| D[10만 원 복원]
+    C -->|판매 15만 원| E[차액 3만 원]
+    D -->|더 늦은 수집 이력| F[비교 제외]
+```
 
-두 실행의 출력을 순서대로 재생한다. 읽기 편하도록 표시 간격을 조절했다.
+[노트북 7·8절](../demo.ipynb)에서는 복원 가격을 10만 원으로 고정하고 취소한 변경의 종류만 바꾼다.
 
 ### 첫 요청 취소
 
@@ -111,8 +118,7 @@ java Demo.java restore 100000 120000 150000
 판매가 도착 전  →  차액 0건
 11:59:55  판매 시장  150,000원 수집  (유효 종료 12:01)
   260 사이즈 판매가  →  승인
-260 사이즈  →  차액 1건
-  판매 150,000원 − 구매 100,000원 = 차액 50,000원
+260 사이즈  →  차액 0건
 코드 보기  →  UpdateDomainServiceImpl.compensateOwnedPrices
 ```
 
@@ -125,7 +131,7 @@ java Demo.java restore 100000 120000 150000
 |4번|정정 후|없음|없음|5만 원|
 |12번|정정 전|없음|정정 전 5만 원|5만 원|
 
-12번의 260 차액은 구매가가 아직 260에 연결돼 있을 때 생겼다. [정정 전후에 같은 기록인지](../price-comparison/demo/src/main/java/demo/PriceWalkthrough.java#L246) 차액 ID로 확인한다. 두 사이즈의 차액을 동시에 얻을 수는 없다.
+12번의 260 차액은 구매가가 아직 260에 연결돼 있을 때 생겼다. [정정 전후에 같은 기록인지](../demo/src/main/java/demo/PriceWalkthrough.java#L332) 차액 ID로 확인한다. 두 사이즈의 차액을 동시에 얻을 수는 없다.
 
 ```sh
 java Demo.java sale-before-resize 100000 150000
@@ -156,7 +162,7 @@ java Demo.java sale-before-resize 100000 150000
 
 ## 구매가 변경과 차액 이력
 
-첫 실행은 첫 줄이다. 메뉴에서 Enter를 누르면 새 구매가만, 11번을 고르면 세 가격을 모두 바꿀 수 있다. 두 구매가 사이에 판매가를 한 번 수집한다. [두 차액의 판매 변경 ID](../price-comparison/market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L332)는 같고 구매 변경 ID는 다르다.
+첫 실행은 첫 줄이다. 메뉴에서 Enter를 누르면 새 구매가만, 11번을 고르면 세 가격을 모두 바꿀 수 있다. 두 구매가 사이에 판매가를 한 번 수집한다. [두 차액의 판매 변경 ID](../price-comparison/market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L477)는 같고 구매 변경 ID는 다르다.
 
 |첫 구매가|새 구매가|판매가|기존 차액|새로 기록한 차액|
 |---:|---:|---:|---:|---:|
@@ -168,7 +174,7 @@ java Demo.java sale-before-resize 100000 150000
 java Demo.java history 100000 120000 150000
 ```
 
-[가격 비교](../price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L34)는 유효한 가격을 고르고 [이력 조회](../price-comparison/market-service/market-data-access/src/main/java/demo/market/dataaccess/repository/ComparisonJpaRepository.java#L13)는 같은 사이즈에 기록된 차액을 모두 보여 준다.
+[가격 비교](../price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L41)는 유효한 가격을 고르고 [이력 조회](../price-comparison/market-service/market-data-access/src/main/java/demo/market/dataaccess/repository/ComparisonJpaRepository.java#L13)는 같은 사이즈에 기록된 차액을 모두 보여 준다.
 
 ```text
   첫 구매 수집 · 기존  판매 150,000원 − 구매 100,000원 = 차액 50,000원
@@ -204,7 +210,7 @@ java Demo.java history 100000 160000 150000
 java Demo.java history 100000 100000 150000
 ```
 
-구매 시장에서 11:59:30과 11:59:59에 같은 금액을 따로 수집했다. [저장 시험](../price-comparison/market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L355)에서 두 번째 확정 요청을 한 번 더 보내도 이 두 기록은 그대로 남는다.
+구매 시장에서 11:59:30과 11:59:59에 같은 금액을 따로 수집했다. [저장 시험](../price-comparison/market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L508)에서 두 번째 확정 요청을 한 번 더 보내도 이 두 기록은 그대로 남는다.
 
 ```text
   첫 구매 수집 · 기존  판매 150,000원 − 구매 100,000원 = 차액 50,000원
@@ -214,48 +220,20 @@ java Demo.java history 100000 100000 150000
 
 ## 같은 가격으로 회원별 수익 비교
 
-10번은 두 프로그램에 같은 구매가와 판매가를 입력한다. 판매가만 1원 낮추면 A의 수익이 알림 기준에 미달한다. [두 예제의 차액과 실제 모의 전달 건수 대조](../.github/workflows/verify.yml#L79)
+10번은 기준가보다 작은 가상 할인 5,000원과 16,000원 중 가장 큰 금액으로 후보를 고른다. A는 5,000원까지 쓸 수 있고 B는 할인이 없다. [출력 검증](../.github/workflows/verify.yml#L79)
 
-|구매가|판매가|공통 차액|A 수익 · 기준 5만 원|B 수익 · 기준 6만 원|
+|구매 기준가|판매가|후보 차액|A 수익 · 기준 5만 원|B 수익 · 기준 6만 원|
 |---:|---:|---:|---:|---:|
-|110,000|155,000|45,000|50,000 · 전달|45,000 · 미달|
-|110,000|154,999|44,999|49,999 · 미달|44,999 · 미달|
-|110,000|110,000|없음|계산 생략|계산 생략|
-
-첫 줄은 아래 두 명령으로도 재현할 수 있다. 개인화 명령 맨 뒤의 두 값이 구매가와 판매가다.
-
-```sh
-java Demo.java price 110000 155000
-```
-
-```text
-구매가를 260 사이즈에 연결합니다. 비교 시각은 12:00 UTC입니다.
-11:59:30  구매 시장  110,000원 수집  (유효 종료 12:01)
-  첫 요청  →  승인
-판매가 도착 전  →  차액 0건
-11:59:55  판매 시장  155,000원 수집  (유효 종료 12:01)
-  260 사이즈 판매가  →  승인
-260 사이즈  →  차액 1건
-  판매 155,000원 − 구매 110,000원 = 차액 45,000원
-코드 보기  →  ComparisonDomainServiceImpl.compare
-```
+|120,000|165,000|61,000|50,000 · 전달|45,000 · 미달|
+|120,000|164,999|60,999|49,999 · 미달|44,999 · 미달|
+|120,000|120,000|16,000|5,000 · 미달|0 · 제외|
+|120,000|104,000|없음|계산 생략|계산 생략|
 
 ```sh
-java Demo.java member 5000 60000 0 0 110000 155000
+java Demo.java integrated 120000 120000
 ```
 
-```text
-구매 110,000원 · 판매 155,000원  →  공개 차액 45,000원
-회원 3명 중 견적 요청 2건
-  계산 대상  →  [A, B]
-회원 A  요청 시 할인 5,000원 · 평가 시 기준 50,000원
-        판매 155,000원 − 실구매가 105,000원 = 수익 50,000원 → 전달 적격
-회원 B  요청 시 할인 0원 · 평가 시 기준 60,000원
-        판매 155,000원 − 실구매가 110,000원 = 수익 45,000원 → 최소 수익 미달
-회원 A 모의 전달 완료
-전달 1건
-코드 보기  →  MemberApplicationService.request  →  NotificationDecision.evaluate
-```
+세 번째 입력이다. [노트북 2절](../demo.ipynb)에서는 같은 가격에 A의 기준만 5,000원으로 낮춰 전달까지 확인한다.
 
 ## 회원별 계산
 
@@ -279,7 +257,7 @@ java Demo.java member
         판매 150,000원 − 실구매가 100,000원 = 수익 50,000원 → 최소 수익 미달
 회원 A 모의 전달 완료
 전달 1건
-코드 보기  →  MemberApplicationService.request  →  NotificationDecision.evaluate
+코드 보기  →  MemberApplicationService.request  →  NotificationDomainServiceImpl.evaluate  →  Member.decideNotification
 ```
 
 ### C 구독
@@ -301,12 +279,12 @@ java Demo.java member 5000 60000 1 0
 회원 A 모의 전달 완료
 회원 C 모의 전달 완료
 전달 2건
-코드 보기  →  MemberApplicationService.request  →  NotificationDecision.evaluate
+코드 보기  →  MemberApplicationService.request  →  NotificationDomainServiceImpl.evaluate  →  Member.decideNotification
 ```
 
 ### 견적을 기다리는 동안 설정이 바뀌면
 
-7번에서 A 할인 `5000`, B 최소 수익 `50000`, C 구독 `0`, A 상황 `3`을 입력한다. [설정 변경](../personalized-profit/demo/src/main/java/demo/personal/demo/DemoApplication.java#L108) 직후 [요청에 담긴 할인으로 계산하고 현재 설정으로 평가한다](../personalized-profit/notification-service/notification-domain/notification-application-service/src/main/java/demo/personal/application/outbox/QuoteRequestScheduler.java#L23).
+7번에서 A 할인 `5000`, B 최소 수익 `50000`, C 구독 `0`, A 상황 `3`을 입력한다. [설정 변경](../demo/src/main/java/demo/personal/demo/DemoApplication.java#L173) 직후 [요청에 담긴 할인으로 계산하고 현재 설정으로 평가한다](../personalized-profit/notification-service/notification-domain/notification-application-service/src/main/java/demo/personal/application/outbox/QuoteRequestScheduler.java#L30).
 
 ```sh
 java Demo.java member 5000 50000 0 3
@@ -323,10 +301,10 @@ java Demo.java member 5000 50000 0 3
         판매 150,000원 − 실구매가 100,000원 = 수익 50,000원 → 전달 적격
 회원 B 모의 전달 완료
 전달 1건
-코드 보기  →  MemberApplicationService.request  →  NotificationDecision.evaluate
+코드 보기  →  MemberApplicationService.request  →  NotificationDomainServiceImpl.evaluate  →  Member.decideNotification
 ```
 
-A의 할인액만 `10000`으로 변경한다. [두 경우를 대조하는 시험](../personalized-profit/demo/src/test/java/demo/personal/demo/DemoApplicationTest.java#L117)에서 B의 결과도 확인할 수 있다.
+A의 할인액만 `10000`으로 변경한다. [두 경우를 대조하는 시험](../demo/src/test/java/demo/personal/demo/DemoApplicationTest.java#L147)에서 B의 결과도 확인할 수 있다.
 
 |A의 요청 시 할인|A의 수익|평가 시 최소 수익|알림을 받는 회원|
 |---:|---:|---:|---|

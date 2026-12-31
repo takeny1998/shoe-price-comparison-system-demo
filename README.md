@@ -1,37 +1,77 @@
 # 신발 가격비교와 회원별 수익 알림
 
-같은 신발의 **비교 당시 차액**이 그대로여도 **회원별 수익**은 달라집니다. 가상 가격으로 두 회원의 알림을 비교합니다.
+두 플랫폼에서 **같은 신발·사이즈**의 구매가와 판매가를 비교하고, 되팔 때 예상 수익이 회원의 기준을 충족하면 알려 줍니다.
 
-|상황|판단 기준|모의 전달 결과|
-|---|---|---|
-|구매가 10만 원 승인 대기 중 판매가 15만 원 승인|새 수집으로 번호가 바뀌면 이전 승인 요청을 거절합니다. 후속 가격을 지우지 않도록 **변경 번호가 같은 가격만 취소**합니다. 차액 이력 5만 원은 남습니다.|최소 수익은 A 5만 원, B 6만 원입니다. 새 구매가 12만 원 → 수익 3만 원, **전달 없음**. 10만 원 → 수익 5만 원, **A만 전달**.|
-|구매 기준가와 판매가가 모두 12만 원|수익이 날 수 있는 거래를 놓치지 않도록 최대 할인으로 후보를 고릅니다. 회원마다 쓸 수 있는 할인이 달라 **한도 내 최대 할인 하나**로 다시 계산합니다.|후보 차액은 1만 6천 원으로 같습니다. A의 할인 한도와 최소 수익은 각각 5천 원입니다. 5천 원 할인 제공 시 **A만 전달**, 제외 시 **전달 없음**.|
+## 업무 목표와 설계 결정
 
-**가격비교** · [승인 거절 조건](price-comparison/collection-service/collection-domain/collection-domain-core/src/main/java/demo/collection/domain/CollectionDomainServiceImpl.java#L136-L141) · [후속 가격 보호](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java#L108-L131) · [취소 후 차액과 알림 검증](demo/src/test/java/demo/NotebookTest.java#L193-L223)
+|기존 방식의 한계|설계 결정|
+|---|---|
+|[가격비교](price-comparison/README.md) · 비교할 때마다 두 시장에 가격을 요청하면 **느린 쪽을 기다리는 동안** 가격이 바뀝니다.|**수집과 비교를 분리**합니다. 한쪽 가격이 바뀌면 저장해 둔 반대쪽 가격 중 유효한 값과 비교합니다.|
+|[개인화](personalized-profit/README.md) · 모든 상품을 회원마다 계산하면 회원 수만큼 일이 늘어납니다. 결과를 한꺼번에 저장하면 한 명의 실패로 모두 다시 처리해야 합니다.|**최대 할인으로도 수익이 없는 상품을 먼저 제외**합니다. 남은 후보만 각자 쓸 수 있는 할인으로 다시 계산합니다. 판정과 전달 예약은 회원별로 저장합니다.|
 
-**개인화** · [후보 선별과 회원 한도 내 최대 할인 선택](personalized-profit/notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/PurchaseOffer.java#L14-L20) · [할인 적용 후 수익 계산](personalized-profit/notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/QuoteRequest.java#L13-L32) · [할인별 결과 검증](demo/src/test/java/demo/NotebookTest.java#L231-L262)
+[Jupyter에서 두 사례 보기](demo.ipynb) · [직접 실행](#직접-실행) · [설계와 한계](docs/architecture.md) · [테스트](docs/testing.md)
 
-[Jupyter 실행 결과 보기](demo.ipynb) · [직접 실행](#직접-실행) · [설계와 한계](docs/architecture.md) · [테스트 실행](docs/testing.md)
+## 전체 구조
+
+```mermaid
+flowchart LR
+    B["구매 조건"] -->|"최대 할인 적용"| C["수집<br/>상품·사이즈 식별"]
+    S["판매 시장"] --> C
+    C -->|"가격 교체 요청"| R["교체<br/>반영과 승인 조율"]
+    R -->|"반영·확정·취소"| M["시장<br/>저장한 가격 비교"]
+    R -->|"최신 수집 확인"| C
+    M -->|"양수 차액"| N["개인화<br/>회원별 수익 계산"]
+    B -.->|"최신 기준가·할인 목록"| N
+    U["회원 설정"] -->|"할인 한도·최소 수익"| N
+    N -->|"조건 충족"| D["모의 전달"]
+```
+
+실선은 가격을 비교해 알림을 정하는 흐름입니다. 점선은 회원별 원가를 다시 계산할 때 읽는 구매 조건입니다.
+
+## 두 사례 따라가기
+
+### 1. 판매가를 한 번만 받아도 구매가가 바뀔 때마다 비교합니다
+
+[노트북 1절](demo.ipynb#reuse)에서 판매가 15만 원을 저장합니다. 구매가가 12만 원에서 10만 원으로 바뀌면 **같은 판매가**로 차액 3만 원과 5만 원을 기록합니다. [판매가 변경 번호를 대조하는 시험](demo/src/test/java/demo/NotebookTest.java#L22-L46)
+
+[저장된 가격은 만료 시각부터 제외합니다](price-comparison/README.md#가격-도착-순서와-유효기간). 수집과 비교를 나누면 승인 대기 중에 새 가격이 들어올 수 있습니다. [수집](price-comparison/collection-service/README.md)은 이전 요청의 근거가 여전히 최신인지 확인하고, [교체](price-comparison/replacement-service/README.md)는 거절된 요청의 취소를 지시합니다. [시장](price-comparison/market-service/README.md)은 변경 번호가 같은 가격만 되돌려 후속 가격을 보호합니다. 이미 기록한 차액은 남습니다. 이때 견적에는 최신 구매가와 차액에 기록된 판매가를 씁니다.
+
+[승인 거절 조건](price-comparison/collection-service/collection-domain/collection-domain-core/src/main/java/demo/collection/domain/CollectionDomainServiceImpl.java#L136-L141) · [후속 가격 보호](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java#L108-L131)
+
+### 2. 같은 후보에서 회원별로 알림 여부를 결정합니다
+
+[노트북 2절](demo.ipynb#members)에서 구매 기준가와 판매가가 모두 12만 원이면 할인 없이 접수할 후보는 없습니다. 최대 할인 1만 6천 원으로 후보가 생겨도 A의 할인 한도와 최소 수익은 각각 5천 원이고 B는 할인을 쓸 수 없습니다. [회원별 알림](personalized-profit/notification-service/README.md)은 기준가에서 A가 쓸 수 있는 할인 하나만 뺍니다. 5천 원 할인이 빠지면 A의 수익은 0원입니다.
+
+[B의 예약만 실패시키면](demo.ipynb#split) A의 결과는 남고 B만 다시 평가합니다. [저장 실패와 재시도 시험](demo/src/test/java/demo/NotebookTest.java#L49-L68)
+
+[후보 선별과 할인 선택](personalized-profit/notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/PurchaseOffer.java#L14-L20) · [회원별 수익 계산](personalized-profit/notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/QuoteRequest.java#L13-L32)
 
 ## 직접 실행
 
-저장소 루트에서 **JDK 21**로 실행하면 네 결과가 표 순서대로 나옵니다. 첫 실행 때 의존성을 내려받습니다.
+저장소 루트에서 **JDK 21**로 실행하면 판매가 재사용을 확인한 뒤 두 조건을 각각 바꿔 모의 전달 결과를 비교합니다. 첫 실행 때 의존성을 내려받습니다.
 
 ```sh
 java Demo.java cases
 ```
 
+첫 실험에서는 A와 B의 최소 수익이 각각 5만 원과 6만 원입니다. 두 번째 실험에서는 A의 기준을 5천 원으로 바꿉니다.
+
+|실험|바꾸는 입력|A의 수익|모의 전달|
+|---|---|---|---|
+|[이전 구매가 취소](demo/src/test/java/demo/NotebookTest.java#L193-L223) 후 최신 구매가로 견적|12만 원 → 10만 원|3만 원 → 5만 원|없음 → A|
+|[후보 차액 1만 6천 원 유지](demo/src/test/java/demo/NotebookTest.java#L231-L262)|5천 원 할인 제공 → 제외|5천 원 → 0원|A → 없음|
+
 [같은 흐름을 테스트로 실행](docs/testing.md#대표-사례)
 
 **Jupyter · JDK 21과 uv**
 
-첫 코드 셀에서 네 결과가 출력되면 1절 또는 2절의 `reset`부터 실행합니다. 각 실험은 독립적입니다. 입력을 바꿔 다시 실행할 때도 해당 실험의 `reset`부터 시작합니다.
+첫 코드 셀에서 실행 결과가 출력되면 1절 또는 2절의 `reset`부터 실행합니다. 각 실험은 독립적입니다. 입력을 바꿔 다시 실행할 때도 해당 실험의 `reset`부터 시작합니다.
 
 ```sh
 uv run --python 3.12 --with-requirements notebooks/requirements.txt jupyter lab demo.ipynb
 ```
 
-[기존 Python 환경에서 실행](docs/demo.md#jupyter) · [터미널에서 다른 입력 실험](docs/replay.md) · [두 사례의 Java 실행 코드](demo/src/main/java/demo/IntegratedWalkthrough.java#L15-L51)
+[기존 Python 환경에서 실행](docs/demo.md#jupyter) · [터미널에서 다른 입력 실험](docs/replay.md) · [두 사례의 Java 실행 코드](demo/src/main/java/demo/IntegratedWalkthrough.java#L15-L82)
 
 ## 추가 실험
 
@@ -39,37 +79,15 @@ uv run --python 3.12 --with-requirements notebooks/requirements.txt jupyter lab 
 
 |시연|관찰할 결과|
 |---|---|
-|[후속 가격 보호](demo/src/test/java/demo/NotebookTest.java#L22-L46)|12만 원이 먼저 승인된 경우, 이전 요청을 취소해도 12만 원 유지|
-|[회원별 저장과 재시도](demo/src/test/java/demo/NotebookTest.java#L49-L68)|B의 예약 저장이 실패해도 A의 판정과 예약 유지. B만 재평가한 뒤 두 회원에게 한 번씩 모의 전달|
 |3·4. 알림 기준과 설정 변경|최소 수익 1원 차이, 요청 당시 할인 한도와 판정 당시 구독 조건|
 |5·6. 전달 실패와 차액 없음|전송에 실패한 회원만 재시도. 양수 차액이 없으면 견적 생략|
 |7·8. 가격 복원|새 수집 취소와 같은 수집의 사이즈 정정 취소에서 복원 가격의 비교 자격이 달라짐|
 |9. 재수집과 재발행|같은 금액의 새 관측은 별도 기록. 이미 접수한 차액은 발행 대상에서 제외|
 |10. 취소 후 판매가 도착|승인 취소 후 도착한 판매가와 최신 구매가만 비교|
 
-## 전체 구조
-
-```mermaid
-flowchart LR
-    B[구매 기준가와 할인 목록] -->|최대 할인 적용| C
-    V[판매가] --> C
-    C[수집 · 품목 식별] -->|교체 요청| R[교체]
-    R -->|가격 반영| M[시장]
-    R -->|수집 번호와 차수 확인| C
-    R -->|확정 또는 취소| M
-    M -->|양수 차액 저장| P[(차액 이력)]
-    P -->|미접수 차액| A[회원별 견적]
-    B -->|최신 구매 조건| Q[회원별 원가 재계산]
-    A -->|당시 판매가와 요청 시 할인 한도| Q
-    Q --> N[알림 판정]
-    S[현재 회원 설정] --> N
-    N -->|전달 대상만| D[(전달 대기)]
-    D --> T[모의 전송]
-```
+## 업무 경계
 
 각 경계는 별도 H2 데이터베이스를 사용합니다. 시장은 차액을 기록하고 [중계 코드](demo/src/main/java/demo/ProfitRelay.java)가 차액 번호와 선별가·판매가를 개인화에 넘깁니다. 두 저장소를 묶는 전역 트랜잭션은 없습니다.
-
-## 업무 경계
 
 [수집](price-comparison/collection-service/README.md) · [교체](price-comparison/replacement-service/README.md) · [시장](price-comparison/market-service/README.md) · [회원별 알림](personalized-profit/notification-service/README.md)
 

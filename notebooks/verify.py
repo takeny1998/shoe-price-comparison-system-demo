@@ -44,34 +44,49 @@ fresh, = [r for r in history if r["id"] != approved["id"]]
 assert fresh["amountWon"] == 50000 and fresh["sellingUpdateId"] == approved["sellingUpdateId"]
 assert fresh["buyingUpdateId"] != approved["buyingUpdateId"]
 
-_, waiting, opposite = responses["cross-sale"]
-_, undone = responses["cross-cancel"]
-assert waiting["replacementId"] == undone["replacementId"]
-assert undone["status"] == "CANCELLED" and undone["activePrice"] is None
-prior, = opposite["history"]
-assert prior["amountWon"] == 50000 and undone["history"] == [prior]
-batches, reviewed, delivery = responses["cross-result"]
-assert len(batches) == 1 and batches[0]["opportunity"]["id"] == prior["id"]
-assert {r["request"]["memberId"] for r in reviewed} == {"A", "B"}
-for row in reviewed:
-    n = row["notification"]
-    assert n["quote"]["netCostWon"] == 120000 and n["quote"]["profitWon"] == 30000
-    assert n["decision"] == "BELOW_MINIMUM"
-assert delivery["attempts"] == []
+def verify_members(rows, delivery, spread, expected):
+    assert len(rows) == len(expected)
+    assert {row["request"]["memberId"] for row in rows} == set(expected)
+    recipients = []
+    for row in rows:
+        request, result = row["request"], row["notification"]
+        member = request["memberId"]
+        assert request["opportunity"]["id"] == spread["id"]
+        quote = result["quote"]
+        actual = (quote["netCostWon"], quote["profitWon"], result["minimumProfitWon"], result["decision"])
+        assert actual == expected[member], (member, actual)
+        if result["decision"] == "ELIGIBLE":
+            recipients.append(dict(memberId=member, opportunityId=spread["id"]))
+    assert delivery["sent"] == recipients
+    assert len(delivery["attempts"]) == len(recipients)
 
-_, _, _, plain, skipped = responses["screen"]
-assert plain["history"] == [] and skipped == []
-selected, = responses["select"][0]["history"]
-assert selected["buyingWon"] == 104000 and selected["amountWon"] == 16000
-submissions, evaluated, sent = responses["personal"]
-assert len(submissions) == 1 and submissions[0]["opportunity"]["id"] == selected["id"]
-assert len(evaluated) == 2
-personal = {r["request"]["memberId"]: r["notification"] for r in evaluated}
-assert {k: n["minimumProfitWon"] for k, n in personal.items()} == {"A": 5000, "B": 60000}
-for member, cost, profit, decision in [("A", 115000, 5000, "ELIGIBLE"), ("B", 120000, 0, "NO_PROFIT")]:
-    n = personal[member]
-    assert (n["quote"]["netCostWon"], n["quote"]["profitWon"], n["decision"]) == (cost, profit, decision)
-assert sent["sent"] == [{"memberId": "A", "opportunityId": selected["id"]}]
+
+first = responses["cross-sale"] + responses["cross-cancel"] + responses["cross-result"]
+for sequence, price, decision in [(first, 120000, "BELOW_MINIMUM"), (responses["cross-again"], 100000, "ELIGIBLE")]:
+    _, waiting, opposite, latest, undone, batches, reviewed, delivery = sequence
+    assert latest != waiting["collectionId"]
+    assert waiting["replacementId"] == undone["replacementId"]
+    assert undone["status"] == "CANCELLED" and undone["activePrice"] is None
+    prior, = opposite["history"]
+    assert (prior["sellingWon"], prior["buyingWon"], prior["amountWon"]) == (150000, 100000, 50000)
+    assert undone["history"] == [prior]
+    assert len(batches) == 1 and batches[0]["opportunity"]["id"] == prior["id"]
+    verify_members(reviewed, delivery, prior, {
+        "A": (price, 150000 - price, 50000, decision),
+        "B": (price, 150000 - price, 60000, "BELOW_MINIMUM"),
+    })
+
+both = responses["screen"] + responses["select"] + responses["personal"]
+for sequence, expected_a in [
+    (both, (115000, 5000, 5000, "ELIGIBLE")),
+    (responses["large-only"], (120000, 0, 5000, "NO_PROFIT")),
+]:
+    _, _, _, plain, skipped, market, submissions, evaluated, sent = sequence
+    assert plain["history"] == [] and skipped == []
+    selected, = market["history"]
+    assert (selected["sellingWon"], selected["buyingWon"], selected["amountWon"]) == (120000, 104000, 16000)
+    assert len(submissions) == 1 and submissions[0]["opportunity"]["id"] == selected["id"]
+    verify_members(evaluated, sent, selected, {"A": expected_a, "B": (120000, 0, 60000, "NO_PROFIT")})
 
 _, _, market, submissions = responses["both-members"]
 source, = market["history"]
@@ -157,4 +172,4 @@ for saved, executed in zip(original.cells, book.cells, strict=True):
 if args.refresh_preview:
     nbformat.validate(original)
     nbformat.write(original, path)
-print(f"새 커널에서 코드 셀 {len(responses)}개 실행 · 시나리오 10개 확인")
+print(f"새 커널에서 코드 셀 {len(responses)}개 실행 · 두 대표 사례와 추가 실험 확인")

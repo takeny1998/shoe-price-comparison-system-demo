@@ -2,6 +2,11 @@
 
 [노트북](../demo.ipynb) · [가격 변경과 알림 사이의 일관성](architecture.md) · [터미널 실행 기록](replay.md)
 
+## 무엇을 바꾸고 무엇을 비교하는가
+
+1. [외부 응답 대기 줄이기](../demo.ipynb#reuse)에서 판매가 한 건에 구매가 두 건을 넣는다. 차액 두 건이 같은 판매가 변경 번호를 가리킨다. [승인이 늦으면](../demo.ipynb#approval) 이미 기록한 차액과 최신 견적이 갈린다.
+2. [회원별 계산 줄이기](../demo.ipynb#members)에서 할인 없는 거래의 견적 요청이 0건인지 확인한다. 후보가 생기면 같은 가격에서도 A와 B의 수익이 달라진다. [B의 전달 예약만 거절하면](../demo.ipynb#split) B만 재평가한다.
+
 ## Jupyter
 
 JDK 21, Python 3.12에서 확인했다. 저장소 루트에서 실행한다. Maven Wrapper가 포함되어 있다.
@@ -17,7 +22,7 @@ python -m pip install -r notebooks/requirements.txt
 jupyter lab demo.ipynb
 ```
 
-첫 셀은 [Python 입출력 코드](../notebook_client.py)를 통해 Maven으로 실행 파일을 만들고 단계별 실험용 Java 프로세스를 연다. 별도 프로세스에서 `cases`를 실행해 A의 수익과 전달 결과를 먼저 표시한다. 이 실행은 단계별 실험 데이터를 바꾸지 않는다. 커널에서 `run`을 호출하면 [명령 처리기](../demo/src/main/java/demo/NotebookCommands.java)가 한 줄의 JSON을 받아 [시연 세션](../demo/src/main/java/demo/Notebook.java)에 전달한다. 출력의 `result`에 Java의 반환값이 들어 있다. 첫 셀을 다시 실행하면 이전 프로세스가 닫힌다.
+첫 셀은 [Python 입출력 코드](../notebook_client.py)를 통해 Maven으로 실행 파일을 만들고 단계별 실험용 Java 프로세스를 연다. 별도 프로세스에서 `cases`를 실행해 저장 가격 재사용과 두 회원의 수익·전달 결과를 먼저 표시한다. 이 실행은 단계별 실험 데이터를 바꾸지 않는다. 커널에서 `run`을 호출하면 [명령 처리기](../demo/src/main/java/demo/NotebookCommands.java)가 한 줄의 JSON을 받아 [시연 세션](../demo/src/main/java/demo/Notebook.java)에 전달한다. 출력의 `result`에 Java의 반환값이 들어 있다. 첫 셀을 다시 실행하면 이전 프로세스가 닫힌다.
 
 ## 입력과 상태
 
@@ -51,7 +56,7 @@ jupyter lab demo.ipynb
 java Demo.java cases
 ```
 
-[대표 사례](../README.md)는 각각 두 번씩 실행한다. 첫 사례는 최신 수집가만, 두 번째 사례는 제공하는 할인 목록만 바꾼다. 네 번의 모의 전달은 순서대로 없음, A, A, 없음이다.
+[대표 사례](../README.md)는 먼저 판매가를 한 번 저장해 두 차액을 만든다. 이어서 첫 사례는 최신 수집가만, 두 번째 사례는 제공하는 할인 목록만 바꾼다. 네 번의 모의 전달은 순서대로 없음, A, A, 없음이다.
 
 ### 다른 입력 실험
 

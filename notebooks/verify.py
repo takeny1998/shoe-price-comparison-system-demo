@@ -27,6 +27,17 @@ responses = {
     ]
     for cell in book.cells if cell.cell_type == "code"
 }
+_, stored_sale, first_buy, next_buy = responses["compare-stored"]
+assert stored_sale["history"] == []
+first_spread, = first_buy["history"]
+prices = next_buy["history"]
+assert len(prices) == 2 and first_spread in prices
+assert {r["sellingUpdateId"] for r in prices} == {first_spread["sellingUpdateId"]}
+assert len({r["buyingUpdateId"] for r in prices}) == 2
+assert {(r["sellingWon"], r["buyingWon"], r["amountWon"]) for r in prices} == {
+    (150000, 120000, 30000), (150000, 100000, 50000)
+}
+
 _, sale, held = responses["single-sale"]
 current, cancelled = responses["approve-new"]
 assert held["activePrice"] == 100000 and held["history"] == []
@@ -166,8 +177,12 @@ for saved, executed in zip(original.cells, book.cells, strict=True):
     ]
     assert lines, saved.id
     if saved.id == "open":
-        assert [line.split(" → ")[-1] for line in lines if line.startswith("A · ")] == [
-            "모의 전달 없음", "모의 전달 A", "모의 전달 A", "모의 전달 없음"
+        assert "판매가 변경 1건 · 구매가 변경 2건 · 차액 [30,000원, 50,000원]" in lines
+        assert [line for line in lines if line.startswith("A 수익 ")] == [
+            "A 수익 30,000원 · B 수익 30,000원 → 모의 전달 없음",
+            "A 수익 50,000원 · B 수익 50,000원 → 모의 전달 A",
+            "A 수익 5,000원 · B 수익 0원 → 모의 전달 A",
+            "A 수익 0원 · B 수익 0원 → 모의 전달 없음",
         ]
     preview = nbformat.v4.new_output("stream", name="stdout", text="\n".join(lines) + "\n")
     if args.refresh_preview:

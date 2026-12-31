@@ -13,7 +13,19 @@ import java.util.Locale;
 
 final class IntegratedWalkthrough {
     static void runCases(PrintStream out) {
-        out.println("1. 가격 반영 취소 · 구매가 100,000원 승인 보류 → 판매가 150,000원 승인");
+        out.println("1. 저장한 판매가로 구매가가 바뀔 때마다 비교");
+        try (Notebook book = new Notebook(false)) {
+            book.observe(TradeType.SELLING, 150000, false);
+            book.observe(TradeType.BUYING, 120000, false);
+            var history = book.observe(TradeType.BUYING, 100000, false).history();
+            out.printf("판매가 변경 %d건 · 구매가 변경 %d건 · 차액 %s%n",
+                    history.stream().map(Notebook.Spread::sellingUpdateId).distinct().count(),
+                    history.stream().map(Notebook.Spread::buyingUpdateId).distinct().count(),
+                    history.stream().map(Notebook.Spread::amountWon).sorted()
+                            .map(amount -> String.format(Locale.KOREA, "%,d원", amount)).toList());
+        }
+
+        out.println("가격 반영 취소 · 구매가 100,000원 승인 보류 → 판매가 150,000원 승인");
         for (long latest : List.of(120000L, 100000L)) {
             try (Notebook book = new Notebook(false)) {
                 var held = book.observe(TradeType.BUYING, 100000, true);
@@ -52,18 +64,21 @@ final class IntegratedWalkthrough {
 
     private static void printCaseResult(Notebook book, long baseWon, PrintStream out) {
         book.request();
+        var profits = new java.util.StringJoiner(" · ");
         for (Evaluation row : book.evaluate()) {
             var notification = row.notification();
             if (notification.quote() instanceof Quote.Calculated quote) {
+                profits.add(String.format(Locale.KOREA, "%s 수익 %,d원", row.request().memberId(), quote.profitWon()));
                 out.printf(Locale.KOREA, "%s · 할인 한도 %,d원 · 적용 %,d원 · 수익 %,d원 · 기준 %,d원%n",
                         row.request().memberId(), row.request().discountWon(), baseWon - quote.netCostWon(),
                         quote.profitWon(), notification.minimumProfitWon());
             } else {
+                profits.add(row.request().memberId() + " 견적 거절");
                 out.printf("%s · 견적 거절%n", row.request().memberId());
             }
         }
         var recipients = book.deliver().sent().stream().map(QuoteRequest.Key::memberId).toList();
-        out.println("모의 전달 " + (recipients.isEmpty() ? "없음" : String.join(", ", recipients)));
+        out.println(profits + " → 모의 전달 " + (recipients.isEmpty() ? "없음" : String.join(", ", recipients)));
     }
 
     static void run(String[] args, PrintStream out) {

@@ -5,23 +5,27 @@ import demo.collection.container.CollectionConfiguration;
 import demo.common.messaging.MemoryMessageBus;
 import demo.common.messaging.MessageBus;
 import demo.market.application.outbox.scheduler.comparison.ComparisonOutboxHelper;
+import demo.market.application.ports.input.ProfitPublication;
 import demo.market.application.ports.input.handler.query.ItemQueryHandler;
 import demo.market.application.ports.input.handler.query.ProfitQueryHandler;
 import demo.market.container.MarketConfiguration;
 import demo.outbox.OutboxScheduler;
 import demo.replacement.application.ports.input.service.ReplacementApplicationService;
 import demo.replacement.container.ReplacementConfiguration;
+
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
-import java.time.Clock;
-import java.util.ArrayList;
-import java.util.List;
+
 import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.List;
 
 public class DemoConfiguration {
     public DemoRuntime start(final Clock clock) {
@@ -36,7 +40,8 @@ public class DemoConfiguration {
                     startContext(MarketConfiguration.class, clock, bus, contexts);
             return new DemoRuntime(collection.getBean(CollectionApplicationService.class),
                     replacement.getBean(ReplacementApplicationService.class),
-                    market.getBean(ItemQueryHandler.class), market.getBean(ProfitQueryHandler.class), bus,
+                    market.getBean(ItemQueryHandler.class), market.getBean(ProfitQueryHandler.class),
+                    market.getBean(ProfitPublication.class), bus,
                     market.getBean(ComparisonOutboxHelper.class),
                     List.of(collection.getBean("collectionReplacementOutbound", OutboxScheduler.class),
                             replacement.getBean("replacementMarketOutbound", OutboxScheduler.class),
@@ -48,6 +53,7 @@ public class DemoConfiguration {
             for (final ConfigurableApplicationContext context : contexts.reversed()) {
                 context.close();
             }
+
             throw failure;
         }
     }

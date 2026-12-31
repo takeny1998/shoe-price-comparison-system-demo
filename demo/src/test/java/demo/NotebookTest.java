@@ -1,0 +1,266 @@
+package demo;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import demo.common.domain.valueobject.TradeType;
+import demo.personal.application.ports.input.PendingQuotes.Evaluation;
+import demo.personal.application.ports.input.QuoteRequestHandler.Submission;
+import demo.personal.domain.NotificationDecision;
+import demo.personal.domain.Quote;
+import demo.personal.domain.PurchaseOffer;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+class NotebookTest {
+    @Test
+    void lateRejectionPreservesOnlyTheApprovedSpreadAndReusesTheSale() {
+        try (Notebook book = new Notebook(false)) {
+            book.observe(TradeType.SELLING, 150000, false);
+            var held = book.observe(TradeType.BUYING, 100000, true);
+            assertTrue(held.history().isEmpty());
+            var latest = book.observe(TradeType.BUYING, 120000, false);
+            var cancelled = book.resume();
+            assertEquals(held.replacementId(), cancelled.replacementId());
+            assertEquals("CANCELLED", cancelled.status());
+            assertEquals(120000L, cancelled.activePrice());
+            assertEquals(latest.history(), cancelled.history());
+            assertEquals(1, cancelled.history().size());
+            var first = cancelled.history().getFirst();
+            assertEquals(30000, first.amountWon());
+            var published = book.request();
+            assertEquals(1, published.size());
+            assertEquals(first.id().toString(), published.getFirst().opportunity().id());
+            var updated = book.observe(TradeType.BUYING, 100000, false);
+            assertEquals(2, updated.history().size());
+            var second = updated.history().stream().filter(s -> !s.id().equals(first.id())).findFirst().orElseThrow();
+            assertEquals(50000, second.amountWon());
+            assertEquals(first.sellingUpdateId(), second.sellingUpdateId());
+            assertNotEquals(first.buyingUpdateId(), second.buyingUpdateId());
+        }
+    }
+
+    @Test
+    void failedReservationRollsBackOnlyBAndRetrySkipsA() {
+        try (Notebook book = new Notebook(false)) {
+            book.observe(TradeType.SELLING, 165000, false);
+            book.observe(TradeType.BUYING, 100000, false);
+            String id = book.request().getFirst().opportunity().id();
+            var a = new Notebook.MemberProgress(id, "A", true, "ELIGIBLE", true);
+            var b = new Notebook.MemberProgress(id, "B", false, null, false);
+            assertEquals(List.of(a, b), book.failReservationForB());
+            assertEquals(List.of(a, b), book.progress());
+            var retry = book.evaluate();
+            assertEquals(1, retry.size());
+            assertEquals("B", retry.getFirst().request().memberId());
+            assertEquals(List.of(a, new Notebook.MemberProgress(id, "B", true, "ELIGIBLE", true)),
+                    book.progress());
+            assertTrue(book.evaluate().isEmpty());
+            assertEquals(List.of("회원 A 모의 전달 완료", "회원 B 모의 전달 완료"), book.deliver().attempts());
+            assertTrue(book.progress().stream().noneMatch(Notebook.MemberProgress::awaitingDelivery));
+            assertTrue(book.deliver().sent().isEmpty());
+        }
+    }
+
+    @Test
+    void INV_13_같은_금액의_새_차액은_각각_전달하고_이미_접수한_차액은_다시_보내지_않는다() {
+        try (Notebook book = new Notebook(false)) {
+            assertTrue(book.observe(TradeType.SELLING, 150000, false).history().isEmpty());
+            assertTrue(book.observe(TradeType.BUYING, 150000, false).history().isEmpty());
+            assertTrue(book.request().isEmpty());
+            book.observe(TradeType.BUYING, 100000, false);
+            List<Notebook.Spread> history = book.observe(TradeType.BUYING, 100000, false).history();
+            Set<String> ids =
+                    history.stream().map(row -> row.id().toString()).collect(Collectors.toSet());
+            assertEquals(2, ids.size());
+            assertEquals(history.getFirst().sellingUpdateId(), history.getLast().sellingUpdateId());
+            assertNotEquals(
+                    history.getFirst().buyingUpdateId(), history.getLast().buyingUpdateId());
+
+            List<Submission> accepted = book.request();
+            assertEquals(
+                    ids,
+                    accepted.stream().map(s -> s.opportunity().id()).collect(Collectors.toSet()));
+            assertTrue(book.request().isEmpty());
+            assertEquals(4, book.evaluate().size());
+            assertTrue(book.evaluate().isEmpty());
+            assertEquals(2, book.deliver().sent().size());
+            assertTrue(book.deliver().attempts().isEmpty());
+        }
+    }
+
+    @Test
+    void INV_10_저장된_가격과_최초_할인을_유지하고_현재_설정으로_판정한다() {
+        try (Notebook book = new Notebook(false)) {
+            book.observe(TradeType.SELLING, 150000, false);
+            Notebook.Spread spread =
+                    book.buy(new PurchaseOffer(100000, List.of(5000L)), false).history().getFirst();
+            book.request();
+            book.settings(0, 60000, true);
+            Evaluation a =
+                    book.evaluate().stream()
+                            .filter(e -> e.request().memberId().equals("A"))
+                            .findFirst()
+                            .orElseThrow();
+            assertEquals(spread.id().toString(), a.request().key().opportunityId());
+            assertEquals(
+                    55000,
+                    assertInstanceOf(Quote.Calculated.class, a.notification().quote()).profitWon());
+            assertEquals(NotificationDecision.BELOW_MINIMUM, a.notification().decision());
+            assertTrue(book.deliver().attempts().isEmpty());
+        }
+    }
+
+    @Test
+    void INV_7_늦은_거절_후_유지된_새_가격만_회원별_계산에_사용한다() {
+        try (Notebook book = new Notebook(false)) {
+            Notebook.PriceChange first = book.observe(TradeType.BUYING, 100000, true);
+            book.observe(TradeType.BUYING, 120000, false);
+            Notebook.PriceChange cancelled = book.resume();
+            assertEquals(first.replacementId(), cancelled.replacementId());
+            assertEquals("CANCELLED", cancelled.status());
+            assertEquals(120000, cancelled.activePrice());
+            book.observe(TradeType.SELLING, 150000, false);
+            List<Submission> submissions = book.request();
+            assertEquals(1, submissions.size());
+            assertEquals(120000, submissions.getFirst().opportunity().buyingWon());
+            assertEquals(30000, submissions.getFirst().opportunity().spreadWon());
+        }
+    }
+
+    @Test
+    void INV_12_실패한_A만_다시_전달한다() {
+        try (Notebook book = new Notebook(true)) {
+            book.observe(TradeType.SELLING, 165000, false);
+            book.observe(TradeType.BUYING, 100000, false);
+            book.request();
+            book.evaluate();
+            assertEquals(List.of("회원 A 모의 전달 실패", "회원 B 모의 전달 완료"), book.deliver().attempts());
+            assertEquals(List.of("회원 A 모의 전달 완료"), book.deliver().attempts());
+            assertTrue(book.deliver().attempts().isEmpty());
+        }
+    }
+
+    @Test
+    void restoredPriceFromAnOlderCollectionCannotReachMemberQuotes() {
+        try (Notebook notebook = new Notebook(false)) {
+            notebook.observe(TradeType.BUYING, 100000, false);
+            var increase = notebook.observe(TradeType.BUYING, 160000, true);
+            notebook.collectOnly(160000);
+            var cancelled = notebook.resume();
+            assertEquals(increase.replacementId(), cancelled.replacementId());
+            assertEquals("CANCELLED", cancelled.status());
+            assertEquals(100000L, cancelled.activePrice());
+            assertTrue(notebook.observe(TradeType.SELLING, 150000, false).history().isEmpty());
+            assertTrue(notebook.request().isEmpty());
+            assertTrue(notebook.evaluate().isEmpty());
+            notebook.observe(TradeType.BUYING, 100000, false);
+            assertEquals(2, notebook.request().getFirst().requests().size());
+        }
+    }
+
+    @Test
+    void cancellingOnlyAnIdentificationCorrectionKeepsTheOriginalCollectionEligible() {
+        try (Notebook notebook = new Notebook(false)) {
+            var original = notebook.observe(TradeType.BUYING, 100000, false);
+            var correction = notebook.holdCorrection(original.collectionId());
+            assertNull(correction.activePrice());
+            assertNotEquals(original.replacementId(), correction.replacementId());
+            notebook.collectOnly(160000);
+            var cancelled = notebook.resume();
+            assertEquals(original.collectionId(), cancelled.collectionId());
+            assertEquals("CANCELLED", cancelled.status());
+            assertEquals(100000L, cancelled.activePrice());
+            var spread = notebook.observe(TradeType.SELLING, 150000, false).history().getFirst();
+            assertEquals(50000, spread.amountWon());
+            assertEquals(spread.id().toString(), notebook.request().getFirst().opportunity().id());
+        }
+    }
+
+    @Test
+    void oppositeApprovalCanCreateASpreadBeforeThePendingPurchaseIsCancelled() {
+        try (Notebook book = new Notebook(false)) {
+            var held = book.observe(TradeType.BUYING, 100000, true);
+            var sale = book.observe(TradeType.SELLING, 150000, false);
+            assertEquals(50000, sale.history().getFirst().amountWon());
+            book.collectOnly(120000);
+            var cancelled = book.resume();
+            assertEquals(held.replacementId(), cancelled.replacementId());
+            assertEquals("CANCELLED", cancelled.status());
+            assertNull(cancelled.activePrice());
+            assertEquals(sale.history(), cancelled.history());
+            var batch = book.request().getFirst();
+            assertEquals(sale.history().getFirst().id().toString(), batch.opportunity().id());
+            var evaluated = book.evaluate();
+            assertEquals(2, evaluated.size());
+            for (var row : evaluated) {
+                var quote = assertInstanceOf(Quote.Calculated.class, row.notification().quote());
+                assertEquals(120000, quote.netCostWon());
+                assertEquals(30000, quote.profitWon());
+                assertEquals(NotificationDecision.BELOW_MINIMUM, row.notification().decision());
+            }
+            assertTrue(book.deliver().sent().isEmpty());
+        }
+    }
+
+    @Test
+    void benefitsCanCreateACandidateEvenWithEqualStickerPrices() {
+        try (Notebook book = new Notebook(false)) {
+            book.settings(5000, 5000, true);
+            book.observe(TradeType.SELLING, 120000, false);
+            book.observe(TradeType.BUYING, 120000, false);
+            assertTrue(book.request().isEmpty());
+            var selected = book.buy(new PurchaseOffer(120000, List.of(5000L, 16000L)), false);
+            var offer = selected.history().getFirst();
+            assertEquals(104000, offer.buyingWon());
+            assertEquals(16000, offer.amountWon());
+            var batch = book.request().getFirst();
+            assertEquals(offer.id().toString(), batch.opportunity().id());
+            assertEquals(2, batch.requests().size());
+            var result = book.evaluate();
+            assertEquals(NotificationDecision.ELIGIBLE, result.getFirst().notification().decision());
+            assertEquals(NotificationDecision.NO_PROFIT, result.getLast().notification().decision());
+            assertEquals(5000, assertInstanceOf(Quote.Calculated.class,
+                    result.getFirst().notification().quote()).profitWon());
+            assertEquals(List.of("회원 A 모의 전달 완료"), book.deliver().attempts());
+            assertTrue(book.request().isEmpty());
+            assertTrue(book.evaluate().isEmpty());
+        }
+    }
+
+    @Test
+    void pendingRequestUsesCurrentOffersWithinTheOriginalLimit() {
+        try (Notebook book = new Notebook(false)) {
+            book.observe(TradeType.SELLING, 120000, false);
+            book.buy(new PurchaseOffer(120000, List.of(16000L, 5000L)), false);
+            var batch = book.request().getFirst();
+            assertEquals(104000, batch.opportunity().buyingWon());
+            book.settings(0, 3000, true);
+            book.buy(new PurchaseOffer(119000, List.of(2000L, 9000L)), false);
+            var result = book.evaluate().getFirst();
+            assertEquals(batch.opportunity().id(), result.request().opportunity().id());
+            var quote = assertInstanceOf(Quote.Calculated.class, result.notification().quote());
+            assertEquals(117000, quote.netCostWon());
+            assertEquals(3000, quote.profitWon());
+            assertEquals(NotificationDecision.ELIGIBLE, result.notification().decision());
+            assertTrue(book.evaluate().isEmpty());
+        }
+    }
+
+    @Test
+    void malformedBenefitsDoNotChangeMarketPrices() throws Exception {
+        try (NotebookCommands commands = new NotebookCommands()) {
+            commands.reply("{\"action\":\"reset\"}");
+            for (String invalid : List.of("[true]", "[0]", "[120000]", "[-1]", "[1.5]", "null", "{}")) {
+                String response = commands.reply("""
+                        {"action":"buy","price":120000,"discounts":%s}
+                        """.formatted(invalid));
+                assertTrue(response.contains("\"error\""), response);
+            }
+            assertTrue(commands.reply("{\"action\":\"sell\",\"price\":150000}").contains("\"history\":[]"));
+        }
+    }
+}

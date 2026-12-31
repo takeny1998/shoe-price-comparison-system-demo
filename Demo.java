@@ -2,21 +2,30 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Scanner;
-import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
-// 저장소 루트에서 java Demo.java로 실행한다. 두 예제는 별도 JVM에서 시작한다.
+// 저장소 루트에서 java Demo.java로 실행한다. 하나의 실행 파일에서 웹과 터미널 시연을 제공한다.
 class Demo {
     private static final Scanner input = new Scanner(System.in);
-    private static final Set<String> built = new HashSet<>();
+    private static boolean built;
 
     public static void main(String[] args) throws Exception {
         if (Runtime.version().feature() < 21) {
             System.err.println("JDK 21 이상으로 실행해 주세요.");
             System.exit(1);
+        }
+        if (args.length == 1 && args[0].equals("tour")) {
+            System.out.println("1/4  구매가가 10만 원에서 12만 원으로 바뀐 뒤 첫 번째 요청을 취소합니다.");
+            run(List.of("late", "100000", "120000", "150000"));
+            System.out.println("\n2/4  같은 두 가격을 수집하고, 이번에는 두 번째 요청을 취소합니다.");
+            run(List.of("restore", "100000", "120000", "150000"));
+            System.out.println("\n3/4  A만 5천 원 할인받습니다. 최소 수익은 A가 5만 원, B가 6만 원입니다.");
+            run(List.of("member", "5000", "60000", "0", "0"));
+            System.out.println("\n4/4  A가 견적을 기다리며 할인을 없애고 최소 수익을 6만 원으로 올립니다.");
+            run(List.of("member", "5000", "60000", "0", "3"));
+            return;
         }
         String choice;
         if (args.length == 0) {
@@ -36,17 +45,19 @@ class Demo {
     }
 
     private static String chooseExperiment() {
-        System.out.print("""
+        System.out.print(
+                """
 
                 ── 다시 실험하기 · 매번 새 데이터로 시작합니다 ──
                 가격 도착   5 구매가 먼저    8 판매가 먼저    6 구매가 만료
                 가격 변경   9 구매시장 추가  11 같은 시장의 구매가 변경과 이력
                 승인 순서   2 순서대로       1 첫 승인 지연   3 이전 가격 복원
                 260 → 265   4 정정 후 판매가 도착    12 정정 전 판매가 도착
-                회원 알림   7 회원 설정 변경         10 같은 가격으로 수익 비교
+                회원 알림   7 회원 설정 변경         10 차액부터 회원별 알림까지
 
                 Enter  새 구매가만 바꾸기 (처음 10만 원 · 판매 15만 원)    0 종료
-                번호를 고르세요 >\s""");
+                번호를 고르세요 >\s\
+                """);
         return input.hasNextLine() ? input.nextLine().strip() : "0";
     }
 
@@ -57,12 +68,11 @@ class Demo {
             return;
         }
         if (choice.equals("10")) {
-            System.out.println("같은 두 가격으로 가격비교와 회원별 계산을 각각 실행합니다. Enter는 기본값입니다.");
-            String buying = ask("구매가", "110000", Input.PRICE);
+            System.out.println("최대 할인으로 후보를 고르고 회원별로 수익을 다시 계산합니다. Enter는 기본값입니다.");
+            String buying = ask("구매 기준가", "110000", Input.PRICE);
             String selling = ask("판매가", "155000", Input.PRICE);
-            run(List.of("price", buying, selling));
-            System.out.println("회원별 계산 · A만 5천 원 할인, C는 미구독");
-            run(List.of("member", "5000", "60000", "0", "0", buying, selling));
+            System.out.println();
+            run(List.of("integrated", buying, selling));
             return;
         }
         String mode;
@@ -84,12 +94,16 @@ class Demo {
             }
         }
         System.out.println("Enter를 누르면 대괄호 안의 값을 사용합니다. 금액은 원 단위입니다.");
-        var command = new ArrayList<>(List.of(mode));
+        ArrayList<String> command = new ArrayList<>(List.of(mode));
         if (mode.equals("member")) {
             command.add(ask("회원 A 할인", "5000", Input.AMOUNT));
             command.add(ask("회원 B 최소 수익", "60000", Input.AMOUNT));
             command.add(ask("회원 C 구독 (1 켜기 / 0 끄기)", "0", Input.SUBSCRIPTION));
-            command.add(ask("회원 A 상황 (0 정상 / 1 첫 전달 실패 / 2 구독 해제 / 3 할인과 최소 수익 변경)", "0", Input.SCENARIO));
+            command.add(
+                    ask(
+                            "회원 A 상황 (0 정상 / 1 첫 전달 실패 / 2 구독 해제 / 3 할인과 최소 수익 변경)",
+                            "0",
+                            Input.SCENARIO));
         } else {
             command.add(ask("구매가", "100000", Input.PRICE));
             if (mode.equals("markets")) {
@@ -131,20 +145,18 @@ class Demo {
     }
 
     private static void run(List<String> arguments) throws IOException, InterruptedException {
-        boolean personal = arguments.getFirst().equals("member");
-        String project = personal ? "personalized-profit" : "price-comparison";
-        String jar = personal ? "personalized-profit.jar" : "price-comparison-demo-1.0.0-SNAPSHOT.jar";
-        if (built.add(project)) {
-            String name = personal ? "개인화" : "가격비교";
+        if (!built) {
+            built = true;
+            String name = "통합 데모";
             System.out.printf("%s 준비 중 · 첫 실행에는 Maven과 의존성을 내려받습니다.%n", name);
-            var build = new ArrayList<>(java.io.File.separatorChar == '\\'
+            ArrayList<String> build = new ArrayList<>(java.io.File.separatorChar == '\\'
                     ? List.of("cmd", "/c", "mvnw.cmd") : List.of("sh", "mvnw"));
-            build.addAll(List.of("-q", "-B", "-ntp", "-f", project + "/pom.xml",
+            build.addAll(List.of("-q", "-B", "-ntp", "-pl", "demo", "-am",
                     "clean", "package", "-Dmaven.test.skip=true"));
-            var builder = new ProcessBuilder(build);
+            ProcessBuilder builder = new ProcessBuilder(build);
             builder.environment().put("JAVA_HOME", System.getProperty("java.home"));
             long started = System.nanoTime();
-            var process = builder.inheritIO().start();
+            Process process = builder.inheritIO().start();
             while (!process.waitFor(15, TimeUnit.SECONDS)) {
                 long seconds = TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - started);
                 System.out.printf("%s 빌드 대기 %d초 · 준비가 끝나면 자동으로 실행합니다.%n", name, seconds);
@@ -156,9 +168,13 @@ class Demo {
                 System.exit(exit);
             }
         }
-        var command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-                "-Djava.util.logging.config.file=docs/demo-logging.properties",
-                "-jar", project + "/demo/target/" + jar));
+        ArrayList<String> command =
+                new ArrayList<>(
+                        List.of(
+                                Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                                "-Djava.util.logging.config.file=docs/demo-logging.properties",
+                                "-jar",
+                                "demo/target/demo.jar"));
         command.addAll(arguments);
         int exit = new ProcessBuilder(command).inheritIO().start().waitFor();
         if (exit != 0) System.exit(exit);

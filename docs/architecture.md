@@ -1,6 +1,6 @@
 # 가격 변경과 알림 사이의 일관성
 
-[업무 규칙](requirements.md) · [시나리오](demo.md) · [후속 가격 보호 시험](../demo/src/test/java/demo/NotebookTest.java#L22-L46) · [회원별 저장 시험](../demo/src/test/java/demo/NotebookTest.java#L49-L68)
+[업무 규칙](requirements.md) · [시나리오](demo.md) · [후속 가격 보호 시험](../demo/src/test/java/demo/NotebookTest.java#L22-L54) · [회원별 저장 시험](../demo/src/test/java/demo/NotebookTest.java#L56-L83)
 
 ## 두 가지 비용을 어디에서 줄였는가
 
@@ -19,8 +19,8 @@
 
 |승인 대기 중에 일어난 일|거절 뒤 시장 상태|확인할 근거|
 |---|---|---|
-|새 구매가 12만 원이 시장에 반영되고 승인됨|이미 다른 변경이 쓴 12만 원을 보존한다.|[변경 번호 대조](../price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java#L108-L131) · [후속 가격 시험](../demo/src/test/java/demo/NotebookTest.java#L22-L46)|
-|판매가 15만 원이 먼저 승인되고 새 구매가 12만 원은 수집만 됨|10만 원의 반영을 취소해 현재 구매가는 없다. 기록한 차액 5만 원은 남는다.|[같은 차액 번호로 최신 구매가를 적용하는 시험](../demo/src/test/java/demo/NotebookTest.java#L186-L223)|
+|새 구매가 12만 원이 시장에 반영되고 승인됨|이미 다른 변경이 쓴 12만 원을 보존한다.|[변경 번호 대조](../price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java#L108-L131) · [후속 가격 시험](../demo/src/test/java/demo/NotebookTest.java#L22-L54)|
+|판매가 15만 원이 먼저 승인되고 새 구매가 12만 원은 수집만 됨|10만 원의 반영을 취소해 현재 구매가는 없다. 기록한 차액 5만 원은 남는다.|[같은 차액 번호로 최신 구매가를 적용하는 시험](../demo/src/test/java/demo/NotebookTest.java#L200-L237)|
 
 두 번째 경우에는 최신 구매가로 수익을 3만 원으로 다시 계산한다. 최소 수익이 각각 5만 원과 6만 원인 두 회원 모두 알림을 받지 않는다. [교체 요청의 승인과 취소 과정](../price-comparison/replacement-service/README.md)
 

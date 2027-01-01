@@ -8,11 +8,11 @@
 |5천 원과 1만 6천 원 할인|10만 4천 원|A는 5천 원, B는 0원|
 |1만 6천 원 할인만 제공|10만 4천 원|두 회원 모두 0원|
 
-A의 한도는 5천 원이고 B는 할인을 쓸 수 없다. 선별가에서 할인을 또 빼면 수익이 부풀려진다. 그래서 [시장](../price-comparison/market-service/README.md)이 기록한 판매가는 유지하되 **최신 구매 기준가**에서 요청 당시 한도 안의 할인 하나만 뺀다. [노트북 2절](../demo.ipynb#members) · [두 할인 목록 시험](../demo/src/test/java/demo/NotebookTest.java#L225-L262)
+A의 한도는 5천 원이고 B는 할인을 쓸 수 없다. 선별가에서 할인을 또 빼면 수익이 부풀려진다. 그래서 [시장](../price-comparison/market-service/README.md)이 기록한 판매가는 유지하되 **최신 구매 기준가**에서 요청 당시 한도 안의 할인 하나만 뺀다. [노트북 2절](../demo.ipynb#members) · [두 할인 목록 시험](../demo/src/test/java/demo/NotebookTest.java#L239-L276)
 
 ## 저장도 회원별로 나누는 이유
 
-한 회원의 전달 예약 실패로 다른 회원의 판정까지 사라지면 이미 마친 일도 반복해야 한다. 판정과 예약, 견적 완료를 같은 회원 단위로 저장한다. [B만 실패시키는 실험](../demo.ipynb#split)에서 A의 예약은 남고 B만 재평가된다. [실패 직후와 재시도 시험](../demo/src/test/java/demo/NotebookTest.java#L49-L68)
+한 회원의 전달 예약 실패로 다른 회원의 판정까지 사라지면 이미 마친 일도 반복해야 한다. 판정과 예약, 견적 완료를 같은 회원 단위로 저장한다. [B만 실패시키는 실험](../demo.ipynb#split)에서 A의 예약은 남고 B만 재평가된다. [실패 직후와 재시도 시험](../demo/src/test/java/demo/NotebookTest.java#L56-L83)
 
 ## 개인화만 따로 실행하기
 

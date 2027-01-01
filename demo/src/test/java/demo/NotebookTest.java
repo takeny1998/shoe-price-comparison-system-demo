@@ -20,49 +20,63 @@ import java.util.stream.Collectors;
 
 class NotebookTest {
     @Test
-    void lateRejectionPreservesOnlyTheApprovedSpreadAndReusesTheSale() {
+    void INV_7_이전_구매가만_취소하고_승인된_구매가와_차액을_유지한다() {
         try (Notebook book = new Notebook(false)) {
-            book.observe(TradeType.SELLING, 150000, false);
-            var held = book.observe(TradeType.BUYING, 100000, true);
-            assertTrue(held.history().isEmpty());
-            var latest = book.observe(TradeType.BUYING, 120000, false);
+            book.observe(TradeType.SELLING, 150_000, false);
+            var pending = book.observe(TradeType.BUYING, 100_000, true);
+            assertEquals("UPDATED", pending.status());
+            assertEquals(100_000L, pending.activePrice());
+            assertTrue(pending.history().isEmpty());
+
+            var approved = book.observe(TradeType.BUYING, 120_000, false);
+            assertEquals("APPROVED", approved.status());
+            assertEquals(1, approved.history().size());
+            var first = approved.history().getFirst();
+            assertEquals(30_000, first.amountWon());
+
             var cancelled = book.resume();
-            assertEquals(held.replacementId(), cancelled.replacementId());
+            assertEquals(pending.replacementId(), cancelled.replacementId());
             assertEquals("CANCELLED", cancelled.status());
-            assertEquals(120000L, cancelled.activePrice());
-            assertEquals(latest.history(), cancelled.history());
-            assertEquals(1, cancelled.history().size());
-            var first = cancelled.history().getFirst();
-            assertEquals(30000, first.amountWon());
+            assertEquals(List.of("요청한 수집이 현재 수집이 아닙니다."), cancelled.reasons());
+            assertEquals(120_000L, cancelled.activePrice());
+            assertEquals(approved.history(), cancelled.history());
             var published = book.request();
             assertEquals(1, published.size());
             assertEquals(first.id().toString(), published.getFirst().opportunity().id());
-            var updated = book.observe(TradeType.BUYING, 100000, false);
+
+            var updated = book.observe(TradeType.BUYING, 100_000, false);
             assertEquals(2, updated.history().size());
             var second = updated.history().stream().filter(s -> !s.id().equals(first.id())).findFirst().orElseThrow();
-            assertEquals(50000, second.amountWon());
+            assertEquals(50_000, second.amountWon());
             assertEquals(first.sellingUpdateId(), second.sellingUpdateId());
             assertNotEquals(first.buyingUpdateId(), second.buyingUpdateId());
         }
     }
 
     @Test
-    void failedReservationRollsBackOnlyBAndRetrySkipsA() {
+    void INV_12_B의_전달_예약_저장에_실패하면_A의_판정과_예약을_유지하고_B만_재평가한다() {
         try (Notebook book = new Notebook(false)) {
-            book.observe(TradeType.SELLING, 165000, false);
-            book.observe(TradeType.BUYING, 100000, false);
+            book.observe(TradeType.SELLING, 165_000, false);
+            book.observe(TradeType.BUYING, 100_000, false);
             String id = book.request().getFirst().opportunity().id();
-            var a = new Notebook.MemberProgress(id, "A", true, "ELIGIBLE", true);
-            var b = new Notebook.MemberProgress(id, "B", false, null, false);
-            assertEquals(List.of(a, b), book.failReservationForB());
-            assertEquals(List.of(a, b), book.progress());
+            var pendingA = new Notebook.MemberProgress(id, "A", false, null, false);
+            var pendingB = new Notebook.MemberProgress(id, "B", false, null, false);
+            assertEquals(List.of(pendingA, pendingB), book.progress());
+
+            var reservedA = new Notebook.MemberProgress(id, "A", true, "ELIGIBLE", true);
+            assertEquals(List.of(reservedA, pendingB), book.failReservationForB());
+            assertEquals(List.of(reservedA, pendingB), book.progress());
+
             var retry = book.evaluate();
             assertEquals(1, retry.size());
             assertEquals("B", retry.getFirst().request().memberId());
-            assertEquals(List.of(a, new Notebook.MemberProgress(id, "B", true, "ELIGIBLE", true)),
-                    book.progress());
+            var reservedB = new Notebook.MemberProgress(id, "B", true, "ELIGIBLE", true);
+            assertEquals(List.of(reservedA, reservedB), book.progress());
             assertTrue(book.evaluate().isEmpty());
-            assertEquals(List.of("회원 A 모의 전달 완료", "회원 B 모의 전달 완료"), book.deliver().attempts());
+
+            var delivery = book.deliver();
+            assertEquals(List.of(new QuoteRequest.Key(id, "A"), new QuoteRequest.Key(id, "B")), delivery.sent());
+            assertEquals(List.of("회원 A 모의 전달 완료", "회원 B 모의 전달 완료"), delivery.attempts());
             assertTrue(book.progress().stream().noneMatch(Notebook.MemberProgress::awaitingDelivery));
             assertTrue(book.deliver().sent().isEmpty());
         }
@@ -76,21 +90,21 @@ class NotebookTest {
             assertTrue(book.request().isEmpty());
             book.observe(TradeType.BUYING, 100000, false);
             List<Notebook.Spread> history = book.observe(TradeType.BUYING, 100000, false).history();
-            Set<String> ids =
-                    history.stream().map(row -> row.id().toString()).collect(Collectors.toSet());
+            Set<String> ids = history.stream().map(row -> row.id().toString()).collect(Collectors.toSet());
             assertEquals(2, ids.size());
             assertEquals(history.getFirst().sellingUpdateId(), history.getLast().sellingUpdateId());
-            assertNotEquals(
-                    history.getFirst().buyingUpdateId(), history.getLast().buyingUpdateId());
+            assertNotEquals(history.getFirst().buyingUpdateId(), history.getLast().buyingUpdateId());
 
             List<Submission> accepted = book.request();
-            assertEquals(
-                    ids,
-                    accepted.stream().map(s -> s.opportunity().id()).collect(Collectors.toSet()));
+            assertEquals(2, accepted.size());
+            assertEquals(ids, accepted.stream().map(s -> s.opportunity().id()).collect(Collectors.toSet()));
             assertTrue(book.request().isEmpty());
             assertEquals(4, book.evaluate().size());
             assertTrue(book.evaluate().isEmpty());
-            assertEquals(2, book.deliver().sent().size());
+            var expected = ids.stream().map(id -> new QuoteRequest.Key(id, "A")).collect(Collectors.toSet());
+            var sent = book.deliver().sent();
+            assertEquals(expected.size(), sent.size());
+            assertEquals(expected, Set.copyOf(sent));
             assertTrue(book.deliver().attempts().isEmpty());
         }
     }

@@ -28,9 +28,7 @@ class Demo:
     def show_cases(self):
         cases = subprocess.run([*self.command, "cases"], cwd=ROOT, check=True,
                                stdout=subprocess.PIPE, encoding="utf-8")
-        for line in cases.stdout.splitlines():
-            if line.startswith(("1. ", "2. ", "판매가 변경 ", "새 수집 ", "할인 목록 ", "A 수익 ")):
-                print(line)
+        print(cases.stdout, end="")
 
     def __call__(self, action, **inputs):
         request = {"action": action, **inputs}

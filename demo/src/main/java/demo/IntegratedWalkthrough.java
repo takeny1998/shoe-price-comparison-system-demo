@@ -13,10 +13,14 @@ import java.util.Locale;
 
 final class IntegratedWalkthrough {
     static void runCases(PrintStream out) {
-        out.println("1. 저장한 판매가로 구매가가 바뀔 때마다 비교");
+        out.println("1. 신발 가격비교 · 두 시장을 매번 기다리지 않고 저장한 판매가 150,000원 재사용");
         try (Notebook book = new Notebook(false)) {
             book.observe(TradeType.SELLING, 150000, false);
+            book.observe(TradeType.BUYING, 100000, true);
             book.observe(TradeType.BUYING, 120000, false);
+            var previous = book.resume();
+            out.printf(Locale.KOREA, "보류한 구매가 100,000원 %s → 승인된 구매가 %,d원 유지 · 다음 구매가 100,000원%n",
+                    previous.status(), previous.activePrice());
             var history = book.observe(TradeType.BUYING, 100000, false).history();
             out.printf("판매가 변경 %d건 · 구매가 변경 %d건 · 차액 %s%n",
                     history.stream().map(Notebook.Spread::sellingUpdateId).distinct().count(),
@@ -25,56 +29,66 @@ final class IntegratedWalkthrough {
                             .map(amount -> String.format(Locale.KOREA, "%,d원", amount)).toList());
         }
 
-        out.println("가격 반영 취소 · 구매가 100,000원 승인 보류 → 판매가 150,000원 승인");
+        out.println("구매가 100,000원 승인 보류 중 판매가 150,000원 승인 · 최소 수익 A 50,000원 / B 60,000원");
+        out.println("이전 구매가 반영을 취소하면 시장에 구매가는 남지 않습니다. 견적은 새로 수집한 구매가로 계산합니다.");
         for (long latest : List.of(120000L, 100000L)) {
             try (Notebook book = new Notebook(false)) {
                 var held = book.observe(TradeType.BUYING, 100000, true);
                 var sale = book.observe(TradeType.SELLING, 150000, false);
                 var collection = book.collectOnly(latest);
                 var cancelled = book.resume();
-                out.printf(Locale.KOREA, "새 수집 %,d원 · %s · %s %s%n",
-                        latest, collection.equals(held.collectionId()) ? "같은 수집" : "수집 번호 변경",
+                out.printf(Locale.KOREA, "%s %,d원 → %s %s · 시장 구매가 %s · 기존 차액 %,d원 %s%n",
+                        collection.equals(held.collectionId()) ? "같은 수집" : "새 수집", latest,
                         held.replacementId().equals(cancelled.replacementId()) ? "보류한 변경" : "다른 변경",
-                        cancelled.status());
-                out.printf("승인 거절 사유 · %s%n", String.join(", ", cancelled.reasons()));
-                out.printf(Locale.KOREA, "시장 구매가 %s · 판매 승인 시 차액 %,d원 · 이력 %s%n",
-                        java.util.Objects.toString(cancelled.activePrice(), "없음"),
+                        cancelled.status(), java.util.Objects.toString(cancelled.activePrice(), "없음"),
                         sale.history().getFirst().amountWon(), sale.history().equals(cancelled.history()) ? "유지" : "변경");
-                printCaseResult(book, latest, out);
+                printCaseResult(book, out);
             }
         }
 
-        out.println("2. 회원별 재계산 · 구매 기준가와 판매가 모두 120,000원");
+        out.println("2. 회원별 수익 알림 · 최대 할인으로 후보 선별 후 회원별 재계산");
+        out.println("구매·판매 각 120,000원 · 할인 한도 A 5,000원 / B 0원 · 최소 수익 A 5,000원 / B 60,000원");
         for (var discounts : List.of(List.of(5000L, 16000L), List.of(16000L))) {
             try (Notebook book = new Notebook(false)) {
                 book.settings(5000, 5000, true);
                 book.observe(TradeType.SELLING, 120000, false);
                 book.observe(TradeType.BUYING, 120000, false);
-                out.printf("할인 없이 접수한 후보 %d건%n", book.request().size());
+                var withoutDiscount = book.request().size();
                 var offer = new PurchaseOffer(120000, discounts);
                 var selected = book.buy(offer, false);
                 var candidate = selected.history().getFirst();
-                out.printf(Locale.KOREA, "할인 목록 %s · 선별가 %,d원 · 후보 차액 %,d원%n",
+                out.printf(Locale.KOREA, "할인 전 후보 %d건 → 할인 목록 %s · 선별가 %,d원 · 후보 차액 %,d원%n", withoutDiscount,
                         discounts.stream().map(won -> String.format(Locale.KOREA, "%,d원", won)).toList(),
                         candidate.buyingWon(), candidate.amountWon());
-                printCaseResult(book, offer.baseWon(), out);
+                printCaseResult(book, out);
             }
         }
+
+        try (Notebook book = new Notebook(false)) {
+            book.observe(TradeType.SELLING, 165000, false);
+            book.observe(TradeType.BUYING, 100000, false);
+            book.request();
+            var afterFailure = book.failReservationForB();
+            out.printf("별도 실험 · 구매 100,000원 / 판매 165,000원 · B 예약 저장 실패 → 남은 예약 %s%n",
+                    afterFailure.stream().filter(Notebook.MemberProgress::awaitingDelivery)
+                            .map(Notebook.MemberProgress::memberId).toList());
+            var retried = book.evaluate().stream().map(row -> row.request().memberId()).toList();
+            var sent = book.deliver().sent().stream().map(QuoteRequest.Key::memberId).toList();
+            out.printf("재평가 %s → 모의 전달 %s · 한 번 더 실행하면 추가 전달 %d건%n",
+                    retried, sent, book.deliver().sent().size());
+        }
+        out.println("시험과 구현 경로 · docs/testing.md");
     }
 
-    private static void printCaseResult(Notebook book, long baseWon, PrintStream out) {
+    private static void printCaseResult(Notebook book, PrintStream out) {
         book.request();
         var profits = new java.util.StringJoiner(" · ");
         for (Evaluation row : book.evaluate()) {
-            var notification = row.notification();
-            if (notification.quote() instanceof Quote.Calculated quote) {
-                profits.add(String.format(Locale.KOREA, "%s 수익 %,d원", row.request().memberId(), quote.profitWon()));
-                out.printf(Locale.KOREA, "%s · 할인 한도 %,d원 · 적용 %,d원 · 수익 %,d원 · 기준 %,d원%n",
-                        row.request().memberId(), row.request().discountWon(), baseWon - quote.netCostWon(),
-                        quote.profitWon(), notification.minimumProfitWon());
+            if (row.notification().quote() instanceof Quote.Calculated quote) {
+                profits.add(String.format(Locale.KOREA, "%s 실구매 %,d원 → 수익 %,d원",
+                        row.request().memberId(), quote.netCostWon(), quote.profitWon()));
             } else {
                 profits.add(row.request().memberId() + " 견적 거절");
-                out.printf("%s · 견적 거절%n", row.request().memberId());
             }
         }
         var recipients = book.deliver().sent().stream().map(QuoteRequest.Key::memberId).toList();

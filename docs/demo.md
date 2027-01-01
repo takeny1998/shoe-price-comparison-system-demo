@@ -22,7 +22,7 @@ python -m pip install -r notebooks/requirements.txt
 jupyter lab demo.ipynb
 ```
 
-첫 셀은 [Python 입출력 코드](../notebook_client.py)를 통해 Maven으로 실행 파일을 만들고 단계별 실험용 Java 프로세스를 연다. 별도 프로세스에서 `cases`를 실행해 저장 가격 재사용과 두 회원의 수익·전달 결과를 먼저 표시한다. 이 실행은 단계별 실험 데이터를 바꾸지 않는다. 커널에서 `run`을 호출하면 [명령 처리기](../demo/src/main/java/demo/NotebookCommands.java)가 한 줄의 JSON을 받아 [시연 세션](../demo/src/main/java/demo/Notebook.java)에 전달한다. 출력의 `result`에 Java의 반환값이 들어 있다. 첫 셀을 다시 실행하면 이전 프로세스가 닫힌다.
+첫 셀은 [Python 입출력 코드](../notebook_client.py)를 통해 Maven으로 실행 파일을 만들고 단계별 실험용 Java 프로세스를 연다. 별도 프로세스에서 `cases`를 실행해 저장 가격 재사용과 두 회원의 수익·전달 결과를 먼저 표시한다. 이 실행은 단계별 실험 데이터를 바꾸지 않는다. 커널에서 `run`을 호출하면 [명령 처리기](../demo/src/main/java/demo/NotebookCommands.java)가 한 줄의 JSON을 받아 [시연 세션](../demo/src/main/java/demo/Notebook.java)에 전달한다. 출력에서 명령을 펼치면 요청과 응답이 보인다. 응답의 `result`가 Java 반환값이다. 전체 실행의 마지막 셀은 프로세스를 닫는다. 이후 실험의 `reset` 셀을 실행하면 새 프로세스가 열린다.
 
 ## 입력과 상태
 

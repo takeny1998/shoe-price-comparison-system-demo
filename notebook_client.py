@@ -1,5 +1,6 @@
 """Jupyter와 통합 실행 파일 사이의 한 줄 JSON 입출력."""
 import atexit
+from html import escape
 import json
 import os
 from pathlib import Path
@@ -19,6 +20,9 @@ class Demo:
         )
         self.command = ["java", "-Djava.util.logging.config.file=docs/demo-logging.properties",
                         "-jar", "demo/target/demo.jar"]
+        self._start()
+
+    def _start(self):
         self.process = subprocess.Popen(
             [*self.command, "notebook"],
             cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf-8",
@@ -31,17 +35,22 @@ class Demo:
         print(cases.stdout, end="")
 
     def __call__(self, action, **inputs):
+        if self.process.poll() is not None:
+            if action != "reset":
+                raise RuntimeError("실험이 끝났습니다. 해당 실험의 reset 셀부터 실행하세요.")
+            self._start()
         request = {"action": action, **inputs}
         line = json.dumps(request, ensure_ascii=False, allow_nan=False)
-        print("요청", line)
         self.process.stdin.write(line + "\n")
         self.process.stdin.flush()
         response = self.process.stdout.readline()
         if not response:
             raise RuntimeError("Java 프로세스가 종료됐습니다. 첫 셀부터 다시 실행하세요.")
         data = json.loads(response)
-        display({"application/json": data, "text/plain": json.dumps(data, ensure_ascii=False, indent=2)},
-                raw=True, metadata={"application/json": {"expanded": False}})
+        payload = json.dumps({"요청": request, "응답": data}, ensure_ascii=False, indent=2)
+        details = (f"<details><summary>{escape(action)} · 요청과 응답</summary>"
+                   f"<pre>{escape(payload)}</pre></details>")
+        display({"text/html": details, "text/plain": payload}, raw=True)
         if "error" in data:
             raise ValueError(data["error"])
         return data["result"]

@@ -1,5 +1,7 @@
 """새 커널의 JSON 응답을 검증하고 첫 두 시연의 출력 요약을 대조한다."""
 import argparse
+import json
+from html import escape
 from copy import deepcopy
 from pathlib import Path
 
@@ -23,6 +25,7 @@ for cell in book.cells:
 sources = {cell.id: cell.source for cell in book.cells}
 discounts = "\n".join(sources[key] for key in ("screen", "select", "personal"))
 experiments = {
+    "restart": sources["close"] + "\n" + sources["compare-stored"],
     "equal-sale": sources["cross-sale"].replace("150_000", "100_000"),
     "equal-after-cancel": sources["cross-again"].replace("150_000", "100_000"),
     "equal-after-approval": sources["single-sale"] + "\n" + sources["approve-new"].replace("120_000", "150_000"),
@@ -35,10 +38,22 @@ book.cells[-1:-1] = [nbformat.v4.new_code_cell(source, id=key) for key, source i
 NotebookClient(book, kernel_name="python3", timeout=300).execute(cwd=str(root))
 trials = book.cells[-len(experiments)-1:-1]
 del book.cells[-len(experiments)-1:-1]
+
+
+def response_results(cell):
+    for output in cell.outputs:
+        if output.output_type == "display_data":
+            payload = output.data["text/plain"]
+            assert f"<pre>{escape(payload)}</pre>" in output.data["text/html"]
+            yield json.loads(payload)["응답"]["result"]
+
+
 for cell in trials:
-    results = [o.data["application/json"]["result"] for o in cell.outputs if o.output_type == "display_data"]
+    results = list(response_results(cell))
     text = "".join(o.text for o in cell.outputs if o.output_type == "stream")
-    if cell.id.startswith("equal-"):
+    if cell.id == "restart":
+        assert sorted(row["amountWon"] for row in results[-1]["history"]) == [30000, 50000]
+    elif cell.id.startswith("equal-"):
         assert all(not r["history"] for r in results if isinstance(r, dict) and "history" in r)
         assert "차액 없음" in text
     elif cell.id.startswith("no-"):
@@ -56,10 +71,7 @@ for cell in trials:
         for batch, delivery in [(first, sent), (second, delivered)]:
             assert delivery["sent"] == [dict(memberId="A", opportunityId=batch[0]["opportunity"]["id"])]
 responses = {
-    cell.id: [
-        output.data["application/json"]["result"]
-        for output in cell.outputs if output.output_type == "display_data"
-    ]
+    cell.id: list(response_results(cell))
     for cell in book.cells if cell.cell_type == "code"
 }
 _, stored_sale, first_buy, next_buy = responses["compare-stored"]
@@ -148,9 +160,10 @@ assert b == dict(opportunityId=source["id"], memberId="B", decision=None,
 retried, ready = responses["retry-b"]
 assert [r["request"]["memberId"] for r in retried] == ["B"]
 assert ready == [a, dict(a, memberId="B")]
-sent, done = responses["send-both"]
+sent, done, repeated = responses["send-both"]
 assert sent["sent"] == [dict(opportunityId=source["id"], memberId=m) for m in ("A", "B")]
 assert done == [dict(r, awaitingDelivery=False) for r in ready]
+assert repeated["sent"] == repeated["attempts"] == []
 
 spread, = responses["purchase"][0]["history"]
 batch, = responses["submit"][0]
@@ -207,7 +220,7 @@ for saved, executed in zip(original.cells, book.cells, strict=True):
     lines = [
         line for out in executed.outputs
         if out.output_type == "stream" and out.name == "stdout"
-        for line in out.text.splitlines() if line and not line.startswith("요청 ")
+        for line in out.text.splitlines() if line
     ]
     assert lines, saved.id
     if saved.id == "open":
@@ -230,4 +243,4 @@ for saved, executed in zip(original.cells, book.cells, strict=True):
 if args.refresh_preview:
     nbformat.validate(original)
     nbformat.write(original, path)
-print(f"새 커널에서 코드 셀 {len(responses)}개 실행 · 입력 변경 {len(trials)}개 추가 확인")
+print(f"새 커널에서 코드 셀 {len(responses)}개 실행 · 추가 실험 {len(trials)}개 확인(전체 실행 후 재시작 포함)")

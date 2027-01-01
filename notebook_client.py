@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import subprocess
 
-from IPython.display import display
+from IPython.display import clear_output, display
 
 ROOT = Path(__file__).resolve().parent
 
@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent
 class Demo:
     def __init__(self):
         wrapper = ["cmd", "/c", "mvnw.cmd"] if os.name == "nt" else ["sh", "mvnw"]
+        print("데모를 빌드하고 있습니다. 첫 실행에는 Maven과 의존성을 내려받습니다.", flush=True)
         subprocess.run(
             [*wrapper, "-q", "-B", "-ntp", "-pl", "demo", "-am", "package", "-Dmaven.test.skip=true"],
             cwd=ROOT, check=True,
@@ -30,8 +31,11 @@ class Demo:
         atexit.register(self.close)
 
     def show_cases(self):
+        clear_output(wait=True)
+        print("빌드 완료 · 저장한 판매가로 가격을 비교하고 회원별 수익을 계산하고 있습니다.", flush=True)
         cases = subprocess.run([*self.command, "cases"], cwd=ROOT, check=True,
                                stdout=subprocess.PIPE, encoding="utf-8")
+        clear_output(wait=True)
         print(cases.stdout, end="")
 
     def __call__(self, action, **inputs):

@@ -52,18 +52,20 @@ flowchart LR
 
 ## 직접 실행
 
-저장소 루트에서 **JDK 21**로 실행하면 판매가 재사용을 확인한 뒤 두 조건을 각각 바꿔 모의 전달 결과를 비교합니다. 첫 실행 때 의존성을 내려받습니다.
+저장소 루트에서 **JDK 21**로 실행하면 판매가 재사용부터 회원별 알림 재시도까지 한 번에 실행합니다. 첫 실행 때 의존성을 내려받습니다.
 
 ```sh
 java Demo.java cases
 ```
 
-첫 실험에서는 A와 B의 최소 수익이 각각 5만 원과 6만 원입니다. 두 번째 실험에서는 A의 기준을 5천 원으로 바꿉니다.
+첫 사례의 최소 수익은 A 5만 원, B 6만 원입니다. 할인 실험에서는 A의 기준을 5천 원으로 바꿉니다.
 
 |실험|바꾸는 입력|A의 수익|모의 전달|
 |---|---|---|---|
 |[이전 구매가 취소](demo/src/test/java/demo/NotebookTest.java#L186-L223) 후 최신 구매가로 견적|12만 원 → 10만 원|3만 원 → 5만 원|없음 → A|
 |[두 할인 목록의 후보 차액이 모두 1만 6천 원](demo/src/test/java/demo/NotebookTest.java#L225-L262)|5천 원 할인 제공 → 제외|5천 원 → 0원|A → 없음|
+
+마지막에는 두 회원의 수익이 모두 6만 5천 원일 때 [B의 예약 저장을 실패시킵니다](demo/src/test/java/demo/NotebookTest.java#L49-L68). A의 예약이 남고 B만 다시 평가한 뒤 둘에게 한 번씩 모의 전달합니다.
 
 [같은 흐름을 테스트로 실행](docs/testing.md#대표-사례)
 
@@ -75,7 +77,7 @@ java Demo.java cases
 uv run --python 3.12 --with-requirements notebooks/requirements.txt jupyter lab demo.ipynb
 ```
 
-[기존 Python 환경에서 실행](docs/demo.md#jupyter) · [터미널에서 다른 입력 실험](docs/replay.md) · [두 사례의 Java 실행 코드](demo/src/main/java/demo/IntegratedWalkthrough.java#L15-L82)
+[기존 Python 환경에서 실행](docs/demo.md#jupyter) · [터미널에서 다른 입력 실험](docs/replay.md) · [두 사례의 Java 실행 코드](demo/src/main/java/demo/IntegratedWalkthrough.java#L15-L96)
 
 ## 추가 실험
 

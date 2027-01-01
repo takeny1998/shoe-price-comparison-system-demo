@@ -52,26 +52,28 @@ flowchart LR
 
 ## 직접 실행
 
-저장소 루트에서 **JDK 21**로 실행하면 판매가 재사용부터 회원별 알림 재시도까지 한 번에 실행합니다. 첫 실행 때 의존성을 내려받습니다.
+[노트북 첫 셀의 저장된 결과](demo.ipynb)는 설치 없이 볼 수 있습니다. 직접 실행하려면 저장소를 복제하거나 ZIP을 풀고, `Demo.java`가 있는 폴더에서 **JDK 21**로 실행합니다. 처음에는 Maven과 의존성을 내려받습니다.
 
 ```sh
 java Demo.java cases
 ```
 
-첫 사례의 최소 수익은 A 5만 원, B 6만 원입니다. 할인 실험에서는 A의 기준을 5천 원으로 바꿉니다.
+**가격비교** · 두 시장을 매번 기다리지 않도록 [판매가 15만 원을 한 번만 저장](demo/src/test/java/demo/NotebookTest.java#L22-L46)합니다. 구매가가 12만 원에서 10만 원으로 바뀌면 차액은 3만 원에서 5만 원이 됩니다.
 
-|실험|바꾸는 입력|A의 수익|모의 전달|
-|---|---|---|---|
-|[이전 구매가 취소](demo/src/test/java/demo/NotebookTest.java#L186-L223) 후 최신 구매가로 견적|12만 원 → 10만 원|3만 원 → 5만 원|없음 → A|
-|[두 할인 목록의 후보 차액이 모두 1만 6천 원](demo/src/test/java/demo/NotebookTest.java#L225-L262)|5천 원 할인 제공 → 제외|5천 원 → 0원|A → 없음|
+**회원별 수익 알림** · 후보 차액이 같아도 실제 구매 조건에 따라 알림 대상이 달라집니다. B의 최소 수익은 6만 원입니다.
 
-마지막에는 두 회원의 수익이 모두 6만 5천 원일 때 [B의 예약 저장을 실패시킵니다](demo/src/test/java/demo/NotebookTest.java#L49-L68). A의 예약이 남고 B만 다시 평가한 뒤 둘에게 한 번씩 모의 전달합니다.
+|실험|바꾸는 입력|A의 최소 수익|A의 수익|모의 전달|
+|---|---|---|---|---|
+|[이전 구매가 취소 후 견적](demo/src/test/java/demo/NotebookTest.java#L186-L223)|새 수집 가격 12만 원 → 10만 원|5만 원|3만 원 → 5만 원|없음 → A|
+|[후보 차액 1만 6천 원 유지](demo/src/test/java/demo/NotebookTest.java#L225-L262)|5천 원 할인 제공 → 제외|5천 원|5천 원 → 0원|A → 없음|
+
+두 회원의 수익이 각각 6만 5천 원일 때 [B의 예약 저장만 실패](demo/src/test/java/demo/NotebookTest.java#L49-L68)합니다. [견적을 한 건씩 호출](personalized-profit/notification-service/notification-domain/notification-application-service/src/main/java/demo/personal/application/outbox/QuoteRequestScheduler.java#L33-L45)해 [회원별로 저장](personalized-profit/notification-service/notification-domain/notification-application-service/src/main/java/demo/personal/application/NotificationApplicationService.java#L69-L88)하므로 A의 예약은 남습니다. B만 재평가하고 두 회원에게 한 번씩 모의 전달합니다.
 
 [같은 흐름을 테스트로 실행](docs/testing.md#대표-사례)
 
 **Jupyter · JDK 21과 uv**
 
-첫 코드 셀에서 실행 결과가 출력되면 1절 또는 2절의 `reset`부터 실행합니다. 각 실험은 독립적입니다. 입력을 바꿔 다시 실행할 때도 해당 실험의 `reset`부터 시작합니다.
+첫 셀을 실행한 뒤 원하는 실험의 `reset`부터 시작합니다. 입력을 바꿀 때도 해당 실험의 `reset`부터 다시 실행합니다.
 
 ```sh
 uv run --python 3.12 --with-requirements notebooks/requirements.txt jupyter lab demo.ipynb

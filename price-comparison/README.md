@@ -4,7 +4,13 @@
 
 ## 저장한 가격을 언제까지 쓸 수 있는가
 
-같은 상품·사이즈의 활성 가격 중 시장에 반영된 최신 수집에 속하는 값을 쓴다. 유효기간이 끝나는 순간부터 제외한다. 취소로 이전 가격이 복원돼도 유효기간은 늘어나지 않는다. [후보 조회](market-service/market-data-access/src/main/java/demo/market/dataaccess/repository/ItemJpaRepository.java#L22) · [만료 판정](../docs/domain/market.md) · [만료 경계 시험](../demo/src/test/java/demo/DemoRuntimeTest.java#L385)
+같은 상품·사이즈의 활성 가격 중 시장에 반영된 최신 수집에 속하는 값을 쓴다. 유효기간이 끝나는 순간부터 제외한다. 취소로 이전 가격이 복원돼도 유효기간은 늘어나지 않는다.
+
+노트북은 **비교 시각을 12시로 고정**하고 가격을 12시 1분까지 유효하게 설정한다. 셀 실행 사이에 기다려도 만료되지 않는다. [노트북 시계](../demo/src/main/java/demo/Notebook.java#L65-L76) · [만료 설정](../demo/src/main/java/demo/Notebook.java#L134)
+
+저장소 루트에서 `java Demo.java expired 95000 132000`을 실행하면 **12시 정각에 만료된 구매가 95,000원은 시장에 남지만 차액은 0건**이다.
+
+[후보 조회](market-service/market-data-access/src/main/java/demo/market/dataaccess/repository/ItemJpaRepository.java#L22) · [만료 판정](../docs/domain/market.md) · [만료 경계 시험](../demo/src/test/java/demo/DemoRuntimeTest.java#L385)
 
 |시장에 도착한 가격|다시 조회하지 않은 값|새 차액|
 |---|---|---|

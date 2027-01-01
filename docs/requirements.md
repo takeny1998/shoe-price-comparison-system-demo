@@ -67,4 +67,4 @@
 |AC-10 · 노트북 6절|최대 할인 후에도 양수 차액이 없으면 견적을 생략한다.|[실제 응답 대조](../notebooks/verify.py)|
 |AC-11 · 노트북 7·8절|복원된 10만 원과 판매가 15만 원에서 새 수집 취소는 차액과 회원 요청이 없다. 식별 정정 취소는 차액 5만 원과 회원 요청 두 건이 생긴다.|[통합 시험](../demo/src/test/java/demo/NotebookTest.java)|
 |AC-12 · 노트북 1절|판매가 승인으로 기록한 차액은 구매가 취소 후에도 남는다. 새 구매 조건으로 평가한다.|[이력과 판정](../demo/src/test/java/demo/NotebookTest.java#L200-L237)|
-|AC-13 · 노트북 2절|기준가와 판매가가 같아도 선별 차액이 양수면 각자 계산한다.|[할인 중복 방지](../demo/src/test/java/demo/NotebookTest.java#L239-L276)|
+|AC-13 · 노트북 2절|기준가와 판매가가 같아도 선별 차액이 양수면 각자 계산한다.|[할인 중복 방지](../demo/src/test/java/demo/NotebookTest.java#L239-L281)|

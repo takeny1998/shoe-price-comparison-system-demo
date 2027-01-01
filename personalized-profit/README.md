@@ -6,7 +6,7 @@
 
 구매 기준가와 판매가는 모두 12만 원이다. A의 할인 한도와 최소 수익은 각각 5천 원이다. B는 할인을 쓸 수 없고 최소 수익은 6만 원이다.
 
-|제공하는 할인|[선별가](notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/PurchaseOffer.java#L14-L20)|후보|견적 요청|[A / B 수익](notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/QuoteRequest.java#L13-L32)|모의 전달|
+|제공하는 할인|[선별가](notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/PurchaseOffer.java#L14-L20)|후보|견적 요청|[A / B 수익](notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/QuoteRequest.java#L13-L32)|[모의 전달](../demo/src/test/java/demo/NotebookTest.java#L253-L281)|
 |---|---|---|---|---|---|
 |없음|12만 원|0건|0건|계산 생략|없음|
 |5천 원, 1만 6천 원|10만 4천 원|1건|2건|5천 원 / 0원|A|
@@ -14,7 +14,7 @@
 
 **5천 원 할인만 목록에서 제거**하면 최대 할인은 그대로지만 A가 쓸 수 있는 할인이 사라진다. 선별가 10만 4천 원을 A의 구매가로 쓰면 수익을 1만 6천 원으로 잘못 계산한다. 그래서 [시장](../price-comparison/market-service/README.md)이 기록한 판매가는 유지하고, 최신 구매 기준가에서 요청 당시 한도 안의 가장 큰 할인 하나만 뺀다.
 
-[두 할인 목록 시험](../demo/src/test/java/demo/NotebookTest.java#L239-L276) · [노트북에서 입력 바꾸기](../demo.ipynb#members) · [터미널 실행](../README.md#직접-실행) `java Demo.java cases`
+[두 할인 목록 시험](../demo/src/test/java/demo/NotebookTest.java#L239-L281) · [노트북에서 입력 바꾸기](../demo.ipynb#members) · [터미널 실행](../README.md#직접-실행) `java Demo.java cases`
 
 ## 저장도 회원별로 나누는 이유
 

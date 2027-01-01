@@ -15,7 +15,7 @@ java Demo.java cases
 |기존 방식의 한계|설계 결정|검증 코드|
 |---|---|---|
 |[가격비교](price-comparison/README.md) · 두 시장을 매번 조회하면 판매가를 기다리는 동안 구매가가 바뀝니다.|**수집과 비교를 분리**합니다. 구매가만 바뀌면 [활성 상태이고 만료 전인 판매가](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L38-L60)를 다시 씁니다.|[판매가 한 건으로 두 번 비교](demo/src/test/java/demo/NotebookTest.java#L22-L54)|
-|[개인화](personalized-profit/README.md) · 모든 상품을 회원마다 계산하면 회원 수만큼 일이 늘어납니다.|**최대 할인으로 수익이 나는 상품만** 추립니다. 그중 [회원이 쓸 수 있는 할인](personalized-profit/notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/PurchaseOffer.java#L14-L20)으로 수익을 다시 계산합니다.|[5천 원 할인 유무에 따른 알림 차이](demo/src/test/java/demo/NotebookTest.java#L239-L276)|
+|[개인화](personalized-profit/README.md) · 모든 상품을 회원마다 계산하면 회원 수만큼 일이 늘어납니다.|**최대 할인으로 수익이 나는 상품만** 추립니다. 그중 [회원이 쓸 수 있는 할인](personalized-profit/notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/PurchaseOffer.java#L14-L20)으로 수익을 다시 계산합니다.|[5천 원 할인 유무에 따른 알림 차이](demo/src/test/java/demo/NotebookTest.java#L239-L281)|
 
 가상 가격과 회원 두 명으로 시연합니다. 운영 환경의 처리량과 응답 시간은 측정하지 않습니다. [설계와 한계](docs/architecture.md)
 
@@ -81,7 +81,7 @@ java Demo.java cases
 |실험|바꾸는 입력|A의 최소 수익|A의 수익|모의 전달|
 |---|---|---|---|---|
 |[이전 구매가 취소 후 견적](demo/src/test/java/demo/NotebookTest.java#L200-L237)|새 수집 가격 12만 원 → 10만 원|5만 원|3만 원 → 5만 원|없음 → A|
-|[후보 차액 1만 6천 원 유지](demo/src/test/java/demo/NotebookTest.java#L239-L276)|5천 원 할인 제공 → 제외|5천 원|5천 원 → 0원|A → 없음|
+|[후보 차액 1만 6천 원 유지](demo/src/test/java/demo/NotebookTest.java#L239-L281)|5천 원 할인 제공 → 제외|5천 원|5천 원 → 0원|A → 없음|
 
 두 회원의 수익이 각각 6만 5천 원일 때 [B의 예약 저장만 실패](demo/src/test/java/demo/NotebookTest.java#L56-L83)합니다. [견적을 한 건씩 호출](personalized-profit/notification-service/notification-domain/notification-application-service/src/main/java/demo/personal/application/outbox/QuoteRequestScheduler.java#L33-L45)해 [회원별로 저장](personalized-profit/notification-service/notification-domain/notification-application-service/src/main/java/demo/personal/application/NotificationApplicationService.java#L69-L88)하므로 A의 예약은 남습니다. B만 재평가하고 두 회원에게 한 번씩 모의 전달합니다.
 

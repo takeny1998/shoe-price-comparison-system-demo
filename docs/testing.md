@@ -2,7 +2,7 @@
 
 ## 대표 사례
 
-저장소 루트에서 JDK 21로 실행한다. 첫 명령은 [시연 코드](../demo/src/main/java/demo/IntegratedWalkthrough.java#L15-L100)의 실행 결과를 출력한다. 두 번째 명령은 [두 사례의 네 가지 입력](../demo/src/test/java/demo/NotebookTest.java#L200-L276)을 포함해 노트북의 Java 통합 시험을 실행한다.
+저장소 루트에서 JDK 21로 실행한다. 첫 명령은 [시연 코드](../demo/src/main/java/demo/IntegratedWalkthrough.java#L15-L100)의 실행 결과를 출력한다. 두 번째 명령은 [두 사례의 네 가지 입력](../demo/src/test/java/demo/NotebookTest.java#L200-L281)을 포함해 노트북의 Java 통합 시험을 실행한다.
 
 ```sh
 java Demo.java cases
@@ -13,7 +13,7 @@ java Demo.java cases
 |---|---|
 |[저장한 판매가 재사용](../demo/src/test/java/demo/NotebookTest.java#L22-L54)|이전 요청을 취소해도 승인된 12만 원을 유지한다. [차액 계산](../price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L38-L64) 결과 두 건의 판매가 변경 번호가 같고 구매가 변경 번호는 다르다.|
 |[가격 반영 취소](../demo/src/test/java/demo/NotebookTest.java#L200-L237)|같은 금액을 다시 수집해도 수집 번호가 달라 승인이 거절된다. 취소 전의 차액 번호가 견적에 도달한다. 수집가에 따라 수익이 3만 원에서 5만 원으로 바뀌고 두 번째 입력에서만 A에게 전달한다.|
-|[회원별 재계산](../demo/src/test/java/demo/NotebookTest.java#L239-L276)|A의 요청 한도를 5천 원, 후보 차액을 1만 6천 원으로 고정하고 5천 원 할인을 빼면 A의 수익이 0원이 된다. 두 입력 모두 B에게 전달하지 않는다.|
+|[회원별 재계산](../demo/src/test/java/demo/NotebookTest.java#L239-L281)|A의 요청 한도를 5천 원, 후보 차액을 1만 6천 원으로 고정하고 5천 원 할인을 빼면 A의 수익이 0원이 된다. 두 입력 모두 B에게 전달하지 않는다.|
 |[회원별 저장](../demo/src/test/java/demo/NotebookTest.java#L56-L83)|[회원별 트랜잭션](../personalized-profit/notification-service/notification-domain/notification-application-service/src/main/java/demo/personal/application/NotificationApplicationService.java#L69-L88)에서 B의 예약 저장을 실패시킨 뒤 A의 완료와 예약은 보존하고 B만 재평가한다. [첫 전달은 A·B 각 1건, 두 번째는 0건](../demo/src/test/java/demo/NotebookTest.java#L70-L81)이다.|
 
 ## 전체 빌드와 개별 규칙

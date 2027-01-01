@@ -246,14 +246,19 @@ class NotebookTest {
         try (Notebook book = new Notebook(false)) {
             book.settings(5_000, 5_000, true);
             book.observe(TradeType.SELLING, 120_000, false);
-            book.observe(TradeType.BUYING, 120_000, false);
+            var plain = book.observe(TradeType.BUYING, 120_000, false);
+            assertTrue(plain.history().isEmpty());
             assertTrue(book.request().isEmpty());
 
             var discounts = offersSmallDiscount ? List.of(5_000L, 16_000L) : List.of(16_000L);
-            var candidate = book.buy(new PurchaseOffer(120_000, discounts), false).history().getFirst();
+            var candidates = book.buy(new PurchaseOffer(120_000, discounts), false).history();
+            assertEquals(1, candidates.size());
+            var candidate = candidates.getFirst();
             assertEquals(104_000, candidate.buyingWon());
             assertEquals(16_000, candidate.amountWon());
-            var batch = book.request().getFirst();
+            var batches = book.request();
+            assertEquals(1, batches.size());
+            var batch = batches.getFirst();
             assertEquals(candidate.id().toString(), batch.opportunity().id());
             var requestA = new QuoteRequest(batch.opportunity(), "A", 5_000);
             var requestB = new QuoteRequest(batch.opportunity(), "B", 0);

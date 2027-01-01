@@ -241,35 +241,35 @@ class NotebookTest {
             "true,  115000, 5000, ELIGIBLE",
             "false, 120000,    0, NO_PROFIT"
     })
-    void benefitsCanCreateACandidateEvenWithEqualStickerPrices(
+    void INV_11_최대_할인이_같아도_A가_쓸_수_있는_할인이_없으면_알리지_않는다(
             boolean offersSmallDiscount, long costForA, long profitForA, NotificationDecision decisionForA) {
         try (Notebook book = new Notebook(false)) {
-            book.settings(5000, 5000, true);
-            book.observe(TradeType.SELLING, 120000, false);
-            book.observe(TradeType.BUYING, 120000, false);
+            book.settings(5_000, 5_000, true);
+            book.observe(TradeType.SELLING, 120_000, false);
+            book.observe(TradeType.BUYING, 120_000, false);
             assertTrue(book.request().isEmpty());
 
-            var discounts = offersSmallDiscount ? List.of(5000L, 16000L) : List.of(16000L);
-            var selected = book.buy(new PurchaseOffer(120000, discounts), false);
-            var offer = selected.history().getFirst();
-            assertEquals(104000, offer.buyingWon());
-            assertEquals(16000, offer.amountWon());
+            var discounts = offersSmallDiscount ? List.of(5_000L, 16_000L) : List.of(16_000L);
+            var candidate = book.buy(new PurchaseOffer(120_000, discounts), false).history().getFirst();
+            assertEquals(104_000, candidate.buyingWon());
+            assertEquals(16_000, candidate.amountWon());
             var batch = book.request().getFirst();
-            assertEquals(offer.id().toString(), batch.opportunity().id());
-            assertEquals(2, batch.requests().size());
-            assertEquals(5000, batch.requests().getFirst().discountWon());
+            assertEquals(candidate.id().toString(), batch.opportunity().id());
+            var requestA = new QuoteRequest(batch.opportunity(), "A", 5_000);
+            var requestB = new QuoteRequest(batch.opportunity(), "B", 0);
+            assertEquals(List.of(requestA, requestB), batch.requests());
+            // 요청에는 실제 적용액이 아니라 각 회원의 할인 한도가 기록된다.
             var result = book.evaluate();
-            assertEquals(2, result.size());
+            assertEquals(batch.requests(), result.stream().map(row -> row.request()).toList());
             var a = result.getFirst().notification();
-            var b = result.getLast().notification();
             assertEquals(decisionForA, a.decision());
             var quote = assertInstanceOf(Quote.Calculated.class, a.quote());
             assertEquals(costForA, quote.netCostWon());
             assertEquals(profitForA, quote.profitWon());
+            assertEquals(offersSmallDiscount ? List.of(requestA.key()) : List.of(), book.deliver().sent());
+            var b = result.getLast().notification();
             assertEquals(NotificationDecision.NO_PROFIT, b.decision());
             assertEquals(0, assertInstanceOf(Quote.Calculated.class, b.quote()).profitWon());
-            var expected = offersSmallDiscount ? List.of(new QuoteRequest.Key(batch.opportunity().id(), "A")) : List.of();
-            assertEquals(expected, book.deliver().sent());
             assertTrue(book.request().isEmpty());
             assertTrue(book.evaluate().isEmpty());
         }

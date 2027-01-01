@@ -6,10 +6,12 @@
 
 |기존 방식의 한계|설계 결정|
 |---|---|
-|[가격비교](price-comparison/README.md) · 비교할 때마다 두 시장에 가격을 요청하면 **느린 쪽을 기다리는 동안** 가격이 바뀝니다.|**수집과 비교를 분리**합니다. 한쪽 가격이 바뀌면 저장해 둔 반대쪽 가격 중 유효한 값과 비교합니다.|
-|[개인화](personalized-profit/README.md) · 모든 상품을 회원마다 계산하면 회원 수만큼 일이 늘어납니다. 결과를 한꺼번에 저장하면 한 명의 실패로 모두 다시 처리해야 합니다.|**최대 할인으로도 수익이 없는 상품을 먼저 제외**합니다. 남은 후보만 각자 쓸 수 있는 할인으로 다시 계산합니다. 판정과 전달 예약은 회원별로 저장합니다.|
+|[가격비교](price-comparison/README.md) · 비교할 때마다 두 시장에 가격을 요청하면 **느린 쪽을 기다리는 동안** 가격이 바뀝니다.|**수집과 비교를 분리**해 저장한 가격 중 유효한 값끼리 비교합니다. [이전 요청을 취소해도 새 가격이 남는 시험](demo/src/test/java/demo/NotebookTest.java#L22-L46)|
+|[개인화](personalized-profit/README.md) · 모든 상품을 회원마다 계산하면 회원 수만큼 일이 늘어납니다. 결과를 한꺼번에 저장하면 한 명의 실패로 모두 다시 처리해야 합니다.|**최대 할인으로도 수익이 없으면 회원별 계산을 생략**합니다. [회원별 트랜잭션](personalized-profit/notification-service/notification-domain/notification-application-service/src/main/java/demo/personal/application/NotificationApplicationService.java#L69-L88)으로 나눠 한 명의 실패가 다른 회원에게 번지지 않게 합니다. [B만 재시도하는 시험](demo/src/test/java/demo/NotebookTest.java#L49-L68)|
 
 [Jupyter에서 두 사례 보기](demo.ipynb) · [직접 실행](#직접-실행) · [설계와 한계](docs/architecture.md) · [테스트](docs/testing.md)
+
+가상 가격과 회원 두 명으로 [가격의 재사용](demo.ipynb#reuse)과 [회원별 실패 복구](demo.ipynb#split)를 시연합니다. 운영 환경의 처리량과 응답 시간은 측정하지 않습니다.
 
 ## 전체 구조
 
@@ -34,15 +36,17 @@ flowchart LR
 
 [노트북 1절](demo.ipynb#reuse)에서 판매가 15만 원을 저장합니다. 구매가가 12만 원에서 10만 원으로 바뀌면 **같은 판매가**로 차액 3만 원과 5만 원을 기록합니다. [판매가 변경 번호를 대조하는 시험](demo/src/test/java/demo/NotebookTest.java#L22-L46)
 
-[저장된 가격은 만료 시각부터 제외합니다](price-comparison/README.md#가격-도착-순서와-유효기간). 수집과 비교를 나누면 승인 대기 중에 새 가격이 들어올 수 있습니다. [수집](price-comparison/collection-service/README.md)은 이전 요청의 근거가 여전히 최신인지 확인하고, [교체](price-comparison/replacement-service/README.md)는 거절된 요청의 취소를 지시합니다. [시장](price-comparison/market-service/README.md)은 변경 번호가 같은 가격만 되돌려 후속 가격을 보호합니다. 이미 기록한 차액은 남습니다. 이때 견적에는 최신 구매가와 차액에 기록된 판매가를 씁니다.
+[시장에서 최신 가격을 조회](price-comparison/market-service/market-data-access/src/main/java/demo/market/dataaccess/repository/ItemJpaRepository.java#L22-L34)하고 [만료된 가격을 제외한 뒤 차액을 계산](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L38-L64)합니다.
+
+수집과 비교를 나누면 승인 대기 중에 새 가격이 들어올 수 있습니다. [수집](price-comparison/collection-service/README.md)은 이전 요청의 근거가 여전히 최신인지 확인하고, [교체](price-comparison/replacement-service/README.md)는 거절된 요청의 취소를 지시합니다. [시장](price-comparison/market-service/README.md)은 변경 번호가 같은 가격만 되돌려 후속 가격을 보호합니다. **취소 대상은 이전 가격의 반영입니다.** 반대쪽 판매가가 먼저 승인돼 [이미 기록한 차액은 남습니다](demo/src/test/java/demo/NotebookTest.java#L186-L223). 이때 견적에는 최신 구매가와 차액에 기록된 판매가를 씁니다.
 
 [승인 거절 조건](price-comparison/collection-service/collection-domain/collection-domain-core/src/main/java/demo/collection/domain/CollectionDomainServiceImpl.java#L136-L141) · [후속 가격 보호](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java#L108-L131)
 
-### 2. 같은 후보에서 회원별로 알림 여부를 결정합니다
+### 2. 후보를 선별한 뒤 회원별로 계산하고 저장합니다
 
 [노트북 2절](demo.ipynb#members)에서 구매 기준가와 판매가가 모두 12만 원이면 할인 없이 접수할 후보는 없습니다. 최대 할인 1만 6천 원으로 후보가 생겨도 A의 할인 한도와 최소 수익은 각각 5천 원이고 B는 할인을 쓸 수 없습니다. [회원별 알림](personalized-profit/notification-service/README.md)은 기준가에서 A가 쓸 수 있는 할인 하나만 뺍니다. 5천 원 할인이 빠지면 A의 수익은 0원입니다.
 
-[B의 예약만 실패시키면](demo.ipynb#split) A의 결과는 남고 B만 다시 평가합니다. [저장 실패와 재시도 시험](demo/src/test/java/demo/NotebookTest.java#L49-L68)
+[견적 요청을 한 건씩 처리](personalized-profit/notification-service/notification-domain/notification-application-service/src/main/java/demo/personal/application/outbox/QuoteRequestScheduler.java#L33-L45)합니다. [판정·전달 예약·견적 완료를 한 트랜잭션에 저장](personalized-profit/notification-service/notification-domain/notification-application-service/src/main/java/demo/personal/application/NotificationApplicationService.java#L69-L88)하므로 B의 예약만 실패하면 B만 다시 평가합니다.
 
 [후보 선별과 할인 선택](personalized-profit/notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/PurchaseOffer.java#L14-L20) · [회원별 수익 계산](personalized-profit/notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/QuoteRequest.java#L13-L32)
 
@@ -58,8 +62,8 @@ java Demo.java cases
 
 |실험|바꾸는 입력|A의 수익|모의 전달|
 |---|---|---|---|
-|[이전 구매가 취소](demo/src/test/java/demo/NotebookTest.java#L193-L223) 후 최신 구매가로 견적|12만 원 → 10만 원|3만 원 → 5만 원|없음 → A|
-|[후보 차액 1만 6천 원 유지](demo/src/test/java/demo/NotebookTest.java#L231-L262)|5천 원 할인 제공 → 제외|5천 원 → 0원|A → 없음|
+|[이전 구매가 취소](demo/src/test/java/demo/NotebookTest.java#L186-L223) 후 최신 구매가로 견적|12만 원 → 10만 원|3만 원 → 5만 원|없음 → A|
+|[두 할인 목록의 후보 차액이 모두 1만 6천 원](demo/src/test/java/demo/NotebookTest.java#L225-L262)|5천 원 할인 제공 → 제외|5천 원 → 0원|A → 없음|
 
 [같은 흐름을 테스트로 실행](docs/testing.md#대표-사례)
 

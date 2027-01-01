@@ -13,6 +13,17 @@
 
 데모는 외부 호출 시간이나 운영 처리량을 측정하지 않는다. [노트북](../demo.ipynb)에서는 두 차액의 판매가 변경 번호, 견적 요청 건수, 실패 직후 남은 예약으로 설계의 효과를 확인한다.
 
+## 가격 반영 취소와 차액 이력
+
+구매가 10만 원의 승인만 늦춰 두고 어떤 사건이 먼저 일어나는지 바꾼다.
+
+|승인 대기 중에 일어난 일|거절 뒤 시장 상태|확인할 근거|
+|---|---|---|
+|새 구매가 12만 원이 시장에 반영되고 승인됨|이미 다른 변경이 쓴 12만 원을 보존한다.|[변경 번호 대조](../price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java#L108-L131) · [후속 가격 시험](../demo/src/test/java/demo/NotebookTest.java#L22-L46)|
+|판매가 15만 원이 먼저 승인되고 새 구매가 12만 원은 수집만 됨|10만 원의 반영을 취소해 현재 구매가는 없다. 기록한 차액 5만 원은 남는다.|[같은 차액 번호로 최신 구매가를 적용하는 시험](../demo/src/test/java/demo/NotebookTest.java#L186-L223)|
+
+두 번째 경우에는 최신 구매가로 수익을 3만 원으로 다시 계산한다. 최소 수익이 각각 5만 원과 6만 원인 두 회원 모두 알림을 받지 않는다. [교체 요청의 승인과 취소 과정](../price-comparison/replacement-service/README.md)
+
 ## 비교의 기준 시점
 
 두 시장에서 서로 다른 시점에 관측한 가격을 비교한다. 같은 품목의 활성 가격만 사용하고 [유효 종료 시각에 도달하면 제외한다](../price-comparison/common/common-domain/src/main/java/demo/common/domain/valueobject/PriceValidityPeriod.java#L14-L16).

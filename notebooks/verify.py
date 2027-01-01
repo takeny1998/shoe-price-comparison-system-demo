@@ -145,6 +145,7 @@ for sequence, expected_a in [
     selected, = market["history"]
     assert (selected["sellingWon"], selected["buyingWon"], selected["amountWon"]) == (120000, 104000, 16000)
     assert len(submissions) == 1 and submissions[0]["opportunity"]["id"] == selected["id"]
+    assert [r["memberId"] for r in submissions[0]["requests"]] == ["A", "B"]
     verify_members(evaluated, sent, selected, {"A": expected_a, "B": (120000, 0, 60000, "NO_PROFIT")})
 
 _, _, market, submissions = responses["both-members"]
@@ -228,6 +229,11 @@ for saved, executed in zip(original.cells, book.cells, strict=True):
         assert any(line.endswith("B 예약 저장 실패 → 남은 예약 [A]") for line in lines)
         assert "재평가 [B] → 모의 전달 [A, B] · 한 번 더 실행하면 추가 전달 0건" in lines
         assert "판매가 변경 1건 · 구매가 변경 2건 · 차액 [30,000원, 50,000원]" in lines
+        assert [line for line in lines if line.startswith("할인 ")] == [
+            "할인 없음 · 선별가 120,000원 → 후보 0건 · 견적 요청 0건",
+            "할인 [5,000원, 16,000원] · 선별가 104,000원 → 후보 1건 (차액 16,000원) · 견적 요청 2건",
+            "할인 [16,000원] · 선별가 104,000원 → 후보 1건 (차액 16,000원) · 견적 요청 2건",
+        ]
         assert [line for line in lines if line.startswith("A 실구매 ")] == [
             "A 실구매 120,000원 → 수익 30,000원 · B 실구매 120,000원 → 수익 30,000원 → 모의 전달 없음",
             "A 실구매 100,000원 → 수익 50,000원 · B 실구매 100,000원 → 수익 50,000원 → 모의 전달 A",

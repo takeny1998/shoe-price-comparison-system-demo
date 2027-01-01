@@ -42,25 +42,30 @@ final class IntegratedWalkthrough {
                         held.replacementId().equals(cancelled.replacementId()) ? "보류한 변경" : "다른 변경",
                         cancelled.status(), java.util.Objects.toString(cancelled.activePrice(), "없음"),
                         sale.history().getFirst().amountWon(), sale.history().equals(cancelled.history()) ? "유지" : "변경");
+                book.request();
                 printCaseResult(book, out);
             }
         }
 
         out.println("2. 회원별 수익 알림 · 최대 할인으로 후보 선별 후 회원별 재계산");
         out.println("구매·판매 각 120,000원 · 할인 한도 A 5,000원 / B 0원 · 최소 수익 A 5,000원 / B 60,000원");
-        for (var discounts : List.of(List.of(5000L, 16000L), List.of(16000L))) {
+        for (var discounts : List.of(List.<Long>of(), List.of(5000L, 16000L), List.of(16000L))) {
             try (Notebook book = new Notebook(false)) {
                 book.settings(5000, 5000, true);
                 book.observe(TradeType.SELLING, 120000, false);
-                book.observe(TradeType.BUYING, 120000, false);
-                var withoutDiscount = book.request().size();
                 var offer = new PurchaseOffer(120000, discounts);
-                var selected = book.buy(offer, false);
-                var candidate = selected.history().getFirst();
-                out.printf(Locale.KOREA, "할인 전 후보 %d건 → 할인 목록 %s · 선별가 %,d원 · 후보 차액 %,d원%n", withoutDiscount,
-                        discounts.stream().map(won -> String.format(Locale.KOREA, "%,d원", won)).toList(),
-                        candidate.buyingWon(), candidate.amountWon());
-                printCaseResult(book, out);
+                var candidates = book.buy(offer, false).history();
+                var submissions = book.request();
+                int requests = submissions.stream().mapToInt(batch -> batch.requests().size()).sum();
+                var spread = candidates.isEmpty() ? "" : String.format(Locale.KOREA,
+                        " (차액 %,d원)", candidates.getFirst().amountWon());
+                out.printf(Locale.KOREA, "할인 %s · 선별가 %,d원 → 후보 %d건%s · 견적 요청 %d건%n",
+                        discounts.isEmpty() ? "없음" : discounts.stream()
+                                .map(won -> String.format(Locale.KOREA, "%,d원", won)).toList(),
+                        offer.screeningPriceWon(), candidates.size(), spread, requests);
+                if (requests > 0) {
+                    printCaseResult(book, out);
+                }
             }
         }
 
@@ -81,7 +86,6 @@ final class IntegratedWalkthrough {
     }
 
     private static void printCaseResult(Notebook book, PrintStream out) {
-        book.request();
         var profits = new java.util.StringJoiner(" · ");
         for (Evaluation row : book.evaluate()) {
             if (row.notification().quote() instanceof Quote.Calculated quote) {

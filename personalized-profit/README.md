@@ -1,24 +1,30 @@
 # 수익이 날 수 있는 상품만 회원별로 계산하기
 
-모든 상품에 대해 모든 회원의 할인과 알림 설정을 읽으면 회원이 늘수록 계산도 늘어난다. 먼저 **가장 유리한 조건에서도 수익이 없는 상품**을 제외한다. 이 데모에서 최대로 쓸 수 있는 할인은 목록에서 가장 큰 정액 할인 하나다.
+모든 상품의 수익을 회원마다 계산하면 회원이 늘수록 계산도 늘어난다. 먼저 **최대 할인으로도 수익이 없는 상품**을 제외한다. 남은 상품은 각 회원이 쓸 수 있는 할인으로 다시 계산해 알림 대상을 정한다.
 
-|구매 기준가와 판매가가 12만 원일 때|[시장에 보낼 선별가](notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/PurchaseOffer.java#L14-L20)|[회원별 수익](notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/QuoteRequest.java#L13-L32)|
-|---|---|---|
-|할인 없음|12만 원|차액이 없어 견적 요청 0건|
-|5천 원과 1만 6천 원 할인|10만 4천 원|A는 5천 원, B는 0원|
-|1만 6천 원 할인만 제공|10만 4천 원|두 회원 모두 0원|
+## 같은 후보에서 A의 알림이 사라지는 이유
 
-A의 한도는 5천 원이고 B는 할인을 쓸 수 없다. 선별가에서 할인을 또 빼면 수익이 부풀려진다. 그래서 [시장](../price-comparison/market-service/README.md)이 기록한 판매가는 유지하되 **최신 구매 기준가**에서 요청 당시 한도 안의 할인 하나만 뺀다. [노트북 2절](../demo.ipynb#members) · [두 할인 목록 시험](../demo/src/test/java/demo/NotebookTest.java#L239-L276)
+구매 기준가와 판매가는 모두 12만 원이다. A의 할인 한도와 최소 수익은 각각 5천 원이다. B는 할인을 쓸 수 없고 최소 수익은 6만 원이다.
+
+|제공하는 할인|[선별가](notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/PurchaseOffer.java#L14-L20)|후보|견적 요청|[A / B 수익](notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/QuoteRequest.java#L13-L32)|모의 전달|
+|---|---|---|---|---|---|
+|없음|12만 원|0건|0건|계산 생략|없음|
+|5천 원, 1만 6천 원|10만 4천 원|1건|2건|5천 원 / 0원|A|
+|1만 6천 원만|10만 4천 원|1건|2건|0원 / 0원|없음|
+
+**5천 원 할인만 목록에서 제거**하면 최대 할인은 그대로지만 A가 쓸 수 있는 할인이 사라진다. 선별가 10만 4천 원을 A의 구매가로 쓰면 수익을 1만 6천 원으로 잘못 계산한다. 그래서 [시장](../price-comparison/market-service/README.md)이 기록한 판매가는 유지하고, 최신 구매 기준가에서 요청 당시 한도 안의 가장 큰 할인 하나만 뺀다.
+
+[두 할인 목록 시험](../demo/src/test/java/demo/NotebookTest.java#L239-L276) · [노트북에서 입력 바꾸기](../demo.ipynb#members) · [터미널 실행](../README.md#직접-실행) `java Demo.java cases`
 
 ## 저장도 회원별로 나누는 이유
 
-한 회원의 전달 예약 실패로 다른 회원의 판정까지 사라지면 이미 마친 일도 반복해야 한다. 판정과 예약, 견적 완료를 같은 회원 단위로 저장한다. [B만 실패시키는 실험](../demo.ipynb#split)에서 A의 예약은 남고 B만 재평가된다. [실패 직후와 재시도 시험](../demo/src/test/java/demo/NotebookTest.java#L56-L83)
+한 회원의 전달 예약 실패로 다른 회원의 판정까지 사라지면 이미 마친 일도 반복해야 한다. 그래서 판정과 예약, 견적 완료를 회원별로 함께 저장한다. [두 회원 모두 알림 대상인 실험](../demo.ipynb#split)에서 B의 예약만 실패시키면 A의 예약은 남고 B만 재평가된다. [실패 직후와 재시도 시험](../demo/src/test/java/demo/NotebookTest.java#L56-L83)
 
 ## 개인화만 따로 실행하기
 
 [모델과 처리 순서](notification-service/README.md) · [메서드별 판정과 시험](../docs/domain/notification.md)
 
-[노트북](../demo.ipynb) 2절과 `java Demo.java cases`에서 같은 할인 목록 두 가지를 비교한다. 아래 명령은 구매가와 회원 할인액을 직접 지정해 비교하는 단독 시나리오다.
+아래는 구매가 10만 원과 판매가 15만 원을 고정하고 회원 C의 구독 여부를 바꾸는 별도 실험이다.
 
 ```sh
 java Demo.java member

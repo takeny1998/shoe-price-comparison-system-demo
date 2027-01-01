@@ -2,7 +2,7 @@
 
 ## 대표 사례
 
-저장소 루트에서 JDK 21로 실행한다. 첫 명령은 [시연 코드](../demo/src/main/java/demo/IntegratedWalkthrough.java#L15-L96)의 실행 결과를 출력한다. 두 번째 명령은 [두 사례의 네 가지 입력](../demo/src/test/java/demo/NotebookTest.java#L200-L276)을 포함해 노트북의 Java 통합 시험을 실행한다.
+저장소 루트에서 JDK 21로 실행한다. 첫 명령은 [시연 코드](../demo/src/main/java/demo/IntegratedWalkthrough.java#L15-L100)의 실행 결과를 출력한다. 두 번째 명령은 [두 사례의 네 가지 입력](../demo/src/test/java/demo/NotebookTest.java#L200-L276)을 포함해 노트북의 Java 통합 시험을 실행한다.
 
 ```sh
 java Demo.java cases

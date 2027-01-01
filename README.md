@@ -87,7 +87,7 @@ java Demo.java cases
 
 [같은 흐름을 테스트로 실행](docs/testing.md#대표-사례)
 
-[기존 Python 환경에서 실행](docs/demo.md#jupyter) · [터미널에서 다른 입력 실험](docs/replay.md) · [두 사례의 Java 실행 코드](demo/src/main/java/demo/IntegratedWalkthrough.java#L15-L96)
+[기존 Python 환경에서 실행](docs/demo.md#jupyter) · [터미널에서 다른 입력 실험](docs/replay.md) · [두 사례의 Java 실행 코드](demo/src/main/java/demo/IntegratedWalkthrough.java#L15-L100)
 
 ## 추가 실험
 

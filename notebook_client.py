@@ -62,3 +62,13 @@ def show_results(rows, delivery, base=None):
         print(f"{member} · 실구매가 {quote['netCostWon']:,}원 · 수익 {quote['profitWon']:,}원"
               f" · 기준 {result['minimumProfitWon']:,}원 · {result['decision']}")
     print("모의 전달", ", ".join(key["memberId"] for key in delivery["sent"]) or "없음")
+
+
+def format_spreads(history):
+    return ", ".join(f"{row['amountWon']:,}원" for row in history) or "없음"
+
+
+def show_candidate(plain, selected):
+    previous = {row["id"] for row in plain["history"]}
+    added = [row for row in selected["history"] if row["id"] not in previous]
+    print(f"선별가 {selected['activePrice']:,}원 · 새 후보 차액 {format_spreads(added)}")

@@ -19,7 +19,42 @@ for cell in book.cells:
     if cell.cell_type == "code":
         cell.outputs = []
         cell.execution_count = None
+# 독자가 입력값을 바꾸는 경우도 같은 셀로 검증한다. 저장본에는 실험을 추가하지 않는다.
+sources = {cell.id: cell.source for cell in book.cells}
+discounts = "\n".join(sources[key] for key in ("screen", "select", "personal"))
+experiments = {
+    "equal-sale": sources["cross-sale"].replace("150_000", "100_000"),
+    "equal-after-cancel": sources["cross-again"].replace("150_000", "100_000"),
+    "equal-after-approval": sources["single-sale"] + "\n" + sources["approve-new"].replace("120_000", "150_000"),
+    "no-candidate": discounts.replace("base = 120_000", "base = 136_000"),
+    "no-large-candidate": sources["large-only"].replace("base = 120_000", "base = 136_000"),
+    "two-candidates": discounts.replace("base = 120_000", "base = 110_000"),
+}
+assert book.cells[-1].id == "close"
+book.cells[-1:-1] = [nbformat.v4.new_code_cell(source, id=key) for key, source in experiments.items()]
 NotebookClient(book, kernel_name="python3", timeout=300).execute(cwd=str(root))
+trials = book.cells[-len(experiments)-1:-1]
+del book.cells[-len(experiments)-1:-1]
+for cell in trials:
+    results = [o.data["application/json"]["result"] for o in cell.outputs if o.output_type == "display_data"]
+    text = "".join(o.text for o in cell.outputs if o.output_type == "stream")
+    if cell.id.startswith("equal-"):
+        assert all(not r["history"] for r in results if isinstance(r, dict) and "history" in r)
+        assert "차액 없음" in text
+    elif cell.id.startswith("no-"):
+        market, requests, evaluated, delivery = results[-4:]
+        assert market["activePrice"] == 120000 and market["history"] == []
+        assert requests == evaluated == [] and delivery["sent"] == []
+        assert "새 후보 차액 없음" in text
+    else:
+        plain, first, _, sent, market, second, _, delivered = results[3:]
+        assert first[0]["opportunity"]["id"] == plain["history"][0]["id"]
+        added, = [r for r in market["history"] if r not in plain["history"]]
+        assert len(second) == 1 and second[0]["opportunity"]["id"] == added["id"]
+        assert (added["buyingWon"], added["amountWon"]) == (94000, 26000)
+        assert "선별가 94,000원 · 새 후보 차액 26,000원" in text
+        for batch, delivery in [(first, sent), (second, delivered)]:
+            assert delivery["sent"] == [dict(memberId="A", opportunityId=batch[0]["opportunity"]["id"])]
 responses = {
     cell.id: [
         output.data["application/json"]["result"]
@@ -195,4 +230,4 @@ for saved, executed in zip(original.cells, book.cells, strict=True):
 if args.refresh_preview:
     nbformat.validate(original)
     nbformat.write(original, path)
-print(f"새 커널에서 코드 셀 {len(responses)}개 실행 · 두 대표 사례와 추가 실험 확인")
+print(f"새 커널에서 코드 셀 {len(responses)}개 실행 · 입력 변경 {len(trials)}개 추가 확인")

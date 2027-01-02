@@ -15,9 +15,9 @@ import java.io.PrintStream;
 import java.util.List;
 import java.util.Locale;
 
-/** 따라 하기의 일곱 상황. 번호와 순서는 README, docs/demo.md, demo.ipynb와 같다. */
+/** 따라 하기의 여섯 상황. 번호와 순서는 README, docs/demo.md, demo.ipynb와 같다. */
 final class UseCases {
-    static final int COUNT = 7;
+    static final int COUNT = 6;
 
     private final PrintStream out;
 
@@ -41,9 +41,8 @@ final class UseCases {
             case 2 -> cases.newPriceArrivesWhileApplying();
             case 3 -> cases.sizeIsCorrected();
             case 4 -> cases.membersSeeTheSameProduct();
-            case 5 -> cases.settingsChangeWhileWaiting();
-            case 6 -> cases.oneMemberFailsToSave();
-            case 7 -> cases.oneDeliveryFails();
+            case 5 -> cases.oneMemberFailsToSave();
+            case 6 -> cases.oneDeliveryFails();
             default -> throw new IllegalArgumentException("1부터 " + COUNT + "까지의 번호를 고르세요.");
         }
     }
@@ -135,25 +134,8 @@ final class UseCases {
         end("NotebookTest.INV_11_최대_할인이_같아도_A가_쓸_수_있는_할인이_없으면_알리지_않는다");
     }
 
-    private void settingsChangeWhileWaiting() {
-        begin("5. 계산을 기다리는 사이 설정을 바꿨을 때", "바꾸기 전의 설정과 바꾼 설정 중 무엇을 쓰는가?");
-        try (Notebook book = new Notebook(false)) {
-            book.settings("B", 0, 50_000, false);
-            book.observe(TradeType.SELLING, 150_000, false);
-            book.buy(new PurchaseOffer(100_000, List.of(5_000L)), false);
-            book.request();
-            step("A가 할인 한도 5천 원, 최소 수익 5만 원으로 계산을 기다립니다. B는 구독하지 않습니다.");
-            book.settings("A", 0, 60_000, true);
-            step("기다리는 사이 A가 할인 한도를 0원, 최소 수익을 6만 원으로 바꿉니다.");
-            evaluateAndDeliver(book);
-        }
-        reason("할인 한도는 계산을 요청할 때의 값으로, 최소 수익과 구독은 판단할 때의 값으로 정합니다.",
-                "그래서 기다리는 사이 기준을 올리거나 구독을 끊은 회원에게는 알리지 않습니다.");
-        end("NotebookTest.INV_10_저장된_가격과_최초_할인을_유지하고_현재_설정으로_판정한다");
-    }
-
     private void oneMemberFailsToSave() {
-        begin("6. 한 회원의 저장이 실패했을 때", "한 명이 실패하면 모두 다시 처리해야 하는가?");
+        begin("5. 한 회원의 저장이 실패했을 때", "한 명이 실패하면 모두 다시 처리해야 하는가?");
         try (Notebook book = new Notebook(false)) {
             bothMembersQualify(book);
             List<MemberProgress> failed = book.failReservationForB();
@@ -171,7 +153,7 @@ final class UseCases {
     }
 
     private void oneDeliveryFails() {
-        begin("7. 알림 전송이 실패했을 때", "전송에 실패하면 이미 받은 회원에게도 다시 보내는가?");
+        begin("6. 알림 전송이 실패했을 때", "전송에 실패하면 이미 받은 회원에게도 다시 보내는가?");
         try (Notebook book = new Notebook(true)) {
             bothMembersQualify(book);
             book.evaluate();

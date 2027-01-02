@@ -17,10 +17,9 @@ EXPECTED = {
     "case-4-run-2": ["가장 좋은 할인으로 차액 16,000원", "회원별 계산 2 건",
                      "회원 A: 실구매가 115,000원, 수익 5,000원, 최소 수익 5,000원",
                      "회원 B: 실구매가 120,000원, 수익 0원, 최소 수익 5,000원", "알림 A"],
-    "case-5-run-1": ["회원 A: 실구매가 95,000원, 수익 55,000원, 최소 수익 60,000원", "알림 없음"],
-    "case-6-run-1": ["저장된 알림 A"],
-    "case-6-run-2": ["다시 계산한 회원 B", "알림 A, B"],
-    "case-7-run-1": ["첫 번째 전송: 알림 B", "두 번째 전송: 알림 A", "세 번째 전송: 알림 없음"],
+    "case-5-run-1": ["저장된 알림 A"],
+    "case-5-run-2": ["다시 계산한 회원 B", "알림 A, B"],
+    "case-6-run-1": ["첫 번째 전송: 알림 B", "두 번째 전송: 알림 A", "세 번째 전송: 알림 없음"],
 }
 
 parser = argparse.ArgumentParser()
@@ -66,4 +65,4 @@ for saved in original.cells:
         assert saved.outputs == preview, f"{saved.id}의 저장된 출력과 새 실행 결과가 다릅니다."
 if args.refresh_preview:
     nbformat.write(original, path)
-print(f"새 커널에서 상황 일곱 개와 재시작 확인 · 코드 셀 {len(executed)}개")
+print(f"새 커널에서 상황 여섯 개와 재시작 확인 · 코드 셀 {len(executed)}개")

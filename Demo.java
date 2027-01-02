@@ -6,9 +6,9 @@ import java.util.List;
 import java.util.Scanner;
 import java.util.concurrent.TimeUnit;
 
-// java Demo.java는 상황을 고르는 메뉴를 열고, java Demo.java cases는 일곱 상황을 차례로 실행한다.
+// java Demo.java는 상황을 고르는 메뉴를 열고, java Demo.java cases는 여섯 상황을 차례로 실행한다.
 class Demo {
-    private static final int LAST = 7;
+    private static final int LAST = 6;
     private static final Scanner input = new Scanner(System.in);
     private static boolean built;
 
@@ -46,9 +46,8 @@ class Demo {
                 2  반영하는 사이 새 가격이 왔을 때
                 3  사이즈를 잘못 식별했을 때
                 4  같은 상품을 여러 회원이 볼 때
-                5  계산을 기다리는 사이 설정을 바꿨을 때
-                6  한 회원의 저장이 실패했을 때
-                7  알림 전송이 실패했을 때
+                5  한 회원의 저장이 실패했을 때
+                6  알림 전송이 실패했을 때
                 0  종료
                 """);
         System.out.printf("번호 [%d] > ", next);

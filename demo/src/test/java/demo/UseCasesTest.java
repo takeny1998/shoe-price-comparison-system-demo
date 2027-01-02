@@ -42,12 +42,9 @@ class UseCasesTest {
                         "회원 B: 실구매가 120,000원, 수익 0원, 최소 수익 5,000원",
                         "알림 A")),
                 Arguments.of(5, List.of(
-                        "회원 A: 실구매가 95,000원, 수익 55,000원, 최소 수익 60,000원",
-                        "알림 없음")),
-                Arguments.of(6, List.of(
                         "저장된 알림 A",
                         "다시 계산한 회원 B, 알림 A, B")),
-                Arguments.of(7, List.of(
+                Arguments.of(6, List.of(
                         "첫 번째 전송: 알림 B",
                         "두 번째 전송: 알림 A",
                         "세 번째 전송: 알림 없음")));

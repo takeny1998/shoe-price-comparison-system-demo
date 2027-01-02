@@ -65,7 +65,7 @@ final class NotebookCommands implements AutoCloseable {
         Notebook notebook =
                 session.orElseThrow(() -> new IllegalStateException("먼저 reset 셀을 실행하세요."));
         return switch (action) {
-            case "sell" -> notebook.observe(TradeType.SELLING, won(input, "price", 1), false);
+            case "sell" -> sell(notebook, input);
             case "buy", "hold" -> {
                 JsonNode discounts = input.path("discounts");
                 if (!discounts.isMissingNode() && !discounts.isArray()) {
@@ -78,16 +78,20 @@ final class NotebookCommands implements AutoCloseable {
                     }
                     amounts.add(value.longValue());
                 }
+                if (input.has("expired") && flag(input, "expired")) {
+                    yield notebook.buyExpired(won(input, "price", 1));
+                }
                 PurchaseOffer offer = new PurchaseOffer(won(input, "price", 1), amounts);
                 yield notebook.buy(offer, action.equals("hold"));
             }
-            case "holdCorrection" ->
-                    notebook.holdCorrection(UUID.fromString(input.path("collectionId").asText()));
+            case "correct" ->
+                    notebook.correctSize(UUID.fromString(input.path("collectionId").asText()));
             case "collectOnly" -> notebook.collectOnly(won(input, "price", 1));
             case "resume" -> notebook.resume();
             case "request" -> notebook.request();
             case "settings" ->
                     notebook.settings(
+                            member(input),
                             won(input, "discount", 0),
                             won(input, "minimum", 0),
                             flag(input, "subscribed"));
@@ -97,6 +101,23 @@ final class NotebookCommands implements AutoCloseable {
             case "deliver" -> notebook.deliver();
             default -> throw new IllegalArgumentException("등록되지 않은 명령입니다.");
         };
+    }
+
+    private static Notebook.PriceChange sell(Notebook notebook, JsonNode input) {
+        long price = won(input, "price", 1);
+        return switch (input.path("size").asInt(260)) {
+            case 260 -> notebook.observe(TradeType.SELLING, price, false);
+            case 265 -> notebook.sellCorrectedSize(price);
+            default -> throw new IllegalArgumentException("사이즈는 260이나 265로 입력하세요.");
+        };
+    }
+
+    private static String member(JsonNode input) {
+        String member = input.path("member").asText("A");
+        if (!member.equals("A") && !member.equals("B")) {
+            throw new IllegalArgumentException("회원은 A나 B로 입력하세요.");
+        }
+        return member;
     }
 
     private static boolean flag(JsonNode input, String key) {

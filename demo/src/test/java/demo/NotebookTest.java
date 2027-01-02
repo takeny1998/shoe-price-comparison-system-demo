@@ -13,6 +13,7 @@ import demo.notification.domain.valueobject.Quote;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.List;
@@ -102,7 +103,7 @@ class NotebookTest {
             assertEquals(List.of(pendingA, pendingB), book.progress());
 
             Notebook.MemberProgress reservedA = new Notebook.MemberProgress(id, "A", true, "ELIGIBLE", true);
-            assertEquals(List.of(reservedA, pendingB), book.failReservationForB());
+            assertEquals(List.of(reservedA, pendingB), book.failReservation("B"));
             assertEquals(List.of(reservedA, pendingB), book.progress());
             assertEquals(List.of(new QuoteRequest.Key(id, "A")), book.deliver().sent());
 
@@ -183,11 +184,51 @@ class NotebookTest {
             book.observe(TradeType.BUYING, 100_000, false);
             book.request();
 
-            assertEquals(2, book.readMembersTogether());
+            assertEquals(2, book.readTogether());
             book.settings("B", 0, 100_000, true);
 
             assertEquals(NotificationDecision.ELIGIBLE, decisionOfB(book.evaluateTogether()));
             assertEquals(NotificationDecision.BELOW_MINIMUM, decisionOfB(book.evaluate()));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"A", "B"})
+    void 회원_전체를_한_트랜잭션에_저장하면_한_명의_실패로_아무_알림도_남지_않는다(String failed) {
+        try (Notebook book = new Notebook(false)) {
+            book.observe(TradeType.SELLING, 165_000, false);
+            book.observe(TradeType.BUYING, 100_000, false);
+            book.request();
+
+            assertTrue(book.failTogether(failed).stream().noneMatch(Notebook.MemberProgress::completed));
+            assertEquals(2, book.evaluate().size());
+        }
+    }
+
+    @Test
+    void INV_12_앞선_A의_저장이_실패해도_B를_계산하고_A만_다시_계산한다() {
+        try (Notebook book = new Notebook(false)) {
+            book.observe(TradeType.SELLING, 165_000, false);
+            book.observe(TradeType.BUYING, 100_000, false);
+            book.request();
+
+            assertEquals(List.of("B"), book.failReservation("A").stream()
+                    .filter(Notebook.MemberProgress::completed).map(Notebook.MemberProgress::memberId).toList());
+            assertEquals(List.of("A"), book.evaluate().stream().map(row -> row.request().memberId()).toList());
+        }
+    }
+
+    @Test
+    void 보낼_알림을_저장하지_않으면_실패한_A에게_다시_보내지_못한다() {
+        try (Notebook book = new Notebook(false)) {
+            book.observe(TradeType.SELLING, 165_000, false);
+            book.observe(TradeType.BUYING, 100_000, false);
+            book.request();
+            book.evaluate();
+
+            List<List<QuoteRequest.Key>> sent = book.deliverUnsaved(2);
+            assertEquals(List.of("B"), sent.getFirst().stream().map(QuoteRequest.Key::memberId).toList());
+            assertEquals(List.of(), sent.getLast());
         }
     }
 

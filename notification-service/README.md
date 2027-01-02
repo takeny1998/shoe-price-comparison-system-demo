@@ -13,7 +13,7 @@
 - 모든 상품을 회원마다 계산하면 회원이 늘수록 계산이 너무 많아진다고 봤습니다.
 - 평균적인 할인으로 미리 고르면, 더 좋은 할인을 쓰는 회원에게 남는 상품을 놓친다고 생각했습니다.
 
-그래서 **가장 좋은 할인으로 남는 상품만 넘겨받아**, 회원마다 실제로 쓸 수 있는 할인으로 다시 계산하게 했습니다. 가격이 맞는지는 모르고, 확인이 끝난 상품만 받습니다.
+그래서 **가장 좋은 할인으로 남는 상품만 넘겨받아**, 회원마다 실제로 쓸 수 있는 할인으로 다시 계산하게 했습니다. 지난 가격을 되돌리는 일은 시장에서 끝나, 여기서는 되돌리지 않습니다.
 
 ## 문제별 모델
 
@@ -127,7 +127,7 @@ flowchart LR
 | 할인 고르기 | [PurchaseOffer](notification-domain/notification-domain-core/src/main/java/demo/notification/domain/valueobject/PurchaseOffer.java)의 `screeningPriceWon`, `bestDiscountWithin` | [NotebookTest](../demo/src/test/java/demo/NotebookTest.java)의 `INV_11_최대_할인이_같아도_A가_쓸_수_있는_할인이_없으면_알리지_않는다` |
 | 남는 상품 접수 | [ProfitFoundMemoryListener](notification-messaging/src/main/java/demo/notification/messaging/listener/memory/ProfitFoundMemoryListener.java)의 `receive` | [NotificationConfigurationTest](notification-container/src/test/java/demo/notification/container/NotificationConfigurationTest.java)의 `INV_13_남는_상품을_알리는_메시지가_다시_와도_회원마다_한_번만_계산한다` |
 | 알릴지 판단 | [Member](notification-domain/notification-domain-core/src/main/java/demo/notification/domain/entity/Member.java)의 `decideNotification` | [NotificationDomainServiceTest](notification-domain/notification-domain-core/src/test/java/demo/notification/domain/NotificationDomainServiceTest.java) |
-| 회원 한 명씩 저장 | [NotificationApplicationServiceImpl](notification-domain/notification-application-service/src/main/java/demo/notification/application/NotificationApplicationServiceImpl.java)의 `evaluateCurrent` | [NotificationConfigurationTest](notification-container/src/test/java/demo/notification/container/NotificationConfigurationTest.java)의 `rollsBackOnlyTheMemberWhoseDeliveryCannotBeStored` |
+| 회원 한 명씩 저장 | [NotificationApplicationServiceImpl](notification-domain/notification-application-service/src/main/java/demo/notification/application/NotificationApplicationServiceImpl.java)의 `evaluateCurrent` | [NotificationConfigurationTest](notification-container/src/test/java/demo/notification/container/NotificationConfigurationTest.java)의 `INV_12_앞_회원의_저장이_실패해도_뒤_회원을_계산하고_실패한_회원만_다시_계산한다` |
 | 끝난 판단 덮어쓰지 않기 | [InsertOnceEntity](notification-data-access/src/main/java/demo/notification/dataaccess/entity/InsertOnceEntity.java) | [NotificationStorageTest](notification-container/src/test/java/demo/notification/container/NotificationStorageTest.java)의 `INV_12_같은_요청이나_판단을_다시_저장하면_덮어쓰지_않고_실패한다` |
 
 [시연 노트북](../demo.ipynb)의 4번부터 6번에서 볼 수 있습니다.

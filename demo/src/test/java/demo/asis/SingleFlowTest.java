@@ -1,4 +1,4 @@
-package demo;
+package demo.asis;
 
 import static org.junit.jupiter.api.Assertions.*;
 

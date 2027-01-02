@@ -14,7 +14,7 @@
 
 ### 처음 구조
 
-거래량이 많은 상품부터 골라, 구매시장마다 검색하고 식별하고 상세 조회한 뒤 비교했습니다. 검색과 상세 조회(붉은색)가 호출 한도를 함께 써서 밀렸습니다. 대기열을 만들어도 시장마다 진행된 단계가 달라 제어하기 어려웠고, 기다리는 사이 식별 정보가 바뀌면 어디까지 취소할지도 정하기 어려웠습니다.
+거래량이 많은 상품부터 골라, 구매시장마다 검색하고 식별하고 상세 조회한 뒤 비교했습니다. 검색과 상세 조회(붉은색)가 호출 한도를 함께 써서 밀렸습니다. 대기열을 만들어도 상품마다 진행된 단계가 달라 제어하기 어려웠고, 기다리는 사이 식별 정보가 바뀌면 어디까지 취소할지도 정하기 어려웠습니다.
 
 ```mermaid
 flowchart LR
@@ -116,7 +116,7 @@ flowchart LR
 | INV-6 | 시장 | 늦게 들어온 과거 변경이 더 최근 관측을 밀어내지 않는다. 같은 시각이면 식별 차수를 대조한다. | [UpdateDomainServiceImplTest](../market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/UpdateDomainServiceImplTest.java)<br/>`INV_6_도착_순서와_무관하게_최신_가격을_유지한다` |
 | INV-7 | 시장 | 확정된 변경은 보상하지 않는다. 취소 대상이 쓴 항목만 되돌리고 취소된 선행 가격을 다시 활성화하지 않는다. | [UpdateDomainServiceImplTest](../market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/UpdateDomainServiceImplTest.java)<br/>`INV_7_늦은_보상은_새_가격을_덮거나_취소된_가격을_살리지_않는다` |
 | INV-8 | 시장 | 차액 한 건은 같은 품목의 두 가격과 각 변경 번호를 보존하며 판매가가 더 높다. | [ComparisonDomainServiceImplTest](../market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/ComparisonDomainServiceImplTest.java)<br/>`INV_8_같은_품목의_활성_미만료_가격에서_양수_차액만_남긴다` |
-| INV-9 | 회원별 알림 | 이미 접수한 기회 번호에 다른 가격을 붙일 수 없다. | [NotificationMessageListenerImplTest](../notification-service/notification-domain/notification-application-service/src/test/java/demo/notification/application/NotificationMessageListenerImplTest.java)<br/>`refusesChangedPricesBeforeReadingAnyNewSubscribers` |
+| INV-9 | 회원별 알림 | 이미 접수한 기회 번호에 다른 가격을 붙일 수 없다. | [NotificationConfigurationTest](../notification-service/notification-container/src/test/java/demo/notification/container/NotificationConfigurationTest.java)<br/>`INV_9_같은_번호에_다른_가격이_오면_접수하지_않고_실패로_남긴다` |
 | INV-10 | 회원별 알림 | 한 기회·회원의 최초 요청에 기록한 할인 한도는 이후 설정으로 바뀌지 않는다. | [NotificationDomainServiceTest](../notification-service/notification-domain/notification-domain-core/src/test/java/demo/notification/domain/NotificationDomainServiceTest.java)<br/>`INV_10_응답_순서와_무관하게_최초_할인과_현재_설정을_사용한다` |
 | INV-11 | 회원별 알림 | 견적은 원래 기회와 회원에 속해야 한다. 계산 성공 시 실구매가와 수익은 평가 시 구매 기준가·적용 할인·후보 판매가와 일치한다. | [NotificationDomainServiceTest](../notification-service/notification-domain/notification-domain-core/src/test/java/demo/notification/domain/NotificationDomainServiceTest.java)<br/>`INV_11_요청_당시_할인으로_원가와_수익을_대조한다` |
 | INV-12 | 회원별 알림 | 완료한 평가를 덮어쓰지 않는다. 전달 대상으로 결정한 건만 전송 대기에 넣는다. | [NotebookTest](../demo/src/test/java/demo/NotebookTest.java)<br/>`INV_12_실패한_A만_다시_전달한다` |

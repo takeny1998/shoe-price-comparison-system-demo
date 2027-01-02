@@ -39,8 +39,13 @@ public final class QuoteRequestOutboxScheduler {
     private List<Evaluation> evaluate(final Function<QuoteRequest, Optional<Notification>> judge) {
         final List<Evaluation> evaluations = new ArrayList<>();
         for (final QuoteRequest request : requests.pending()) {
-            judge.apply(request).ifPresent(result -> evaluations.add(
-                    Evaluation.builder().request(request).notification(result).build()));
+            try {
+                judge.apply(request).ifPresent(result -> evaluations.add(
+                        Evaluation.builder().request(request).notification(result).build()));
+            } catch (RuntimeException failure) {
+                System.getLogger(QuoteRequestOutboxScheduler.class.getName()).log(
+                        System.Logger.Level.WARNING, "계산이 실패한 회원의 요청만 대기 상태에 유지합니다.", failure);
+            }
         }
         return List.copyOf(evaluations);
     }

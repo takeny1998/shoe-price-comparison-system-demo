@@ -13,7 +13,7 @@ JDK 21만 있으면 됩니다. DB나 메시지 서버는 필요 없습니다.
 | 도메인 | 업무 규칙. DB 없이 실행합니다 | [UpdateDomainServiceImplTest](../market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/UpdateDomainServiceImplTest.java) |
 | 응용 | 같은 메시지가 다시 오거나 답이 어긋날 때의 처리 | [ReplacementUpdateSagaTest](../replacement-service/replacement-domain/replacement-application-service/src/test/java/demo/replacement/application/ReplacementUpdateSagaTest.java) |
 | 저장과 트랜잭션 | 저장에 실패했을 때 함께 롤백되는 범위. H2로 실행합니다 | [MarketConfigurationTest](../market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java), [NotificationConfigurationTest](../notification-service/notification-container/src/test/java/demo/notification/container/NotificationConfigurationTest.java) |
-| 전체 흐름 | 수집부터 알림 전송까지. [노트북의 처음 구조와 여섯 상황](demo.md)도 여기서 확인합니다 | [NotebookTest](../demo/src/test/java/demo/NotebookTest.java) |
+| 전체 흐름 | 수집부터 알림 전송까지. [노트북의 여섯 상황](demo.md)도 여기서 확인합니다 | [NotebookTest](../demo/src/test/java/demo/NotebookTest.java) |
 
 불변식을 확인하는 테스트는 이름이 [불변식 번호](requirements.md#5-불변식)로 시작합니다. 번호로 검색하면 규칙마다 확인하는 상황을 찾을 수 있습니다.
 

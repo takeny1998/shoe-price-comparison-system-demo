@@ -346,30 +346,31 @@ class NotificationConfigurationTest {
     }
 
     @Test
-    void rollsBackOnlyTheMemberWhoseDeliveryCannotBeStored() {
+    void INV_12_앞_회원의_저장이_실패해도_뒤_회원을_계산하고_실패한_회원만_다시_계산한다() {
         settings.update(a);
         settings.update(b);
         List<QuoteRequest> submitted = requests.request(prices)
                 .orElseThrow().requests();
-        sql.execute("alter table delivery_outbox add constraint stop_b check (member_id <> 'B')");
-        assertThrows(DataIntegrityViolationException.class, quotes::processPending);
+        sql.execute("alter table delivery_outbox add constraint stop_a check (member_id <> 'A')");
+        assertEquals(List.of(submitted.getLast()),
+                quotes.processPending().stream().map(Evaluation::request).toList());
         assertEquals(
-                List.of("A"), sql.queryForList("select member_id from notification", String.class));
+                List.of("B"), sql.queryForList("select member_id from notification", String.class));
         assertEquals(
-                List.of("A"),
+                List.of("B"),
                 sql.queryForList("select member_id from delivery_outbox", String.class));
-        assertEquals(List.of(submitted.getLast()), context.getBean(QuoteRequestOutboxRepository.class).pending());
-        sql.execute("alter table delivery_outbox drop constraint stop_b");
+        assertEquals(List.of(submitted.getFirst()), context.getBean(QuoteRequestOutboxRepository.class).pending());
+        sql.execute("alter table delivery_outbox drop constraint stop_a");
         List<Evaluation> resumed = quotes.processPending();
         assertEquals(1, resumed.size());
-        assertEquals(submitted.getLast(), resumed.getFirst().request());
+        assertEquals(submitted.getFirst(), resumed.getFirst().request());
         assertTrue(quotes.processPending().isEmpty());
         when(channel.send(any())).thenReturn(true);
         final List<Key> submittedKeys = submitted
                 .stream()
                 .map(QuoteRequest::key)
                 .toList();
-        assertEquals(submittedKeys, deliveries.deliverPending());
+        assertEquals(submittedKeys.reversed(), deliveries.deliverPending());
         assertTrue(deliveries.deliverPending().isEmpty());
         verify(channel).send((Quote.Calculated) submitted.getFirst().calculate());
         verify(channel).send((Quote.Calculated) submitted.getLast().calculate());
@@ -383,7 +384,7 @@ class NotificationConfigurationTest {
                 .orElseThrow().requests();
         sql.execute(
                 "alter table quote_request add constraint stop_completion check (not completed)");
-        assertThrows(DataIntegrityViolationException.class, quotes::processPending);
+        assertTrue(quotes.processPending().isEmpty());
         assertEquals(submitted, context.getBean(QuoteRequestOutboxRepository.class).pending());
         assertTrue(context.getBean(NotificationRepository.class).find(submitted.getFirst().key()).isEmpty());
         assertTrue(deliveries.deliverPending().isEmpty());

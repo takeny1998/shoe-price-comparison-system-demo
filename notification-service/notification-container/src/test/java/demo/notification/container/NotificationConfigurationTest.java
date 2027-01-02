@@ -7,18 +7,18 @@ import demo.common.messaging.MarketMessages.ProfitFound;
 import demo.common.messaging.MemoryMessageBus;
 import demo.common.messaging.MessageBus;
 import demo.common.messaging.MessageEnvelope;
-import demo.notification.application.ports.input.service.MemberSettings;
-import demo.notification.application.ports.input.service.MemberSettings.Change;
-import demo.notification.application.ports.input.service.NotificationHandler;
-import demo.notification.application.ports.input.service.NotificationHandler.CalculationResponse;
-import demo.notification.application.ports.input.service.PendingDeliveries;
-import demo.notification.application.ports.input.service.PendingQuotes;
-import demo.notification.application.ports.input.service.PendingQuotes.Evaluation;
-import demo.notification.application.ports.input.service.QuoteRequestHandler;
-import demo.notification.application.ports.input.service.QuoteRequestHandler.MarketPrices;
-import demo.notification.application.ports.output.message.publisher.DeliveryPublisher;
+import demo.notification.application.outbox.scheduler.DeliveryOutboxScheduler;
+import demo.notification.application.outbox.scheduler.QuoteRequestOutboxScheduler;
+import demo.notification.application.outbox.scheduler.QuoteRequestOutboxScheduler.Evaluation;
+import demo.notification.application.ports.input.message.listener.NotificationMessageListener;
+import demo.notification.application.ports.input.message.listener.NotificationMessageListener.MarketPrices;
+import demo.notification.application.ports.input.service.MemberApplicationService;
+import demo.notification.application.ports.input.service.MemberApplicationService.Change;
+import demo.notification.application.ports.input.service.NotificationApplicationService;
+import demo.notification.application.ports.input.service.NotificationApplicationService.CalculationResponse;
+import demo.notification.application.ports.output.message.publisher.DeliveryMessagePublisher;
 import demo.notification.application.ports.output.repository.NotificationRepository;
-import demo.notification.application.ports.output.repository.QuoteRequestOutbox;
+import demo.notification.application.ports.output.repository.QuoteRequestOutboxRepository;
 import demo.notification.domain.entity.Notification;
 import demo.notification.domain.entity.Opportunity;
 import demo.notification.domain.entity.QuoteRequest;
@@ -38,12 +38,15 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 
+import javax.sql.DataSource;
+
 class NotificationConfigurationTest {
     private final AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
-    private final DeliveryPublisher channel = mock(DeliveryPublisher.class);
+    private final DeliveryMessagePublisher channel = mock(DeliveryMessagePublisher.class);
     private final Opportunity opportunity =
             Opportunity.builder().id("첫 기회").buyingWon(100).sellingWon(150).build();
     private final MarketPrices prices =
@@ -65,25 +68,26 @@ class NotificationConfigurationTest {
                     .deliveryAvailable(true)
                     .build();
     private final MemoryMessageBus bus = new MemoryMessageBus();
-    private MemberSettings settings;
-    private QuoteRequestHandler requests;
-    private NotificationHandler responses;
-    private PendingQuotes quotes;
-    private PendingDeliveries deliveries;
+    private MemberApplicationService settings;
+    private NotificationMessageListener requests;
+    private NotificationApplicationService responses;
+    private QuoteRequestOutboxScheduler quotes;
+    private DeliveryOutboxScheduler deliveries;
     private JdbcTemplate sql;
 
     @BeforeEach
     void start() {
-        context.registerBean(DeliveryPublisher.class, () -> channel);
+        context.registerBean(DeliveryMessagePublisher.class, () -> channel);
+        context.registerBean(Clock.class, () -> Clock.systemUTC());
         context.registerBean(MessageBus.class, () -> bus);
         context.register(NotificationConfiguration.class);
         context.refresh();
-        settings = context.getBean(MemberSettings.class);
-        requests = context.getBean(QuoteRequestHandler.class);
-        responses = context.getBean(NotificationHandler.class);
-        quotes = context.getBean(PendingQuotes.class);
-        deliveries = context.getBean(PendingDeliveries.class);
-        sql = context.getBean(JdbcTemplate.class);
+        settings = context.getBean(MemberApplicationService.class);
+        requests = context.getBean(NotificationMessageListener.class);
+        responses = context.getBean(NotificationApplicationService.class);
+        quotes = context.getBean(QuoteRequestOutboxScheduler.class);
+        deliveries = context.getBean(DeliveryOutboxScheduler.class);
+        sql = new JdbcTemplate(context.getBean(DataSource.class));
     }
 
     @Test
@@ -241,7 +245,7 @@ class NotificationConfigurationTest {
                                 .memberId("A")
                                 .discountWon(5)
                                 .build()),
-                context.getBean(QuoteRequestOutbox.class).pending());
+                context.getBean(QuoteRequestOutboxRepository.class).pending());
         verifyNoInteractions(channel);
     }
 
@@ -325,7 +329,7 @@ class NotificationConfigurationTest {
                                 .memberId("A")
                                 .discountWon(5)
                                 .build()),
-                context.getBean(QuoteRequestOutbox.class).pending());
+                context.getBean(QuoteRequestOutboxRepository.class).pending());
         sql.execute("alter table quote_request drop constraint stop_b");
         assertEquals(
                 List.of(
@@ -354,7 +358,7 @@ class NotificationConfigurationTest {
         assertEquals(
                 List.of("A"),
                 sql.queryForList("select member_id from delivery_outbox", String.class));
-        assertEquals(List.of(submitted.getLast()), context.getBean(QuoteRequestOutbox.class).pending());
+        assertEquals(List.of(submitted.getLast()), context.getBean(QuoteRequestOutboxRepository.class).pending());
         sql.execute("alter table delivery_outbox drop constraint stop_b");
         List<Evaluation> resumed = quotes.processPending();
         assertEquals(1, resumed.size());
@@ -380,7 +384,7 @@ class NotificationConfigurationTest {
         sql.execute(
                 "alter table quote_request add constraint stop_completion check (not completed)");
         assertThrows(DataIntegrityViolationException.class, quotes::processPending);
-        assertEquals(submitted, context.getBean(QuoteRequestOutbox.class).pending());
+        assertEquals(submitted, context.getBean(QuoteRequestOutboxRepository.class).pending());
         assertTrue(context.getBean(NotificationRepository.class).find(submitted.getFirst().key()).isEmpty());
         assertTrue(deliveries.deliverPending().isEmpty());
         verifyNoInteractions(channel);

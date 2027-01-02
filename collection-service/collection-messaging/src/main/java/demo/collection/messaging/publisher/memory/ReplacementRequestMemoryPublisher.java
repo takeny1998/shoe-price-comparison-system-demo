@@ -5,18 +5,21 @@ import demo.collection.application.outbox.model.replacement.ReplacementOutboxMes
 import demo.collection.application.ports.output.message.publisher.ReplacementRequestMessagePublisher;
 import demo.collection.messaging.mapper.CollectionMessagingDataMapper;
 import demo.common.messaging.MemoryPublication;
+import demo.common.messaging.MessageBus;
 import demo.common.messaging.MessageEnvelope;
 import demo.outbox.OutboxJson;
 import demo.outbox.OutboxStatus;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 
 @RequiredArgsConstructor
+@Component
 public final class ReplacementRequestMemoryPublisher implements ReplacementRequestMessagePublisher {
-    private final Consumer<MessageEnvelope<?>> transport;
+    private final MessageBus bus;
 
     private final CollectionMessagingDataMapper mapper;
 
@@ -27,7 +30,7 @@ public final class ReplacementRequestMemoryPublisher implements ReplacementReque
                 message,
                 callback,
                 () ->
-                        transport.accept(
+                        bus.enqueue(
                                 new MessageEnvelope<>(
                                         message.messageId(),
                                         message.flowId(),

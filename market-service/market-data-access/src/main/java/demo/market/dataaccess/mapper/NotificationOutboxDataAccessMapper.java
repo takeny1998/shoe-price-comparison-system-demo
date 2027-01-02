@@ -3,6 +3,9 @@ package demo.market.dataaccess.mapper;
 import demo.market.application.outbox.model.notification.NotificationOutboxMessage;
 import demo.market.dataaccess.entity.NotificationOutboxEntity;
 
+import org.springframework.stereotype.Component;
+
+@Component
 public final class NotificationOutboxDataAccessMapper {
     public NotificationOutboxEntity toEntity(final NotificationOutboxMessage message) {
         return new NotificationOutboxEntity(message.messageId(), message.flowId(), message.createdAt(),

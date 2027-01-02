@@ -14,8 +14,11 @@ import demo.market.domain.valueobject.ItemHistoryId;
 import demo.market.domain.valueobject.UpdateId;
 import demo.market.domain.valueobject.UpdateItem;
 
+import org.springframework.stereotype.Component;
+
 import java.util.List;
 
+@Component
 public final class UpdateDataAccessMapper {
     public UpdateEntity toEntity(final Update update) {
         final UpdateItem item = update.item();

@@ -36,7 +36,7 @@ public class QuoteRequestEntity extends InsertOnceEntity<MemberOpportunityId> {
     @Column(name = "completed", nullable = false)
     private boolean completed;
 
-    public QuoteRequestEntity(MemberOpportunityId id, long discountWon) {
+    public QuoteRequestEntity(final MemberOpportunityId id, final long discountWon) {
         this.id = id;
         this.discountWon = discountWon;
     }

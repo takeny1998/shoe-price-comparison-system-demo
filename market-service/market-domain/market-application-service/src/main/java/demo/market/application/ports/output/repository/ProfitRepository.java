@@ -1,7 +1,7 @@
 package demo.market.application.ports.output.repository;
 
 import demo.common.domain.valueobject.ItemId;
-import demo.market.application.ports.input.handler.query.ProfitQueryHandler.ProfitFindResult;
+import demo.market.application.ports.input.service.ProfitApplicationService.ProfitFindResult;
 
 import java.util.List;
 

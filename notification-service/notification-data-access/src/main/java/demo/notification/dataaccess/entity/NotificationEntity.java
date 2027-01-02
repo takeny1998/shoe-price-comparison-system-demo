@@ -52,13 +52,13 @@ public class NotificationEntity extends InsertOnceEntity<MemberOpportunityId> {
 
     @Builder
     public NotificationEntity(
-            MemberOpportunityId id,
-            @Nullable Long netCostWon,
-            @Nullable Long profitWon,
-            @Nullable String rejection,
-            long minimumWon,
-            NotificationDecision decision,
-            Instant evaluatedAt) {
+            final MemberOpportunityId id,
+            final @Nullable Long netCostWon,
+            final @Nullable Long profitWon,
+            final @Nullable String rejection,
+            final long minimumWon,
+            final NotificationDecision decision,
+            final Instant evaluatedAt) {
         this.id = id;
         this.netCostWon = netCostWon;
         this.profitWon = profitWon;

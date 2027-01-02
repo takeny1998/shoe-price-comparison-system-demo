@@ -12,6 +12,8 @@ import demo.market.domain.valueobject.UpdateId;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +21,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @RequiredArgsConstructor
+@Component
 public final class UpdateRepositoryImpl implements UpdateRepository {
     private final UpdateJpaRepository repository;
 
@@ -29,11 +32,6 @@ public final class UpdateRepositoryImpl implements UpdateRepository {
         return repository
                 .findByReplacementId(id.value())
                 .map(mapper::toDomain);
-    }
-
-    @Override
-    public Optional<UpdateStatus> findStatusByReplacementId(final ReplacementId id) {
-        return repository.findStatusByReplacementId(id.value());
     }
 
     @Override

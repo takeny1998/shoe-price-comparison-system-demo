@@ -1,12 +1,15 @@
 package demo.market.dataaccess.mapper;
 
+import demo.common.domain.valueobject.ItemId;
+import demo.common.domain.valueobject.Money;
 import demo.market.dataaccess.entity.ProfitEntity;
 import demo.market.domain.entity.Profit;
 import demo.market.domain.valueobject.ProfitId;
-import demo.common.domain.valueobject.ItemId;
 import demo.market.domain.valueobject.UpdateId;
-import demo.common.domain.valueobject.Money;
 
+import org.springframework.stereotype.Component;
+
+@Component
 public final class ProfitDataAccessMapper {
     public ProfitEntity toEntity(final Profit source) {
         return ProfitEntity.builder()

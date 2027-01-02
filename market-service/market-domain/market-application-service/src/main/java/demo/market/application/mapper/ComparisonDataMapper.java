@@ -7,10 +7,13 @@ import demo.market.domain.entity.ItemHistory;
 import demo.market.domain.entity.Profit;
 import demo.market.domain.entity.Update;
 
+import org.springframework.stereotype.Component;
+
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
+@Component
 public final class ComparisonDataMapper {
     public Comparison toComparison(final Update update) {
         final Set<ItemId> affected = new LinkedHashSet<>();

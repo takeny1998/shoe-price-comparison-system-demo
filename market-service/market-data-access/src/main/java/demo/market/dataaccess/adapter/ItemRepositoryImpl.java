@@ -11,11 +11,14 @@ import demo.market.domain.entity.Item;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 @RequiredArgsConstructor
+@Component
 public final class ItemRepositoryImpl implements ItemRepository {
     private final ItemJpaRepository repository;
 

@@ -8,9 +8,12 @@ import demo.common.domain.valueobject.ReplacementId;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 import java.util.Optional;
 
 @RequiredArgsConstructor
+@Component
 public final class ReplacementApprovalRepositoryImpl implements ReplacementApprovalRepository {
     private final ReplacementApprovalJpaRepository repository;
 

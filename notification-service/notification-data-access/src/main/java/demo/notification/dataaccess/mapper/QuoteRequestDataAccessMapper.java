@@ -8,16 +8,19 @@ import demo.notification.domain.entity.QuoteRequest.Key;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 @RequiredArgsConstructor
+@Component
 public final class QuoteRequestDataAccessMapper {
     private final OpportunityDataAccessMapper opportunities;
 
-    public QuoteRequestEntity toEntity(QuoteRequest request) {
+    public QuoteRequestEntity toEntity(final QuoteRequest request) {
         return new QuoteRequestEntity(toId(request.key()), request.discountWon());
     }
 
-    public QuoteRequest toDomain(QuoteRequestEntity entity) {
-        OpportunityEntity opportunity = entity.opportunity();
+    public QuoteRequest toDomain(final QuoteRequestEntity entity) {
+        final OpportunityEntity opportunity = entity.opportunity();
         if (opportunity == null) {
             throw new IllegalStateException("계산 요청은 상품과 함께 조회해야 합니다.");
         }
@@ -29,7 +32,7 @@ public final class QuoteRequestDataAccessMapper {
                 .build();
     }
 
-    public MemberOpportunityId toId(Key key) {
+    public MemberOpportunityId toId(final Key key) {
         return new MemberOpportunityId(key.opportunityId(), key.memberId());
     }
 }

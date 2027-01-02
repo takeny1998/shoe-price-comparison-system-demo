@@ -13,6 +13,7 @@ import demo.saga.SagaStatus;
 import lombok.RequiredArgsConstructor;
 
 import org.jspecify.annotations.Nullable;
+import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
@@ -20,6 +21,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RequiredArgsConstructor
+@Component
 public class MarketOutboxHelper {
     private final MarketOutboxRepository repository;
 

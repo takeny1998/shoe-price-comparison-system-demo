@@ -14,7 +14,6 @@ import demo.common.messaging.MessageEnvelope;
 import demo.market.application.ports.input.message.listener.MarketMessageListener;
 import demo.market.messaging.exception.MarketMessagingException;
 import demo.market.messaging.mapper.MarketMessagingDataMapper;
-import demo.market.messaging.mapper.UpdateMessagingDataMapper;
 
 import org.junit.jupiter.api.Test;
 
@@ -27,7 +26,7 @@ class UpdateRequestMemoryListenerTest {
     void preservesCorrelationAndRejectsUnreadableDirection() {
         MarketMessageListener port = mock(MarketMessageListener.class);
         UpdateRequestMemoryListener listener =
-                new UpdateRequestMemoryListener(port, new UpdateMessagingDataMapper());
+                new UpdateRequestMemoryListener(port, new MarketMessagingDataMapper());
         UUID id = UUID.randomUUID();
         UUID flow = UUID.randomUUID();
         UUID saga = UUID.randomUUID();
@@ -67,7 +66,7 @@ class UpdateRequestMemoryListenerTest {
     void routesSaleAndConfirmationWithTheirOriginalKeysAndTimes() {
         MarketMessageListener port = mock(MarketMessageListener.class);
         UpdateRequestMemoryListener requests =
-                new UpdateRequestMemoryListener(port, new UpdateMessagingDataMapper());
+                new UpdateRequestMemoryListener(port, new MarketMessagingDataMapper());
         UpdateConfirmMemoryListener confirmations =
                 new UpdateConfirmMemoryListener(port, new MarketMessagingDataMapper());
         UUID flow = UUID.randomUUID();
@@ -129,7 +128,7 @@ class UpdateRequestMemoryListenerTest {
     void 구매_가격을_입력_포트로_보낼_때_소수점_둘째_자리까지_반올림한다() {
         MarketMessageListener port = mock(MarketMessageListener.class);
         UpdateRequestMemoryListener listener =
-                new UpdateRequestMemoryListener(port, new UpdateMessagingDataMapper());
+                new UpdateRequestMemoryListener(port, new MarketMessagingDataMapper());
         UpdateRequest request =
                 UpdateRequest.builder()
                         .replacementId(UUID.randomUUID())

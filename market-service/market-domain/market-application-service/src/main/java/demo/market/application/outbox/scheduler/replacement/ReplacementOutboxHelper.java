@@ -9,6 +9,7 @@ import demo.outbox.OutboxStatus;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
@@ -17,6 +18,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @RequiredArgsConstructor
+@Component
 public class ReplacementOutboxHelper {
     private final ReplacementOutboxRepository repository;
 

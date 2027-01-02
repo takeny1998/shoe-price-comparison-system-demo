@@ -19,7 +19,7 @@ class Demo:
             [*wrapper, "-q", "-B", "-ntp", "-pl", "demo", "-am", "package", "-Dmaven.test.skip=true"],
             cwd=ROOT, check=True,
         )
-        self.command = ["java", "-Djava.util.logging.config.file=docs/demo-logging.properties",
+        self.command = ["java", "-Djava.util.logging.config.file=notebooks/logging.properties",
                         "-jar", "demo/target/demo.jar"]
         self._start()
         clear_output(wait=True)
@@ -27,7 +27,7 @@ class Demo:
 
     def _start(self):
         self.process = subprocess.Popen(
-            [*self.command, "notebook"],
+            self.command,
             cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf-8",
         )
         atexit.register(self.close)

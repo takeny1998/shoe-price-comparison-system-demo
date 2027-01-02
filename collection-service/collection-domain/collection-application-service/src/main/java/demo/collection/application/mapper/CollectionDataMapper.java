@@ -16,8 +16,11 @@ import demo.common.domain.valueobject.ProductMarketId;
 import demo.common.domain.valueobject.ReplacementApprovalStatus;
 import demo.common.domain.valueobject.TradeType;
 
+import org.springframework.stereotype.Component;
+
 import java.util.List;
 
+@Component
 public final class CollectionDataMapper {
     public CollectionReceipt toCollectionReceipt(final Collection collection) {
         return CollectionReceipt.builder()

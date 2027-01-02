@@ -10,9 +10,12 @@ import demo.common.domain.valueobject.TradeType;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 import java.util.Optional;
 
 @RequiredArgsConstructor
+@Component
 public final class ProductRepositoryImpl implements ProductRepository {
     private final ProductJpaRepository repository;
 

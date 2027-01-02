@@ -15,12 +15,12 @@ import java.util.List;
 class PurchaseOfferTest {
     @Test
     void selectsOneBestBenefitAndRepricesFromBaseWithoutMutatingTheCandidate() {
-        var offer = new PurchaseOffer(120000, List.of(5000L, 16000L, 3000L));
+        PurchaseOffer offer = new PurchaseOffer(120000, List.of(5000L, 16000L, 3000L));
         assertEquals(104000, offer.screeningPriceWon());
-        var candidate = new Opportunity("기회", offer.screeningPriceWon(), 120000);
-        var a = new QuoteRequest(candidate, "A", 6000);
-        var b = new QuoteRequest(candidate, "B", 0);
-        var quote = assertInstanceOf(Quote.Calculated.class, a.pricedAt(offer).calculate());
+        Opportunity candidate = new Opportunity("기회", offer.screeningPriceWon(), 120000);
+        QuoteRequest a = new QuoteRequest(candidate, "A", 6000);
+        QuoteRequest b = new QuoteRequest(candidate, "B", 0);
+        Quote.Calculated quote = assertInstanceOf(Quote.Calculated.class, a.pricedAt(offer).calculate());
         assertEquals(115000, quote.netCostWon());
         assertEquals(5000, quote.profitWon());
         assertEquals(0, assertInstanceOf(Quote.Calculated.class, b.pricedAt(offer).calculate()).profitWon());

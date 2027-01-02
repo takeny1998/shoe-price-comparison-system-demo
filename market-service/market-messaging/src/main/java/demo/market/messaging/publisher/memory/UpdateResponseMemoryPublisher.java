@@ -1,6 +1,7 @@
 package demo.market.messaging.publisher.memory;
 
 import demo.common.messaging.MemoryPublication;
+import demo.common.messaging.MessageBus;
 import demo.common.messaging.MessageEnvelope;
 import demo.market.application.outbox.model.replacement.ReplacementOutboxMessage;
 import demo.market.application.outbox.model.replacement.UpdateResponseEventPayload;
@@ -11,12 +12,14 @@ import demo.outbox.OutboxStatus;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 
 @RequiredArgsConstructor
+@Component
 public final class UpdateResponseMemoryPublisher implements UpdateResponseMessagePublisher {
-    private final Consumer<MessageEnvelope<?>> transport;
+    private final MessageBus bus;
 
     private final MarketMessagingDataMapper mapper;
 
@@ -32,7 +35,7 @@ public final class UpdateResponseMemoryPublisher implements UpdateResponseMessag
                             mapper.toUpdateResponse(
                                     OutboxJson.read(
                                             response.payload(), UpdateResponseEventPayload.class));
-                    transport.accept(
+                    bus.enqueue(
                             new MessageEnvelope<>(
                                     response.messageId(),
                                     response.flowId(),

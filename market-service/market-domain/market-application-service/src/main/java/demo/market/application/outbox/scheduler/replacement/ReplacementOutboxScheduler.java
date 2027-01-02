@@ -7,7 +7,10 @@ import demo.outbox.OutboxStatus;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 @RequiredArgsConstructor
+@Component
 public final class ReplacementOutboxScheduler implements OutboxScheduler {
     private final ReplacementOutboxHelper outboxHelper;
 

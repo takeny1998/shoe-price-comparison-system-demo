@@ -3,8 +3,11 @@ package demo.notification.dataaccess.mapper;
 import demo.notification.dataaccess.entity.OpportunityEntity;
 import demo.notification.domain.entity.Opportunity;
 
+import org.springframework.stereotype.Component;
+
+@Component
 public final class OpportunityDataAccessMapper {
-    public OpportunityEntity toEntity(Opportunity opportunity) {
+    public OpportunityEntity toEntity(final Opportunity opportunity) {
         return OpportunityEntity.builder()
                 .opportunityId(opportunity.id())
                 .buyingWon(opportunity.buyingWon())
@@ -12,7 +15,7 @@ public final class OpportunityDataAccessMapper {
                 .build();
     }
 
-    public Opportunity toDomain(OpportunityEntity entity) {
+    public Opportunity toDomain(final OpportunityEntity entity) {
         return Opportunity.builder()
                 .id(entity.getId())
                 .buyingWon(entity.buyingWon())

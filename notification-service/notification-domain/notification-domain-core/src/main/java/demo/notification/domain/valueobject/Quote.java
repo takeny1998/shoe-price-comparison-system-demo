@@ -14,7 +14,7 @@ public sealed interface Quote {
     @Builder
     record Calculated(QuoteRequest.Key key, long netCostWon, long profitWon) implements Quote {
         @Override
-        public NotificationDecision decideFor(QuoteRequest.Basis basis, Member current) {
+        public NotificationDecision decideFor(final QuoteRequest.Basis basis, final Member current) {
             if (basis.appliedDiscountWon() < 0 || basis.baseWon() - netCostWon != basis.appliedDiscountWon()
                     || basis.sellingWon() - netCostWon != profitWon) {
                 throw new NotificationDomainException("견적 금액이 산정 기준가와 적용 할인에 맞지 않습니다.");
@@ -27,7 +27,7 @@ public sealed interface Quote {
     @Builder
     record Rejected(QuoteRequest.Key key, String reason) implements Quote {
         @Override
-        public NotificationDecision decideFor(QuoteRequest.Basis basis, Member current) {
+        public NotificationDecision decideFor(final QuoteRequest.Basis basis, final Member current) {
             return NotificationDecision.QUOTE_REJECTED;
         }
     }

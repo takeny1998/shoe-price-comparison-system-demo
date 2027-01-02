@@ -9,13 +9,16 @@ import demo.notification.domain.valueobject.Quote;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 @RequiredArgsConstructor
+@Component
 public final class NotificationDataAccessMapper {
     private final QuoteRequestDataAccessMapper requests;
 
-    public NotificationEntity toEntity(NotificationEvaluatedEvent event) {
-        Notification notification = event.notification();
-        NotificationEntity.NotificationEntityBuilder row = NotificationEntity.builder()
+    public NotificationEntity toEntity(final NotificationEvaluatedEvent event) {
+        final Notification notification = event.notification();
+        final NotificationEntity.NotificationEntityBuilder row = NotificationEntity.builder()
                 .id(requests.toId(notification.quote().key()))
                 .minimumWon(notification.minimumProfitWon())
                 .decision(notification.decision())
@@ -27,8 +30,8 @@ public final class NotificationDataAccessMapper {
         };
     }
 
-    public Notification toDomain(NotificationEntity entity) {
-        String reason = entity.rejection();
+    public Notification toDomain(final NotificationEntity entity) {
+        final String reason = entity.rejection();
         return Notification.builder()
                 .quote(reason == null
                         ? toCalculated(entity)
@@ -38,9 +41,9 @@ public final class NotificationDataAccessMapper {
                 .build();
     }
 
-    public Quote.Calculated toCalculated(NotificationEntity entity) {
-        Long netCostWon = entity.netCostWon();
-        Long profitWon = entity.profitWon();
+    public Quote.Calculated toCalculated(final NotificationEntity entity) {
+        final Long netCostWon = entity.netCostWon();
+        final Long profitWon = entity.profitWon();
         if (netCostWon == null || profitWon == null) {
             throw new IllegalStateException("계산한 판단에는 실구매가와 수익이 있어야 합니다.");
         }
@@ -49,7 +52,7 @@ public final class NotificationDataAccessMapper {
                 .key(toKey(entity.getId())).netCostWon(netCostWon).profitWon(profitWon).build();
     }
 
-    private static Key toKey(MemberOpportunityId id) {
+    private static Key toKey(final MemberOpportunityId id) {
         return new Key(id.opportunityId(), id.memberId());
     }
 }

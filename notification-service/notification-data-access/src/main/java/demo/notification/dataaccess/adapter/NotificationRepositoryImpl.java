@@ -10,9 +10,12 @@ import demo.notification.domain.event.NotificationEvaluatedEvent;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 import java.util.Optional;
 
 @RequiredArgsConstructor
+@Component
 public final class NotificationRepositoryImpl implements NotificationRepository {
     private final NotificationJpaRepository repository;
 
@@ -21,12 +24,12 @@ public final class NotificationRepositoryImpl implements NotificationRepository 
     private final QuoteRequestDataAccessMapper requestMapper;
 
     @Override
-    public Optional<Notification> find(Key key) {
+    public Optional<Notification> find(final Key key) {
         return repository.findById(requestMapper.toId(key)).map(mapper::toDomain);
     }
 
     @Override
-    public void save(NotificationEvaluatedEvent event) {
+    public void save(final NotificationEvaluatedEvent event) {
         repository.save(mapper.toEntity(event));
     }
 }

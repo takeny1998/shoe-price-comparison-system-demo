@@ -1,6 +1,6 @@
 # 구조와 한계
 
-가격을 모으는 일부터 회원에게 알리는 일까지를 네 서비스로 나눴습니다. 이 문서는 나눈 기준, 서비스 사이에서 함께 저장하는 것, 이 데모로 확인하지 않는 것을 설명합니다.
+가격을 모으는 일부터 회원에게 알리는 일까지를 네 서비스로 나눴습니다. 이 문서는 나눈 기준, 서비스 사이에서 함께 저장하는 것, 이 데모로 확인하지 않는 것을 설명합니다. 서비스 안을 나눈 방법은 [모듈 설계](modules.md)에 있습니다.
 
 ## 나눈 기준
 
@@ -45,19 +45,6 @@ sequenceDiagram
 가격 교체와 달리 시장은 답을 기다리지 않습니다. 남는 상품을 찾은 것은 이미 일어난 일이라, 회원별 알림이 거절할 것이 없다고 판단했습니다. 대신 차액과 메시지를 함께 저장해, 차액만 남고 보낼 메시지가 빠지는 일이 없게 했습니다([MarketConfigurationTest](../market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java)의 `storesProfitsOnlyWithTheirMessagesAndPublishesEachOnce`).
 
 같은 메시지가 다시 와도 차액 번호와 회원으로 구별하므로 계산 요청은 늘지 않습니다([NotificationConfigurationTest](../notification-service/notification-container/src/test/java/demo/notification/container/NotificationConfigurationTest.java)의 `INV_13_남는_상품을_알리는_메시지가_다시_와도_회원마다_한_번만_계산한다`).
-
-## 모듈
-
-네 서비스의 구조는 같습니다. 화살표는 "의존한다"는 뜻입니다.
-
-```mermaid
-flowchart LR
-    C["*-container<br/>실행 조립"] --> D["*-data-access<br/>저장, 조회"] & K["*-messaging<br/>수신, 발행"]
-    D & K --> A["*-application-service<br/>트랜잭션, Saga, outbox"]
-    A --> CORE["*-domain-core<br/>업무 규칙"]
-```
-
-업무 규칙은 DB와 메시지를 모릅니다. 그래서 규칙만 따로 시험할 수 있고, 저장 방식을 바꿔도 규칙은 고치지 않습니다.
 
 ## 보장하지 않는 것
 

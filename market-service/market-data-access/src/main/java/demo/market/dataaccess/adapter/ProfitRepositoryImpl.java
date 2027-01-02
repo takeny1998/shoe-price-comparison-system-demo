@@ -2,7 +2,7 @@ package demo.market.dataaccess.adapter;
 
 import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.Money;
-import demo.market.application.ports.input.handler.query.ProfitQueryHandler.ProfitFindResult;
+import demo.market.application.ports.input.service.ProfitApplicationService.ProfitFindResult;
 import demo.market.application.ports.output.repository.ProfitRepository;
 import demo.market.dataaccess.repository.ComparisonJpaRepository;
 import demo.market.domain.valueobject.ProfitId;
@@ -10,9 +10,12 @@ import demo.market.domain.valueobject.UpdateId;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 import java.util.List;
 
 @RequiredArgsConstructor
+@Component
 public final class ProfitRepositoryImpl implements ProfitRepository {
     private final ComparisonJpaRepository repository;
 

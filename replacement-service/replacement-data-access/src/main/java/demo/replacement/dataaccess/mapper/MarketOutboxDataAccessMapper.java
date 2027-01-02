@@ -3,6 +3,9 @@ package demo.replacement.dataaccess.mapper;
 import demo.replacement.application.outbox.model.market.MarketOutboxMessage;
 import demo.replacement.dataaccess.entity.MarketOutboxEntity;
 
+import org.springframework.stereotype.Component;
+
+@Component
 public final class MarketOutboxDataAccessMapper {
     public MarketOutboxEntity toEntity(final MarketOutboxMessage message) {
         return MarketOutboxEntity.builder()

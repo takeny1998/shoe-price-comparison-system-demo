@@ -7,6 +7,7 @@ import demo.replacement.application.ports.output.repository.ReplacementRepositor
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
@@ -15,6 +16,7 @@ import java.util.UUID;
 
 @Validated
 @RequiredArgsConstructor
+@Service
 public class ReplacementApplicationServiceImpl implements ReplacementApplicationService {
     private final ReplacementRepository replacements;
 

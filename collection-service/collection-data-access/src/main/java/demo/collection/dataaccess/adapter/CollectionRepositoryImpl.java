@@ -8,9 +8,12 @@ import demo.common.domain.valueobject.CollectionId;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 import java.util.Optional;
 
 @RequiredArgsConstructor
+@Component
 public final class CollectionRepositoryImpl implements CollectionRepository {
     private final CollectionJpaRepository repository;
 

@@ -10,6 +10,7 @@ import demo.saga.SagaStatus;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
@@ -18,6 +19,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @RequiredArgsConstructor
+@Component
 public class CollectionOutboxHelper {
     private final CollectionOutboxRepository repository;
 

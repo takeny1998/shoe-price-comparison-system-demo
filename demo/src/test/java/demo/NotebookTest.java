@@ -102,7 +102,7 @@ class NotebookTest {
             assertEquals(List.of(pendingA, pendingB), book.progress());
 
             Notebook.MemberProgress reservedA = new Notebook.MemberProgress(id, "A", true, "ELIGIBLE", true);
-            assertEquals(List.of(reservedA, pendingB), book.failReservationForB());
+            assertEquals(List.of(reservedA, pendingB), book.failReservation("B"));
             assertEquals(List.of(reservedA, pendingB), book.progress());
             assertEquals(List.of(new QuoteRequest.Key(id, "A")), book.deliver().sent());
 
@@ -198,8 +198,21 @@ class NotebookTest {
             book.observe(TradeType.BUYING, 100_000, false);
             book.request();
 
-            assertTrue(book.failTogetherForB().stream().noneMatch(Notebook.MemberProgress::completed));
+            assertTrue(book.failTogether("B").stream().noneMatch(Notebook.MemberProgress::completed));
             assertEquals(2, book.evaluate().size());
+        }
+    }
+
+    @Test
+    void INV_12_앞선_A의_저장이_실패해도_B를_계산하고_A만_다시_계산한다() {
+        try (Notebook book = new Notebook(false)) {
+            book.observe(TradeType.SELLING, 165_000, false);
+            book.observe(TradeType.BUYING, 100_000, false);
+            book.request();
+
+            assertEquals(List.of("B"), book.failReservation("A").stream()
+                    .filter(Notebook.MemberProgress::completed).map(Notebook.MemberProgress::memberId).toList());
+            assertEquals(List.of("A"), book.evaluate().stream().map(row -> row.request().memberId()).toList());
         }
     }
 

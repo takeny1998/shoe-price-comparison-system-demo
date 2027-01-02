@@ -5,8 +5,8 @@ import org.jspecify.annotations.Nullable;
 import java.util.HashMap;
 import java.util.Map;
 
-/** 사이즈마다 가격을 하나씩 두고 끝나는 대로 덮어쓴다. 아직 맞는 가격인지 확인하지 않는다. */
-public final class OverwrittenPrices {
+/** 사이즈마다 가격을 하나씩 두고, 아직 맞는 가격인지 확인하지 않고 바로 비교한다. */
+public final class UncheckedPrices {
     public record Prices(@Nullable Long buying, @Nullable Long selling, @Nullable Long spread) {}
 
     private final Map<Integer, Long> buying = new HashMap<>();

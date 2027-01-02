@@ -1,7 +1,8 @@
 package demo;
 
+import demo.asis.EveryMember;
 import demo.asis.MembersTogether;
-import demo.asis.OverwrittenPrices;
+import demo.asis.UncheckedPrices;
 import demo.asis.UnsavedDelivery;
 import demo.collection.application.ports.input.service.CollectionApplicationService.CollectionCommand;
 import demo.collection.application.ports.input.service.CollectionApplicationService.CollectionFindResult;
@@ -25,6 +26,7 @@ import demo.notification.application.ports.input.service.MemberApplicationServic
 import demo.notification.application.ports.output.repository.DeliveryOutboxRepository;
 import demo.notification.application.ports.output.repository.OpportunityRepository;
 import demo.notification.application.ports.output.repository.QuoteRequestOutboxRepository;
+import demo.notification.domain.entity.Member;
 import demo.notification.domain.entity.QuoteRequest.Key;
 import demo.notification.domain.valueobject.PurchaseOffer;
 import demo.notification.messaging.publisher.SimulatedDeliveryPublisher;
@@ -48,6 +50,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.IntStream;
 
@@ -90,8 +93,9 @@ final class Notebook implements AutoCloseable {
     private Optional<Held> held = Optional.empty();
     private Optional<CollectionId> purchase = Optional.empty();
     private final Map<ItemId, ProductId> sellingProducts = new HashMap<>();
-    private final OverwrittenPrices overwrittenPrices = new OverwrittenPrices();
+    private final UncheckedPrices uncheckedPrices = new UncheckedPrices();
     private final MembersTogether together;
+    private final Map<String, Member> settings = new TreeMap<>();
     private Instant observedAt = NOW.minusSeconds(30);
 
     Notebook(boolean failFirstDelivery) {
@@ -324,6 +328,8 @@ final class Notebook implements AutoCloseable {
                         .deliveryAvailable(true)
                         .build();
         members.getBean(MemberApplicationService.class).update(change);
+        settings.put(member, Member.builder().id(member).subscribed(subscribed).discountWon(discount)
+                .minimumProfitWon(minimum).deliveryAvailable(true).build());
         return change;
     }
 
@@ -342,9 +348,23 @@ final class Notebook implements AutoCloseable {
         return together.evaluate(requireOffer());
     }
 
-    /** AS-IS. 회원 전체를 한 트랜잭션에 저장하다가 B에서 실패한다. */
-    List<MemberProgress> failTogetherForB() {
-        return failReservationForB(() -> together.save(requireOffer()));
+    /** AS-IS. 회원 전체를 한 트랜잭션에 저장하다가 한 회원에서 실패한다. */
+    List<MemberProgress> failTogether(String member) {
+        return failReservation(member, () -> {
+            try {
+                together.save(requireOffer());
+            } catch (DataIntegrityViolationException failure) {
+                System.getLogger(Notebook.class.getName()).log(
+                        System.Logger.Level.WARNING, "회원 전체의 저장이 롤백됐습니다.", failure);
+            }
+        });
+    }
+
+    /** AS-IS. 지금 가격으로 회원을 모두 계산한다. */
+    List<EveryMember.Calculation> calculateEveryMember() {
+        Long selling = Optional.ofNullable(sellingProducts.get(item)).map(sale -> activePrice(sale, item))
+                .orElseThrow(() -> new IllegalStateException("판매가를 먼저 수집하세요."));
+        return EveryMember.calculate(requireOffer(), selling, settings.values());
     }
 
     /** AS-IS. 보낼 알림을 저장하지 않고 정한 횟수만큼 전송한다. */
@@ -355,8 +375,8 @@ final class Notebook implements AutoCloseable {
         return IntStream.range(0, attempts).mapToObj(attempt -> delivery.send()).toList();
     }
 
-    OverwrittenPrices overwrittenPrices() {
-        return overwrittenPrices;
+    UncheckedPrices uncheckedPrices() {
+        return uncheckedPrices;
     }
 
     private PurchaseOffer requireOffer() {
@@ -381,23 +401,21 @@ final class Notebook implements AutoCloseable {
                 DataClassRowMapper.newInstance(MemberProgress.class));
     }
 
-    List<MemberProgress> failReservationForB() {
-        return failReservationForB(this::evaluate);
+    /** 한 회원의 전달 예약만 거절하면서 계산한다. */
+    List<MemberProgress> failReservation(String member) {
+        return failReservation(member, this::evaluate);
     }
 
-    private List<MemberProgress> failReservationForB(Runnable evaluation) {
+    private List<MemberProgress> failReservation(String member, Runnable evaluation) {
         JdbcTemplate sql = new JdbcTemplate(members.getBean(DataSource.class));
-        // 시연용 H2에서 이번 평가의 B 전달 예약만 거절한다.
-        sql.execute("alter table delivery_outbox add constraint demo_stop_b check (member_id <> 'B') nocheck");
+        sql.execute("alter table delivery_outbox add constraint demo_stop check (member_id <> '%s') nocheck"
+                .formatted(member));
         try {
             evaluation.run();
-        } catch (DataIntegrityViolationException failure) {
-            if (!failure.getMostSpecificCause().toString().contains("DEMO_STOP_B")) throw failure;
-            return progress();
         } finally {
-            sql.execute("alter table delivery_outbox drop constraint demo_stop_b");
+            sql.execute("alter table delivery_outbox drop constraint demo_stop");
         }
-        throw new IllegalStateException("B의 전달 예약이 발생하지 않았습니다. 두 회원이 대상인 시연을 초기화하세요.");
+        return progress();
     }
 
     Delivery deliver() {

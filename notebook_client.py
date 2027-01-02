@@ -68,6 +68,10 @@ def spreads(history):
     return ", ".join(won(amount) for amount in sorted(row["amountWon"] for row in history)) or "없음"
 
 
+def used_prices(history):
+    return {row[side] for row in history for side in ("buyingUpdateId", "sellingUpdateId")}
+
+
 def members(keys):
     return ", ".join(key["memberId"] for key in keys) or "없음"
 

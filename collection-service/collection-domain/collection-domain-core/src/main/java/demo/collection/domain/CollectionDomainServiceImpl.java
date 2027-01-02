@@ -136,7 +136,7 @@ public final class CollectionDomainServiceImpl implements CollectionDomainServic
     private void validateCurrentCollection(
             final Product product, final Collection collection, final List<String> failures) {
         if (!collection.id().equals(product.collectionId())) {
-            failures.add("요청한 수집이 현재 수집이 아닙니다.");
+            failures.add("요청한 수집보다 새로운 결과가 있습니다.");
         }
     }
 

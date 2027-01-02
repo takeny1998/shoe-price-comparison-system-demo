@@ -109,7 +109,7 @@ class ReplacementDomainServiceImplTest {
         void INV_5_보상_후에도_승인_거절_사유를_보존한다() {
             domain.createReplacement(replacement);
             domain.recordPriceApplied(replacement);
-            List<String> reasons = List.of("요청한 수집이 현재 수집이 아닙니다.", "수집 식별 순서가 일치하지 않습니다.");
+            List<String> reasons = List.of("요청한 수집보다 새로운 결과가 있습니다.", "수집 식별 순서가 일치하지 않습니다.");
             domain.startReplacementCancellation(replacement, reasons);
             assertEquals(ReplacementStatus.CANCELLING, replacement.status());
             domain.cancelReplacement(replacement, List.of());

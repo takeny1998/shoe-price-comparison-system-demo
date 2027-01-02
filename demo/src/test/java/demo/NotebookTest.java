@@ -74,7 +74,7 @@ class NotebookTest {
             Notebook.PriceChange cancelled = book.resume();
             assertEquals(pending.replacementId(), cancelled.replacementId());
             assertEquals("CANCELLED", cancelled.status());
-            assertEquals(List.of("요청한 수집이 현재 수집이 아닙니다."), cancelled.reasons());
+            assertEquals(List.of("요청한 수집보다 새로운 결과가 있습니다."), cancelled.reasons());
             assertEquals(120_000L, cancelled.activePrice());
             assertEquals(approved.history(), cancelled.history());
             List<Submission> published = book.request();
@@ -287,7 +287,7 @@ class NotebookTest {
             assertEquals(held.replacementId(), cancelled.replacementId());
             assertEquals("CANCELLED", cancelled.status());
             assertNull(cancelled.activePrice());
-            assertEquals(List.of("요청한 수집이 현재 수집이 아닙니다."), cancelled.reasons());
+            assertEquals(List.of("요청한 수집보다 새로운 결과가 있습니다."), cancelled.reasons());
             assertEquals(sale.history(), cancelled.history());
 
             Submission batch = book.request().getFirst();

@@ -123,7 +123,7 @@ class CollectionDomainServiceImplTest {
                             product, collection, new ReplacementId(UUID.randomUUID()), 1);
             assertInstanceOf(ReplacementApprovalFailedEvent.class, result);
             assertEquals(
-                    List.of("요청한 수집이 현재 수집이 아닙니다.", "수집 식별 순서가 일치하지 않습니다."),
+                    List.of("요청한 수집보다 새로운 결과가 있습니다.", "수집 식별 순서가 일치하지 않습니다."),
                     result.failureMessages());
             assertEquals(ReplacementApprovalStatus.FAILED, result.approval().status());
         }
@@ -140,7 +140,7 @@ class CollectionDomainServiceImplTest {
             ReplacementApprovalEvent wrongCollection =
                     service.approveReplacement(
                             product, collection, new ReplacementId(UUID.randomUUID()), 1);
-            assertEquals(List.of("요청한 수집이 현재 수집이 아닙니다."), wrongCollection.failureMessages());
+            assertEquals(List.of("요청한 수집보다 새로운 결과가 있습니다."), wrongCollection.failureMessages());
         }
     }
 

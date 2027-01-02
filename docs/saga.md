@@ -59,20 +59,20 @@ sequenceDiagram
 
 | 하는 일 | 코드 |
 |---|---|
-| 시장의 답을 받아 다음 단계를 정함 | [ReplacementUpdateSaga](../price-comparison/replacement-service/replacement-domain/replacement-application-service/src/main/java/demo/replacement/application/ReplacementUpdateSaga.java) |
-| 수집의 답을 받아 확정이나 취소를 요청함 | [ReplacementApprovalSaga](../price-comparison/replacement-service/replacement-domain/replacement-application-service/src/main/java/demo/replacement/application/ReplacementApprovalSaga.java) |
-| 아직 최신인지 판단함 | [CollectionDomainServiceImpl](../price-comparison/collection-service/collection-domain/collection-domain-core/src/main/java/demo/collection/domain/CollectionDomainServiceImpl.java)의 `approveReplacement` |
-| 가격을 취소하고 되돌림 | [UpdateDomainServiceImpl](../price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java)의 `cancelUpdate` |
+| 시장의 답을 받아 다음 단계를 정함 | [ReplacementUpdateSaga](../replacement-service/replacement-domain/replacement-application-service/src/main/java/demo/replacement/application/ReplacementUpdateSaga.java) |
+| 수집의 답을 받아 확정이나 취소를 요청함 | [ReplacementApprovalSaga](../replacement-service/replacement-domain/replacement-application-service/src/main/java/demo/replacement/application/ReplacementApprovalSaga.java) |
+| 아직 최신인지 판단함 | [CollectionDomainServiceImpl](../collection-service/collection-domain/collection-domain-core/src/main/java/demo/collection/domain/CollectionDomainServiceImpl.java)의 `approveReplacement` |
+| 가격을 취소하고 되돌림 | [UpdateDomainServiceImpl](../market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java)의 `cancelUpdate` |
 
 ## 테스트
 
 | 확인하는 것 | 테스트 |
 |---|---|
-| 늦은 취소가 새 가격을 덮거나 취소된 가격을 되살리지 않는가 | [UpdateDomainServiceImplTest](../price-comparison/market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/UpdateDomainServiceImplTest.java)의 `INV_7_늦은_보상은_새_가격을_덮거나_취소된_가격을_살리지_않는다` |
+| 늦은 취소가 새 가격을 덮거나 취소된 가격을 되살리지 않는가 | [UpdateDomainServiceImplTest](../market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/UpdateDomainServiceImplTest.java)의 `INV_7_늦은_보상은_새_가격을_덮거나_취소된_가격을_살리지_않는다` |
 | 취소가 어떤 순서로 몇 번 와도 결과가 같은가 | 같은 파일의 `INV_7_취소_순서와_재수신에_관계없이_마지막_미취소_가격만_남는다` |
-| 되돌린 가격이 다음 수집 전까지 비교에서 빠지는가 | [MarketConfigurationTest](../price-comparison/market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java)의 `cancelledNewCollectionRestoresPriceButOnlyANewerCollectionCanCompare` |
-| 거절하는 답이 두 번 와도 취소를 한 번만 요청하는가 | [ReplacementUpdateSagaTest](../price-comparison/replacement-service/replacement-domain/replacement-application-service/src/test/java/demo/replacement/application/ReplacementUpdateSagaTest.java)의 `refusedApprovalRequestsOneCancellationForTheOriginalReplacementEvenOnReplay` |
-| 확정이나 취소 요청을 저장하지 못하면 진행 상태도 함께 롤백되는가 | [ReplacementConfigurationTest](../price-comparison/replacement-service/replacement-container/src/test/java/demo/replacement/container/ReplacementConfigurationTest.java)의 `rollsBackBothSagasWhenConfirmationOrCancellationCannotBeStored` |
+| 되돌린 가격이 다음 수집 전까지 비교에서 빠지는가 | [MarketConfigurationTest](../market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java)의 `cancelledNewCollectionRestoresPriceButOnlyANewerCollectionCanCompare` |
+| 거절하는 답이 두 번 와도 취소를 한 번만 요청하는가 | [ReplacementUpdateSagaTest](../replacement-service/replacement-domain/replacement-application-service/src/test/java/demo/replacement/application/ReplacementUpdateSagaTest.java)의 `refusedApprovalRequestsOneCancellationForTheOriginalReplacementEvenOnReplay` |
+| 확정이나 취소 요청을 저장하지 못하면 진행 상태도 함께 롤백되는가 | [ReplacementConfigurationTest](../replacement-service/replacement-container/src/test/java/demo/replacement/container/ReplacementConfigurationTest.java)의 `rollsBackBothSagasWhenConfirmationOrCancellationCannotBeStored` |
 | 수집부터 회원별 계산까지 이어서 실행해도 새 가격만 쓰는가 | [NotebookTest](../demo/src/test/java/demo/NotebookTest.java)의 `INV_7_늦은_거절_후_유지된_새_가격만_회원별_계산에_사용한다` |
 
 이 저장소는 메모리 메시지와 H2로 한 프로세스에서 실행합니다. 여러 서버가 동시에 처리하는 상황과 재시작 후 복구는 확인하지 않습니다. 나머지 한계는 [구조와 한계](architecture.md#보장하지-않는-것)에 있습니다.

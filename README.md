@@ -14,8 +14,8 @@ java Demo.java cases
 
 |기존 방식의 한계|설계 결정|검증 코드|
 |---|---|---|
-|[가격비교](price-comparison/README.md) · 두 시장을 매번 조회하면 판매가를 기다리는 동안 구매가가 바뀝니다.|**수집과 비교를 분리**합니다. 구매가만 바뀌면 [활성 상태이고 만료 전인 판매가](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L38-L60)를 다시 씁니다.|[판매가 한 건으로 두 번 비교](demo/src/test/java/demo/NotebookTest.java#L22-L54)|
-|[개인화](personalized-profit/README.md) · 모든 상품을 회원마다 계산하면 회원 수만큼 일이 늘어납니다.|**최대 할인으로 수익이 나는 상품만** 추립니다. 그중 [회원이 쓸 수 있는 할인](personalized-profit/notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/PurchaseOffer.java#L14-L20)으로 수익을 다시 계산합니다.|[5천 원 할인 유무에 따른 알림 차이](demo/src/test/java/demo/NotebookTest.java#L239-L281)|
+|[가격비교](docs/price-comparison.md) · 두 시장을 매번 조회하면 판매가를 기다리는 동안 구매가가 바뀝니다.|**수집과 비교를 분리**합니다. 구매가만 바뀌면 [활성 상태이고 만료 전인 판매가](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L38-L60)를 다시 씁니다.|[판매가 한 건으로 두 번 비교](demo/src/test/java/demo/NotebookTest.java#L22-L54)|
+|[개인화](docs/personalized-profit.md) · 모든 상품을 회원마다 계산하면 회원 수만큼 일이 늘어납니다.|**최대 할인으로 수익이 나는 상품만** 추립니다. 그중 [회원이 쓸 수 있는 할인](notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/PurchaseOffer.java#L14-L20)으로 수익을 다시 계산합니다.|[5천 원 할인 유무에 따른 알림 차이](demo/src/test/java/demo/NotebookTest.java#L239-L281)|
 
 가상 가격과 회원 두 명으로 시연합니다. 운영 환경의 처리량과 응답 시간은 측정하지 않습니다. [설계와 한계](docs/architecture.md)
 
@@ -42,19 +42,19 @@ flowchart LR
 
 [노트북 1절](demo.ipynb#reuse)에서 판매가 15만 원을 저장합니다. 구매가가 12만 원에서 10만 원으로 바뀌면 **같은 판매가**로 차액 3만 원과 5만 원을 기록합니다. [판매가 변경 번호를 대조하는 시험](demo/src/test/java/demo/NotebookTest.java#L22-L54)
 
-[시장에서 최신 가격을 조회](price-comparison/market-service/market-data-access/src/main/java/demo/market/dataaccess/repository/ItemJpaRepository.java#L22-L34)하고 [만료된 가격을 제외한 뒤 차액을 계산](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L38-L64)합니다. [만료 시각과 비교 시각이 같은 경우도 제외합니다](price-comparison/market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/ComparisonDomainServiceImplTest.java#L67-L96).
+[시장에서 최신 가격을 조회](market-service/market-data-access/src/main/java/demo/market/dataaccess/repository/ItemJpaRepository.java#L22-L34)하고 [만료된 가격을 제외한 뒤 차액을 계산](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L38-L64)합니다. [만료 시각과 비교 시각이 같은 경우도 제외합니다](market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/ComparisonDomainServiceImplTest.java#L67-L96).
 
-수집과 비교를 나누면 승인 대기 중에 새 가격이 들어올 수 있습니다. [수집](price-comparison/collection-service/README.md)은 이전 요청의 근거가 여전히 최신인지 확인하고, [교체](price-comparison/replacement-service/README.md)는 거절된 요청의 취소를 지시합니다. [시장](price-comparison/market-service/README.md)은 변경 번호가 같은 가격만 되돌려 후속 가격을 보호합니다. **취소 대상은 이전 가격의 반영입니다.** 반대쪽 판매가가 먼저 승인돼 [이미 기록한 차액은 남습니다](demo/src/test/java/demo/NotebookTest.java#L200-L237). 이때 견적에는 최신 구매가와 차액에 기록된 판매가를 씁니다.
+수집과 비교를 나누면 승인 대기 중에 새 가격이 들어올 수 있습니다. [수집](collection-service/README.md)은 이전 요청의 근거가 여전히 최신인지 확인하고, [교체](replacement-service/README.md)는 거절된 요청의 취소를 지시합니다. [시장](market-service/README.md)은 변경 번호가 같은 가격만 되돌려 후속 가격을 보호합니다. **취소 대상은 이전 가격의 반영입니다.** 반대쪽 판매가가 먼저 승인돼 [이미 기록한 차액은 남습니다](demo/src/test/java/demo/NotebookTest.java#L200-L237). 이때 견적에는 최신 구매가와 차액에 기록된 판매가를 씁니다.
 
-[승인 거절 조건](price-comparison/collection-service/collection-domain/collection-domain-core/src/main/java/demo/collection/domain/CollectionDomainServiceImpl.java#L136-L141) · [후속 가격 보호](price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java#L108-L131)
+[승인 거절 조건](collection-service/collection-domain/collection-domain-core/src/main/java/demo/collection/domain/CollectionDomainServiceImpl.java#L136-L141) · [후속 가격 보호](market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java#L108-L131)
 
 ### 2. 같은 후보인데 왜 회원마다 알림이 다른가
 
-[노트북 2절](demo.ipynb#members)에서 구매 기준가와 판매가가 모두 12만 원이면 할인 없이 접수할 후보는 없습니다. 최대 할인 1만 6천 원으로 후보가 생겨도 A의 할인 한도와 최소 수익은 각각 5천 원이고 B는 할인을 쓸 수 없습니다. [회원별 알림](personalized-profit/notification-service/README.md)은 기준가에서 A가 쓸 수 있는 할인 하나만 뺍니다. **5천 원 할인만 빼면** 후보 차액은 1만 6천 원 그대로지만 A의 수익은 5천 원에서 0원으로 떨어져 알림이 사라집니다.
+[노트북 2절](demo.ipynb#members)에서 구매 기준가와 판매가가 모두 12만 원이면 할인 없이 접수할 후보는 없습니다. 최대 할인 1만 6천 원으로 후보가 생겨도 A의 할인 한도와 최소 수익은 각각 5천 원이고 B는 할인을 쓸 수 없습니다. [회원별 알림](notification-service/README.md)은 기준가에서 A가 쓸 수 있는 할인 하나만 뺍니다. **5천 원 할인만 빼면** 후보 차액은 1만 6천 원 그대로지만 A의 수익은 5천 원에서 0원으로 떨어져 알림이 사라집니다.
 
-판정을 한꺼번에 저장하면 한 회원의 실패로 모두 다시 처리해야 합니다. [견적 요청을 한 건씩 처리](personalized-profit/notification-service/notification-domain/notification-application-service/src/main/java/demo/personal/application/outbox/QuoteRequestScheduler.java#L33-L45)합니다. [판정·전달 예약·견적 완료를 한 트랜잭션에 저장](personalized-profit/notification-service/notification-domain/notification-application-service/src/main/java/demo/personal/application/NotificationApplicationService.java#L69-L88)하므로 B의 예약만 실패하면 [B만 다시 평가합니다](demo/src/test/java/demo/NotebookTest.java#L56-L83). [재시도와 모의 전달 결과](demo.ipynb#split-result)
+판정을 한꺼번에 저장하면 한 회원의 실패로 모두 다시 처리해야 합니다. [견적 요청을 한 건씩 처리](notification-service/notification-domain/notification-application-service/src/main/java/demo/personal/application/outbox/QuoteRequestScheduler.java#L33-L45)합니다. [판정·전달 예약·견적 완료를 한 트랜잭션에 저장](notification-service/notification-domain/notification-application-service/src/main/java/demo/personal/application/NotificationApplicationService.java#L69-L88)하므로 B의 예약만 실패하면 [B만 다시 평가합니다](demo/src/test/java/demo/NotebookTest.java#L56-L83). [재시도와 모의 전달 결과](demo.ipynb#split-result)
 
-[후보 선별과 할인 선택](personalized-profit/notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/PurchaseOffer.java#L14-L20) · [회원별 수익 계산](personalized-profit/notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/QuoteRequest.java#L13-L32)
+[후보 선별과 할인 선택](notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/PurchaseOffer.java#L14-L20) · [회원별 수익 계산](notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/QuoteRequest.java#L13-L32)
 
 ## 직접 실행
 
@@ -83,7 +83,7 @@ java Demo.java cases
 |[이전 구매가 취소 후 견적](demo/src/test/java/demo/NotebookTest.java#L200-L237)|새 수집 가격 12만 원 → 10만 원|5만 원|3만 원 → 5만 원|없음 → A|
 |[후보 차액 1만 6천 원 유지](demo/src/test/java/demo/NotebookTest.java#L239-L281)|5천 원 할인 제공 → 제외|5천 원|5천 원 → 0원|A → 없음|
 
-두 회원의 수익이 각각 6만 5천 원일 때 [B의 예약 저장만 실패](demo/src/test/java/demo/NotebookTest.java#L56-L83)합니다. [견적을 한 건씩 호출](personalized-profit/notification-service/notification-domain/notification-application-service/src/main/java/demo/personal/application/outbox/QuoteRequestScheduler.java#L33-L45)해 [회원별로 저장](personalized-profit/notification-service/notification-domain/notification-application-service/src/main/java/demo/personal/application/NotificationApplicationService.java#L69-L88)하므로 A의 예약은 남습니다. B만 재평가하고 두 회원에게 한 번씩 모의 전달합니다.
+두 회원의 수익이 각각 6만 5천 원일 때 [B의 예약 저장만 실패](demo/src/test/java/demo/NotebookTest.java#L56-L83)합니다. [견적을 한 건씩 호출](notification-service/notification-domain/notification-application-service/src/main/java/demo/personal/application/outbox/QuoteRequestScheduler.java#L33-L45)해 [회원별로 저장](notification-service/notification-domain/notification-application-service/src/main/java/demo/personal/application/NotificationApplicationService.java#L69-L88)하므로 A의 예약은 남습니다. B만 재평가하고 두 회원에게 한 번씩 모의 전달합니다.
 
 [같은 흐름을 테스트로 실행](docs/testing.md#대표-사례)
 
@@ -105,9 +105,9 @@ java Demo.java cases
 
 각 경계는 별도 H2 데이터베이스를 사용합니다. 시장은 차액을 기록하고 [중계 코드](demo/src/main/java/demo/ProfitRelay.java)가 차액 번호와 선별가·판매가를 개인화에 넘깁니다. 두 저장소를 묶는 전역 트랜잭션은 없습니다.
 
-[수집](price-comparison/collection-service/README.md) · [교체](price-comparison/replacement-service/README.md) · [시장](price-comparison/market-service/README.md) · [회원별 알림](personalized-profit/notification-service/README.md)
+[수집](collection-service/README.md) · [교체](replacement-service/README.md) · [시장](market-service/README.md) · [회원별 알림](notification-service/README.md)
 
-[요구사항과 불변식](docs/requirements.md) · [가격 변경과 보상](price-comparison/README.md) · [회원별 견적과 재시도](personalized-profit/README.md)
+[요구사항과 불변식](docs/requirements.md) · [가격 변경과 보상](docs/price-comparison.md) · [회원별 견적과 재시도](docs/personalized-profit.md)
 
 ## 검증 범위
 

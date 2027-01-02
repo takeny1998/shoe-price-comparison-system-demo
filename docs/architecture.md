@@ -19,20 +19,20 @@
 
 |승인 대기 중에 일어난 일|거절 뒤 시장 상태|확인할 근거|
 |---|---|---|
-|새 구매가 12만 원이 시장에 반영되고 승인됨|이미 다른 변경이 쓴 12만 원을 보존한다.|[변경 번호 대조](../price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java#L108-L131) · [후속 가격 시험](../demo/src/test/java/demo/NotebookTest.java#L22-L54)|
+|새 구매가 12만 원이 시장에 반영되고 승인됨|이미 다른 변경이 쓴 12만 원을 보존한다.|[변경 번호 대조](../market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java#L108-L131) · [후속 가격 시험](../demo/src/test/java/demo/NotebookTest.java#L22-L54)|
 |판매가 15만 원이 먼저 승인되고 새 구매가 12만 원은 수집만 됨|10만 원의 반영을 취소해 현재 구매가는 없다. 기록한 차액 5만 원은 남는다.|[같은 차액 번호로 최신 구매가를 적용하는 시험](../demo/src/test/java/demo/NotebookTest.java#L200-L237)|
 
-두 번째 경우에는 최신 구매가로 수익을 3만 원으로 다시 계산한다. 최소 수익이 각각 5만 원과 6만 원인 두 회원 모두 알림을 받지 않는다. [교체 요청의 승인과 취소 과정](../price-comparison/replacement-service/README.md)
+두 번째 경우에는 최신 구매가로 수익을 3만 원으로 다시 계산한다. 최소 수익이 각각 5만 원과 6만 원인 두 회원 모두 알림을 받지 않는다. [교체 요청의 승인과 취소 과정](../replacement-service/README.md)
 
 ## 비교의 기준 시점
 
-두 시장에서 서로 다른 시점에 관측한 가격을 비교한다. 같은 품목의 활성 가격만 사용하고 [유효 종료 시각에 도달하면 제외한다](../price-comparison/common/common-domain/src/main/java/demo/common/domain/valueobject/PriceValidityPeriod.java#L14-L16).
+두 시장에서 서로 다른 시점에 관측한 가격을 비교한다. 같은 품목의 활성 가격만 사용하고 [유효 종료 시각에 도달하면 제외한다](../common/common-domain/src/main/java/demo/common/domain/valueobject/PriceValidityPeriod.java#L14-L16).
 
 셀 실행 간격에 따라 결과가 바뀌지 않도록 노트북은 [비교 시각을 12시로 고정](../demo/src/main/java/demo/Notebook.java#L65-L76)하고 [종료 시각을 12시 1분으로 설정](../demo/src/main/java/demo/Notebook.java#L134)한다. 이 값은 시연용이다. [만료 경계 시험](../demo/src/test/java/demo/DemoRuntimeTest.java#L384-L395)에서는 12시에 만료된 구매가가 남아 있어도 차액은 0건이다.
 
 차액에는 양쪽 변경 번호와 가격이 남는다. 한 시장에서 동일한 금액을 다시 관측해도 새 변경 번호를 부여한다.
 
-수집의 최신 근거와 시장의 현재 가격은 별개다. 수집은 상품의 최신 관측 번호와 식별 차수를 대조한다. 시장은 취소할 변경 번호와 현재 가격을 쓴 변경 번호를 대조한다. [교체 상태 전이](../price-comparison/replacement-service/README.md) · [복구 규칙](domain/market.md)
+수집의 최신 근거와 시장의 현재 가격은 별개다. 수집은 상품의 최신 관측 번호와 식별 차수를 대조한다. 시장은 취소할 변경 번호와 현재 가격을 쓴 변경 번호를 대조한다. [교체 상태 전이](../replacement-service/README.md) · [복구 규칙](domain/market.md)
 
 ## 접수와 완료 사이의 실패
 

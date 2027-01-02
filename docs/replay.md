@@ -164,7 +164,7 @@ java Demo.java sale-before-resize 100000 150000
 
 ## 구매가 변경과 차액 이력
 
-첫 실행은 첫 줄이다. 메뉴에서 Enter를 누르면 새 구매가만, 11번을 고르면 세 가격을 모두 바꿀 수 있다. 두 구매가 사이에 판매가를 한 번 수집한다. [두 차액의 판매 변경 ID](../price-comparison/market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L477)는 같고 구매 변경 ID는 다르다.
+첫 실행은 첫 줄이다. 메뉴에서 Enter를 누르면 새 구매가만, 11번을 고르면 세 가격을 모두 바꿀 수 있다. 두 구매가 사이에 판매가를 한 번 수집한다. [두 차액의 판매 변경 ID](../market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L477)는 같고 구매 변경 ID는 다르다.
 
 |첫 구매가|새 구매가|판매가|기존 차액|새로 기록한 차액|
 |---:|---:|---:|---:|---:|
@@ -176,7 +176,7 @@ java Demo.java sale-before-resize 100000 150000
 java Demo.java history 100000 120000 150000
 ```
 
-[가격 비교](../price-comparison/market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L41)는 유효한 가격을 고르고 [이력 조회](../price-comparison/market-service/market-data-access/src/main/java/demo/market/dataaccess/repository/ComparisonJpaRepository.java#L13)는 같은 사이즈에 기록된 차액을 모두 보여 준다.
+[가격 비교](../market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java#L41)는 유효한 가격을 고르고 [이력 조회](../market-service/market-data-access/src/main/java/demo/market/dataaccess/repository/ComparisonJpaRepository.java#L13)는 같은 사이즈에 기록된 차액을 모두 보여 준다.
 
 ```text
   첫 구매 수집 · 기존  판매 150,000원 − 구매 100,000원 = 차액 50,000원
@@ -212,7 +212,7 @@ java Demo.java history 100000 160000 150000
 java Demo.java history 100000 100000 150000
 ```
 
-구매 시장에서 11:59:30과 11:59:59에 같은 금액을 따로 수집했다. [저장 시험](../price-comparison/market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L508)에서 두 번째 확정 요청을 한 번 더 보내도 이 두 기록은 그대로 남는다.
+구매 시장에서 11:59:30과 11:59:59에 같은 금액을 따로 수집했다. [저장 시험](../market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L508)에서 두 번째 확정 요청을 한 번 더 보내도 이 두 기록은 그대로 남는다.
 
 ```text
   첫 구매 수집 · 기존  판매 150,000원 − 구매 100,000원 = 차액 50,000원
@@ -286,7 +286,7 @@ java Demo.java member 5000 60000 1 0
 
 ### 견적을 기다리는 동안 설정이 바뀌면
 
-7번에서 A 할인 `5000`, B 최소 수익 `50000`, C 구독 `0`, A 상황 `3`을 입력한다. [설정 변경](../demo/src/main/java/demo/personal/demo/DemoApplication.java#L173) 직후 [요청에 담긴 할인으로 계산하고 현재 설정으로 평가한다](../personalized-profit/notification-service/notification-domain/notification-application-service/src/main/java/demo/personal/application/outbox/QuoteRequestScheduler.java#L30).
+7번에서 A 할인 `5000`, B 최소 수익 `50000`, C 구독 `0`, A 상황 `3`을 입력한다. [설정 변경](../demo/src/main/java/demo/personal/demo/DemoApplication.java#L173) 직후 [요청에 담긴 할인으로 계산하고 현재 설정으로 평가한다](../notification-service/notification-domain/notification-application-service/src/main/java/demo/personal/application/outbox/QuoteRequestScheduler.java#L30).
 
 ```sh
 java Demo.java member 5000 50000 0 3

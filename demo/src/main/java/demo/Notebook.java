@@ -68,6 +68,7 @@ final class Notebook implements AutoCloseable {
     private final ItemId item = new ItemId(UUID.randomUUID());
     private final ItemId correctedItem = new ItemId(UUID.randomUUID());
     private final DemoRuntime market;
+    private final MessageLog messageLog = new MessageLog();
     private final ByteArrayOutputStream log = new ByteArrayOutputStream();
     private final AnnotationConfigApplicationContext members;
     private final ProfitRelay relay;
@@ -194,7 +195,7 @@ final class Notebook implements AutoCloseable {
 
     PriceChange resume() {
         Held previous = held.orElseThrow(() -> new IllegalStateException("보류 중인 승인이 없습니다."));
-        market.bus().dispatch(previous.approval());
+        market.dispatch(previous.approval());
         market.drainMessages();
         held = Optional.empty();
         return result(previous.flow(), previous.product(), previous.collection(), item);
@@ -227,6 +228,12 @@ final class Notebook implements AutoCloseable {
                 result.failures(),
                 price,
                 history);
+    }
+
+    /** 앞에서 부른 뒤로 수집, 교체, 시장이 주고받은 메시지. */
+    List<String> messages() {
+        market.takeDelivered().forEach(messageLog::record);
+        return messageLog.takeLines();
     }
 
     List<Submission> request() {

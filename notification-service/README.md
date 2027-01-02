@@ -14,10 +14,10 @@ sequenceDiagram
     participant D as 전송
 
     M->>Q: 남는 상품
-    Q->>Q: 구독한 회원마다 저장, 할인 한도 고정
+    Q->>Q: 구독한 회원마다 저장
     loop 회원 한 명씩, 한 트랜잭션
-        Q->>E: 지금 구매가, 쓸 수 있는 할인으로 계산
-        E->>E: 지금의 구독과 최소 수익으로 판단
+        Q->>E: 이 회원이 쓸 수 있는 할인으로 계산
+        E->>E: 구독과 최소 수익으로 판단
         E->>E: 판단, 알림, 계산 완료를 함께 저장
     end
     E->>D: 저장한 알림 전송
@@ -29,4 +29,4 @@ sequenceDiagram
 - 계산과 저장: [NotificationApplicationService](notification-domain/notification-application-service/src/main/java/demo/personal/application/NotificationApplicationService.java)의 `evaluateCurrent`
 - 판단: [Member](notification-domain/notification-domain-core/src/main/java/demo/personal/domain/Member.java)의 `decideNotification`
 - 테스트: [NotificationConfigurationTest](notification-container/src/test/java/demo/personal/container/NotificationConfigurationTest.java)의 `rollsBackOnlyTheMemberWhoseDeliveryCannotBeStored`
-- 직접 보기: `java Demo.java`의 4번부터 7번
+- 직접 보기: `java Demo.java`의 4번부터 6번

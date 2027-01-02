@@ -15,9 +15,9 @@ import java.io.PrintStream;
 import java.util.List;
 import java.util.Locale;
 
-/** 따라 하기의 일곱 상황. 번호와 순서는 README, docs/demo.md, demo.ipynb와 같다. */
+/** 따라 하기의 여섯 상황. 번호와 순서는 README, docs/demo.md, demo.ipynb와 같다. */
 final class UseCases {
-    static final int COUNT = 7;
+    static final int COUNT = 6;
 
     private final PrintStream out;
 
@@ -41,9 +41,8 @@ final class UseCases {
             case 2 -> cases.newPriceArrivesWhileApplying();
             case 3 -> cases.sizeIsCorrected();
             case 4 -> cases.membersSeeTheSameProduct();
-            case 5 -> cases.settingsChangeWhileWaiting();
-            case 6 -> cases.oneMemberFailsToSave();
-            case 7 -> cases.oneDeliveryFails();
+            case 5 -> cases.oneMemberFailsToSave();
+            case 6 -> cases.oneDeliveryFails();
             default -> throw new IllegalArgumentException("1부터 " + COUNT + "까지의 번호를 고르세요.");
         }
     }
@@ -67,6 +66,9 @@ final class UseCases {
         }
         reason("외부 응답을 기다리는 사이에도 가격은 바뀝니다. 그래서 저장한 가격끼리 비교하고,",
                 "오래된 가격은 유효기간으로 걸러 냅니다.");
+        without("매번 판매가까지 다시 조회해야 하고, 응답을 기다리는 사이 구매가가 또 바뀔 수 있습니다.",
+                "유효기간을 보지 않으면 이미 만료된 10만 원으로 50,000원이 남는다고 알립니다.");
+        code("시장: ComparisonDomainServiceImpl.compare");
         end("NotebookTest.INV_8_구매가만_바뀌면_같은_판매가로_다시_비교하고_만료된_구매가는_뺀다");
     }
 
@@ -74,23 +76,35 @@ final class UseCases {
         begin("2. 반영하는 사이 새 가격이 왔을 때", "지난 가격을 취소하면 먼저 반영된 새 가격도 사라지는가?");
         try (Notebook book = new Notebook(false)) {
             book.observe(TradeType.BUYING, 100_000, true);
-            step("구매가 10만 원을 반영하고, 최신인지 확인하기 전에 12만 원이 먼저 반영됩니다.");
+            step("구매가 10만 원을 반영합니다.");
+            messages(book);
             book.observe(TradeType.BUYING, 120_000, false);
+            book.messages();
+            step("10만 원이 최신인지 확인하기 전에, 12만 원이 먼저 수집돼 반영됩니다.");
             PriceChange late = book.resume();
-            result("10만 원은 %s, 지금 구매가는 %s", status(late), won(late.activePrice()));
+            step("이제 10만 원이 최신인지 확인합니다.");
+            messages(book);
+            result("지금 구매가 %s. 시장은 이 가격을 10만 원 반영이 쓴 것이 아니라서 그대로 둡니다", won(late.activePrice()));
         }
         try (Notebook book = new Notebook(false)) {
             book.observe(TradeType.BUYING, 100_000, false);
             book.observe(TradeType.BUYING, 120_000, true);
-            step("10만 원 뒤에 12만 원을 반영하고, 최신인지 확인하기 전에 13만 원을 수집합니다.");
+            book.messages();
+            step("이번에는 10만 원 뒤에 12만 원을 반영하고, 13만 원은 수집만 됐습니다.");
             book.collectOnly(130_000);
             PriceChange late = book.resume();
-            result("12만 원은 %s, 지금 구매가는 %s", status(late), won(late.activePrice()));
+            messages(book);
+            result("지금 구매가 %s. 시장은 12만 원 반영이 쓴 가격을 이전 가격으로 되돌립니다", won(late.activePrice()));
             List<Spread> history = book.observe(TradeType.SELLING, 150_000, false).history();
             result("되돌린 가격은 지난 가격이라 비교에서 뺍니다. 차액 %s", spreads(history));
         }
         reason("반영하기 전에만 확인하면 그 사이에 온 가격을 놓칩니다. 그래서 비교하기 전에 다시 확인하고,",
                 "취소할 반영이 쓴 가격만 되돌립니다.");
+        without("누가 쓴 가격인지 보지 않고 되돌리면, 먼저 반영된 12만 원까지 지워집니다.",
+                "다시 확인하지 않으면, 13만 원이 나온 뒤에도 12만 원으로 계산해 10,000원을 더 남는다고 알립니다.");
+        code("수집: CollectionDomainServiceImpl.approveReplacement",
+             "교체: ReplacementApprovalSaga.rollback",
+             "시장: UpdateDomainServiceImpl.cancelUpdate");
         end("NotebookTest.INV_7_늦은_거절_후_유지된_새_가격만_회원별_계산에_사용한다,",
                 "NotebookTest.restoredPriceFromAnOlderCollectionCannotReachMemberQuotes");
     }
@@ -111,6 +125,9 @@ final class UseCases {
         }
         reason("식별도 가격처럼 나중에 바뀔 수 있습니다. 그래서 식별을 고치면 새 가격처럼 반영하고,",
                 "이미 기록한 차액은 그때의 근거로 남깁니다.");
+        without("265 신발의 구매가를 260 신발의 판매가와 계속 비교해, 살 수 없는 사이즈로 알립니다.");
+        code("수집: CollectionDomainServiceImpl.updateItem",
+             "시장: UpdateDomainServiceImpl.createUpdate");
         end("NotebookTest.INV_8_사이즈를_고치면_이전_사이즈에서_빠지고_고친_사이즈로_비교한다");
     }
 
@@ -132,28 +149,14 @@ final class UseCases {
         }
         reason("모든 상품을 회원마다 계산하면 회원이 늘수록 계산도 늘어납니다. 그래서 가장 좋은 할인으로 상품을 먼저 고르고,",
                 "회원별 수익은 각자 쓸 수 있는 할인으로 다시 계산합니다.");
+        without("가장 좋은 할인으로 구한 16,000원을 그대로 알리면, A에게는 11,000원을 부풀리고 B에게는 남지 않는 상품을 알립니다.");
+        code("회원별 알림: PurchaseOffer.screeningPriceWon",
+             "회원별 알림: NotificationApplicationService.evaluateCurrent");
         end("NotebookTest.INV_11_최대_할인이_같아도_A가_쓸_수_있는_할인이_없으면_알리지_않는다");
     }
 
-    private void settingsChangeWhileWaiting() {
-        begin("5. 계산을 기다리는 사이 설정을 바꿨을 때", "바꾸기 전의 설정과 바꾼 설정 중 무엇을 쓰는가?");
-        try (Notebook book = new Notebook(false)) {
-            book.settings("B", 0, 50_000, false);
-            book.observe(TradeType.SELLING, 150_000, false);
-            book.buy(new PurchaseOffer(100_000, List.of(5_000L)), false);
-            book.request();
-            step("A가 할인 한도 5천 원, 최소 수익 5만 원으로 계산을 기다립니다. B는 구독하지 않습니다.");
-            book.settings("A", 0, 60_000, true);
-            step("기다리는 사이 A가 할인 한도를 0원, 최소 수익을 6만 원으로 바꿉니다.");
-            evaluateAndDeliver(book);
-        }
-        reason("할인 한도는 계산을 요청할 때의 값으로, 최소 수익과 구독은 판단할 때의 값으로 정합니다.",
-                "그래서 기다리는 사이 기준을 올리거나 구독을 끊은 회원에게는 알리지 않습니다.");
-        end("NotebookTest.INV_10_저장된_가격과_최초_할인을_유지하고_현재_설정으로_판정한다");
-    }
-
     private void oneMemberFailsToSave() {
-        begin("6. 한 회원의 저장이 실패했을 때", "한 명이 실패하면 모두 다시 처리해야 하는가?");
+        begin("5. 한 회원의 저장이 실패했을 때", "한 명이 실패하면 모두 다시 처리해야 하는가?");
         try (Notebook book = new Notebook(false)) {
             bothMembersQualify(book);
             List<MemberProgress> failed = book.failReservationForB();
@@ -167,11 +170,13 @@ final class UseCases {
             result("다시 계산한 회원 %s, 알림 %s", names(retried), deliver(book));
         }
         reason("회원 전체를 한 트랜잭션으로 묶으면 한 명의 실패로 모두 되돌아갑니다.", "그래서 회원 한 명씩 계산하고 저장합니다.");
+        without("B의 실패로 A의 알림까지 사라지고, 두 명을 모두 다시 계산합니다.");
+        code("회원별 알림: NotificationApplicationService.evaluateCurrent");
         end("NotebookTest.INV_12_B의_전달_예약_저장에_실패하면_A의_판정과_예약을_유지하고_B만_재평가한다");
     }
 
     private void oneDeliveryFails() {
-        begin("7. 알림 전송이 실패했을 때", "전송에 실패하면 이미 받은 회원에게도 다시 보내는가?");
+        begin("6. 알림 전송이 실패했을 때", "전송에 실패하면 이미 받은 회원에게도 다시 보내는가?");
         try (Notebook book = new Notebook(true)) {
             bothMembersQualify(book);
             book.evaluate();
@@ -181,6 +186,8 @@ final class UseCases {
             result("세 번째 전송: 알림 %s", deliver(book));
         }
         reason("보낼 알림을 저장해 두고 전송에 성공한 것만 완료로 바꿉니다. 그래서 실패한 알림만 다시 보냅니다.");
+        without("실패를 남기지 않으면 A는 알림을 받지 못하고, 모두 다시 보내면 B는 같은 알림을 두 번 받습니다.");
+        code("회원별 알림: DeliveryOutboxScheduler.deliverPending");
         end("NotebookTest.INV_12_실패한_A만_다시_전달한다");
     }
 
@@ -213,10 +220,6 @@ final class UseCases {
         return members.isEmpty() ? "없음" : String.join(", ", members);
     }
 
-    private static String status(PriceChange change) {
-        return change.status().equals("CANCELLED") ? "취소" : change.status();
-    }
-
     private static String spreads(List<Spread> history) {
         return history.isEmpty() ? "없음"
                 : String.join(", ", history.stream().map(Spread::amountWon).sorted().map(UseCases::won).toList());
@@ -235,12 +238,24 @@ final class UseCases {
         out.println("상황    " + text);
     }
 
+    private void messages(Notebook book) {
+        book.messages().forEach(line -> out.println("메시지  " + line));
+    }
+
     private void result(String format, Object... values) {
         out.println("결과    → " + String.format(Locale.KOREA, format, values));
     }
 
     private void reason(String... lines) {
         out.println("이유    " + String.join("\n        ", lines));
+    }
+
+    private void without(String... lines) {
+        out.println("없다면  " + String.join("\n        ", lines));
+    }
+
+    private void code(String... places) {
+        out.println("코드    " + String.join("\n        ", places));
     }
 
     private void end(String... tests) {

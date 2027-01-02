@@ -20,7 +20,9 @@ import lombok.experimental.Accessors;
 
 import org.springframework.context.ConfigurableApplicationContext;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @RequiredArgsConstructor
 @Accessors(fluent = true)
@@ -50,6 +52,8 @@ public final class DemoRuntime implements AutoCloseable {
 
     private final List<ConfigurableApplicationContext> contexts;
 
+    private final List<Object> delivered = new ArrayList<>();
+
     @Override
     public void close() {
         for (final ConfigurableApplicationContext context : contexts.reversed()) {
@@ -63,9 +67,21 @@ public final class DemoRuntime implements AutoCloseable {
             MessageEnvelope<?> message = bus.poll()
                     .orElseThrow();
             if (payloadType.isInstance(message.payload())) return message;
-            bus.dispatch(message);
+            dispatch(message);
             if (!bus.failed().isEmpty()) throw bus.failed().getFirst().cause();
         }
+    }
+
+    void dispatch(MessageEnvelope<?> message) {
+        delivered.add(message.payload());
+        bus.dispatch(message);
+    }
+
+    /** 지금까지 전달한 메시지를 순서대로 돌려주고 비운다. */
+    List<Object> takeDelivered() {
+        List<Object> taken = List.copyOf(delivered);
+        delivered.clear();
+        return taken;
     }
 
     private void publishPending() {
@@ -75,9 +91,12 @@ public final class DemoRuntime implements AutoCloseable {
     }
 
     public void drainMessages() {
+        Optional<MessageEnvelope<?>> next;
         do {
             publishPending();
-        } while (bus.dispatchNext());
+            next = bus.poll();
+            next.ifPresent(this::dispatch);
+        } while (next.isPresent());
         List<FailedMessage> failures = bus.failed();
         if (!failures.isEmpty()) {
             throw failures.getFirst().cause();

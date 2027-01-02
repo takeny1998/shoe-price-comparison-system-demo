@@ -51,7 +51,7 @@ uv run --python 3.12 --with-requirements notebooks/requirements.txt jupyter lab 
 
 - **AS-IS:** 할인이 없어 아무도 남지 않는 상품까지 회원마다 계산합니다. 회원이 늘수록 계산이 너무 많아집니다.
 - **AS-IS 코드:** [EveryMember](../demo/src/main/java/demo/asis/EveryMember.java)의 `calculate`
-- **TO-BE 코드:** 회원별 알림: [PurchaseOffer](../notification-service/notification-domain/notification-domain-core/src/main/java/demo/notification/domain/valueobject/PurchaseOffer.java)의 `screeningPriceWon`, 회원별 알림: [NotificationApplicationServiceImpl](../notification-service/notification-domain/notification-application-service/src/main/java/demo/notification/application/NotificationApplicationServiceImpl.java)의 `evaluateCurrent`
+- **TO-BE 코드:** 회원별 알림: [PurchaseOffer](../notification-service/notification-domain/notification-domain-core/src/main/java/demo/notification/domain/valueobject/PurchaseOffer.java)의 `screeningPriceWon`, 시장: [ComparisonDomainServiceImpl](../market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java)의 `compare`, 회원별 알림: [NotificationApplicationServiceImpl](../notification-service/notification-domain/notification-application-service/src/main/java/demo/notification/application/NotificationApplicationServiceImpl.java)의 `evaluateCurrent`
 - **테스트:** [INV_11_최대_할인이_같아도_A가_쓸_수_있는_할인이_없으면_알리지_않는다](../demo/src/test/java/demo/NotebookTest.java), [남는_회원이_없어도_모두_계산한다](../demo/src/test/java/demo/asis/EveryMemberTest.java)
 - **요구사항:** [R5, R6](requirements.md#3-요구사항)
 

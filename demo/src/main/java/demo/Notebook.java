@@ -58,6 +58,9 @@ final class Notebook implements AutoCloseable {
             long sellingWon,
             long amountWon) {}
 
+    /** 같은 구매 상품의 사이즈별 지금 가격. */
+    record SizePrices(@Nullable Long size260, @Nullable Long size265) {}
+
     record Delivery(List<Key> sent, List<String> attempts) {}
 
     private record Held(
@@ -74,6 +77,7 @@ final class Notebook implements AutoCloseable {
     private final ProfitRelay relay;
     private Optional<PurchaseOffer> currentOffer = Optional.empty();
     private Optional<Held> held = Optional.empty();
+    private Optional<ProductId> purchased = Optional.empty();
     private Instant observedAt = NOW.minusSeconds(30);
 
     Notebook(boolean failFirstDelivery) {
@@ -127,6 +131,7 @@ final class Notebook implements AutoCloseable {
         UUID flow = UUID.randomUUID();
         CollectionReceipt receipt = collect(flow, TradeType.BUYING, "001", offer.screeningPriceWon(), VALID_UNTIL);
         currentOffer = Optional.of(offer);
+        purchased = Optional.of(receipt.productId());
         return identify(flow, receipt.productId(), receipt.collectionId(), item, item, delay);
     }
 
@@ -204,11 +209,7 @@ final class Notebook implements AutoCloseable {
     private PriceChange result(UUID flow, ProductId product, CollectionId id, ItemId shown) {
         ReplacementId replacement = market.replacements().findByFlowId(flow).orElseThrow();
         ReplacementResult result = market.replacements().findById(replacement).orElseThrow();
-        Long price =
-                market.items()
-                        .findActivePrice(product, shown)
-                        .map(value -> value.amount().longValueExact())
-                        .orElse(null);
+        Long price = activePrice(product, shown);
         List<Spread> history =
                 market.profits().find(new ProfitQuery(shown)).stream()
                         .map(
@@ -228,6 +229,17 @@ final class Notebook implements AutoCloseable {
                 result.failures(),
                 price,
                 history);
+    }
+
+    SizePrices purchasePrices() {
+        ProductId product = purchased.orElseThrow(() -> new IllegalStateException("구매가를 먼저 반영하세요."));
+        return new SizePrices(activePrice(product, item), activePrice(product, correctedItem));
+    }
+
+    private @Nullable Long activePrice(ProductId product, ItemId size) {
+        return market.items().findActivePrice(product, size)
+                .map(value -> value.amount().longValueExact())
+                .orElse(null);
     }
 
     /** 앞에서 부른 뒤로 수집, 교체, 시장이 주고받은 메시지. */

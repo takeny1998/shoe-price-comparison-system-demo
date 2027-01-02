@@ -22,4 +22,4 @@ flowchart LR
 
 - 판단: [CollectionDomainServiceImpl](collection-domain/collection-domain-core/src/main/java/demo/collection/domain/CollectionDomainServiceImpl.java)의 `approveReplacement`
 - 테스트: [CollectionDomainServiceImplTest](collection-domain/collection-domain-core/src/test/java/demo/collection/domain/CollectionDomainServiceImplTest.java)의 `PRE_3_수집과_차수를_각각_대조한다`
-- 직접 보기: `java Demo.java`의 3번
+- 직접 보기: `java Demo.java`의 2번

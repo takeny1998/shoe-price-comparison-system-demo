@@ -55,6 +55,21 @@ class NotebookTest {
     }
 
     @Test
+    void INV_7_지난_사이즈_수정을_취소하면_두_사이즈를_모두_되돌린다() {
+        try (Notebook book = new Notebook(false)) {
+            Notebook.PriceChange purchase = book.observe(TradeType.BUYING, 100_000, false);
+            assertEquals(new Notebook.SizePrices(100_000L, null), book.purchasePrices());
+
+            book.holdCorrection(purchase.collectionId());
+            assertEquals(new Notebook.SizePrices(null, 100_000L), book.purchasePrices());
+
+            book.collectOnly(130_000);
+            assertEquals("CANCELLED", book.resume().status());
+            assertEquals(new Notebook.SizePrices(100_000L, null), book.purchasePrices());
+        }
+    }
+
+    @Test
     void INV_7_이전_구매가만_취소하고_승인된_구매가와_차액을_유지한다() {
         try (Notebook book = new Notebook(false)) {
             book.observe(TradeType.SELLING, 150_000, false);

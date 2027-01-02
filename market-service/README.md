@@ -24,4 +24,4 @@ flowchart LR
 - 비교: [ComparisonDomainServiceImpl](market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java)의 `compare`
 - 취소: [UpdateDomainServiceImpl](market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java)의 `cancelUpdate`
 - 테스트: [MarketConfigurationTest](market-container/src/test/java/demo/market/container/MarketConfigurationTest.java)의 `reusesTheSameSaleWhenOnlyThePurchasePriceChanges`
-- 직접 보기: `java Demo.java`의 1번과 3번
+- 직접 보기: `java Demo.java`의 1번부터 3번

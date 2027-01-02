@@ -26,10 +26,13 @@ final class MessageLog {
     void record(Object payload) {
         switch (payload) {
             case ReplacementRequest request ->
-                    add("수집", "교체", won(request.price()) + "을 새로 수집했습니다");
+                    add("수집", "교체", request.revision() > 1
+                            ? won(request.price()) + "의 사이즈를 다시 식별했습니다"
+                            : won(request.price()) + "을 새로 수집했습니다");
             case UpdateRequest request -> {
-                pricesByReplacementId.put(request.replacementId(), won(request.price()));
-                add("교체", "시장", won(request.price()) + "을 반영해 주세요");
+                String price = (request.revision() > 1 ? "바뀐 사이즈의 " : "") + won(request.price());
+                pricesByReplacementId.put(request.replacementId(), price);
+                add("교체", "시장", price + "을 반영해 주세요");
             }
             case UpdateResponse response -> add("시장", "교체", switch (response.status()) {
                 case "COMPLETED" -> "반영했습니다";
@@ -40,7 +43,7 @@ final class MessageLog {
                     add("교체", "수집", price(request.replacementId()) + "이 아직 최신인가요?");
             case ApprovalResponse response -> add("수집", "교체", response.status().equals("APPROVED")
                     ? "네, 최신입니다"
-                    : "아니요. " + String.join(" ", response.failures()));
+                    : "아니요. " + String.join(" ", response.failures().stream().map(MessageLog::explain).toList()));
             case ConfirmRequest request ->
                     add("교체", "시장", price(request.replacementId()) + "으로 비교를 시작해 주세요");
             case CancellationRequest request ->
@@ -62,6 +65,14 @@ final class MessageLog {
 
     private String price(UUID replacementId) {
         return pricesByReplacementId.getOrDefault(replacementId, "이 가격");
+    }
+
+    private static String explain(String failure) {
+        return switch (failure) {
+            case "요청한 수집이 현재 수집이 아닙니다." -> "더 새로운 수집이 있습니다";
+            case "수집 식별 순서가 일치하지 않습니다." -> "그 뒤에 다시 식별했습니다";
+            default -> failure;
+        };
     }
 
     private static String won(BigDecimal amount) {

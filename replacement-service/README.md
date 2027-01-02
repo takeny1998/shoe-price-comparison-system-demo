@@ -21,4 +21,4 @@ stateDiagram-v2
 - 진행: [ReplacementUpdateSaga](replacement-domain/replacement-application-service/src/main/java/demo/replacement/application/ReplacementUpdateSaga.java), [ReplacementApprovalSaga](replacement-domain/replacement-application-service/src/main/java/demo/replacement/application/ReplacementApprovalSaga.java)
 - 테스트: [ReplacementUpdateSagaTest](replacement-domain/replacement-application-service/src/test/java/demo/replacement/application/ReplacementUpdateSagaTest.java)
 - 전체 과정: [가격 반영과 취소](../docs/saga.md)
-- 직접 보기: `java Demo.java`의 2번
+- 직접 보기: `java Demo.java`의 2번과 3번

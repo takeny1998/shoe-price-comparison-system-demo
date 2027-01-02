@@ -89,6 +89,9 @@ final class NotebookCommands implements AutoCloseable {
             case "collectOnly" -> notebook.collectOnly(won(input, "price", 1));
             case "resume" -> notebook.resume();
             case "messages" -> notebook.messages();
+            case "prices" -> notebook.purchasePrices();
+            case "holdCorrection" ->
+                    notebook.holdCorrection(UUID.fromString(input.path("collectionId").asText()));
             case "request" -> notebook.request();
             case "settings" ->
                     notebook.settings(

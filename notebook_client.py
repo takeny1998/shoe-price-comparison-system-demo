@@ -72,6 +72,10 @@ def members(keys):
     return ", ".join(key["memberId"] for key in keys) or "없음"
 
 
+def show_prices(prices):
+    print(f"260 구매가 {won(prices['size260'])}, 265 구매가 {won(prices['size265'])}")
+
+
 def show_members(evaluated):
     for row in evaluated:
         result = row["notification"]

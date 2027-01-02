@@ -2,6 +2,7 @@ package demo;
 
 import demo.Notebook.MemberProgress;
 import demo.Notebook.PriceChange;
+import demo.Notebook.SizePrices;
 import demo.Notebook.Spread;
 import demo.common.domain.valueobject.TradeType;
 import demo.personal.application.ports.input.PendingQuotes.Evaluation;
@@ -14,6 +15,7 @@ import org.jspecify.annotations.Nullable;
 import java.io.PrintStream;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 
 /** 따라 하기의 여섯 상황. 번호와 순서는 README, docs/demo.md, demo.ipynb와 같다. */
 final class UseCases {
@@ -38,8 +40,8 @@ final class UseCases {
         UseCases cases = new UseCases(out);
         switch (number) {
             case 1 -> cases.onePriceChanges();
-            case 2 -> cases.newPriceArrivesWhileApplying();
-            case 3 -> cases.sizeIsCorrected();
+            case 2 -> cases.sizeIsCorrected();
+            case 3 -> cases.newerPriceIsKept();
             case 4 -> cases.membersSeeTheSameProduct();
             case 5 -> cases.oneMemberFailsToSave();
             case 6 -> cases.oneDeliveryFails();
@@ -72,63 +74,57 @@ final class UseCases {
         end("NotebookTest.INV_8_구매가만_바뀌면_같은_판매가로_다시_비교하고_만료된_구매가는_뺀다");
     }
 
-    private void newPriceArrivesWhileApplying() {
-        begin("2. 반영하는 사이 새 가격이 왔을 때", "지난 가격을 취소하면 먼저 반영된 새 가격도 사라지는가?");
+    private void sizeIsCorrected() {
+        begin("2. 사이즈를 잘못 식별했을 때", "맞는 사이즈에 새로 쓰면, 잘못 쓴 가격은 저절로 사라지는가?");
         try (Notebook book = new Notebook(false)) {
-            book.observe(TradeType.BUYING, 100_000, true);
-            step("구매가 10만 원을 반영합니다.");
-            messages(book);
-            book.observe(TradeType.BUYING, 120_000, false);
+            UUID collectionId = book.observe(TradeType.BUYING, 100_000, false).collectionId();
             book.messages();
-            step("10만 원이 최신인지 확인하기 전에, 12만 원이 먼저 수집돼 반영됩니다.");
-            PriceChange late = book.resume();
-            step("이제 10만 원이 최신인지 확인합니다.");
+            step("신발을 260으로 보고 구매가 10만 원을 반영했습니다.");
+            prices(book);
+            book.correctSize(collectionId);
+            step("상품 정보가 바뀌어, 260이 아니라 265였다고 밝혀집니다.");
             messages(book);
-            result("지금 구매가 %s. 시장은 이 가격을 10만 원 반영이 쓴 것이 아니라서 그대로 둡니다", won(late.activePrice()));
+            prices(book);
         }
         try (Notebook book = new Notebook(false)) {
-            book.observe(TradeType.BUYING, 100_000, false);
-            book.observe(TradeType.BUYING, 120_000, true);
+            UUID collectionId = book.observe(TradeType.BUYING, 100_000, false).collectionId();
+            book.holdCorrection(collectionId);
             book.messages();
-            step("이번에는 10만 원 뒤에 12만 원을 반영하고, 13만 원은 수집만 됐습니다.");
+            step("이번에는 맞게 본 260이 265로 잘못 바뀌었고, 이를 확인하기 전에 새 가격이 수집됩니다.");
+            prices(book);
             book.collectOnly(130_000);
-            PriceChange late = book.resume();
+            book.resume();
             messages(book);
-            result("지금 구매가 %s. 시장은 12만 원 반영이 쓴 가격을 이전 가격으로 되돌립니다", won(late.activePrice()));
-            List<Spread> history = book.observe(TradeType.SELLING, 150_000, false).history();
-            result("되돌린 가격은 지난 가격이라 비교에서 뺍니다. 차액 %s", spreads(history));
+            prices(book);
         }
-        reason("반영하기 전에만 확인하면 그 사이에 온 가격을 놓칩니다. 그래서 비교하기 전에 다시 확인하고,",
-                "취소할 반영이 쓴 가격만 되돌립니다.");
-        without("누가 쓴 가격인지 보지 않고 되돌리면, 먼저 반영된 12만 원까지 지워집니다.",
-                "다시 확인하지 않으면, 13만 원이 나온 뒤에도 12만 원으로 계산해 10,000원을 더 남는다고 알립니다.");
+        reason("새로 쓰기만 하면 260에 잘못 쓴 가격이 남습니다. 그래서 틀린 사이즈를 지우고 맞는 사이즈에 쓰는 일을 함께 하고,",
+                "그 반영을 취소할 때도 두 사이즈를 모두 되돌립니다.");
+        without("260에 남은 가격으로, 살 수 없는 사이즈를 계속 알립니다.",
+                "되돌리지 않으면 265에 틀린 가격이 남고, 260의 맞는 가격은 사라집니다.");
         code("수집: CollectionDomainServiceImpl.approveReplacement",
-             "교체: ReplacementApprovalSaga.rollback",
-             "시장: UpdateDomainServiceImpl.cancelUpdate");
-        end("NotebookTest.INV_7_늦은_거절_후_유지된_새_가격만_회원별_계산에_사용한다,",
-                "NotebookTest.restoredPriceFromAnOlderCollectionCannotReachMemberQuotes");
+                "교체: ReplacementApprovalSaga.rollback",
+                "시장: UpdateDomainServiceImpl.cancelUpdate");
+        end("NotebookTest.INV_8_사이즈를_고치면_이전_사이즈에서_빠지고_고친_사이즈로_비교한다,",
+                "NotebookTest.INV_7_지난_사이즈_수정을_취소하면_두_사이즈를_모두_되돌린다");
     }
 
-    private void sizeIsCorrected() {
-        begin("3. 사이즈를 잘못 식별했을 때", "260으로 본 신발이 265였다면, 이미 반영한 가격은 어떻게 되는가?");
+    private void newerPriceIsKept() {
+        begin("3. 취소하려는데 새 가격이 이미 있을 때", "지난 가격을 취소하면 먼저 반영된 새 가격도 사라지는가?");
         try (Notebook book = new Notebook(false)) {
-            PriceChange purchase = book.observe(TradeType.BUYING, 100_000, false);
-            List<Spread> before = book.observe(TradeType.SELLING, 150_000, false).history();
-            step("260의 구매가 10만 원과 판매가 15만 원을 비교합니다.");
-            result("260 차액 %s", spreads(before));
-            PriceChange corrected = book.correctSize(purchase.collectionId());
-            step("구매가의 사이즈를 265로 고칩니다.");
-            result("260 구매가 %s. 이미 기록한 차액 %s", won(corrected.activePrice()), spreads(corrected.history()));
-            List<Spread> other = book.sellCorrectedSize(160_000).history();
-            step("265의 판매가 16만 원을 수집합니다.");
-            result("265 차액 %s", spreads(other));
+            book.observe(TradeType.BUYING, 100_000, true);
+            book.observe(TradeType.BUYING, 120_000, false);
+            book.messages();
+            step("구매가 10만 원을 반영하고 확인하기 전에, 새로 수집한 12만 원이 먼저 반영됩니다.");
+            PriceChange late = book.resume();
+            step("뒤늦게 10만 원을 확인합니다.");
+            messages(book);
+            result("지금 구매가 %s. 이미 더 새로운 가격이 있어 되돌리지 않습니다", won(late.activePrice()));
         }
-        reason("식별도 가격처럼 나중에 바뀔 수 있습니다. 그래서 식별을 고치면 새 가격처럼 반영하고,",
-                "이미 기록한 차액은 그때의 근거로 남깁니다.");
-        without("265 신발의 구매가를 260 신발의 판매가와 계속 비교해, 살 수 없는 사이즈로 알립니다.");
-        code("수집: CollectionDomainServiceImpl.updateItem",
-             "시장: UpdateDomainServiceImpl.createUpdate");
-        end("NotebookTest.INV_8_사이즈를_고치면_이전_사이즈에서_빠지고_고친_사이즈로_비교한다");
+        reason("되돌리는 사이에도 가격은 앞으로 나아갑니다. 그래서 가격마다 어느 반영이 썼는지 남기고,",
+                "취소할 반영이 쓴 가격일 때만 되돌립니다.");
+        without("무조건 되돌리면, 방금 반영된 12만 원까지 지워집니다.");
+        code("시장: UpdateDomainServiceImpl.cancelUpdate");
+        end("NotebookTest.INV_7_늦은_거절_후_유지된_새_가격만_회원별_계산에_사용한다");
     }
 
     private void membersSeeTheSameProduct() {
@@ -236,6 +232,11 @@ final class UseCases {
 
     private void step(String text) {
         out.println("상황    " + text);
+    }
+
+    private void prices(Notebook book) {
+        SizePrices prices = book.purchasePrices();
+        result("260 구매가 %s, 265 구매가 %s", won(prices.size260()), won(prices.size265()));
     }
 
     private void messages(Notebook book) {

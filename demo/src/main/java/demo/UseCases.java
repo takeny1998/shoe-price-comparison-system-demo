@@ -74,7 +74,7 @@ final class UseCases {
         begin("2. 반영하는 사이 새 가격이 왔을 때", "지난 가격을 취소하면 먼저 반영된 새 가격도 사라지는가?");
         try (Notebook book = new Notebook(false)) {
             book.observe(TradeType.BUYING, 100_000, true);
-            step("구매가 10만 원을 반영하고, 확정하기 전에 12만 원이 먼저 확정됩니다.");
+            step("구매가 10만 원을 반영하고, 최신인지 확인하기 전에 12만 원이 먼저 반영됩니다.");
             book.observe(TradeType.BUYING, 120_000, false);
             PriceChange late = book.resume();
             result("10만 원은 %s, 지금 구매가는 %s", status(late), won(late.activePrice()));
@@ -82,14 +82,14 @@ final class UseCases {
         try (Notebook book = new Notebook(false)) {
             book.observe(TradeType.BUYING, 100_000, false);
             book.observe(TradeType.BUYING, 120_000, true);
-            step("10만 원이 확정된 뒤 12만 원을 반영하고, 확정하기 전에 13만 원을 수집합니다.");
+            step("10만 원 뒤에 12만 원을 반영하고, 최신인지 확인하기 전에 13만 원을 수집합니다.");
             book.collectOnly(130_000);
             PriceChange late = book.resume();
             result("12만 원은 %s, 지금 구매가는 %s", status(late), won(late.activePrice()));
             List<Spread> history = book.observe(TradeType.SELLING, 150_000, false).history();
             result("되돌린 가격은 지난 가격이라 비교에서 뺍니다. 차액 %s", spreads(history));
         }
-        reason("반영하기 전에만 확인하면 그 사이에 온 가격을 놓칩니다. 그래서 확정하기 전에 다시 확인하고,",
+        reason("반영하기 전에만 확인하면 그 사이에 온 가격을 놓칩니다. 그래서 비교하기 전에 다시 확인하고,",
                 "취소할 반영이 쓴 가격만 되돌립니다.");
         end("NotebookTest.INV_7_늦은_거절_후_유지된_새_가격만_회원별_계산에_사용한다,",
                 "NotebookTest.restoredPriceFromAnOlderCollectionCannotReachMemberQuotes");

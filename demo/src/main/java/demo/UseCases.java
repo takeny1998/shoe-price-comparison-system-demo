@@ -73,18 +73,25 @@ final class UseCases {
         begin("2. 반영하는 사이 새 가격이 왔을 때", "지난 가격을 취소하면 먼저 반영된 새 가격도 사라지는가?");
         try (Notebook book = new Notebook(false)) {
             book.observe(TradeType.BUYING, 100_000, true);
-            step("구매가 10만 원을 반영하고, 최신인지 확인하기 전에 12만 원이 먼저 반영됩니다.");
+            step("구매가 10만 원을 반영합니다.");
+            messages(book);
             book.observe(TradeType.BUYING, 120_000, false);
+            book.messages();
+            step("10만 원이 최신인지 확인하기 전에, 12만 원이 먼저 수집돼 반영됩니다.");
             PriceChange late = book.resume();
-            result("10만 원은 %s, 지금 구매가는 %s", status(late), won(late.activePrice()));
+            step("이제 10만 원이 최신인지 확인합니다.");
+            messages(book);
+            result("지금 구매가 %s. 시장은 이 가격을 10만 원 반영이 쓴 것이 아니라서 그대로 둡니다", won(late.activePrice()));
         }
         try (Notebook book = new Notebook(false)) {
             book.observe(TradeType.BUYING, 100_000, false);
             book.observe(TradeType.BUYING, 120_000, true);
-            step("10만 원 뒤에 12만 원을 반영하고, 최신인지 확인하기 전에 13만 원을 수집합니다.");
+            book.messages();
+            step("이번에는 10만 원 뒤에 12만 원을 반영하고, 13만 원은 수집만 됐습니다.");
             book.collectOnly(130_000);
             PriceChange late = book.resume();
-            result("12만 원은 %s, 지금 구매가는 %s", status(late), won(late.activePrice()));
+            messages(book);
+            result("지금 구매가 %s. 시장은 12만 원 반영이 쓴 가격을 이전 가격으로 되돌립니다", won(late.activePrice()));
             List<Spread> history = book.observe(TradeType.SELLING, 150_000, false).history();
             result("되돌린 가격은 지난 가격이라 비교에서 뺍니다. 차액 %s", spreads(history));
         }
@@ -195,10 +202,6 @@ final class UseCases {
         return members.isEmpty() ? "없음" : String.join(", ", members);
     }
 
-    private static String status(PriceChange change) {
-        return change.status().equals("CANCELLED") ? "취소" : change.status();
-    }
-
     private static String spreads(List<Spread> history) {
         return history.isEmpty() ? "없음"
                 : String.join(", ", history.stream().map(Spread::amountWon).sorted().map(UseCases::won).toList());
@@ -215,6 +218,10 @@ final class UseCases {
 
     private void step(String text) {
         out.println("상황    " + text);
+    }
+
+    private void messages(Notebook book) {
+        book.messages().forEach(line -> out.println("메시지  " + line));
     }
 
     private void result(String format, Object... values) {

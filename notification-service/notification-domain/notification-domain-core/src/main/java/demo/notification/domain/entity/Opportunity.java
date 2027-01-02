@@ -6,7 +6,7 @@ import lombok.Builder;
 
 @Builder
 public record Opportunity(String id, long buyingWon, long sellingWon) {
-    public void requireSamePrices(Opportunity incoming) {
+    public void requireSamePrices(final Opportunity incoming) {
         if (!equals(incoming)) {
             throw new NotificationDomainException("기존 기회의 가격 근거가 다릅니다.");
         }

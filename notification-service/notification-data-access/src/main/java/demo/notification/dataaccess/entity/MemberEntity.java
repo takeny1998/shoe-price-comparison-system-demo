@@ -32,7 +32,8 @@ public class MemberEntity {
 
     @Builder
     public MemberEntity(
-            String memberId, boolean subscribed, long discountWon, long minimumWon, boolean deliveryAvailable) {
+            final String memberId, final boolean subscribed, final long discountWon, final long minimumWon,
+            final boolean deliveryAvailable) {
         this.memberId = memberId;
         this.subscribed = subscribed;
         this.discountWon = discountWon;

@@ -3,8 +3,9 @@ package demo;
 import static org.junit.jupiter.api.Assertions.*;
 
 import demo.common.domain.valueobject.TradeType;
-import demo.notification.application.ports.input.service.PendingQuotes.Evaluation;
-import demo.notification.application.ports.input.service.QuoteRequestHandler.Submission;
+import demo.notification.application.outbox.scheduler.QuoteRequestOutboxScheduler.Evaluation;
+import demo.notification.application.ports.input.message.listener.NotificationMessageListener.Submission;
+import demo.notification.domain.entity.Notification;
 import demo.notification.domain.entity.QuoteRequest;
 import demo.notification.domain.valueobject.NotificationDecision;
 import demo.notification.domain.valueobject.PurchaseOffer;
@@ -16,6 +17,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 class NotebookTest {
@@ -58,30 +60,31 @@ class NotebookTest {
     void INV_7_이전_구매가만_취소하고_승인된_구매가와_차액을_유지한다() {
         try (Notebook book = new Notebook(false)) {
             book.observe(TradeType.SELLING, 150_000, false);
-            var pending = book.observe(TradeType.BUYING, 100_000, true);
+            Notebook.PriceChange pending = book.observe(TradeType.BUYING, 100_000, true);
             assertEquals("UPDATED", pending.status());
             assertEquals(100_000L, pending.activePrice());
             assertTrue(pending.history().isEmpty());
 
-            var approved = book.observe(TradeType.BUYING, 120_000, false);
+            Notebook.PriceChange approved = book.observe(TradeType.BUYING, 120_000, false);
             assertEquals("APPROVED", approved.status());
             assertEquals(1, approved.history().size());
-            var first = approved.history().getFirst();
+            Notebook.Spread first = approved.history().getFirst();
             assertEquals(30_000, first.amountWon());
 
-            var cancelled = book.resume();
+            Notebook.PriceChange cancelled = book.resume();
             assertEquals(pending.replacementId(), cancelled.replacementId());
             assertEquals("CANCELLED", cancelled.status());
             assertEquals(List.of("요청한 수집이 현재 수집이 아닙니다."), cancelled.reasons());
             assertEquals(120_000L, cancelled.activePrice());
             assertEquals(approved.history(), cancelled.history());
-            var published = book.request();
+            List<Submission> published = book.request();
             assertEquals(1, published.size());
             assertEquals(first.id().toString(), published.getFirst().opportunity().id());
 
-            var updated = book.observe(TradeType.BUYING, 100_000, false);
+            Notebook.PriceChange updated = book.observe(TradeType.BUYING, 100_000, false);
             assertEquals(2, updated.history().size());
-            var second = updated.history().stream().filter(s -> !s.id().equals(first.id())).findFirst().orElseThrow();
+            Notebook.Spread second = updated.history().stream()
+                    .filter(s -> !s.id().equals(first.id())).findFirst().orElseThrow();
             assertEquals(50_000, second.amountWon());
             assertEquals(first.sellingUpdateId(), second.sellingUpdateId());
             assertNotEquals(first.buyingUpdateId(), second.buyingUpdateId());
@@ -94,22 +97,22 @@ class NotebookTest {
             book.observe(TradeType.SELLING, 165_000, false);
             book.observe(TradeType.BUYING, 100_000, false);
             String id = book.request().getFirst().opportunity().id();
-            var pendingA = new Notebook.MemberProgress(id, "A", false, null, false);
-            var pendingB = new Notebook.MemberProgress(id, "B", false, null, false);
+            Notebook.MemberProgress pendingA = new Notebook.MemberProgress(id, "A", false, null, false);
+            Notebook.MemberProgress pendingB = new Notebook.MemberProgress(id, "B", false, null, false);
             assertEquals(List.of(pendingA, pendingB), book.progress());
 
-            var reservedA = new Notebook.MemberProgress(id, "A", true, "ELIGIBLE", true);
+            Notebook.MemberProgress reservedA = new Notebook.MemberProgress(id, "A", true, "ELIGIBLE", true);
             assertEquals(List.of(reservedA, pendingB), book.failReservationForB());
             assertEquals(List.of(reservedA, pendingB), book.progress());
 
-            var retry = book.evaluate();
+            List<Evaluation> retry = book.evaluate();
             assertEquals(1, retry.size());
             assertEquals("B", retry.getFirst().request().memberId());
-            var reservedB = new Notebook.MemberProgress(id, "B", true, "ELIGIBLE", true);
+            Notebook.MemberProgress reservedB = new Notebook.MemberProgress(id, "B", true, "ELIGIBLE", true);
             assertEquals(List.of(reservedA, reservedB), book.progress());
             assertTrue(book.evaluate().isEmpty());
 
-            var delivery = book.deliver();
+            Notebook.Delivery delivery = book.deliver();
             assertEquals(List.of(new QuoteRequest.Key(id, "A"), new QuoteRequest.Key(id, "B")), delivery.sent());
             assertEquals(List.of("회원 A 모의 전달 완료", "회원 B 모의 전달 완료"), delivery.attempts());
             assertTrue(book.progress().stream().noneMatch(Notebook.MemberProgress::awaitingDelivery));
@@ -137,8 +140,9 @@ class NotebookTest {
             assertTrue(book.request().isEmpty());
             assertEquals(4, book.evaluate().size());
             assertTrue(book.evaluate().isEmpty());
-            var expected = ids.stream().map(id -> new QuoteRequest.Key(id, "A")).collect(Collectors.toSet());
-            var sent = book.deliver().sent();
+            Set<QuoteRequest.Key> expected = ids.stream()
+                    .map(id -> new QuoteRequest.Key(id, "A")).collect(Collectors.toSet());
+            List<QuoteRequest.Key> sent = book.deliver().sent();
             assertEquals(expected.size(), sent.size());
             assertEquals(expected, Set.copyOf(sent));
             assertTrue(book.deliver().attempts().isEmpty());
@@ -204,9 +208,9 @@ class NotebookTest {
     void restoredPriceFromAnOlderCollectionCannotReachMemberQuotes() {
         try (Notebook notebook = new Notebook(false)) {
             notebook.observe(TradeType.BUYING, 100000, false);
-            var increase = notebook.observe(TradeType.BUYING, 160000, true);
+            Notebook.PriceChange increase = notebook.observe(TradeType.BUYING, 160000, true);
             notebook.collectOnly(160000);
-            var cancelled = notebook.resume();
+            Notebook.PriceChange cancelled = notebook.resume();
             assertEquals(increase.replacementId(), cancelled.replacementId());
             assertEquals("CANCELLED", cancelled.status());
             assertEquals(100000L, cancelled.activePrice());
@@ -221,16 +225,16 @@ class NotebookTest {
     @Test
     void cancellingOnlyAnIdentificationCorrectionKeepsTheOriginalCollectionEligible() {
         try (Notebook notebook = new Notebook(false)) {
-            var original = notebook.observe(TradeType.BUYING, 100000, false);
-            var correction = notebook.holdCorrection(original.collectionId());
+            Notebook.PriceChange original = notebook.observe(TradeType.BUYING, 100000, false);
+            Notebook.PriceChange correction = notebook.holdCorrection(original.collectionId());
             assertNull(correction.activePrice());
             assertNotEquals(original.replacementId(), correction.replacementId());
             notebook.collectOnly(160000);
-            var cancelled = notebook.resume();
+            Notebook.PriceChange cancelled = notebook.resume();
             assertEquals(original.collectionId(), cancelled.collectionId());
             assertEquals("CANCELLED", cancelled.status());
             assertEquals(100000L, cancelled.activePrice());
-            var spread = notebook.observe(TradeType.SELLING, 150000, false).history().getFirst();
+            Notebook.Spread spread = notebook.observe(TradeType.SELLING, 150000, false).history().getFirst();
             assertEquals(50000, spread.amountWon());
             assertEquals(spread.id().toString(), notebook.request().getFirst().opportunity().id());
         }
@@ -241,8 +245,8 @@ class NotebookTest {
         try (Notebook notebook = new Notebook(false)) {
             notebook.observe(TradeType.SELLING, 150000, false);
             notebook.observe(TradeType.BUYING, 100000, false);
-            var original = new Notebook.SizePrices(260, 100000L, 150000L, 50000L);
-            var none = new Notebook.SizePrices(265, null, null, null);
+            Notebook.SizePrices original = new Notebook.SizePrices(260, 100000L, 150000L, 50000L);
+            Notebook.SizePrices none = new Notebook.SizePrices(265, null, null, null);
             assertEquals(List.of(original, none), notebook.board());
 
             notebook.identifyPurchase(265, true);
@@ -254,7 +258,7 @@ class NotebookTest {
 
             notebook.identifyPurchase(260, false);
             notebook.messages();
-            var cancelled = notebook.resume();
+            Notebook.PriceChange cancelled = notebook.resume();
 
             assertEquals("CANCELLED", cancelled.status());
             assertEquals(List.of("수집 식별 순서가 일치하지 않습니다."), cancelled.reasons());
@@ -272,30 +276,30 @@ class NotebookTest {
             long latestPrice, long profit, NotificationDecision decisionForA, int deliveries) {
         try (Notebook book = new Notebook(false)) {
             book.settings("B", 0, 60_000, true);
-            var held = book.observe(TradeType.BUYING, 100000, true);
-            var sale = book.observe(TradeType.SELLING, 150000, false);
+            Notebook.PriceChange held = book.observe(TradeType.BUYING, 100000, true);
+            Notebook.PriceChange sale = book.observe(TradeType.SELLING, 150000, false);
             assertEquals(50000, sale.history().getFirst().amountWon());
-            var latest = book.collectOnly(latestPrice);
+            UUID latest = book.collectOnly(latestPrice);
             assertNotEquals(held.collectionId(), latest);
-            var cancelled = book.resume();
+            Notebook.PriceChange cancelled = book.resume();
             assertEquals(held.replacementId(), cancelled.replacementId());
             assertEquals("CANCELLED", cancelled.status());
             assertNull(cancelled.activePrice());
             assertEquals(List.of("요청한 수집이 현재 수집이 아닙니다."), cancelled.reasons());
             assertEquals(sale.history(), cancelled.history());
 
-            var batch = book.request().getFirst();
+            Submission batch = book.request().getFirst();
             assertEquals(sale.history().getFirst().id().toString(), batch.opportunity().id());
-            var evaluated = book.evaluate();
+            List<Evaluation> evaluated = book.evaluate();
             assertEquals(2, evaluated.size());
-            for (var row : evaluated) {
-                var quote = assertInstanceOf(Quote.Calculated.class, row.notification().quote());
+            for (Evaluation row : evaluated) {
+                Quote.Calculated quote = assertInstanceOf(Quote.Calculated.class, row.notification().quote());
                 assertEquals(latestPrice, quote.netCostWon());
                 assertEquals(profit, quote.profitWon());
             }
             assertEquals(decisionForA, evaluated.getFirst().notification().decision());
             assertEquals(NotificationDecision.BELOW_MINIMUM, evaluated.getLast().notification().decision());
-            var sent = book.deliver().sent();
+            List<QuoteRequest.Key> sent = book.deliver().sent();
             assertEquals(deliveries, sent.size());
             if (deliveries == 1) {
                 assertEquals(new QuoteRequest.Key(batch.opportunity().id(), "A"), sent.getFirst());
@@ -313,33 +317,33 @@ class NotebookTest {
         try (Notebook book = new Notebook(false)) {
             book.settings("A", 5_000, 5_000, true);
             book.observe(TradeType.SELLING, 120_000, false);
-            var plain = book.observe(TradeType.BUYING, 120_000, false);
+            Notebook.PriceChange plain = book.observe(TradeType.BUYING, 120_000, false);
             assertTrue(plain.history().isEmpty());
             assertTrue(book.request().isEmpty());
 
-            var discounts = offersSmallDiscount ? List.of(5_000L, 16_000L) : List.of(16_000L);
-            var candidates = book.buy(new PurchaseOffer(120_000, discounts), false).history();
+            List<Long> discounts = offersSmallDiscount ? List.of(5_000L, 16_000L) : List.of(16_000L);
+            List<Notebook.Spread> candidates = book.buy(new PurchaseOffer(120_000, discounts), false).history();
             assertEquals(1, candidates.size());
-            var candidate = candidates.getFirst();
+            Notebook.Spread candidate = candidates.getFirst();
             assertEquals(104_000, candidate.buyingWon());
             assertEquals(16_000, candidate.amountWon());
-            var batches = book.request();
+            List<Submission> batches = book.request();
             assertEquals(1, batches.size());
-            var batch = batches.getFirst();
+            Submission batch = batches.getFirst();
             assertEquals(candidate.id().toString(), batch.opportunity().id());
-            var requestA = new QuoteRequest(batch.opportunity(), "A", 5_000);
-            var requestB = new QuoteRequest(batch.opportunity(), "B", 0);
+            QuoteRequest requestA = new QuoteRequest(batch.opportunity(), "A", 5_000);
+            QuoteRequest requestB = new QuoteRequest(batch.opportunity(), "B", 0);
             assertEquals(List.of(requestA, requestB), batch.requests());
             // 요청에는 실제 적용액이 아니라 각 회원의 할인 한도가 기록된다.
-            var result = book.evaluate();
+            List<Evaluation> result = book.evaluate();
             assertEquals(batch.requests(), result.stream().map(row -> row.request()).toList());
-            var a = result.getFirst().notification();
+            Notification a = result.getFirst().notification();
             assertEquals(decisionForA, a.decision());
-            var quote = assertInstanceOf(Quote.Calculated.class, a.quote());
+            Quote.Calculated quote = assertInstanceOf(Quote.Calculated.class, a.quote());
             assertEquals(costForA, quote.netCostWon());
             assertEquals(profitForA, quote.profitWon());
             assertEquals(offersSmallDiscount ? List.of(requestA.key()) : List.of(), book.deliver().sent());
-            var b = result.getLast().notification();
+            Notification b = result.getLast().notification();
             assertEquals(NotificationDecision.NO_PROFIT, b.decision());
             assertEquals(0, assertInstanceOf(Quote.Calculated.class, b.quote()).profitWon());
             assertTrue(book.request().isEmpty());
@@ -352,13 +356,13 @@ class NotebookTest {
         try (Notebook book = new Notebook(false)) {
             book.observe(TradeType.SELLING, 120000, false);
             book.buy(new PurchaseOffer(120000, List.of(16000L, 5000L)), false);
-            var batch = book.request().getFirst();
+            Submission batch = book.request().getFirst();
             assertEquals(104000, batch.opportunity().buyingWon());
             book.settings("A", 0, 3000, true);
             book.buy(new PurchaseOffer(119000, List.of(2000L, 9000L)), false);
-            var result = book.evaluate().getFirst();
+            Evaluation result = book.evaluate().getFirst();
             assertEquals(batch.opportunity().id(), result.request().opportunity().id());
-            var quote = assertInstanceOf(Quote.Calculated.class, result.notification().quote());
+            Quote.Calculated quote = assertInstanceOf(Quote.Calculated.class, result.notification().quote());
             assertEquals(117000, quote.netCostWon());
             assertEquals(3000, quote.profitWon());
             assertEquals(NotificationDecision.ELIGIBLE, result.notification().decision());

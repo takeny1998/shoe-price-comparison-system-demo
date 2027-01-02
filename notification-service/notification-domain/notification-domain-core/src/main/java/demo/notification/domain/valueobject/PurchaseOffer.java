@@ -17,7 +17,7 @@ public record PurchaseOffer(long baseWon, List<Long> discounts) {
         return baseWon - bestDiscountWithin(baseWon);
     }
 
-    public long bestDiscountWithin(long limitWon) {
+    public long bestDiscountWithin(final long limitWon) {
         return discounts.stream().mapToLong(Long::longValue)
                 .filter(amount -> amount <= limitWon).max().orElse(0L);
     }

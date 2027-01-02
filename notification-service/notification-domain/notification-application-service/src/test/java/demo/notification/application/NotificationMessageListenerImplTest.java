@@ -3,11 +3,12 @@ package demo.notification.application;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import demo.notification.application.ports.input.service.QuoteRequestHandler.MarketPrices;
+import demo.notification.application.mapper.NotificationDataMapper;
+import demo.notification.application.ports.input.message.listener.NotificationMessageListener.MarketPrices;
 import demo.notification.application.ports.output.repository.MemberRepository;
 import demo.notification.application.ports.output.repository.MemberRepository.Subscriber;
 import demo.notification.application.ports.output.repository.OpportunityRepository;
-import demo.notification.application.ports.output.repository.QuoteRequestOutbox;
+import demo.notification.application.ports.output.repository.QuoteRequestOutboxRepository;
 import demo.notification.domain.entity.Opportunity;
 import demo.notification.domain.entity.QuoteRequest;
 import demo.notification.domain.exception.NotificationDomainException;
@@ -17,11 +18,12 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Optional;
 
-class MemberApplicationServiceTest {
+class NotificationMessageListenerImplTest {
     private final MemberRepository members = mock(MemberRepository.class);
     private final OpportunityRepository opportunities = mock(OpportunityRepository.class);
-    private final QuoteRequestOutbox outbox = mock(QuoteRequestOutbox.class);
-    private final MemberApplicationService service = new MemberApplicationService(members, opportunities, outbox);
+    private final QuoteRequestOutboxRepository outbox = mock(QuoteRequestOutboxRepository.class);
+    private final NotificationMessageListenerImpl service =
+            new NotificationMessageListenerImpl(members, opportunities, outbox, new NotificationDataMapper());
     private final Opportunity input =
             Opportunity.builder().id("기회").buyingWon(100).sellingWon(150).build();
     private final MarketPrices prices =

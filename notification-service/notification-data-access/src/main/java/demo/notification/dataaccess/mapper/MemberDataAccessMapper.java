@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 public final class MemberDataAccessMapper {
-    public MemberEntity toEntity(Member member) {
+    public MemberEntity toEntity(final Member member) {
         return MemberEntity.builder()
                 .memberId(member.id())
                 .subscribed(member.subscribed())
@@ -18,7 +18,7 @@ public final class MemberDataAccessMapper {
                 .build();
     }
 
-    public Member toDomain(MemberEntity entity) {
+    public Member toDomain(final MemberEntity entity) {
         return Member.builder()
                 .id(entity.memberId())
                 .subscribed(entity.subscribed())
@@ -28,7 +28,7 @@ public final class MemberDataAccessMapper {
                 .build();
     }
 
-    public Subscriber toSubscriber(MemberEntity entity) {
+    public Subscriber toSubscriber(final MemberEntity entity) {
         return Subscriber.builder().memberId(entity.memberId()).discountWon(entity.discountWon()).build();
     }
 }

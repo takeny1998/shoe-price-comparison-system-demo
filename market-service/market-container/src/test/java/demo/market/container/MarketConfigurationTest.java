@@ -14,15 +14,14 @@ import demo.common.messaging.MemoryMessageBus;
 import demo.common.messaging.MessageBus;
 import demo.market.application.outbox.scheduler.comparison.ComparisonOutboxScheduler;
 import demo.market.application.outbox.scheduler.notification.NotificationOutboxScheduler;
-import demo.market.application.ports.input.handler.query.ItemQueryHandler;
-import demo.market.application.ports.input.handler.query.ProfitQueryHandler;
-import demo.market.application.ports.input.handler.query.ProfitQueryHandler.ProfitFindResult;
-import demo.market.application.ports.input.handler.query.ProfitQueryHandler.ProfitQuery;
-import demo.market.application.ports.input.handler.query.UpdateQueryHandler;
 import demo.market.application.ports.input.message.listener.MarketMessageListener;
 import demo.market.application.ports.input.message.listener.MarketMessageListener.CancellationRequest;
 import demo.market.application.ports.input.message.listener.MarketMessageListener.ConfirmRequest;
 import demo.market.application.ports.input.message.listener.MarketMessageListener.UpdateRequest;
+import demo.market.application.ports.input.service.ItemApplicationService;
+import demo.market.application.ports.input.service.ProfitApplicationService;
+import demo.market.application.ports.input.service.ProfitApplicationService.ProfitFindResult;
+import demo.market.application.ports.input.service.ProfitApplicationService.ProfitQuery;
 import demo.market.application.ports.output.repository.UpdateRepository;
 import demo.market.dataaccess.entity.ComparisonEntity;
 import demo.market.dataaccess.entity.ProfitEntity;
@@ -89,12 +88,9 @@ class MarketConfigurationTest {
     @Test
     void rejectsMissingKeysAndInvalidMarketPricesAtTheInputPorts() {
         assertThrows(ConstraintViolationException.class, () -> listener.createUpdate(null));
-        UpdateQueryHandler status = context.getBean(UpdateQueryHandler.class);
-        assertThrows(ConstraintViolationException.class, () -> status.findStatus(null));
-        assertThrows(ConstraintViolationException.class, () -> status.findStatus(new ReplacementId(null)));
         ProductId product = new ProductId(UUID.randomUUID());
         ItemId key = new ItemId(UUID.randomUUID());
-        ItemQueryHandler items = context.getBean(ItemQueryHandler.class);
+        ItemApplicationService items = context.getBean(ItemApplicationService.class);
         assertThrows(ConstraintViolationException.class, () -> items.findActivePrice(null, key));
         assertThrows(ConstraintViolationException.class, () -> items.findActivePrice(product, null));
         UpdateRequest first = purchase(product, key, 1);
@@ -158,17 +154,16 @@ class MarketConfigurationTest {
 
     @Test
     void rollsBackPriceAndUpdateWhenTheResponseCannotBeRecordedThenAcceptsRetryOnce() {
-        UpdateQueryHandler status = context.getBean(UpdateQueryHandler.class);
         UpdateRequest first = purchase(new ProductId(UUID.randomUUID()), new ItemId(UUID.randomUUID()), 1);
         sql.execute("alter table replacement_outbox add constraint stop_response check (1 = 0)");
         assertThrows(DataIntegrityViolationException.class, () -> listener.createUpdate(first));
-        assertTrue(status.findStatus(first.replacementId()).isEmpty());
+        assertTrue(updates.findByReplacementId(first.replacementId()).isEmpty());
         assertEquals(0, sql.queryForObject("select count(*) from market_update", Integer.class));
         assertEquals(0, sql.queryForObject("select count(*) from market_item", Integer.class));
         sql.execute("alter table replacement_outbox drop constraint stop_response");
         listener.createUpdate(first);
         listener.createUpdate(first);
-        assertEquals(UpdateStatus.COMPLETED, status.findStatus(first.replacementId()).orElseThrow());
+        assertEquals(UpdateStatus.COMPLETED, updates.findByReplacementId(first.replacementId()).orElseThrow().status());
         assertEquals(1, sql.queryForObject("select count(*) from market_update", Integer.class));
         assertEquals(
                 1, sql.queryForObject("select count(*) from replacement_outbox", Integer.class));
@@ -188,7 +183,7 @@ class MarketConfigurationTest {
         Update saved = updates
                 .findByReplacementId(second.replacementId())
                 .orElseThrow();
-        ItemQueryHandler items = context.getBean(ItemQueryHandler.class);
+        ItemApplicationService items = context.getBean(ItemApplicationService.class);
         assertTrue(items.findActivePrice(product, key).isEmpty());
         assertTrue(items.findActivePrice(new ProductId(UUID.randomUUID()), second.itemId()).isEmpty());
         assertEquals(new Money(second.price()), items.findActivePrice(product, second.itemId()).orElseThrow());
@@ -289,7 +284,7 @@ class MarketConfigurationTest {
 
     @Test
     void restoringAPurchaseDoesNotExtendItsValidity() {
-        ItemQueryHandler active = context.getBean(ItemQueryHandler.class);
+        ItemApplicationService active = context.getBean(ItemApplicationService.class);
         ProductId buyer = new ProductId(UUID.randomUUID());
         ItemId item = new ItemId(UUID.randomUUID());
         UpdateRequest first =
@@ -321,8 +316,8 @@ class MarketConfigurationTest {
         assertEquals(new Money(first.price()), active.findActivePrice(buyer, item).orElseThrow());
         UpdateRequest sale = price(new ProductId(UUID.randomUUID()), item, TradeType.SELLING, 150_000, 5);
         confirmAndCompare(sale);
-        ProfitQueryHandler profits = context.getBean(ProfitQueryHandler.class);
-        assertTrue(profits.find(new ProfitQueryHandler.ProfitQuery(item)).isEmpty());
+        ProfitApplicationService profits = context.getBean(ProfitApplicationService.class);
+        assertTrue(profits.find(new ProfitApplicationService.ProfitQuery(item)).isEmpty());
         assertEquals(
                 2,
                 sql.queryForObject(
@@ -429,9 +424,9 @@ class MarketConfigurationTest {
 
     @Test
     void isolatesFailedProfitWriteFromEarlierAndLaterComparisons() {
-        ProfitQueryHandler profits = context.getBean(ProfitQueryHandler.class);
+        ProfitApplicationService profits = context.getBean(ProfitApplicationService.class);
         ItemId item = new ItemId(UUID.randomUUID());
-        ProfitQuery history = new ProfitQueryHandler.ProfitQuery(item);
+        ProfitQuery history = new ProfitApplicationService.ProfitQuery(item);
         ProductId buyer = new ProductId(UUID.randomUUID());
         confirmAndCompare(price(buyer, item, TradeType.BUYING, 100_000, 30));
         confirmAndCompare(price(new ProductId(UUID.randomUUID()), item,
@@ -448,7 +443,7 @@ class MarketConfigurationTest {
                 .findByReplacementId(next.replacementId())
                 .orElseThrow();
         assertEquals(now, confirmed.confirmedAt());
-        ItemQueryHandler items = context.getBean(ItemQueryHandler.class);
+        ItemApplicationService items = context.getBean(ItemApplicationService.class);
         assertEquals(new Money(next.price()), items.findActivePrice(buyer, item).orElseThrow());
         assertEquals(original, profits.find(history));
         assertEquals(0, sql.queryForObject("select count(*) from comparison where update_id = ?",
@@ -588,12 +583,12 @@ class MarketConfigurationTest {
 
     @Test
     void isolatesSizeHistoriesAfterCorrection() {
-        ProfitQueryHandler query = context.getBean(ProfitQueryHandler.class);
+        ProfitApplicationService query = context.getBean(ProfitApplicationService.class);
         ProductId buyer = new ProductId(UUID.randomUUID());
         ItemId size260 = new ItemId(UUID.randomUUID());
         ItemId size265 = new ItemId(UUID.randomUUID());
-        ProfitQuery history260 = new ProfitQueryHandler.ProfitQuery(size260);
-        ProfitQuery history265 = new ProfitQueryHandler.ProfitQuery(size265);
+        ProfitQuery history260 = new ProfitApplicationService.ProfitQuery(size260);
+        ProfitQuery history265 = new ProfitApplicationService.ProfitQuery(size265);
         confirmAndCompare(price(new ProductId(UUID.randomUUID()), size260,
                 TradeType.SELLING, 15, 5));
         confirmAndCompare(price(new ProductId(UUID.randomUUID()), size265,
@@ -646,10 +641,10 @@ class MarketConfigurationTest {
         Profit storedProfit = restored.profits().getFirst();
         assertEquals(new UpdateId(buying), storedProfit.buyingUpdateId());
         assertEquals(new UpdateId(selling), storedProfit.sellingUpdateId());
-        ProfitQueryHandler query = context.getBean(ProfitQueryHandler.class);
-        assertTrue(query.find(new ProfitQueryHandler.ProfitQuery(other)).isEmpty());
+        ProfitApplicationService query = context.getBean(ProfitApplicationService.class);
+        assertTrue(query.find(new ProfitApplicationService.ProfitQuery(other)).isEmpty());
         ProfitFindResult expected =
-                ProfitQueryHandler.ProfitFindResult.builder()
+                ProfitApplicationService.ProfitFindResult.builder()
                         .id(new ProfitId(profit.id()))
                         .buyingUpdateId(new UpdateId(profit.buyingUpdateId()))
                         .sellingUpdateId(new UpdateId(profit.sellingUpdateId()))
@@ -661,7 +656,7 @@ class MarketConfigurationTest {
                         .amount(new Money(BigDecimal.valueOf(24)))
                         .createdAt(now)
                         .build();
-        assertEquals(List.of(expected), query.find(new ProfitQueryHandler.ProfitQuery(target)));
+        assertEquals(List.of(expected), query.find(new ProfitApplicationService.ProfitQuery(target)));
     }
 
     @Test
@@ -671,8 +666,8 @@ class MarketConfigurationTest {
         confirmAndCompare(price(buyer, item, TradeType.BUYING, 100_000, 30));
         confirmAndCompare(price(new ProductId(UUID.randomUUID()), item, TradeType.SELLING, 150_000, 20));
 
-        ProfitQueryHandler profits = context.getBean(ProfitQueryHandler.class);
-        ProfitQuery query = new ProfitQueryHandler.ProfitQuery(item);
+        ProfitApplicationService profits = context.getBean(ProfitApplicationService.class);
+        ProfitQuery query = new ProfitApplicationService.ProfitQuery(item);
         Statistics statistics = context.getBean(EntityManagerFactory.class)
                 .unwrap(SessionFactory.class).getStatistics();
         statistics.setStatisticsEnabled(true);
@@ -783,7 +778,7 @@ class MarketConfigurationTest {
     }
 
     @Test
-    void cancelledNewCollectionRestoresPriceButOnlyANewerCollectionCanCompare() {
+    void INV_14_되돌린_가격은_다음_수집_전까지_비교에서_빠진다() {
         ProductId buyer = new ProductId(UUID.randomUUID());
         ItemId item = new ItemId(UUID.randomUUID());
         confirmAndCompare(price(buyer, item, TradeType.BUYING, 100_000, 30));
@@ -793,11 +788,11 @@ class MarketConfigurationTest {
                 .flowId(increase.flowId()).sagaId(UUID.randomUUID())
                 .replacementId(increase.replacementId()).build());
 
-        assertEquals(new Money(BigDecimal.valueOf(100_000)), context.getBean(ItemQueryHandler.class)
+        assertEquals(new Money(BigDecimal.valueOf(100_000)), context.getBean(ItemApplicationService.class)
                 .findActivePrice(buyer, item).orElseThrow());
         confirmAndCompare(price(new ProductId(UUID.randomUUID()), item, TradeType.SELLING, 150_000, 10));
-        ProfitQueryHandler profits = context.getBean(ProfitQueryHandler.class);
-        ProfitQueryHandler.ProfitQuery query = new ProfitQueryHandler.ProfitQuery(item);
+        ProfitApplicationService profits = context.getBean(ProfitApplicationService.class);
+        ProfitApplicationService.ProfitQuery query = new ProfitApplicationService.ProfitQuery(item);
         assertTrue(profits.find(query).isEmpty());
 
         confirmAndCompare(price(buyer, item, TradeType.BUYING, 100_000, 5));
@@ -817,8 +812,8 @@ class MarketConfigurationTest {
                 .replacementId(correction.replacementId()).build());
 
         confirmAndCompare(price(new ProductId(UUID.randomUUID()), original, TradeType.SELLING, 15, 5));
-        assertEquals(List.of(new Money(BigDecimal.valueOf(5))), context.getBean(ProfitQueryHandler.class)
-                .find(new ProfitQueryHandler.ProfitQuery(original)).stream().map(row -> row.amount()).toList());
+        assertEquals(List.of(new Money(BigDecimal.valueOf(5))), context.getBean(ProfitApplicationService.class)
+                .find(new ProfitApplicationService.ProfitQuery(original)).stream().map(row -> row.amount()).toList());
     }
 
     @Test
@@ -828,7 +823,7 @@ class MarketConfigurationTest {
         sql.execute("alter table notification_outbox add constraint stop_notification check (1 = 0)");
         confirmAndCompare(price(new ProductId(UUID.randomUUID()), item, TradeType.SELLING, 150_000, 5));
         ProfitQuery query = new ProfitQuery(item);
-        ProfitQueryHandler profits = context.getBean(ProfitQueryHandler.class);
+        ProfitApplicationService profits = context.getBean(ProfitApplicationService.class);
         assertTrue(profits.find(query).isEmpty());
         sql.execute("alter table notification_outbox drop constraint stop_notification");
 

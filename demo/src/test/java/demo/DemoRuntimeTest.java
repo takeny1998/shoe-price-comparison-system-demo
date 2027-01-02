@@ -15,9 +15,9 @@ import demo.common.messaging.CollectionMessages.ApprovalRequest;
 import demo.common.messaging.MarketMessages.CancellationRequest;
 import demo.common.messaging.MarketMessages.UpdateResponse;
 import demo.common.messaging.MessageEnvelope;
-import demo.market.application.ports.input.handler.query.ProfitQueryHandler;
-import demo.market.application.ports.input.handler.query.ProfitQueryHandler.ProfitFindResult;
-import demo.market.application.ports.input.handler.query.ProfitQueryHandler.ProfitQuery;
+import demo.market.application.ports.input.service.ProfitApplicationService;
+import demo.market.application.ports.input.service.ProfitApplicationService.ProfitFindResult;
+import demo.market.application.ports.input.service.ProfitApplicationService.ProfitQuery;
 import demo.market.domain.valueobject.UpdateId;
 import demo.outbox.OutboxStatus;
 import demo.replacement.application.ports.input.service.ReplacementApplicationService.ReplacementResult;
@@ -40,7 +40,7 @@ class DemoRuntimeTest {
     void runsBothMarketsAndPublishesTheOriginalPrices() {
         try (DemoRuntime demo = new DemoConfiguration().start(clock)) {
             ItemId item = new ItemId(UUID.randomUUID());
-            ProfitQuery query = new ProfitQueryHandler.ProfitQuery(item);
+            ProfitQuery query = new ProfitApplicationService.ProfitQuery(item);
             for (TradeType type : List.of(TradeType.BUYING, TradeType.SELLING)) {
                 boolean buying = type == TradeType.BUYING;
                 CollectionCommand cmd =
@@ -181,8 +181,8 @@ class DemoRuntimeTest {
                 assertEquals(ReplacementStatus.APPROVED, demo.replacements().findById(saleId).orElseThrow().status());
             }
             assertTrue(demo.bus().failed().isEmpty());
-            assertTrue(demo.profits().find(new ProfitQueryHandler.ProfitQuery(size260)).isEmpty());
-            List<ProfitFindResult> results = demo.profits().find(new ProfitQueryHandler.ProfitQuery(size265));
+            assertTrue(demo.profits().find(new ProfitApplicationService.ProfitQuery(size260)).isEmpty());
+            List<ProfitFindResult> results = demo.profits().find(new ProfitApplicationService.ProfitQuery(size265));
             assertEquals(1, results.size());
             assertEquals(new Money(BigDecimal.valueOf(50000)), results.getFirst().amount());
         }

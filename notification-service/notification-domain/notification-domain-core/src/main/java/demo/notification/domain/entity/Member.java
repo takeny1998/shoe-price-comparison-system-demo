@@ -15,7 +15,7 @@ public record Member(
         long minimumProfitWon,
 
         boolean deliveryAvailable) {
-    public NotificationDecision decideNotification(long profitWon) {
+    public NotificationDecision decideNotification(final long profitWon) {
         if (!subscribed) {
             return NotificationDecision.UNSUBSCRIBED;
         }

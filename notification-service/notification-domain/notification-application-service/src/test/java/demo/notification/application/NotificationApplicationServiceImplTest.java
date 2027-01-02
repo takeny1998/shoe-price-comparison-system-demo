@@ -3,12 +3,12 @@ package demo.notification.application;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import demo.notification.application.ports.input.service.NotificationHandler.CalculationResponse;
-import demo.notification.application.ports.output.repository.DeliveryOutbox;
+import demo.notification.application.ports.input.service.NotificationApplicationService.CalculationResponse;
+import demo.notification.application.ports.output.repository.DeliveryOutboxRepository;
 import demo.notification.application.ports.output.repository.MemberRepository;
 import demo.notification.application.ports.output.repository.MemberRepository.PendingQuote;
 import demo.notification.application.ports.output.repository.NotificationRepository;
-import demo.notification.application.ports.output.repository.QuoteRequestOutbox;
+import demo.notification.application.ports.output.repository.QuoteRequestOutboxRepository;
 import demo.notification.domain.NotificationDomainServiceImpl;
 import demo.notification.domain.entity.Member;
 import demo.notification.domain.entity.Notification;
@@ -29,13 +29,13 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Optional;
 
-class NotificationApplicationServiceTest {
+class NotificationApplicationServiceImplTest {
     private final MemberRepository members = mock(MemberRepository.class);
     private final NotificationRepository results = mock(NotificationRepository.class);
-    private final QuoteRequestOutbox requests = mock(QuoteRequestOutbox.class);
-    private final DeliveryOutbox deliveries = mock(DeliveryOutbox.class);
-    private final NotificationApplicationService notifications =
-            new NotificationApplicationService(
+    private final QuoteRequestOutboxRepository requests = mock(QuoteRequestOutboxRepository.class);
+    private final DeliveryOutboxRepository deliveries = mock(DeliveryOutboxRepository.class);
+    private final NotificationApplicationServiceImpl notifications =
+            new NotificationApplicationServiceImpl(
                     members,
                     new NotificationDomainServiceImpl(Clock.fixed(Instant.EPOCH, ZoneOffset.UTC)),
                     results,
@@ -247,10 +247,10 @@ class NotificationApplicationServiceTest {
 
     @Test
     void repricesPendingRequestFromLatestOfferAndChecksCurrentMinimum() {
-        var current = Member.builder().id("A").subscribed(true).deliveryAvailable(true)
+        Member current = Member.builder().id("A").subscribed(true).deliveryAvailable(true)
                 .discountWon(0).minimumProfitWon(46).build();
         when(members.findForPendingQuote(key)).thenReturn(Optional.of(new PendingQuote(request, current)));
-        var result = notifications.evaluateCurrent(key, new PurchaseOffer(110, java.util.List.of(5L, 10L)))
+        Notification result = notifications.evaluateCurrent(key, new PurchaseOffer(110, java.util.List.of(5L, 10L)))
                 .orElseThrow();
         assertEquals(45, assertInstanceOf(Quote.Calculated.class, result.quote()).profitWon());
         assertEquals(NotificationDecision.BELOW_MINIMUM, result.decision());

@@ -7,8 +7,8 @@ import demo.common.messaging.MemoryMessageBus.FailedMessage;
 import demo.common.messaging.MessageEnvelope;
 import demo.market.application.outbox.model.comparison.ComparisonOutboxMessage;
 import demo.market.application.outbox.scheduler.comparison.ComparisonOutboxHelper;
-import demo.market.application.ports.input.handler.query.ItemQueryHandler;
-import demo.market.application.ports.input.handler.query.ProfitQueryHandler;
+import demo.market.application.ports.input.service.ItemApplicationService;
+import demo.market.application.ports.input.service.ProfitApplicationService;
 import demo.outbox.OutboxScheduler;
 import demo.outbox.OutboxStatus;
 import demo.replacement.application.ports.input.service.ReplacementApplicationService;
@@ -34,10 +34,10 @@ public final class DemoRuntime implements AutoCloseable {
     private final ReplacementApplicationService replacements;
 
     @Getter
-    private final ItemQueryHandler items;
+    private final ItemApplicationService items;
 
     @Getter
-    private final ProfitQueryHandler profits;
+    private final ProfitApplicationService profits;
 
     @Getter
     private final MemoryMessageBus bus;

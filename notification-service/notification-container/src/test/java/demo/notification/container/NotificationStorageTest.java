@@ -5,12 +5,12 @@ import static org.mockito.Mockito.mock;
 
 import demo.common.messaging.MemoryMessageBus;
 import demo.common.messaging.MessageBus;
-import demo.notification.application.ports.output.message.publisher.DeliveryPublisher;
-import demo.notification.application.ports.output.repository.DeliveryOutbox;
+import demo.notification.application.ports.output.message.publisher.DeliveryMessagePublisher;
+import demo.notification.application.ports.output.repository.DeliveryOutboxRepository;
 import demo.notification.application.ports.output.repository.MemberRepository;
 import demo.notification.application.ports.output.repository.NotificationRepository;
 import demo.notification.application.ports.output.repository.OpportunityRepository;
-import demo.notification.application.ports.output.repository.QuoteRequestOutbox;
+import demo.notification.application.ports.output.repository.QuoteRequestOutboxRepository;
 import demo.notification.domain.entity.Member;
 import demo.notification.domain.entity.Notification;
 import demo.notification.domain.entity.Opportunity;
@@ -34,22 +34,22 @@ class NotificationStorageTest {
             new AnnotationConfigApplicationContext();
     private MemberRepository members;
     private OpportunityRepository opportunities;
-    private QuoteRequestOutbox requests;
+    private QuoteRequestOutboxRepository requests;
     private NotificationRepository notifications;
-    private DeliveryOutbox deliveries;
+    private DeliveryOutboxRepository deliveries;
 
     @BeforeEach
     void start() {
-        context.registerBean(DeliveryPublisher.class, () -> mock(DeliveryPublisher.class));
+        context.registerBean(DeliveryMessagePublisher.class, () -> mock(DeliveryMessagePublisher.class));
         context.registerBean(Clock.class, () -> Clock.systemUTC());
         context.registerBean(MessageBus.class, () -> new MemoryMessageBus());
         context.register(NotificationConfiguration.class);
         context.refresh();
         members = context.getBean(MemberRepository.class);
         opportunities = context.getBean(OpportunityRepository.class);
-        requests = context.getBean(QuoteRequestOutbox.class);
+        requests = context.getBean(QuoteRequestOutboxRepository.class);
         notifications = context.getBean(NotificationRepository.class);
-        deliveries = context.getBean(DeliveryOutbox.class);
+        deliveries = context.getBean(DeliveryOutboxRepository.class);
     }
 
     @AfterEach

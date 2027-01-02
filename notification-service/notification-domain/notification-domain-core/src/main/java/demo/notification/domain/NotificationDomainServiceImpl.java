@@ -13,16 +13,16 @@ import java.time.Clock;
 public final class NotificationDomainServiceImpl implements NotificationDomainService {
     private final Clock clock;
 
-    public NotificationDomainServiceImpl(Clock clock) {
+    public NotificationDomainServiceImpl(final Clock clock) {
         this.clock = clock;
     }
 
     @Override
-    public NotificationEvaluatedEvent evaluate(QuoteRequest.Basis basis, Quote quote, Member member) {
+    public NotificationEvaluatedEvent evaluate(final QuoteRequest.Basis basis, final Quote quote, final Member member) {
         validateRequest(basis, quote, member);
 
-        NotificationDecision decision = quote.decideFor(basis, member);
-        Notification notification =
+        final NotificationDecision decision = quote.decideFor(basis, member);
+        final Notification notification =
                 Notification.builder()
                         .quote(quote)
                         .minimumProfitWon(member.minimumProfitWon())
@@ -32,7 +32,7 @@ public final class NotificationDomainServiceImpl implements NotificationDomainSe
         return NotificationEvaluatedEvent.builder().notification(notification).occurredAt(clock.instant()).build();
     }
 
-    private void validateRequest(QuoteRequest.Basis basis, Quote quote, Member member) {
+    private void validateRequest(final QuoteRequest.Basis basis, final Quote quote, final Member member) {
         if (!basis.key().equals(quote.key())) {
             throw new NotificationDomainException("최초 요청과 견적의 기회 또는 회원이 다릅니다.");
         }

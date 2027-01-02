@@ -13,7 +13,7 @@ import jakarta.validation.constraints.NotNull;
 
 import java.util.Optional;
 
-public interface NotificationHandler {
+public interface NotificationApplicationService {
     @Builder
     record CalculationResponse(@NotNull Key requestKey, @NotNull Quote quote) {
         @AssertTrue(message = "요청과 견적에는 기회와 회원 식별자가 필요합니다.")

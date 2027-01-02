@@ -13,7 +13,7 @@ public record QuoteRequest(Opportunity opportunity, String memberId, long discou
         return new Key(opportunity.id(), memberId);
     }
 
-    public Basis pricedAt(PurchaseOffer offer) {
+    public Basis pricedAt(final PurchaseOffer offer) {
         return new Basis(key(), offer.baseWon(), opportunity.sellingWon(), offer.bestDiscountWithin(discountWon));
     }
 
@@ -30,7 +30,7 @@ public record QuoteRequest(Opportunity opportunity, String memberId, long discou
             if (appliedDiscountWon < 0 || appliedDiscountWon > baseWon) {
                 return Quote.Rejected.builder().key(key).reason("할인액이 구매 가격 범위를 벗어났습니다.").build();
             }
-            long netCost = baseWon - appliedDiscountWon;
+            final long netCost = baseWon - appliedDiscountWon;
             return Quote.Calculated.builder().key(key).netCostWon(netCost)
                     .profitWon(sellingWon - netCost).build();
         }

@@ -25,7 +25,7 @@ public class OpportunityEntity extends InsertOnceEntity<String> {
     private long sellingWon;
 
     @Builder
-    public OpportunityEntity(String opportunityId, long buyingWon, long sellingWon) {
+    public OpportunityEntity(final String opportunityId, final long buyingWon, final long sellingWon) {
         this.opportunityId = opportunityId;
         this.buyingWon = buyingWon;
         this.sellingWon = sellingWon;

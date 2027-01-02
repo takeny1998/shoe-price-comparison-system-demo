@@ -1,31 +1,27 @@
 package demo.notification.application.outbox.scheduler;
 
-import demo.notification.application.ports.input.service.PendingDeliveries;
-import demo.notification.application.ports.output.message.publisher.DeliveryPublisher;
-import demo.notification.application.ports.output.repository.DeliveryOutbox;
+import demo.notification.application.ports.output.message.publisher.DeliveryMessagePublisher;
+import demo.notification.application.ports.output.repository.DeliveryOutboxRepository;
 import demo.notification.domain.entity.QuoteRequest.Key;
 import demo.notification.domain.valueobject.Quote.Calculated;
+
+import lombok.RequiredArgsConstructor;
 
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
 
+@RequiredArgsConstructor
 @Component
-public final class DeliveryOutboxScheduler implements PendingDeliveries {
-    private final DeliveryOutbox deliveries;
+public final class DeliveryOutboxScheduler {
+    private final DeliveryOutboxRepository deliveries;
 
-    private final DeliveryPublisher publisher;
+    private final DeliveryMessagePublisher publisher;
 
-    public DeliveryOutboxScheduler(DeliveryOutbox deliveries, DeliveryPublisher publisher) {
-        this.deliveries = deliveries;
-        this.publisher = publisher;
-    }
-
-    @Override
     public List<Key> deliverPending() {
-        ArrayList<Key> sent = new ArrayList<Key>();
-        for (Calculated quote : deliveries.pending()) {
+        final List<Key> sent = new ArrayList<>();
+        for (final Calculated quote : deliveries.pending()) {
             boolean delivered;
             try {
                 delivered = publisher.send(quote);

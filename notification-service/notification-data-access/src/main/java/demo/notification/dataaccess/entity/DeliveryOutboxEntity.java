@@ -30,7 +30,7 @@ public class DeliveryOutboxEntity extends InsertOnceEntity<MemberOpportunityId> 
     @Column(name = "delivered", nullable = false)
     private boolean delivered;
 
-    public DeliveryOutboxEntity(MemberOpportunityId id) {
+    public DeliveryOutboxEntity(final MemberOpportunityId id) {
         this.id = id;
     }
 

@@ -19,12 +19,12 @@ public final class OpportunityRepositoryImpl implements OpportunityRepository {
     private final OpportunityDataAccessMapper mapper;
 
     @Override
-    public Optional<Opportunity> find(String opportunityId) {
+    public Optional<Opportunity> find(final String opportunityId) {
         return repository.findById(opportunityId).map(mapper::toDomain);
     }
 
     @Override
-    public void save(Opportunity opportunity) {
+    public void save(final Opportunity opportunity) {
         repository.save(mapper.toEntity(opportunity));
     }
 }

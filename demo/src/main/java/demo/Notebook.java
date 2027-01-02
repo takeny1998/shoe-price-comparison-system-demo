@@ -12,15 +12,15 @@ import demo.common.domain.valueobject.TradeType;
 import demo.common.messaging.CollectionMessages.ApprovalRequest;
 import demo.common.messaging.MarketMessages.ProfitFound;
 import demo.common.messaging.MessageEnvelope;
-import demo.market.application.ports.input.handler.query.ProfitQueryHandler.ProfitQuery;
-import demo.notification.application.ports.input.service.MemberSettings;
-import demo.notification.application.ports.input.service.MemberSettings.Change;
-import demo.notification.application.ports.input.service.PendingDeliveries;
-import demo.notification.application.ports.input.service.PendingQuotes;
-import demo.notification.application.ports.input.service.PendingQuotes.Evaluation;
-import demo.notification.application.ports.input.service.QuoteRequestHandler.Submission;
+import demo.market.application.ports.input.service.ProfitApplicationService.ProfitQuery;
+import demo.notification.application.outbox.scheduler.DeliveryOutboxScheduler;
+import demo.notification.application.outbox.scheduler.QuoteRequestOutboxScheduler;
+import demo.notification.application.outbox.scheduler.QuoteRequestOutboxScheduler.Evaluation;
+import demo.notification.application.ports.input.message.listener.NotificationMessageListener.Submission;
+import demo.notification.application.ports.input.service.MemberApplicationService;
+import demo.notification.application.ports.input.service.MemberApplicationService.Change;
 import demo.notification.application.ports.output.repository.OpportunityRepository;
-import demo.notification.application.ports.output.repository.QuoteRequestOutbox;
+import demo.notification.application.ports.output.repository.QuoteRequestOutboxRepository;
 import demo.notification.domain.entity.QuoteRequest.Key;
 import demo.notification.domain.valueobject.PurchaseOffer;
 import demo.notification.messaging.publisher.SimulatedDeliveryPublisher;
@@ -300,7 +300,7 @@ final class Notebook implements AutoCloseable {
         String id = profit.profitId().toString();
         return Submission.builder()
                 .opportunity(members.getBean(OpportunityRepository.class).find(id).orElseThrow())
-                .requests(members.getBean(QuoteRequestOutbox.class).pending().stream()
+                .requests(members.getBean(QuoteRequestOutboxRepository.class).pending().stream()
                         .filter(request -> request.opportunity().id().equals(id))
                         .toList())
                 .build();
@@ -315,12 +315,12 @@ final class Notebook implements AutoCloseable {
                         .minimumProfitWon(minimum)
                         .deliveryAvailable(true)
                         .build();
-        members.getBean(MemberSettings.class).update(change);
+        members.getBean(MemberApplicationService.class).update(change);
         return change;
     }
 
     List<Evaluation> evaluate() {
-        return currentOffer.map(offer -> members.getBean(PendingQuotes.class).processPending(offer))
+        return currentOffer.map(offer -> members.getBean(QuoteRequestOutboxScheduler.class).processPending(offer))
                 .orElseGet(List::of);
     }
 
@@ -359,7 +359,7 @@ final class Notebook implements AutoCloseable {
 
     Delivery deliver() {
         log.reset();
-        List<Key> sent = members.getBean(PendingDeliveries.class).deliverPending();
+        List<Key> sent = members.getBean(DeliveryOutboxScheduler.class).deliverPending();
         return new Delivery(sent, log.toString(StandardCharsets.UTF_8).lines().toList());
     }
 

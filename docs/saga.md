@@ -80,7 +80,7 @@ sequenceDiagram
 |---|---|
 | 늦은 취소가 새 가격을 덮거나 취소된 가격을 되살리지 않는가 | [UpdateDomainServiceImplTest](../market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/UpdateDomainServiceImplTest.java)의 `INV_7_늦은_보상은_새_가격을_덮거나_취소된_가격을_살리지_않는다` |
 | 취소가 어떤 순서로 몇 번 와도 결과가 같은가 | 같은 파일의 `INV_7_취소_순서와_재수신에_관계없이_마지막_미취소_가격만_남는다` |
-| 되돌린 가격이 다음 수집 전까지 비교에서 빠지는가 | [MarketConfigurationTest](../market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java)의 `cancelledNewCollectionRestoresPriceButOnlyANewerCollectionCanCompare` |
+| 되돌린 가격이 다음 수집 전까지 비교에서 빠지는가 | [MarketConfigurationTest](../market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java)의 `INV_14_되돌린_가격은_다음_수집_전까지_비교에서_빠진다` |
 | 거절하는 답이 두 번 와도 취소를 한 번만 요청하는가 | [ReplacementUpdateSagaTest](../replacement-service/replacement-domain/replacement-application-service/src/test/java/demo/replacement/application/ReplacementUpdateSagaTest.java)의 `refusedApprovalRequestsOneCancellationForTheOriginalReplacementEvenOnReplay` |
 | 비교 시작이나 취소 요청을 저장하지 못하면 진행 상태도 함께 롤백되는가 | [ReplacementConfigurationTest](../replacement-service/replacement-container/src/test/java/demo/replacement/container/ReplacementConfigurationTest.java)의 `rollsBackBothSagasWhenConfirmationOrCancellationCannotBeStored` |
 | 수집부터 회원별 계산까지 이어서 실행해도 새 가격만 쓰는가 | [NotebookTest](../demo/src/test/java/demo/NotebookTest.java)의 `INV_7_늦은_거절_후_유지된_새_가격만_회원별_계산에_사용한다` |

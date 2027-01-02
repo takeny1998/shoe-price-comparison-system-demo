@@ -1,6 +1,6 @@
 package demo.notification.dataaccess.adapter;
 
-import demo.notification.application.ports.output.repository.QuoteRequestOutbox;
+import demo.notification.application.ports.output.repository.QuoteRequestOutboxRepository;
 import demo.notification.dataaccess.mapper.QuoteRequestDataAccessMapper;
 import demo.notification.dataaccess.repository.QuoteRequestJpaRepository;
 import demo.notification.domain.entity.QuoteRequest;
@@ -14,13 +14,13 @@ import java.util.List;
 
 @RequiredArgsConstructor
 @Component
-public final class QuoteRequestOutboxImpl implements QuoteRequestOutbox {
+public final class QuoteRequestOutboxRepositoryImpl implements QuoteRequestOutboxRepository {
     private final QuoteRequestJpaRepository repository;
 
     private final QuoteRequestDataAccessMapper mapper;
 
     @Override
-    public void enqueue(QuoteRequest request) {
+    public void enqueue(final QuoteRequest request) {
         repository.save(mapper.toEntity(request));
     }
 
@@ -30,7 +30,7 @@ public final class QuoteRequestOutboxImpl implements QuoteRequestOutbox {
     }
 
     @Override
-    public void complete(Key key) {
+    public void complete(final Key key) {
         repository.findById(mapper.toId(key)).ifPresent(entity -> {
             entity.complete();
             repository.save(entity);

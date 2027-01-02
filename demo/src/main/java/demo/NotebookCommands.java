@@ -14,6 +14,8 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -71,7 +73,7 @@ final class NotebookCommands implements AutoCloseable {
                 if (!discounts.isMissingNode() && !discounts.isArray()) {
                     throw new IllegalArgumentException("discounts는 할인액 목록이어야 합니다.");
                 }
-                var amounts = new java.util.ArrayList<Long>();
+                List<Long> amounts = new ArrayList<>();
                 for (JsonNode value : discounts) {
                     if (!value.isIntegralNumber() || !value.canConvertToLong()) {
                         throw new IllegalArgumentException("할인액은 원 단위 정수여야 합니다.");

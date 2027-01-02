@@ -3,7 +3,7 @@ package demo.market.application;
 import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ProductId;
-import demo.market.application.ports.input.handler.query.ItemQueryHandler;
+import demo.market.application.ports.input.service.ItemApplicationService;
 import demo.market.application.ports.output.repository.ItemRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -17,7 +17,7 @@ import java.util.Optional;
 @Validated
 @RequiredArgsConstructor
 @Service
-public class ItemQueryService implements ItemQueryHandler {
+public class ItemApplicationServiceImpl implements ItemApplicationService {
     private final ItemRepository items;
 
     @Override

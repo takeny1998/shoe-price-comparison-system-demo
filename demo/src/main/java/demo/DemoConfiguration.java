@@ -8,10 +8,10 @@ import demo.market.application.outbox.scheduler.comparison.ComparisonOutboxHelpe
 import demo.market.application.outbox.scheduler.comparison.ComparisonOutboxScheduler;
 import demo.market.application.outbox.scheduler.notification.NotificationOutboxScheduler;
 import demo.market.application.outbox.scheduler.replacement.ReplacementOutboxScheduler;
-import demo.market.application.ports.input.handler.query.ItemQueryHandler;
-import demo.market.application.ports.input.handler.query.ProfitQueryHandler;
+import demo.market.application.ports.input.service.ItemApplicationService;
+import demo.market.application.ports.input.service.ProfitApplicationService;
 import demo.market.container.MarketConfiguration;
-import demo.notification.application.ports.output.message.publisher.DeliveryPublisher;
+import demo.notification.application.ports.output.message.publisher.DeliveryMessagePublisher;
 import demo.notification.container.NotificationConfiguration;
 import demo.outbox.OutboxScheduler;
 import demo.replacement.application.outbox.scheduler.collection.CollectionOutboxScheduler;
@@ -39,7 +39,7 @@ public class DemoConfiguration {
                     startContext(MarketConfiguration.class, clock, bus, contexts);
             return new DemoRuntime(collection.getBean(CollectionApplicationService.class),
                     replacement.getBean(ReplacementApplicationService.class),
-                    market.getBean(ItemQueryHandler.class), market.getBean(ProfitQueryHandler.class),
+                    market.getBean(ItemApplicationService.class), market.getBean(ProfitApplicationService.class),
                     bus,
                     market.getBean(ComparisonOutboxHelper.class),
                     List.of(collection.getBean(OutboxScheduler.class),
@@ -59,9 +59,9 @@ public class DemoConfiguration {
     }
 
     static AnnotationConfigApplicationContext startNotification(
-            final Clock clock, final MessageBus bus, final DeliveryPublisher channel) {
+            final Clock clock, final MessageBus bus, final DeliveryMessagePublisher channel) {
         final AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
-        context.registerBean(DeliveryPublisher.class, () -> channel);
+        context.registerBean(DeliveryMessagePublisher.class, () -> channel);
         start(context, NotificationConfiguration.class, clock, bus);
         return context;
     }

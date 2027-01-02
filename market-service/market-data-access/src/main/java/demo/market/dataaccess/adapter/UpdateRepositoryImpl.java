@@ -35,11 +35,6 @@ public final class UpdateRepositoryImpl implements UpdateRepository {
     }
 
     @Override
-    public Optional<UpdateStatus> findStatusByReplacementId(final ReplacementId id) {
-        return repository.findStatusByReplacementId(id.value());
-    }
-
-    @Override
     public Update getById(final UpdateId id) {
         return repository
                 .findById(id.value())

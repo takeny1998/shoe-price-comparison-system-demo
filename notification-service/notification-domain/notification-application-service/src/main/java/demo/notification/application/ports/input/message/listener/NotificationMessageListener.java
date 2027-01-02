@@ -1,4 +1,4 @@
-package demo.notification.application.ports.input.service;
+package demo.notification.application.ports.input.message.listener;
 
 import demo.notification.domain.entity.Opportunity;
 import demo.notification.domain.entity.QuoteRequest;
@@ -13,7 +13,7 @@ import jakarta.validation.constraints.Positive;
 import java.util.List;
 import java.util.Optional;
 
-public interface QuoteRequestHandler {
+public interface NotificationMessageListener {
     @Builder
     record MarketPrices(@NotBlank String opportunityId, @Positive long buyingWon, @Positive long sellingWon) {}
 

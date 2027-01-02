@@ -4,7 +4,7 @@ import demo.common.messaging.MarketMessages;
 import demo.common.messaging.MessageEnvelope;
 import demo.market.application.ports.input.message.listener.MarketMessageListener;
 import demo.market.messaging.exception.MarketMessagingException;
-import demo.market.messaging.mapper.UpdateMessagingDataMapper;
+import demo.market.messaging.mapper.MarketMessagingDataMapper;
 
 import lombok.RequiredArgsConstructor;
 
@@ -17,7 +17,7 @@ import java.util.UUID;
 public final class UpdateRequestMemoryListener {
     private final MarketMessageListener listener;
 
-    private final UpdateMessagingDataMapper mapper;
+    private final MarketMessagingDataMapper mapper;
 
     public void receive(final MessageEnvelope<MarketMessages.UpdateRequest> message) {
         final UUID sagaId = message.sagaId();

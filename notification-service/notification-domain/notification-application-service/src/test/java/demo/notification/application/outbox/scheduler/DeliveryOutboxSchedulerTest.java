@@ -3,8 +3,8 @@ package demo.notification.application.outbox.scheduler;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import demo.notification.application.ports.output.message.publisher.DeliveryPublisher;
-import demo.notification.application.ports.output.repository.DeliveryOutbox;
+import demo.notification.application.ports.output.message.publisher.DeliveryMessagePublisher;
+import demo.notification.application.ports.output.repository.DeliveryOutboxRepository;
 import demo.notification.domain.entity.QuoteRequest.Key;
 import demo.notification.domain.valueobject.Quote;
 
@@ -13,8 +13,8 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 class DeliveryOutboxSchedulerTest {
-    private final DeliveryPublisher channel = mock(DeliveryPublisher.class);
-    private final DeliveryOutbox outbox = mock(DeliveryOutbox.class);
+    private final DeliveryMessagePublisher channel = mock(DeliveryMessagePublisher.class);
+    private final DeliveryOutboxRepository outbox = mock(DeliveryOutboxRepository.class);
     private final DeliveryOutboxScheduler scheduler = new DeliveryOutboxScheduler(outbox, channel);
     private final Quote.Calculated a =
             Quote.Calculated.builder().key(new Key("기회", "A")).netCostWon(95).profitWon(55).build();

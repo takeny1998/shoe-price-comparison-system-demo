@@ -1,6 +1,6 @@
 package demo.market.application;
 
-import demo.market.application.ports.input.handler.query.ProfitQueryHandler;
+import demo.market.application.ports.input.service.ProfitApplicationService;
 import demo.market.application.ports.output.repository.ProfitRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -14,7 +14,7 @@ import java.util.List;
 @Validated
 @RequiredArgsConstructor
 @Service
-public class ProfitApplicationService implements ProfitQueryHandler {
+public class ProfitApplicationServiceImpl implements ProfitApplicationService {
     private final ProfitRepository profits;
 
     @Override

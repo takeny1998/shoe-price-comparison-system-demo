@@ -19,8 +19,12 @@ import demo.notification.application.outbox.scheduler.QuoteRequestOutboxSchedule
 import demo.notification.application.ports.input.message.listener.NotificationMessageListener.Submission;
 import demo.notification.application.ports.input.service.MemberApplicationService;
 import demo.notification.application.ports.input.service.MemberApplicationService.Change;
+import demo.notification.application.ports.output.repository.MemberRepository;
+import demo.notification.application.ports.output.repository.MemberRepository.PendingQuote;
 import demo.notification.application.ports.output.repository.OpportunityRepository;
 import demo.notification.application.ports.output.repository.QuoteRequestOutboxRepository;
+import demo.notification.domain.NotificationDomainService;
+import demo.notification.domain.entity.QuoteRequest;
 import demo.notification.domain.entity.QuoteRequest.Key;
 import demo.notification.domain.valueobject.PurchaseOffer;
 import demo.notification.messaging.publisher.SimulatedDeliveryPublisher;
@@ -31,6 +35,8 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.DataClassRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
@@ -85,6 +91,7 @@ final class Notebook implements AutoCloseable {
     private Optional<Held> held = Optional.empty();
     private Optional<CollectionId> purchase = Optional.empty();
     private final Map<ItemId, ProductId> sellingProducts = new HashMap<>();
+    private List<PendingQuote> readTogether = List.of();
     private Instant observedAt = NOW.minusSeconds(30);
 
     Notebook(boolean failFirstDelivery) {
@@ -322,6 +329,31 @@ final class Notebook implements AutoCloseable {
     List<Evaluation> evaluate() {
         return currentOffer.map(offer -> members.getBean(QuoteRequestOutboxScheduler.class).processPending(offer))
                 .orElseGet(List::of);
+    }
+
+    /** 예전 방식의 시작. 계산할 회원의 설정을 한꺼번에 읽어 둔다. */
+    int readMembersTogether() {
+        TransactionTemplate transaction = new TransactionTemplate(members.getBean(PlatformTransactionManager.class));
+        readTogether = transaction.execute(status -> members.getBean(QuoteRequestOutboxRepository.class).pending()
+                .stream()
+                .flatMap(request -> members.getBean(MemberRepository.class).findForPendingQuote(request.key()).stream())
+                .toList());
+        return readTogether.size();
+    }
+
+    /** 예전 방식의 끝. 읽어 둔 설정으로 계산한다. 비교하려고 계산만 하고 저장하지 않는다. */
+    List<Evaluation> evaluateTogether() {
+        PurchaseOffer offer = currentOffer.orElseThrow(() -> new IllegalStateException("구매가를 먼저 수집하세요."));
+        return readTogether.stream().map(pending -> evaluateWithReadSettings(pending, offer)).toList();
+    }
+
+    private Evaluation evaluateWithReadSettings(PendingQuote pending, PurchaseOffer offer) {
+        QuoteRequest.Basis basis = pending.request().pricedAt(offer);
+        return Evaluation.builder()
+                .request(pending.request())
+                .notification(members.getBean(NotificationDomainService.class)
+                        .evaluate(basis, basis.calculate(), pending.current()).notification())
+                .build();
     }
 
     record MemberProgress(

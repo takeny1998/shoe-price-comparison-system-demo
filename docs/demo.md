@@ -16,6 +16,13 @@ uv run --python 3.12 --with-requirements notebooks/requirements.txt jupyter lab 
 
 상황과 결과는 노트북에 있습니다. 여기에는 그 판단을 뺐을 때 잘못되는 것과, 판단하는 코드, 확인하는 테스트를 적었습니다.
 
+### 0. 처음 구조로 비교했을 때
+
+- **문제:** 검색과 상세 조회가 한도를 함께 써서 밀리고, 기다리는 사이 식별이 바뀌면 상품마다 취소할 단계가 다릅니다.
+- **코드:** 호출 한도가 있는 모의 시장: [LimitedMarketApi](../demo/src/main/java/demo/LimitedMarketApi.java), 처음 구조: [SingleFlow](../demo/src/main/java/demo/SingleFlow.java)의 `callMarkets`
+- **테스트:** [상품이_하나면_여섯_번의_호출이_차례로_끝나야_비교한다](../demo/src/test/java/demo/SingleFlowTest.java), [검색이_한도를_먼저_쓰면_상세_조회가_밀린다](../demo/src/test/java/demo/SingleFlowTest.java)
+- **바꾼 이유:** [처음 구조](requirements.md#처음-구조)
+
 ### 1. 한쪽 가격만 바뀌었을 때
 
 - **이 판단이 없다면:** 매번 판매가까지 다시 조회해야 하고, 응답을 기다리는 사이 구매가가 또 바뀔 수 있습니다.
@@ -44,11 +51,11 @@ uv run --python 3.12 --with-requirements notebooks/requirements.txt jupyter lab 
 - **테스트:** [INV_11_최대_할인이_같아도_A가_쓸_수_있는_할인이_없으면_알리지_않는다](../demo/src/test/java/demo/NotebookTest.java)
 - **요구사항:** [R5, R6](requirements.md#3-요구사항)
 
-### 5. 한 회원의 저장이 실패했을 때
+### 5. 한 회원의 설정이 바뀌거나 저장이 실패했을 때
 
-- **이 판단이 없다면:** B의 실패로 A의 알림까지 사라지고, 두 명을 모두 다시 계산합니다.
+- **이 판단이 없다면:** 최소 수익을 올린 B에게 옛 설정으로 알립니다. 저장할 때는 B의 실패로 A의 알림까지 사라지고, 두 명을 모두 다시 계산합니다.
 - **코드:** 회원별 알림: [NotificationApplicationServiceImpl](../notification-service/notification-domain/notification-application-service/src/main/java/demo/notification/application/NotificationApplicationServiceImpl.java)의 `evaluateCurrent`
-- **테스트:** [INV_12_B의_전달_예약_저장에_실패하면_A의_판정과_예약을_유지하고_B만_재평가한다](../demo/src/test/java/demo/NotebookTest.java)
+- **테스트:** [회원_전체를_먼저_읽으면_바뀐_설정을_놓치고_한_명씩_읽으면_반영한다](../demo/src/test/java/demo/NotebookTest.java), [INV_12_B의_전달_예약_저장에_실패하면_A의_판정과_예약을_유지하고_B만_재평가한다](../demo/src/test/java/demo/NotebookTest.java)
 - **요구사항:** [R7](requirements.md#3-요구사항)
 
 ### 6. 알림 전송이 실패했을 때

@@ -64,6 +64,10 @@ final class NotebookCommands implements AutoCloseable {
             session = Optional.of(next);
             return Map.of("size", 260, "failFirst", failFirst);
         }
+        if (action.equals("singleFlow")) {
+            return SingleFlow.run(
+                    count(input, "products"), count(input, "callsPerMinute"), count(input, "identificationChangedAt"));
+        }
         Notebook notebook =
                 session.orElseThrow(() -> new IllegalStateException("먼저 reset 셀을 실행하세요."));
         return switch (action) {
@@ -94,6 +98,8 @@ final class NotebookCommands implements AutoCloseable {
                             won(input, "discount", 0),
                             won(input, "minimum", 0),
                             flag(input, "subscribed"));
+            case "readMembersTogether" -> notebook.readMembersTogether();
+            case "evaluateTogether" -> notebook.evaluateTogether();
             case "evaluate" -> notebook.evaluate();
             case "failReservationForB" -> notebook.failReservationForB();
             case "progress" -> notebook.progress();
@@ -129,6 +135,14 @@ final class NotebookCommands implements AutoCloseable {
         JsonNode field = input.path(key);
         if (!field.isBoolean()) throw new IllegalArgumentException(key + " 값은 참 또는 거짓이어야 합니다.");
         return field.booleanValue();
+    }
+
+    private static int count(JsonNode input, String key) {
+        JsonNode field = input.path(key);
+        if (!field.isIntegralNumber() || !field.canConvertToInt() || field.intValue() < 1 || field.intValue() > 10_000) {
+            throw new IllegalArgumentException(key + " 값은 1부터 10,000까지 정수로 입력하세요.");
+        }
+        return field.intValue();
     }
 
     private static long won(JsonNode input, String key, int min) {

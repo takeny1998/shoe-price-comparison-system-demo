@@ -175,6 +175,31 @@ class NotebookTest {
     }
 
     @Test
+    void 회원_전체를_먼저_읽으면_바뀐_설정을_놓치고_한_명씩_읽으면_반영한다() {
+        try (Notebook book = new Notebook(false)) {
+            book.settings("A", 0, 5_000, true);
+            book.settings("B", 0, 5_000, true);
+            book.observe(TradeType.SELLING, 165_000, false);
+            book.observe(TradeType.BUYING, 100_000, false);
+            book.request();
+
+            assertEquals(2, book.readMembersTogether());
+            book.settings("B", 0, 100_000, true);
+
+            assertEquals(NotificationDecision.ELIGIBLE, decisionOfB(book.evaluateTogether()));
+            assertEquals(NotificationDecision.BELOW_MINIMUM, decisionOfB(book.evaluate()));
+        }
+    }
+
+    private static NotificationDecision decisionOfB(List<Evaluation> evaluations) {
+        return evaluations.stream()
+                .filter(row -> row.request().memberId().equals("B"))
+                .map(row -> row.notification().decision())
+                .findFirst()
+                .orElseThrow();
+    }
+
+    @Test
     void INV_7_늦은_거절_후_유지된_새_가격만_회원별_계산에_사용한다() {
         try (Notebook book = new Notebook(false)) {
             Notebook.PriceChange first = book.observe(TradeType.BUYING, 100000, true);

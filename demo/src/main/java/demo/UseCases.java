@@ -64,8 +64,8 @@ final class UseCases {
             step("같은 판매가에, 비교하는 시각에 유효기간이 끝나는 구매가 10만 원을 반영합니다.");
             result("저장된 구매가 %s, 차액 %s", won(expired.activePrice()), spreads(expired.history()));
         }
-        reason("외부 응답을 기다리는 사이에도 가격은 바뀝니다. 그래서 저장한 가격끼리 비교하고,",
-                "오래된 가격은 유효기간으로 걸러 냅니다.");
+        reason("외부 응답을 기다리는 사이 수익 기회를 놓칠 것이라고 생각했습니다. 그래서 저장한 가격끼리 비교하고,",
+                "오래된 가격은 유효기간으로 걸러 내게 했습니다.");
         without("매번 판매가까지 다시 조회해야 하고, 응답을 기다리는 사이 구매가가 또 바뀔 수 있습니다.",
                 "유효기간을 보지 않으면 이미 만료된 10만 원으로 50,000원이 남는다고 알립니다.");
         code("시장: ComparisonDomainServiceImpl.compare");
@@ -98,8 +98,8 @@ final class UseCases {
             List<Spread> history = book.observe(TradeType.SELLING, 150_000, false).history();
             result("되돌린 가격은 지난 가격이라 비교에서 뺍니다. 차액 %s", spreads(history));
         }
-        reason("반영하기 전에만 확인하면 그 사이에 온 가격을 놓칩니다. 그래서 비교하기 전에 다시 확인하고,",
-                "취소할 반영이 쓴 가격만 되돌립니다.");
+        reason("보낸 알림은 취소할 수 없기 때문에, 회원에게 틀린 수익을 알리지 않는 것을 중요하게 봤습니다.",
+                "그래서 비교하기 전에 다시 확인하고, 지난 가격이면 그 반영이 쓴 가격만 되돌리게 했습니다.");
         without("누가 쓴 가격인지 보지 않고 되돌리면, 먼저 반영된 12만 원까지 지워집니다.",
                 "다시 확인하지 않으면, 13만 원이 나온 뒤에도 12만 원으로 계산해 10,000원을 더 남는다고 알립니다.");
         code("수집: CollectionDomainServiceImpl.approveReplacement",
@@ -123,8 +123,8 @@ final class UseCases {
             step("265의 판매가 16만 원을 수집합니다.");
             result("265 차액 %s", spreads(other));
         }
-        reason("식별도 가격처럼 나중에 바뀔 수 있습니다. 그래서 식별을 고치면 새 가격처럼 반영하고,",
-                "이미 기록한 차액은 그때의 근거로 남깁니다.");
+        reason("상품을 잘못 알아보는 일이 계속 생길 것이라고 예상했습니다. 그래서 식별을 고치면 가격을 다시 수집하지 않고",
+                "새 교체를 시작하게 했습니다. 이미 기록한 차액은 그때의 근거로 남깁니다.");
         without("265 신발의 구매가를 260 신발의 판매가와 계속 비교해, 살 수 없는 사이즈로 알립니다.");
         code("수집: CollectionDomainServiceImpl.updateItem",
              "시장: UpdateDomainServiceImpl.createUpdate");
@@ -147,8 +147,8 @@ final class UseCases {
             result("가장 좋은 할인으로 차액 %s, 회원별 계산 %d건", spreads(discounted), requestCount(book));
             evaluateAndDeliver(book);
         }
-        reason("모든 상품을 회원마다 계산하면 회원이 늘수록 계산도 늘어납니다. 그래서 가장 좋은 할인으로 상품을 먼저 고르고,",
-                "회원별 수익은 각자 쓸 수 있는 할인으로 다시 계산합니다.");
+        reason("할인이 회원마다 다르기 때문에, 자기에게도 남는 상품만 알리는 것을 중요하게 봤습니다.",
+                "그래서 가장 좋은 할인으로 상품을 먼저 고르고, 각자 쓸 수 있는 할인으로 다시 계산하게 했습니다.");
         without("가장 좋은 할인으로 구한 16,000원을 그대로 알리면, A에게는 11,000원을 부풀리고 B에게는 남지 않는 상품을 알립니다.");
         code("회원별 알림: PurchaseOffer.screeningPriceWon",
              "회원별 알림: NotificationApplicationService.evaluateCurrent");
@@ -169,7 +169,7 @@ final class UseCases {
             step("다시 실행합니다.");
             result("다시 계산한 회원 %s, 알림 %s", names(retried), deliver(book));
         }
-        reason("회원 전체를 한 트랜잭션으로 묶으면 한 명의 실패로 모두 되돌아갑니다.", "그래서 회원 한 명씩 계산하고 저장합니다.");
+        reason("한 회원의 실패가 다른 회원의 알림을 늦추면 안 된다고 판단했습니다.", "그래서 회원 한 명씩 계산하고 저장하게 했습니다.");
         without("B의 실패로 A의 알림까지 사라지고, 두 명을 모두 다시 계산합니다.");
         code("회원별 알림: NotificationApplicationService.evaluateCurrent");
         end("NotebookTest.INV_12_B의_전달_예약_저장에_실패하면_A의_판정과_예약을_유지하고_B만_재평가한다");
@@ -185,7 +185,8 @@ final class UseCases {
             result("두 번째 전송: 알림 %s", deliver(book));
             result("세 번째 전송: 알림 %s", deliver(book));
         }
-        reason("보낼 알림을 저장해 두고 전송에 성공한 것만 완료로 바꿉니다. 그래서 실패한 알림만 다시 보냅니다.");
+        reason("전송에 실패해도 회원이 알림을 놓치지 않아야 한다고 봤습니다. 그래서 보낼 알림을 저장해 두고",
+                "실패한 알림만 다시 보내게 했습니다.");
         without("실패를 남기지 않으면 A는 알림을 받지 못하고, 모두 다시 보내면 B는 같은 알림을 두 번 받습니다.");
         code("회원별 알림: DeliveryOutboxScheduler.deliverPending");
         end("NotebookTest.INV_12_실패한_A만_다시_전달한다");

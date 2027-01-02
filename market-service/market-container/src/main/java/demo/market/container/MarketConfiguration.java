@@ -11,6 +11,8 @@ import demo.market.application.mapper.ComparisonDataMapper;
 import demo.market.application.mapper.UpdateDataMapper;
 import demo.market.application.outbox.scheduler.comparison.ComparisonOutboxHelper;
 import demo.market.application.outbox.scheduler.comparison.ComparisonOutboxScheduler;
+import demo.market.application.outbox.scheduler.notification.NotificationOutboxHelper;
+import demo.market.application.outbox.scheduler.notification.NotificationOutboxScheduler;
 import demo.market.application.outbox.scheduler.replacement.ReplacementOutboxHelper;
 import demo.market.application.outbox.scheduler.replacement.ReplacementOutboxScheduler;
 import demo.market.application.ports.input.message.listener.ComparisonMessageListener;
@@ -18,39 +20,40 @@ import demo.market.application.ports.input.message.listener.MarketMessageListene
 import demo.market.dataaccess.adapter.ComparisonOutboxRepositoryImpl;
 import demo.market.dataaccess.adapter.ComparisonRepositoryImpl;
 import demo.market.dataaccess.adapter.ItemRepositoryImpl;
+import demo.market.dataaccess.adapter.NotificationOutboxRepositoryImpl;
 import demo.market.dataaccess.adapter.ProfitRepositoryImpl;
 import demo.market.dataaccess.adapter.ReplacementOutboxRepositoryImpl;
 import demo.market.dataaccess.adapter.UpdateRepositoryImpl;
 import demo.market.dataaccess.mapper.ComparisonDataAccessMapper;
 import demo.market.dataaccess.mapper.ComparisonOutboxDataAccessMapper;
 import demo.market.dataaccess.mapper.ItemDataAccessMapper;
+import demo.market.dataaccess.mapper.NotificationOutboxDataAccessMapper;
 import demo.market.dataaccess.mapper.ProfitDataAccessMapper;
 import demo.market.dataaccess.mapper.ReplacementOutboxDataAccessMapper;
 import demo.market.dataaccess.mapper.UpdateDataAccessMapper;
+import demo.market.dataaccess.repository.ComparisonJpaRepository;
 import demo.market.dataaccess.repository.ComparisonOutboxJpaRepository;
+import demo.market.dataaccess.repository.ItemJpaRepository;
+import demo.market.dataaccess.repository.NotificationOutboxJpaRepository;
+import demo.market.dataaccess.repository.ReplacementOutboxJpaRepository;
+import demo.market.dataaccess.repository.UpdateJpaRepository;
 import demo.market.domain.ComparisonDomainServiceImpl;
 import demo.market.domain.UpdateDomainServiceImpl;
 import demo.market.messaging.listener.memory.UpdateConfirmMemoryListener;
 import demo.market.messaging.listener.memory.UpdateRequestMemoryListener;
 import demo.market.messaging.mapper.MarketMessagingDataMapper;
 import demo.market.messaging.mapper.UpdateMessagingDataMapper;
+import demo.market.messaging.publisher.memory.ProfitFoundMemoryPublisher;
 import demo.market.messaging.publisher.memory.UpdateResponseMemoryPublisher;
+
+import jakarta.persistence.EntityManagerFactory;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
-import java.time.Clock;
+
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.validation.beanvalidation.MethodValidationPostProcessor;
-
-import demo.market.dataaccess.repository.ComparisonJpaRepository;
-import demo.market.dataaccess.repository.ItemJpaRepository;
-import demo.market.dataaccess.repository.ReplacementOutboxJpaRepository;
-import demo.market.dataaccess.repository.UpdateJpaRepository;
-import jakarta.persistence.EntityManagerFactory;
-import java.util.Map;
-import javax.sql.DataSource;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.jdbc.datasource.embedded.EmbeddedDatabase;
 import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseBuilder;
@@ -60,6 +63,12 @@ import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
 import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
+import org.springframework.validation.beanvalidation.MethodValidationPostProcessor;
+
+import java.time.Clock;
+import java.util.Map;
+
+import javax.sql.DataSource;
 
 @Configuration(proxyBeanMethods = false)
 @EnableTransactionManagement(proxyTargetClass = true)
@@ -138,8 +147,10 @@ public class MarketConfiguration {
     ComparisonMessageListenerImpl marketComparison(
             final UpdateRepositoryImpl updates, final ItemRepositoryImpl items,
             final ComparisonRepositoryImpl comparisons, final ComparisonDomainServiceImpl domain,
-            final ComparisonDataMapper mapper, final ComparisonOutboxHelper outbox) {
-        return new ComparisonMessageListenerImpl(updates, items, comparisons, domain, mapper, outbox);
+            final ComparisonDataMapper mapper, final ComparisonOutboxHelper outbox,
+            final NotificationOutboxHelper notificationOutbox) {
+        return new ComparisonMessageListenerImpl(
+                updates, items, comparisons, domain, mapper, outbox, notificationOutbox);
     }
 
     @Bean
@@ -162,6 +173,34 @@ public class MarketConfiguration {
     ComparisonOutboxScheduler marketComparisonOutbound(
             final ComparisonOutboxHelper outbox, final ComparisonMessageListener comparisons) {
         return new ComparisonOutboxScheduler(outbox, comparisons);
+    }
+
+    @Bean
+    NotificationOutboxDataAccessMapper marketNotificationOutboxDataAccessMapper() {
+        return new NotificationOutboxDataAccessMapper();
+    }
+
+    @Bean
+    NotificationOutboxRepositoryImpl marketNotificationOutboxRepository(
+            final NotificationOutboxJpaRepository repository, final NotificationOutboxDataAccessMapper mapper) {
+        return new NotificationOutboxRepositoryImpl(repository, mapper);
+    }
+
+    @Bean
+    NotificationOutboxHelper marketNotificationOutbox(final NotificationOutboxRepositoryImpl repository) {
+        return new NotificationOutboxHelper(repository);
+    }
+
+    @Bean
+    ProfitFoundMemoryPublisher marketProfitFoundMemoryPublisher(
+            final MessageBus bus, final MarketMessagingDataMapper mapper) {
+        return new ProfitFoundMemoryPublisher(bus::enqueue, mapper);
+    }
+
+    @Bean
+    NotificationOutboxScheduler marketNotificationOutbound(
+            final NotificationOutboxHelper outbox, final ProfitFoundMemoryPublisher publisher) {
+        return new NotificationOutboxScheduler(outbox, publisher);
     }
 
     @Bean

@@ -49,4 +49,7 @@ public final class MarketMessages {
 
     @Builder
     public record ConfirmRequest(UUID replacementId) {}
+
+    @Builder
+    public record ProfitFound(UUID profitId, BigDecimal buyingPrice, BigDecimal sellingPrice) {}
 }

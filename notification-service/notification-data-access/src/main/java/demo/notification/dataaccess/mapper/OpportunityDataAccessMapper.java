@@ -1,0 +1,22 @@
+package demo.notification.dataaccess.mapper;
+
+import demo.notification.dataaccess.entity.OpportunityEntity;
+import demo.notification.domain.entity.Opportunity;
+
+public final class OpportunityDataAccessMapper {
+    public OpportunityEntity toEntity(Opportunity opportunity) {
+        return OpportunityEntity.builder()
+                .opportunityId(opportunity.id())
+                .buyingWon(opportunity.buyingWon())
+                .sellingWon(opportunity.sellingWon())
+                .build();
+    }
+
+    public Opportunity toDomain(OpportunityEntity entity) {
+        return Opportunity.builder()
+                .id(entity.getId())
+                .buyingWon(entity.buyingWon())
+                .sellingWon(entity.sellingWon())
+                .build();
+    }
+}

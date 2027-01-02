@@ -1,12 +1,12 @@
 package demo;
 
 import demo.collection.application.ports.input.service.CollectionApplicationService;
+import demo.common.messaging.MarketMessages.ProfitFound;
 import demo.common.messaging.MemoryMessageBus;
 import demo.common.messaging.MemoryMessageBus.FailedMessage;
 import demo.common.messaging.MessageEnvelope;
 import demo.market.application.outbox.model.comparison.ComparisonOutboxMessage;
 import demo.market.application.outbox.scheduler.comparison.ComparisonOutboxHelper;
-import demo.market.application.ports.input.ProfitPublication;
 import demo.market.application.ports.input.handler.query.ItemQueryHandler;
 import demo.market.application.ports.input.handler.query.ProfitQueryHandler;
 import demo.outbox.OutboxScheduler;
@@ -40,15 +40,14 @@ public final class DemoRuntime implements AutoCloseable {
     private final ProfitQueryHandler profits;
 
     @Getter
-    private final ProfitPublication publication;
-
-    @Getter
     private final MemoryMessageBus bus;
 
     @Getter(AccessLevel.PACKAGE)
     private final ComparisonOutboxHelper comparisonOutbox;
 
     private final List<OutboxScheduler> publishers;
+
+    private final OutboxScheduler profitPublisher;
 
     private final List<ConfigurableApplicationContext> contexts;
 
@@ -82,6 +81,15 @@ public final class DemoRuntime implements AutoCloseable {
         List<Object> taken = List.copyOf(delivered);
         delivered.clear();
         return taken;
+    }
+
+    /** 찾은 수익을 회원별 알림에 보낸다. 시연에서 계산을 시작하는 때를 고를 수 있게 다른 메시지와 따로 보낸다. */
+    List<ProfitFound> deliverProfits() {
+        int before = delivered.size();
+        profitPublisher.processOutboxMessage();
+        drainMessages();
+        return delivered.stream().skip(before)
+                .filter(ProfitFound.class::isInstance).map(ProfitFound.class::cast).toList();
     }
 
     private void publishPending() {

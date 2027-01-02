@@ -39,7 +39,7 @@ public final class DemoApplication {
             return;
         }
         if (args.length > 0 && args[0].equals("member")) {
-            demo.personal.demo.DemoApplication.main(args);
+            demo.notification.demo.DemoApplication.main(args);
             return;
         }
         if (args.length > 0) {

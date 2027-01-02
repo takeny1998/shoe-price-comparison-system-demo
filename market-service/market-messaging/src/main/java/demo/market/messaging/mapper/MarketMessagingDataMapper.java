@@ -4,6 +4,7 @@ import demo.common.domain.valueobject.ReplacementId;
 import demo.common.messaging.MarketMessages;
 import demo.common.messaging.MarketMessages.UpdateResponse;
 import demo.common.messaging.MessageEnvelope;
+import demo.market.application.outbox.model.notification.ProfitFoundEventPayload;
 import demo.market.application.outbox.model.replacement.UpdateResponseEventPayload;
 import demo.market.application.ports.input.message.listener.MarketMessageListener;
 
@@ -26,6 +27,14 @@ public final class MarketMessagingDataMapper {
                 .flowId(message.flowId())
                 .sagaId(sagaId)
                 .replacementId(new ReplacementId(message.payload().replacementId()))
+                .build();
+    }
+
+    public MarketMessages.ProfitFound toProfitFound(final ProfitFoundEventPayload payload) {
+        return MarketMessages.ProfitFound.builder()
+                .profitId(payload.profitId())
+                .buyingPrice(payload.buyingPrice())
+                .sellingPrice(payload.sellingPrice())
                 .build();
     }
 }

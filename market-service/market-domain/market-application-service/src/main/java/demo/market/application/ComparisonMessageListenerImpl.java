@@ -3,12 +3,14 @@ package demo.market.application;
 import demo.market.application.mapper.ComparisonDataMapper;
 import demo.market.application.outbox.model.comparison.ComparisonOutboxMessage;
 import demo.market.application.outbox.scheduler.comparison.ComparisonOutboxHelper;
+import demo.market.application.outbox.scheduler.notification.NotificationOutboxHelper;
 import demo.market.application.ports.input.message.listener.ComparisonMessageListener;
 import demo.market.application.ports.output.repository.ComparisonRepository;
 import demo.market.application.ports.output.repository.ItemRepository;
 import demo.market.application.ports.output.repository.UpdateRepository;
 import demo.market.domain.ComparisonDomainService;
 import demo.market.domain.entity.Comparison;
+import demo.market.domain.entity.Profit;
 import demo.market.domain.entity.Update;
 import demo.market.domain.event.ComparisonEvent;
 import demo.market.domain.event.ComparisonFailedEvent;
@@ -35,6 +37,8 @@ public class ComparisonMessageListenerImpl implements ComparisonMessageListener 
 
     private final ComparisonOutboxHelper outbox;
 
+    private final NotificationOutboxHelper notificationOutbox;
+
     @Override
     @Transactional
     public void compare(final ComparisonRequest request) {
@@ -55,6 +59,11 @@ public class ComparisonMessageListenerImpl implements ComparisonMessageListener 
         }
 
         comparisons.save(event.comparison());
+        for (final Profit profit : event.comparison().profits()) {
+            notificationOutbox.saveNotificationOutboxMessage(
+                    mapper.toProfitFoundEventPayload(profit), event.createdAt());
+        }
+
         outbox.updateOutboxStatus(message, OutboxStatus.COMPLETED);
     }
 }

@@ -1,0 +1,27 @@
+package demo.notification.dataaccess.adapter;
+
+import demo.notification.application.ports.output.repository.OpportunityRepository;
+import demo.notification.dataaccess.mapper.OpportunityDataAccessMapper;
+import demo.notification.dataaccess.repository.OpportunityJpaRepository;
+import demo.notification.domain.entity.Opportunity;
+
+import lombok.RequiredArgsConstructor;
+
+import java.util.Optional;
+
+@RequiredArgsConstructor
+public final class OpportunityRepositoryImpl implements OpportunityRepository {
+    private final OpportunityJpaRepository repository;
+
+    private final OpportunityDataAccessMapper mapper;
+
+    @Override
+    public Optional<Opportunity> find(String opportunityId) {
+        return repository.findById(opportunityId).map(mapper::toDomain);
+    }
+
+    @Override
+    public void save(Opportunity opportunity) {
+        repository.save(mapper.toEntity(opportunity));
+    }
+}

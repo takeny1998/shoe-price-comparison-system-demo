@@ -2,7 +2,6 @@ package demo.market.dataaccess.adapter;
 
 import demo.common.domain.valueobject.ItemId;
 import demo.common.domain.valueobject.Money;
-import demo.market.application.ports.input.ProfitPublication.Candidate;
 import demo.market.application.ports.input.handler.query.ProfitQueryHandler.ProfitFindResult;
 import demo.market.application.ports.output.repository.ProfitRepository;
 import demo.market.dataaccess.repository.ComparisonJpaRepository;
@@ -35,22 +34,5 @@ public final class ProfitRepositoryImpl implements ProfitRepository {
                                         .createdAt(row.getCreatedAt())
                                         .build())
                 .toList();
-    }
-
-    @Override
-    public List<Candidate> findUnpublished() {
-        return repository.findUnpublished().stream()
-                .map(
-                        row ->
-                                new Candidate(
-                                        new ProfitId(row.getId()),
-                                        row.getBuyingPrice(),
-                                        row.getSellingPrice()))
-                .toList();
-    }
-
-    @Override
-    public void markPublished(final ProfitId id) {
-        repository.markPublished(id.value());
     }
 }

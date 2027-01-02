@@ -68,8 +68,10 @@ def spreads(history):
     return ", ".join(won(amount) for amount in sorted(row["amountWon"] for row in history)) or "없음"
 
 
-def used_prices(history):
-    return {row[side] for row in history for side in ("buyingUpdateId", "sellingUpdateId")}
+def reused_sell_price(before, after):
+    """새 비교가 앞선 비교와 같은 판매가를 다시 썼으면 그 값을 돌려준다."""
+    stored = {row["sellingUpdateId"] for row in before}
+    return next((row["sellingWon"] for row in after[len(before):] if row["sellingUpdateId"] in stored), None)
 
 
 def members(keys):

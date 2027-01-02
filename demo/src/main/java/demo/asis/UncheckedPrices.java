@@ -13,9 +13,27 @@ public final class UncheckedPrices {
 
     private final Map<Integer, Long> selling = new HashMap<>();
 
+    private @Nullable Long held;
+
     public Prices buy(final int size, final long won) {
         buying.put(size, won);
         return find(size);
+    }
+
+    /** 반영하고 비교하기 전에 멈춘다. */
+    public void hold(final int size, final long won) {
+        buying.put(size, won);
+        held = won;
+    }
+
+    /** 멈춘 사이 새 가격이 왔는지 확인하지 않고, 반영하던 가격으로 비교한다. */
+    public Prices resume(final int size) {
+        if (held == null) {
+            throw new IllegalStateException("보류 중인 비교가 없습니다.");
+        }
+        final Prices compared = compare(held, selling.get(size));
+        held = null;
+        return compared;
     }
 
     public Prices sell(final int size, final long won) {
@@ -34,8 +52,10 @@ public final class UncheckedPrices {
     }
 
     private Prices find(final int size) {
-        final Long bought = buying.get(size);
-        final Long sold = selling.get(size);
+        return compare(buying.get(size), selling.get(size));
+    }
+
+    private static Prices compare(final @Nullable Long bought, final @Nullable Long sold) {
         final Long spread = bought == null || sold == null || sold <= bought ? null : Long.valueOf(sold - bought);
         return new Prices(bought, sold, spread);
     }

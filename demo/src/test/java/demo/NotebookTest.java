@@ -13,6 +13,7 @@ import demo.notification.domain.valueobject.Quote;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.List;
@@ -191,14 +192,15 @@ class NotebookTest {
         }
     }
 
-    @Test
-    void 회원_전체를_한_트랜잭션에_저장하면_B의_실패로_A의_알림도_사라진다() {
+    @ParameterizedTest
+    @ValueSource(strings = {"A", "B"})
+    void 회원_전체를_한_트랜잭션에_저장하면_한_명의_실패로_아무_알림도_남지_않는다(String failed) {
         try (Notebook book = new Notebook(false)) {
             book.observe(TradeType.SELLING, 165_000, false);
             book.observe(TradeType.BUYING, 100_000, false);
             book.request();
 
-            assertTrue(book.failTogether("B").stream().noneMatch(Notebook.MemberProgress::completed));
+            assertTrue(book.failTogether(failed).stream().noneMatch(Notebook.MemberProgress::completed));
             assertEquals(2, book.evaluate().size());
         }
     }

@@ -33,10 +33,10 @@ uv run --python 3.12 --with-requirements notebooks/requirements.txt jupyter lab 
 
 ### 2. 반영하는 사이 새 가격이 왔을 때
 
-- **AS-IS:** 10만 원으로 구한 차액 50,000원이 알림으로 넘어갑니다. 12만 원이 반영돼도 보낸 알림은 취소할 수 없습니다.
-- **AS-IS 코드:** [UncheckedPrices](../demo/src/main/java/demo/asis/UncheckedPrices.java)의 `buy`
+- **AS-IS:** 12만 원이 반영된 뒤에도 10만 원으로 구한 차액 50,000원이 알림으로 넘어갑니다.
+- **AS-IS 코드:** [UncheckedPrices](../demo/src/main/java/demo/asis/UncheckedPrices.java)의 `resume`
 - **TO-BE 코드:** 수집: [CollectionDomainServiceImpl](../collection-service/collection-domain/collection-domain-core/src/main/java/demo/collection/domain/CollectionDomainServiceImpl.java)의 `approveReplacement`, 교체: [ReplacementApprovalSaga](../replacement-service/replacement-domain/replacement-application-service/src/main/java/demo/replacement/application/ReplacementApprovalSaga.java)의 `rollback`, 시장: [UpdateDomainServiceImpl](../market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java)의 `cancelUpdate`
-- **테스트:** [INV_7_늦은_거절_후_유지된_새_가격만_회원별_계산에_사용한다](../demo/src/test/java/demo/NotebookTest.java), [restoredPriceFromAnOlderCollectionCannotReachMemberQuotes](../demo/src/test/java/demo/NotebookTest.java), [확인하지_않으면_지난_가격으로도_차액을_구한다](../demo/src/test/java/demo/asis/UncheckedPricesTest.java)
+- **테스트:** [INV_7_늦은_거절_후_유지된_새_가격만_회원별_계산에_사용한다](../demo/src/test/java/demo/NotebookTest.java), [restoredPriceFromAnOlderCollectionCannotReachMemberQuotes](../demo/src/test/java/demo/NotebookTest.java), [확인하지_않으면_새_가격이_온_뒤에도_지난_가격으로_차액을_구한다](../demo/src/test/java/demo/asis/UncheckedPricesTest.java)
 - **요구사항:** [R4](requirements.md#3-요구사항)
 
 ### 3. 사이즈를 잘못 식별했을 때
@@ -57,10 +57,10 @@ uv run --python 3.12 --with-requirements notebooks/requirements.txt jupyter lab 
 
 ### 5. 한 회원의 설정이 바뀌거나 저장이 실패했을 때
 
-- **AS-IS:** 최소 수익을 올린 B에게 옛 설정으로 알립니다. 저장할 때는 A의 실패로 B의 알림까지 사라지고, 두 명을 모두 다시 계산합니다.
+- **AS-IS:** 최소 수익을 올린 B에게 옛 설정으로 알립니다. 저장할 때는 한 명만 실패해도 아무 알림도 저장되지 않아, 두 명을 모두 다시 계산합니다.
 - **AS-IS 코드:** [MembersTogether](../demo/src/main/java/demo/asis/MembersTogether.java)의 `evaluate`, `save`
 - **TO-BE 코드:** 회원별 알림: [NotificationApplicationServiceImpl](../notification-service/notification-domain/notification-application-service/src/main/java/demo/notification/application/NotificationApplicationServiceImpl.java)의 `evaluateCurrent`, [QuoteRequestOutboxScheduler](../notification-service/notification-domain/notification-application-service/src/main/java/demo/notification/application/outbox/scheduler/QuoteRequestOutboxScheduler.java)의 `processPending`
-- **테스트:** [회원_전체를_먼저_읽으면_바뀐_설정을_놓치고_한_명씩_읽으면_반영한다](../demo/src/test/java/demo/NotebookTest.java), [INV_12_앞선_A의_저장이_실패해도_B를_계산하고_A만_다시_계산한다](../demo/src/test/java/demo/NotebookTest.java), [회원_전체를_한_트랜잭션에_저장하면_B의_실패로_A의_알림도_사라진다](../demo/src/test/java/demo/NotebookTest.java)
+- **테스트:** [회원_전체를_먼저_읽으면_바뀐_설정을_놓치고_한_명씩_읽으면_반영한다](../demo/src/test/java/demo/NotebookTest.java), [INV_12_앞선_A의_저장이_실패해도_B를_계산하고_A만_다시_계산한다](../demo/src/test/java/demo/NotebookTest.java), [회원_전체를_한_트랜잭션에_저장하면_한_명의_실패로_아무_알림도_남지_않는다](../demo/src/test/java/demo/NotebookTest.java)
 - **요구사항:** [R7](requirements.md#3-요구사항)
 
 ### 6. 알림 전송이 실패했을 때

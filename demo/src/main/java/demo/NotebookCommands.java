@@ -104,6 +104,11 @@ final class NotebookCommands implements AutoCloseable {
             case "progress" -> notebook.progress();
             case "deliver" -> notebook.deliver();
             case "asIsBuy" -> notebook.uncheckedPrices().buy(size(input), won(input, "price", 1));
+            case "asIsHold" -> {
+                notebook.uncheckedPrices().hold(size(input), won(input, "price", 1));
+                yield Map.of();
+            }
+            case "asIsResume" -> notebook.uncheckedPrices().resume(size(input));
             case "asIsSell" -> notebook.uncheckedPrices().sell(size(input), won(input, "price", 1));
             case "asIsCorrect" -> notebook.uncheckedPrices().correct(260, 265);
             case "asIsReadMembers" -> notebook.readTogether();

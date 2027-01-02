@@ -7,6 +7,8 @@ AI가 이 데모를 고칠 때 지킬 것을 적는다. 설계 이유는 `docs/`
 | 업무 규칙 | [요구사항과 불변식](docs/requirements.md) |
 | 가격 반영과 취소 | [가격 반영과 취소](docs/saga.md) |
 | 서비스 사이의 흐름, 한계 | [구조와 한계](docs/architecture.md) |
+| 모듈을 나눈 이유 | [모듈 설계](docs/modules.md) |
+| 기술을 고른 이유 | [기술 선정 이유](docs/tech-stack.md) |
 | 테스트 | [테스트](docs/testing.md) |
 
 ## 1. 공개 저장소에서 지킬 것

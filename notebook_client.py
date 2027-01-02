@@ -72,6 +72,10 @@ def members(keys):
     return ", ".join(key["memberId"] for key in keys) or "없음"
 
 
+def to_notify(evaluated):
+    return [row["request"] for row in evaluated if row["notification"]["decision"] == "ELIGIBLE"]
+
+
 def show_members(evaluated):
     for row in evaluated:
         result = row["notification"]

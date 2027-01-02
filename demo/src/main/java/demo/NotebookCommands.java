@@ -80,9 +80,6 @@ final class NotebookCommands implements AutoCloseable {
                     }
                     amounts.add(value.longValue());
                 }
-                if (input.has("expired") && flag(input, "expired")) {
-                    yield notebook.buyExpired(won(input, "price", 1));
-                }
                 PurchaseOffer offer = new PurchaseOffer(won(input, "price", 1), amounts);
                 yield notebook.buy(offer, action.equals("hold"));
             }

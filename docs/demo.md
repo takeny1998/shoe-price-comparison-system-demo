@@ -18,7 +18,7 @@ uv run --python 3.12 --with-requirements notebooks/requirements.txt jupyter lab 
 
 ### 1. 한쪽 가격만 바뀌었을 때
 
-- **이 판단이 없다면:** 매번 판매가까지 다시 조회해야 하고, 응답을 기다리는 사이 구매가가 또 바뀔 수 있습니다. 유효기간을 보지 않으면 이미 만료된 10만 원으로 50,000원이 남는다고 알립니다.
+- **이 판단이 없다면:** 매번 판매가까지 다시 조회해야 하고, 응답을 기다리는 사이 구매가가 또 바뀔 수 있습니다.
 - **코드:** 시장: [ComparisonDomainServiceImpl](../market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java)의 `compare`
 - **테스트:** [INV_8_구매가만_바뀌면_같은_판매가로_다시_비교하고_만료된_구매가는_뺀다](../demo/src/test/java/demo/NotebookTest.java)
 - **요구사항:** [R1, R2](requirements.md#3-요구사항)

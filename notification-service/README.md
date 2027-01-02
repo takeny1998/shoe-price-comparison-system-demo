@@ -71,7 +71,7 @@ sequenceDiagram
     participant Q as 계산 요청
     participant J as 판단
     participant D as 전송
-    M->>Q: 가장 좋은 할인으로 남는 상품
+    M-)Q: 가장 좋은 할인으로 남는 상품
     Q->>Q: 구독한 회원마다 저장
     loop 회원 한 명씩, 한 트랜잭션
         Q->>J: 이 회원이 쓸 수 있는 할인으로 계산
@@ -125,6 +125,7 @@ flowchart LR
 | 판단 | 코드 | 테스트 |
 |---|---|---|
 | 할인 고르기 | [PurchaseOffer](notification-domain/notification-domain-core/src/main/java/demo/notification/domain/valueobject/PurchaseOffer.java)의 `screeningPriceWon`, `bestDiscountWithin` | [NotebookTest](../demo/src/test/java/demo/NotebookTest.java)의 `INV_11_최대_할인이_같아도_A가_쓸_수_있는_할인이_없으면_알리지_않는다` |
+| 남는 상품 접수 | [ProfitFoundMemoryListener](notification-messaging/src/main/java/demo/notification/messaging/listener/memory/ProfitFoundMemoryListener.java)의 `receive` | [NotificationConfigurationTest](notification-container/src/test/java/demo/notification/container/NotificationConfigurationTest.java)의 `INV_13_남는_상품을_알리는_메시지가_다시_와도_회원마다_한_번만_계산한다` |
 | 알릴지 판단 | [Member](notification-domain/notification-domain-core/src/main/java/demo/notification/domain/entity/Member.java)의 `decideNotification` | [NotificationDomainServiceTest](notification-domain/notification-domain-core/src/test/java/demo/notification/domain/NotificationDomainServiceTest.java) |
 | 회원 한 명씩 저장 | [NotificationApplicationService](notification-domain/notification-application-service/src/main/java/demo/notification/application/NotificationApplicationService.java)의 `evaluateCurrent` | [NotificationConfigurationTest](notification-container/src/test/java/demo/notification/container/NotificationConfigurationTest.java)의 `rollsBackOnlyTheMemberWhoseDeliveryCannotBeStored` |
 

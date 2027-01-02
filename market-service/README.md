@@ -113,5 +113,6 @@ flowchart LR
 |---|---|---|
 | 반영과 취소 | [UpdateDomainServiceImpl](market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java)의 `createUpdate`, `cancelUpdate` | [UpdateDomainServiceImplTest](market-domain/market-domain-core/src/test/java/demo/market/domain/UpdateDomainServiceImplTest.java)의 `INV_7_늦은_보상은_새_가격을_덮거나_취소된_가격을_살리지_않는다` |
 | 비교 | [ComparisonDomainServiceImpl](market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java)의 `compare` | [MarketConfigurationTest](market-container/src/test/java/demo/market/container/MarketConfigurationTest.java)의 `reusesTheSameSaleWhenOnlyThePurchasePriceChanges` |
+| 남는 상품 알리기 | [ComparisonMessageListenerImpl](market-domain/market-application-service/src/main/java/demo/market/application/ComparisonMessageListenerImpl.java)의 `compare`가 차액과 보낼 메시지를 함께 저장 | [MarketConfigurationTest](market-container/src/test/java/demo/market/container/MarketConfigurationTest.java)의 `storesProfitsOnlyWithTheirMessagesAndPublishesEachOnce` |
 
 [시연 노트북](../demo.ipynb)의 1번에서 비교를, 2번에서 취소를 볼 수 있습니다.

@@ -22,16 +22,13 @@
 ```mermaid
 sequenceDiagram
     participant M as 시장
-    participant R as ProfitRelay
     participant N as 회원별 알림
     participant D as 전송
 
     M->>M: 취소할 수 없게 표시, 비교 예약
-    M->>M: 비교하고 차액 저장
-    R->>M: 아직 넘기지 않은 차액 조회
-    R->>N: 차액 번호와 두 가격
+    M->>M: 비교하고 차액과 보낼 메시지 저장
+    M-)N: 차액 번호와 두 가격
     N->>N: 구독한 회원마다 계산 요청 저장
-    R->>M: 넘김 표시
     loop 회원 한 명씩
         N->>N: 수익 계산, 알릴지 판단, 알림 저장
     end
@@ -41,11 +38,13 @@ sequenceDiagram
 | 함께 저장하는 것 | 실패하면 |
 |---|---|
 | 더는 취소할 수 없다는 표시, 비교 예약 | 둘 다 저장되지 않습니다 |
-| 비교 결과, 차액 | 반영한 가격은 그대로 둡니다. 다른 비교도 계속합니다 |
-| 회원 한 명의 계산 요청 | 이미 저장한 회원은 그대로 두고, 다시 실행하면 남은 회원만 저장합니다 |
+| 비교 결과, 차액, 보낼 메시지 | 셋 다 저장되지 않습니다. 반영한 가격은 그대로 둡니다. 다른 비교도 계속합니다 |
+| 회원 한 명의 계산 요청 | 이미 저장한 회원은 그대로 두고, 메시지를 다시 받으면 남은 회원만 저장합니다 |
 | 회원 한 명의 판단, 알림, 계산 완료 | 그 회원만 다시 계산합니다 |
 
-차액을 넘긴 뒤 표시하기 전에 멈추면 같은 차액을 다시 넘깁니다. 차액 번호와 회원으로 구별하므로 계산 요청은 늘지 않습니다([ProfitRelayTest](../demo/src/test/java/demo/ProfitRelayTest.java)).
+가격 교체와 달리 시장은 답을 기다리지 않습니다. 남는 상품을 찾은 것은 이미 일어난 일이라, 회원별 알림이 거절할 것이 없다고 판단했습니다. 대신 차액과 메시지를 함께 저장해, 차액만 남고 보낼 메시지가 빠지는 일이 없게 했습니다([MarketConfigurationTest](../market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java)의 `storesProfitsOnlyWithTheirMessagesAndPublishesEachOnce`).
+
+같은 메시지가 다시 와도 차액 번호와 회원으로 구별하므로 계산 요청은 늘지 않습니다([NotificationConfigurationTest](../notification-service/notification-container/src/test/java/demo/notification/container/NotificationConfigurationTest.java)의 `INV_13_남는_상품을_알리는_메시지가_다시_와도_회원마다_한_번만_계산한다`).
 
 ## 모듈
 
@@ -64,6 +63,7 @@ flowchart LR
 
 - **지금 거래할 수 있는 가격인지:** 기록한 차액은 비교한 때의 결과입니다. 알린 직후 가격이 바뀌면 그 알림은 지난 정보가 됩니다. 이 빈틈을 어떻게 줄이는지는 [가격 반영과 취소](saga.md#비교한-뒤에-새-가격이-오면)에 있습니다.
 - **중복 없는 전송:** 전송에 성공한 직후 완료로 바꾸기 전에 멈추면 같은 알림을 다시 보낼 수 있습니다.
+- **실패한 비교와 메시지의 자동 재시도:** 실패했다는 것은 남기지만 자동으로 다시 실행하지 않습니다.
 - **여러 서버와 재시작:** 메모리 메시지와 H2로 한 프로세스에서 차례로 실행합니다. 종료하면 데이터가 사라집니다.
 - **처리량과 응답 시간:** 재지 않습니다.
 - **실제 거래 비용:** 정해진 금액의 할인만 뺍니다. 수수료와 쿠폰 조합은 계산하지 않고, 상품 식별 결과는 직접 입력합니다.

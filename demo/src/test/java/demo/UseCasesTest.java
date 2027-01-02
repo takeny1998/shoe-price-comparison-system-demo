@@ -1,6 +1,7 @@
 package demo;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -10,11 +11,15 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.PrintStream;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
+import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -92,6 +97,25 @@ class UseCasesTest {
             do {
                 assertTrue(tests.contains(shown.group(1)), shown.group(1));
             } while (shown.find());
+        }
+    }
+
+    @Test
+    void 화면에_적은_코드가_실제로_있다() throws IOException {
+        List<Path> sources;
+        try (Stream<Path> files = Files.walk(Path.of(".."))) {
+            sources = files.filter(path -> path.toString().endsWith(".java")).toList();
+        }
+        for (int number = 1; number <= UseCases.COUNT; number++) {
+            List<MatchResult> places = Pattern.compile("(?:수집|교체|시장|알림): (\\w+)\\.(\\w+)")
+                    .matcher(output(number)).results().toList();
+            assertFalse(places.isEmpty());
+            for (MatchResult place : places) {
+                Path source = sources.stream()
+                        .filter(path -> path.endsWith(place.group(1) + ".java"))
+                        .findFirst().orElseThrow();
+                assertTrue(Files.readString(source).contains(" " + place.group(2) + "("), place.group());
+            }
         }
     }
 

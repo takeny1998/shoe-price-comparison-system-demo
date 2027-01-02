@@ -35,7 +35,20 @@ uv run --python 3.12 --with-requirements notebooks/requirements.txt jupyter lab 
 | 5 | 한 명이 실패하면 모두 다시 처리해야 하는가? | B의 알림을 저장할 때만 실패하게 합니다 | A의 알림은 남고 B만 다시 계산합니다 | 회원 전체를 한 트랜잭션으로 묶으면 한 명의 실패로 모두 되돌아갑니다 |
 | 6 | 전송에 실패하면 이미 받은 회원에게도 다시 보내는가? | A의 첫 전송만 실패하게 합니다 | 다음 전송에서 A에게만 다시 보냅니다 | 보낼 알림을 저장해 두고 전송에 성공한 것만 완료로 바꿉니다 |
 
-상황마다 확인하는 테스트는 실행 결과의 마지막 줄에 나옵니다. 모두 [NotebookTest](../demo/src/test/java/demo/NotebookTest.java)에 있습니다.
+## 그 판단이 없다면
+
+상황마다 판단을 빼면 무엇이 잘못되는지와, 그 판단을 하는 코드입니다.
+
+| | 없다면 | 코드 |
+|---|---|---|
+| 1 | 매번 판매가까지 다시 조회해야 하고, 응답을 기다리는 사이 구매가가 또 바뀔 수 있습니다. 유효기간을 보지 않으면 이미 만료된 10만 원으로 50,000원이 남는다고 알립니다. | 시장: [ComparisonDomainServiceImpl](../market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java)의 `compare` |
+| 2 | 누가 쓴 가격인지 보지 않고 되돌리면, 먼저 반영된 12만 원까지 지워집니다. 다시 확인하지 않으면, 13만 원이 나온 뒤에도 12만 원으로 계산해 10,000원을 더 남는다고 알립니다. | 수집: [CollectionDomainServiceImpl](../collection-service/collection-domain/collection-domain-core/src/main/java/demo/collection/domain/CollectionDomainServiceImpl.java)의 `approveReplacement`<br/>교체: [ReplacementApprovalSaga](../replacement-service/replacement-domain/replacement-application-service/src/main/java/demo/replacement/application/ReplacementApprovalSaga.java)의 `rollback`<br/>시장: [UpdateDomainServiceImpl](../market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java)의 `cancelUpdate` |
+| 3 | 265 신발의 구매가를 260 신발의 판매가와 계속 비교해, 살 수 없는 사이즈로 알립니다. | 수집: [CollectionDomainServiceImpl](../collection-service/collection-domain/collection-domain-core/src/main/java/demo/collection/domain/CollectionDomainServiceImpl.java)의 `updateItem`<br/>시장: [UpdateDomainServiceImpl](../market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java)의 `createUpdate` |
+| 4 | 가장 좋은 할인으로 구한 16,000원을 그대로 알리면, A에게는 11,000원을 부풀리고 B에게는 남지 않는 상품을 알립니다. | 회원별 알림: [PurchaseOffer](../notification-service/notification-domain/notification-domain-core/src/main/java/demo/personal/domain/PurchaseOffer.java)의 `screeningPriceWon`<br/>회원별 알림: [NotificationApplicationService](../notification-service/notification-domain/notification-application-service/src/main/java/demo/personal/application/NotificationApplicationService.java)의 `evaluateCurrent` |
+| 5 | B의 실패로 A의 알림까지 사라지고, 두 명을 모두 다시 계산합니다. | 회원별 알림: [NotificationApplicationService](../notification-service/notification-domain/notification-application-service/src/main/java/demo/personal/application/NotificationApplicationService.java)의 `evaluateCurrent` |
+| 6 | 실패를 남기지 않으면 A는 알림을 받지 못하고, 모두 다시 보내면 B는 같은 알림을 두 번 받습니다. | 회원별 알림: [DeliveryOutboxScheduler](../notification-service/notification-domain/notification-application-service/src/main/java/demo/personal/application/outbox/DeliveryOutboxScheduler.java)의 `deliverPending` |
+
+확인하는 테스트의 이름은 실행 결과의 마지막 줄에 나옵니다. 모두 [NotebookTest](../demo/src/test/java/demo/NotebookTest.java)에 있습니다.
 
 ## 값을 바꿔 실행하기
 

@@ -114,8 +114,12 @@
     </build>
 
     <modules>
-        <module>price-comparison</module>
-        <module>personalized-profit</module>
+        <module>common</module>
+        <module>infrastructure</module>
+        <module>collection-service</module>
+        <module>replacement-service</module>
+        <module>market-service</module>
+        <module>notification-service</module>
         <module>demo</module>
     </modules>
 </project>

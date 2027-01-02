@@ -15,42 +15,42 @@
             <artifactId>spring-context</artifactId>
         </dependency>
         <dependency>
-            <groupId>demo.pricecomparison</groupId>
+            <groupId>demo</groupId>
             <artifactId>collection-application-service</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>demo.pricecomparison</groupId>
+            <groupId>demo</groupId>
             <artifactId>common-domain</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>demo.pricecomparison</groupId>
+            <groupId>demo</groupId>
             <artifactId>common-messaging</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>demo.pricecomparison</groupId>
+            <groupId>demo</groupId>
             <artifactId>market-application-service</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>demo.pricecomparison</groupId>
+            <groupId>demo</groupId>
             <artifactId>market-domain-core</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>demo.pricecomparison</groupId>
+            <groupId>demo</groupId>
             <artifactId>replacement-application-service</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>demo.pricecomparison</groupId>
+            <groupId>demo</groupId>
             <artifactId>replacement-domain-core</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>demo.pricecomparison</groupId>
+            <groupId>demo</groupId>
             <artifactId>outbox</artifactId>
             <version>${project.version}</version>
         </dependency>
@@ -60,17 +60,17 @@
             <version>9.1.0.Final</version>
         </dependency>
         <dependency>
-            <groupId>demo.pricecomparison</groupId>
+            <groupId>demo</groupId>
             <artifactId>collection-container</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>demo.pricecomparison</groupId>
+            <groupId>demo</groupId>
             <artifactId>replacement-container</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>demo.pricecomparison</groupId>
+            <groupId>demo</groupId>
             <artifactId>market-container</artifactId>
             <version>${project.version}</version>
         </dependency>
@@ -93,17 +93,17 @@
             <scope>test</scope>
         </dependency>
         <dependency>
-            <groupId>demo.personal</groupId>
+            <groupId>demo</groupId>
             <artifactId>notification-domain-core</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>demo.personal</groupId>
+            <groupId>demo</groupId>
             <artifactId>notification-application-service</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>demo.personal</groupId>
+            <groupId>demo</groupId>
             <artifactId>notification-container</artifactId>
             <version>${project.version}</version>
         </dependency>

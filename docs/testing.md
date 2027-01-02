@@ -16,7 +16,7 @@ JDK 21만 있으면 됩니다. DB나 메시지 서버는 필요 없습니다.
 | 전체 흐름 | 수집부터 알림 전송까지 | [NotebookTest](../demo/src/test/java/demo/NotebookTest.java) |
 | 시연 | [여섯 상황](demo.md)의 결과와, 화면에 적은 테스트가 실제로 있는지 | [UseCasesTest](../demo/src/test/java/demo/UseCasesTest.java) |
 
-불변식을 확인하는 테스트는 이름이 [불변식 번호](requirements.md#불변식)로 시작합니다. 번호로 검색하면 규칙마다 확인하는 상황을 찾을 수 있습니다.
+불변식을 확인하는 테스트는 이름이 [불변식 번호](requirements.md#5-불변식)로 시작합니다. 번호로 검색하면 규칙마다 확인하는 상황을 찾을 수 있습니다.
 
 저장 실패를 확인하는 테스트는 DB 제약을 일부러 어기므로, 통과해도 로그에 오류가 나옵니다.
 

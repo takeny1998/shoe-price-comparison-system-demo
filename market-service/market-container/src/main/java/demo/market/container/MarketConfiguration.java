@@ -20,10 +20,10 @@ import java.time.Clock;
 
 @Configuration(proxyBeanMethods = false)
 @ComponentScan("demo.market")
-@EnableJpaRepositories("demo.market.dataaccess.repository")
+@EnableJpaRepositories("demo.market.dataaccess")
 public class MarketConfiguration extends ServiceConfiguration {
     public MarketConfiguration() {
-        super("demo.market.dataaccess.entity");
+        super("demo.market.dataaccess");
     }
 
     // 도메인은 Spring을 모르므로 도메인 서비스만 여기서 빈으로 등록한다.

@@ -32,7 +32,7 @@ AI가 이 데모를 고칠 때 지킬 것을 적는다. 설계 이유는 `docs/`
 |---|---|
 | `*-domain-core` | 업무 규칙. Spring, JPA, 메시지를 모른다 |
 | `*-application-service` | 트랜잭션, Saga, outbox, 입출력 포트 |
-| `*-data-access` | 저장과 조회 |
+| `*-data-access` | 저장과 조회. 패키지는 집계별로 나누고, 보낼 메시지는 `outbox`에 둔다 |
 | `*-messaging` | 메시지 수신과 발행 |
 | `*-container` | 실행 조립 |
 

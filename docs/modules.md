@@ -75,7 +75,7 @@ shoe-price-comparison-system-demo
 
 ## 3. 같은 이름, 같은 자리
 
-네 서비스의 구조와 이름은 같습니다. **한 서비스를 읽으면 나머지에서도 같은 자리를 찾을 수 있습니다.**
+구조와 이름은 [food-ordering-system](https://github.com/agelenler/food-ordering-system)을 따랐고, 네 서비스가 같습니다. **한 서비스를 읽으면 나머지에서도 같은 자리를 찾을 수 있습니다.**
 
 | 찾는 것 | 모듈과 패키지 | 이름 |
 |---|---|---|
@@ -83,7 +83,7 @@ shoe-price-comparison-system-demo
 | 밖에서 부르는 입구 | `*-application-service`의 `ports/input/service` | `*ApplicationService` |
 | 메시지가 들어오는 입구 | `*-application-service`의 `ports/input/message/listener` | `*MessageListener` |
 | 저장소와 발행의 약속 | `*-application-service`의 `ports/output` | `*Repository`, `*MessagePublisher` |
-| 저장소 구현 | `*-data-access`의 `adapter` | `*RepositoryImpl` |
+| 저장소 구현 | `*-data-access`의 `<집계>/adapter`. 보낼 메시지는 `outbox/adapter` | `*RepositoryImpl` |
 | 값을 옮겨 담는 곳 | 모듈마다 `mapper` | `*DataMapper`, `*DataAccessMapper`, `*MessagingDataMapper` |
 
 회원별 알림만 다른 곳이 하나 있습니다. 나머지 서비스는 보낼 메시지를 outbox에 저장하지만, 회원별 알림은 **계산할 회원과 보낼 알림**을 저장해 두고 한 명씩 꺼냅니다. 그래서 `outbox/model`이 없습니다.

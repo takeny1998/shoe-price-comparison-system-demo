@@ -17,10 +17,10 @@ import java.time.Clock;
 
 @Configuration(proxyBeanMethods = false)
 @ComponentScan("demo.notification")
-@EnableJpaRepositories("demo.notification.dataaccess.repository")
+@EnableJpaRepositories("demo.notification.dataaccess")
 public class NotificationConfiguration extends ServiceConfiguration {
     public NotificationConfiguration() {
-        super("demo.notification.dataaccess.entity");
+        super("demo.notification.dataaccess");
     }
 
     // 도메인은 Spring을 모르므로 도메인 서비스만 여기서 빈으로 등록한다.

@@ -17,10 +17,10 @@ import java.time.Clock;
 
 @Configuration(proxyBeanMethods = false)
 @ComponentScan("demo.collection")
-@EnableJpaRepositories("demo.collection.dataaccess.repository")
+@EnableJpaRepositories("demo.collection.dataaccess")
 public class CollectionConfiguration extends ServiceConfiguration {
     public CollectionConfiguration() {
-        super("demo.collection.dataaccess.entity");
+        super("demo.collection.dataaccess");
     }
 
     // 도메인은 Spring을 모르므로 도메인 서비스만 여기서 빈으로 등록한다.

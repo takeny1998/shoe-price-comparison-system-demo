@@ -1,12 +1,22 @@
 # 가격 반영과 취소
 
-새 가격을 비교에 쓰려면 **가격을 반영하는 일**과 **그 가격이 아직 최신인지 확인하는 일**이 모두 끝나야 합니다. 이 문서는 둘 사이에 새 가격이 도착했을 때 무엇을 취소하고 무엇을 남기는지, 왜 그렇게 정했는지 설명합니다.
+가격은 어떤 상품과 사이즈인지 식별한 결과에 따라 저장합니다. 식별한 결과는 나중에 바뀔 수 있습니다. 이 문서는 잘못 저장한 가격을 어떻게 지우고 되돌리는지, 왜 덮어쓰기만으로는 안 되는지 설명합니다.
 
 ## 문제
 
-10시 가격을 반영하는 사이 10시 1분 가격이 도착할 수 있습니다. 그대로 두면 지난 가격으로 수익을 계산해 알리게 됩니다.
+260으로 본 신발이 265였다고 밝혀졌다고 해 보겠습니다.
 
-최신 가격이 무엇인지는 수집이 알고, 비교에 쓰는 가격은 시장이 가지고 있습니다. 둘은 DB가 달라 한 트랜잭션으로 묶을 수 없습니다.
+| | 260 | 265 |
+|---|---|---|
+| 처음 반영 | 10만 원 (틀림) | 없음 |
+| 265에 새로 쓰기만 하면 | **10만 원이 그대로 남음** | 10만 원 |
+| 반영을 옮기면 | 지움 | 10만 원 |
+
+다음 가격은 265에 쓰이므로, 260에 남은 가격은 새 가격이 와도 덮이지 않습니다. 그대로 두면 살 수 없는 사이즈로 수익을 계산해 알립니다.
+
+반대로 맞게 본 260이 265로 잘못 바뀌었으면, 265의 가격을 지우고 260을 살려야 합니다. 어느 쪽이든 **한 번의 반영이 두 사이즈를 함께 바꾸므로, 취소할 때도 함께 되돌려야 합니다.**
+
+무엇으로 식별했는지는 수집이 알고, 비교에 쓰는 가격은 시장이 가지고 있습니다. 둘은 DB가 달라 한 트랜잭션으로 묶을 수 없습니다.
 
 ## 결정
 
@@ -18,15 +28,15 @@ sequenceDiagram
     participant R as 교체
     participant M as 시장
 
-    C->>R: 새 가격
-    R->>M: ① 가격 반영 요청
+    C->>R: 새 가격이나 다시 식별한 결과
+    R->>M: ① 반영 요청
     M-->>R: 반영함
     R->>C: ② 아직 최신인지 확인 요청
     alt 아직 최신
         C-->>R: 승인
         R->>M: ③ 비교 시작 요청
         Note over M: 더는 취소하지 않음
-    else 그사이 새 가격이 도착
+    else 그사이 새로 수집하거나 다시 식별함
         C-->>R: 거절
         R->>M: ③ 취소 요청
         M-->>R: 취소함
@@ -37,16 +47,16 @@ sequenceDiagram
 
 ### 왜 반영한 뒤에 확인하는가
 
-반영하기 전에만 확인하면, 확인하고 반영하는 사이에 도착한 가격을 놓칩니다. 그래서 반영한 뒤, 비교하기 전에 확인합니다. 가격이 그대로여도 상품이나 사이즈를 다시 식별했으면 지난 결과로 보고 거절합니다.
+반영하기 전에만 확인하면, 확인하고 반영하는 사이에 바뀐 것을 놓칩니다. 그래서 반영한 뒤, 비교하기 전에 확인합니다. 가격이 그대로여도 사이즈를 다시 식별했으면 지난 결과로 보고 거절합니다.
 
-### 왜 이전 가격으로 무조건 되돌리지 않는가
+### 이미 새 가격이 있으면
 
 취소 요청이 도착하기 전에 새 가격이 먼저 반영됐을 수 있습니다. 무조건 되돌리면 그 새 가격까지 지워집니다. 그래서 시장은 가격마다 **어느 반영이 쓴 값인지**를 남기고, 취소할 반영이 쓴 가격만 되돌립니다.
 
 | 취소할 때의 가격 | 결과 |
 |---|---|
 | 다른 반영이 이미 새 가격을 씀 | 새 가격을 그대로 둡니다 |
-| 취소할 반영이 쓴 가격 | 이전 가격으로 되돌립니다 |
+| 취소할 반영이 쓴 가격 | 그 반영이 바꾼 사이즈를 모두 이전 상태로 되돌립니다 |
 | 되돌릴 이전 가격이 없거나, 그 가격도 취소됨 | 비교에서 뺍니다 |
 
 되돌린 가격은 더 새로운 수집이 취소된 뒤에 남은 값이라 최신이라고 볼 수 없습니다. 그래서 다음 수집이 반영될 때까지 비교에 쓰지 않습니다. 같은 수집의 식별만 고치다 취소했을 때는 가격이 지난 것이 아니므로 다시 비교합니다.
@@ -81,6 +91,7 @@ sequenceDiagram
 | 늦은 취소가 새 가격을 덮거나 취소된 가격을 되살리지 않는가 | [UpdateDomainServiceImplTest](../market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/UpdateDomainServiceImplTest.java)의 `INV_7_늦은_보상은_새_가격을_덮거나_취소된_가격을_살리지_않는다` |
 | 취소가 어떤 순서로 몇 번 와도 결과가 같은가 | 같은 파일의 `INV_7_취소_순서와_재수신에_관계없이_마지막_미취소_가격만_남는다` |
 | 되돌린 가격이 다음 수집 전까지 비교에서 빠지는가 | [MarketConfigurationTest](../market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java)의 `cancelledNewCollectionRestoresPriceButOnlyANewerCollectionCanCompare` |
+| 잘못 바뀐 사이즈를 취소하면 두 사이즈가 모두 되돌아가는가 | [UpdateDomainServiceImplTest](../market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/UpdateDomainServiceImplTest.java)의 `INV_7_원래_품목으로_돌아간_정정을_취소하면_양쪽을_복구한다` |
 | 거절하는 답이 두 번 와도 취소를 한 번만 요청하는가 | [ReplacementUpdateSagaTest](../replacement-service/replacement-domain/replacement-application-service/src/test/java/demo/replacement/application/ReplacementUpdateSagaTest.java)의 `refusedApprovalRequestsOneCancellationForTheOriginalReplacementEvenOnReplay` |
 | 비교 시작이나 취소 요청을 저장하지 못하면 진행 상태도 함께 롤백되는가 | [ReplacementConfigurationTest](../replacement-service/replacement-container/src/test/java/demo/replacement/container/ReplacementConfigurationTest.java)의 `rollsBackBothSagasWhenConfirmationOrCancellationCannotBeStored` |
 | 수집부터 회원별 계산까지 이어서 실행해도 새 가격만 쓰는가 | [NotebookTest](../demo/src/test/java/demo/NotebookTest.java)의 `INV_7_늦은_거절_후_유지된_새_가격만_회원별_계산에_사용한다` |

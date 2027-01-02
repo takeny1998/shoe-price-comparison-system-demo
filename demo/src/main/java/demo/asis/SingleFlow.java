@@ -73,8 +73,8 @@ public final class SingleFlow {
     private Map<String, Long> progressAt(final double time) {
         final Map<String, Long> progress = new LinkedHashMap<>();
         progress.put("식별 전", 0L);
-        MARKETS.forEach(market -> progress.put(market + "까지 식별", 0L));
-        progress.put("비교함", 0L);
+        MARKETS.forEach(market -> progress.put("시장 " + market + "까지 식별", 0L));
+        progress.put("비교까지 끝남", 0L);
         for (final double[] product : finishedAt) {
             final int finished = (int) Arrays.stream(product).filter(at -> at <= time).count();
             progress.merge(stage(finished), 1L, Long::sum);
@@ -86,6 +86,6 @@ public final class SingleFlow {
         if (finished == 0) {
             return "식별 전";
         }
-        return finished == STEPS ? "비교함" : MARKETS.get((finished - 1) / 2) + "까지 식별";
+        return finished == STEPS ? "비교까지 끝남" : "시장 " + MARKETS.get((finished - 1) / 2) + "까지 식별";
     }
 }

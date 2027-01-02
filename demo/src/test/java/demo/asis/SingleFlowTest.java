@@ -15,7 +15,8 @@ class SingleFlowTest {
         assertEquals(6, result.firstComparedAt());
         assertEquals(6, result.lastComparedAt());
         assertEquals(4, result.oldestPriceAge());
-        assertEquals(Map.of("식별 전", 0L, "A까지 식별", 0L, "B까지 식별", 1L, "C까지 식별", 0L, "비교함", 0L),
+        assertEquals(Map.of("식별 전", 0L, "시장 A까지 식별", 0L, "시장 B까지 식별", 1L,
+                        "시장 C까지 식별", 0L, "비교까지 끝남", 0L),
                 result.progress());
     }
 

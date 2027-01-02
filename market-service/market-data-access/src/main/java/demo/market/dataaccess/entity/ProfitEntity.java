@@ -44,9 +44,6 @@ public class ProfitEntity {
     @Column(name = "amount", nullable = false, precision = 19, scale = 2)
     private BigDecimal amount;
 
-    @Column(name = "published", nullable = false)
-    private boolean published;
-
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "comparison_id", nullable = false)
     private @Nullable ComparisonEntity comparison;

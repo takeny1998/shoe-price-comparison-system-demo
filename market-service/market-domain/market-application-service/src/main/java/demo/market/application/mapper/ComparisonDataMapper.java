@@ -1,8 +1,10 @@
 package demo.market.application.mapper;
 
 import demo.common.domain.valueobject.ItemId;
+import demo.market.application.outbox.model.notification.ProfitFoundEventPayload;
 import demo.market.domain.entity.Comparison;
 import demo.market.domain.entity.ItemHistory;
+import demo.market.domain.entity.Profit;
 import demo.market.domain.entity.Update;
 
 import java.util.LinkedHashSet;
@@ -22,6 +24,14 @@ public final class ComparisonDataMapper {
                 .itemIds(List.copyOf(affected))
                 .profits(List.of())
                 .failureMessages(List.of())
+                .build();
+    }
+
+    public ProfitFoundEventPayload toProfitFoundEventPayload(final Profit profit) {
+        return ProfitFoundEventPayload.builder()
+                .profitId(profit.id().value())
+                .buyingPrice(profit.buyingPrice().amount())
+                .sellingPrice(profit.sellingPrice().amount())
                 .build();
     }
 }

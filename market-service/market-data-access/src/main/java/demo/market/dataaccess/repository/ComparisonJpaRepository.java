@@ -33,21 +33,4 @@ public interface ComparisonJpaRepository extends JpaRepository<ComparisonEntity,
         BigDecimal getAmount();
         Instant getCreatedAt();
     }
-
-    @Query("""
-            select p.id as id, p.buyingPrice as buyingPrice, p.sellingPrice as sellingPrice
-            from ProfitEntity p where p.published = false
-            order by p.comparison.createdAt, p.id
-            """)
-    List<UnpublishedPrice> findUnpublished();
-
-    interface UnpublishedPrice {
-        UUID getId();
-        BigDecimal getBuyingPrice();
-        BigDecimal getSellingPrice();
-    }
-
-    @org.springframework.data.jpa.repository.Modifying
-    @Query("update ProfitEntity p set p.published = true where p.id = :id and p.published = false")
-    void markPublished(@Param("id") UUID id);
 }

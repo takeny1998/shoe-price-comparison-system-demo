@@ -9,9 +9,11 @@ import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.ReplacementId;
 import demo.common.domain.valueobject.TradeType;
 import demo.common.domain.valueobject.UpdateStatus;
+import demo.common.messaging.MarketMessages.ProfitFound;
 import demo.common.messaging.MemoryMessageBus;
 import demo.common.messaging.MessageBus;
 import demo.market.application.outbox.scheduler.comparison.ComparisonOutboxScheduler;
+import demo.market.application.outbox.scheduler.notification.NotificationOutboxScheduler;
 import demo.market.application.ports.input.handler.query.ItemQueryHandler;
 import demo.market.application.ports.input.handler.query.ProfitQueryHandler;
 import demo.market.application.ports.input.handler.query.ProfitQueryHandler.ProfitFindResult;
@@ -57,7 +59,9 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import javax.sql.DataSource;
 
@@ -822,5 +826,37 @@ class MarketConfigurationTest {
         confirmAndCompare(price(new ProductId(UUID.randomUUID()), original, TradeType.SELLING, 15, 5));
         assertEquals(List.of(new Money(BigDecimal.valueOf(5))), context.getBean(ProfitQueryHandler.class)
                 .find(new ProfitQueryHandler.ProfitQuery(original)).stream().map(row -> row.amount()).toList());
+    }
+
+    @Test
+    void storesProfitsOnlyWithTheirMessagesAndPublishesEachOnce() {
+        ItemId item = new ItemId(UUID.randomUUID());
+        confirmAndCompare(price(new ProductId(UUID.randomUUID()), item, TradeType.BUYING, 100_000, 5));
+        sql.execute("alter table notification_outbox add constraint stop_notification check (1 = 0)");
+        confirmAndCompare(price(new ProductId(UUID.randomUUID()), item, TradeType.SELLING, 150_000, 5));
+        ProfitQuery query = new ProfitQuery(item);
+        ProfitQueryHandler profits = context.getBean(ProfitQueryHandler.class);
+        assertTrue(profits.find(query).isEmpty());
+        sql.execute("alter table notification_outbox drop constraint stop_notification");
+
+        confirmAndCompare(price(new ProductId(UUID.randomUUID()), item, TradeType.SELLING, 160_000, 5));
+        List<List<Object>> expected = profits.find(query).stream()
+                .map(row -> List.<Object>of(row.id().value(), row.buyingPrice().amount().longValueExact(),
+                        row.sellingPrice().amount().longValueExact()))
+                .toList();
+        assertEquals(2, expected.size());
+
+        NotificationOutboxScheduler notifications = context.getBean(NotificationOutboxScheduler.class);
+        MessageBus bus = context.getBean(MessageBus.class);
+        notifications.processOutboxMessage();
+        List<List<Object>> published = Stream.of(bus.poll().orElseThrow(), bus.poll().orElseThrow())
+                .map(message -> assertInstanceOf(ProfitFound.class, message.payload()))
+                .map(row -> List.<Object>of(row.profitId(), row.buyingPrice().longValueExact(),
+                        row.sellingPrice().longValueExact()))
+                .toList();
+        assertEquals(Set.copyOf(expected), Set.copyOf(published));
+
+        notifications.processOutboxMessage();
+        assertTrue(bus.poll().isEmpty());
     }
 }

@@ -178,7 +178,9 @@ class NotebookTest {
             assertEquals("CANCELLED", cancelled.status());
             assertEquals(120000, cancelled.activePrice());
             book.observe(TradeType.SELLING, 150000, false);
+            book.messages();
             List<Submission> submissions = book.request();
+            assertEquals(List.of("시장 → 회원별 알림  120,000원에 사서 150,000원에 팔 수 있습니다"), book.messages());
             assertEquals(1, submissions.size());
             assertEquals(120000, submissions.getFirst().opportunity().buyingWon());
             assertEquals(30000, submissions.getFirst().opportunity().spreadWon());

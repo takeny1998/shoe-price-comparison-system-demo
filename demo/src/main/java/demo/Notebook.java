@@ -10,6 +10,7 @@ import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.ReplacementId;
 import demo.common.domain.valueobject.TradeType;
 import demo.common.messaging.CollectionMessages.ApprovalRequest;
+import demo.common.messaging.MarketMessages.ProfitFound;
 import demo.common.messaging.MessageEnvelope;
 import demo.market.application.ports.input.handler.query.ProfitQueryHandler.ProfitQuery;
 import demo.notification.application.ports.input.service.MemberSettings;
@@ -17,8 +18,9 @@ import demo.notification.application.ports.input.service.MemberSettings.Change;
 import demo.notification.application.ports.input.service.PendingDeliveries;
 import demo.notification.application.ports.input.service.PendingQuotes;
 import demo.notification.application.ports.input.service.PendingQuotes.Evaluation;
-import demo.notification.application.ports.input.service.QuoteRequestHandler;
 import demo.notification.application.ports.input.service.QuoteRequestHandler.Submission;
+import demo.notification.application.ports.output.repository.OpportunityRepository;
+import demo.notification.application.ports.output.repository.QuoteRequestOutbox;
 import demo.notification.container.NotificationConfiguration;
 import demo.notification.domain.entity.QuoteRequest.Key;
 import demo.notification.domain.valueobject.PurchaseOffer;
@@ -77,7 +79,6 @@ final class Notebook implements AutoCloseable {
     private final MessageLog messageLog = new MessageLog();
     private final ByteArrayOutputStream log = new ByteArrayOutputStream();
     private final AnnotationConfigApplicationContext members;
-    private final ProfitRelay relay;
     private Optional<PurchaseOffer> currentOffer = Optional.empty();
     private Optional<Held> held = Optional.empty();
     private Optional<CollectionId> purchase = Optional.empty();
@@ -94,7 +95,6 @@ final class Notebook implements AutoCloseable {
             market.close();
             throw failure;
         }
-        relay = new ProfitRelay(market.publication(), members.getBean(QuoteRequestHandler.class));
         settings("A", 5000, 50000, true);
         settings("B", 0, 50000, true);
     }
@@ -283,14 +283,24 @@ final class Notebook implements AutoCloseable {
                         .toList();
     }
 
-    /** 앞에서 부른 뒤로 수집, 교체, 시장이 주고받은 메시지. */
+    /** 앞에서 부른 뒤로 서비스들이 주고받은 메시지. */
     List<String> messages() {
         market.takeDelivered().forEach(messageLog::record);
         return messageLog.takeLines();
     }
 
     List<Submission> request() {
-        return relay.publishPending();
+        return market.deliverProfits().stream().map(this::submission).toList();
+    }
+
+    private Submission submission(ProfitFound profit) {
+        String id = profit.profitId().toString();
+        return Submission.builder()
+                .opportunity(members.getBean(OpportunityRepository.class).find(id).orElseThrow())
+                .requests(members.getBean(QuoteRequestOutbox.class).pending().stream()
+                        .filter(request -> request.opportunity().id().equals(id))
+                        .toList())
+                .build();
     }
 
     Change settings(String member, long discount, long minimum, boolean subscribed) {

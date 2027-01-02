@@ -11,11 +11,13 @@ import demo.common.domain.valueobject.TradeType;
 import demo.market.application.mapper.ComparisonDataMapper;
 import demo.market.application.outbox.model.comparison.ComparisonOutboxMessage;
 import demo.market.application.outbox.scheduler.comparison.ComparisonOutboxHelper;
+import demo.market.application.outbox.scheduler.notification.NotificationOutboxHelper;
 import demo.market.application.ports.input.message.listener.ComparisonMessageListener;
 import demo.market.application.ports.input.message.listener.ComparisonMessageListener.ComparisonRequest;
 import demo.market.application.ports.output.repository.ComparisonOutboxRepository;
 import demo.market.application.ports.output.repository.ComparisonRepository;
 import demo.market.application.ports.output.repository.ItemRepository;
+import demo.market.application.ports.output.repository.NotificationOutboxRepository;
 import demo.market.application.ports.output.repository.UpdateRepository;
 import demo.market.domain.ComparisonDomainServiceImpl;
 import demo.market.domain.UpdateDomainServiceImpl;
@@ -69,6 +71,7 @@ class ComparisonMessageListenerImplTest {
         ItemRepository items = mock(ItemRepository.class);
         ComparisonRepository results = mock(ComparisonRepository.class);
         ComparisonOutboxRepository outbox = mock(ComparisonOutboxRepository.class);
+        NotificationOutboxRepository notifications = mock(NotificationOutboxRepository.class);
         ComparisonOutboxMessage message =
                 ComparisonOutboxMessage.builder()
                         .updateId(id)
@@ -79,7 +82,8 @@ class ComparisonMessageListenerImplTest {
                 Optional.of(message.withOutboxStatus(OutboxStatus.FAILED)));
         when(updates.getById(id)).thenReturn(change);
         ComparisonMessageListenerImpl listener = new ComparisonMessageListenerImpl(updates, items, results,
-                new ComparisonDomainServiceImpl(clock), new ComparisonDataMapper(), new ComparisonOutboxHelper(outbox));
+                new ComparisonDomainServiceImpl(clock), new ComparisonDataMapper(), new ComparisonOutboxHelper(outbox),
+                new NotificationOutboxHelper(notifications));
         ComparisonRequest request = new ComparisonMessageListener.ComparisonRequest(id);
         listener.compare(request);
         listener.compare(request);
@@ -88,5 +92,6 @@ class ComparisonMessageListenerImplTest {
         verify(results).save(argThat(c -> c.updateId().equals(id) && c.profits().isEmpty()));
         verify(outbox).save(message.withOutboxStatus(OutboxStatus.COMPLETED));
         verifyNoMoreInteractions(results);
+        verifyNoInteractions(notifications);
     }
 }

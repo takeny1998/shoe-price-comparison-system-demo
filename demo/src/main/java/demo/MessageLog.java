@@ -5,6 +5,7 @@ import demo.common.messaging.CollectionMessages.ApprovalResponse;
 import demo.common.messaging.CollectionMessages.ReplacementRequest;
 import demo.common.messaging.MarketMessages.CancellationRequest;
 import demo.common.messaging.MarketMessages.ConfirmRequest;
+import demo.common.messaging.MarketMessages.ProfitFound;
 import demo.common.messaging.MarketMessages.UpdateRequest;
 import demo.common.messaging.MarketMessages.UpdateResponse;
 
@@ -47,6 +48,9 @@ final class MessageLog {
                     add("교체", "시장", price(request.replacementId()) + "으로 비교를 시작해 주세요");
             case CancellationRequest request ->
                     add("교체", "시장", price(request.replacementId()) + " 반영을 취소해 주세요");
+            case ProfitFound profit ->
+                    add("시장", "회원별 알림", won(profit.buyingPrice()) + "에 사서 "
+                            + won(profit.sellingPrice()) + "에 팔 수 있습니다");
             default -> throw new IllegalArgumentException("보여 줄 수 없는 메시지입니다. " + payload.getClass());
         }
     }

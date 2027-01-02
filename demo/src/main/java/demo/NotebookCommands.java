@@ -1,5 +1,6 @@
 package demo;
 
+import demo.asis.SingleFlow;
 import demo.collection.domain.exception.CollectionDomainException;
 import demo.common.domain.valueobject.TradeType;
 import demo.notification.domain.valueobject.PurchaseOffer;
@@ -64,7 +65,7 @@ final class NotebookCommands implements AutoCloseable {
             session = Optional.of(next);
             return Map.of("size", 260, "failFirst", failFirst);
         }
-        if (action.equals("singleFlow")) {
+        if (action.equals("asIsFlow")) {
             return SingleFlow.run(
                     count(input, "products"), count(input, "callsPerMinute"), count(input, "identificationChangedAt"));
         }
@@ -98,12 +99,17 @@ final class NotebookCommands implements AutoCloseable {
                             won(input, "discount", 0),
                             won(input, "minimum", 0),
                             flag(input, "subscribed"));
-            case "readMembersTogether" -> notebook.readMembersTogether();
-            case "evaluateTogether" -> notebook.evaluateTogether();
             case "evaluate" -> notebook.evaluate();
             case "failReservationForB" -> notebook.failReservationForB();
             case "progress" -> notebook.progress();
             case "deliver" -> notebook.deliver();
+            case "asIsBuy" -> notebook.overwrittenPrices().buy(size(input), won(input, "price", 1));
+            case "asIsSell" -> notebook.overwrittenPrices().sell(size(input), won(input, "price", 1));
+            case "asIsCorrect" -> notebook.overwrittenPrices().correct(260, 265);
+            case "asIsReadMembers" -> notebook.readTogether();
+            case "asIsEvaluate" -> notebook.evaluateTogether();
+            case "asIsFailReservationForB" -> notebook.failTogetherForB();
+            case "asIsDeliver" -> notebook.deliverUnsaved(count(input, "attempts"));
             default -> throw new IllegalArgumentException("등록되지 않은 명령입니다.");
         };
     }

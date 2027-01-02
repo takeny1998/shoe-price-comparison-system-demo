@@ -1,4 +1,4 @@
-package demo;
+package demo.asis;
 
 import lombok.Builder;
 
@@ -11,7 +11,7 @@ import java.util.PriorityQueue;
 import java.util.stream.IntStream;
 
 /** 처음 구조. 상품마다 구매시장 A, B, C의 검색, 식별, 상세 조회를 차례로 마쳐야 가격을 비교한다. */
-final class SingleFlow {
+public final class SingleFlow {
     private static final List<String> MARKETS = List.of("A", "B", "C");
 
     /** 시장마다 검색 한 번, 상세 조회 한 번. 검색이 끝나면 상품을 식별한다. */
@@ -21,7 +21,7 @@ final class SingleFlow {
 
     /** 시각은 시작한 뒤 지난 분이다. */
     @Builder
-    record Result(
+    public record Result(
             int calls,
             double firstComparedAt,
             double lastComparedAt,
@@ -34,7 +34,7 @@ final class SingleFlow {
         finishedAt = new double[products][STEPS];
     }
 
-    static Result run(final int products, final int callsPerMinute, final int identificationChangedAt) {
+    public static Result run(final int products, final int callsPerMinute, final int identificationChangedAt) {
         final SingleFlow flow = new SingleFlow(products);
         flow.callMarkets(callsPerMinute);
         return flow.result(identificationChangedAt);

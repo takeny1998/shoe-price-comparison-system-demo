@@ -183,11 +183,37 @@ class NotebookTest {
             book.observe(TradeType.BUYING, 100_000, false);
             book.request();
 
-            assertEquals(2, book.readMembersTogether());
+            assertEquals(2, book.readTogether());
             book.settings("B", 0, 100_000, true);
 
             assertEquals(NotificationDecision.ELIGIBLE, decisionOfB(book.evaluateTogether()));
             assertEquals(NotificationDecision.BELOW_MINIMUM, decisionOfB(book.evaluate()));
+        }
+    }
+
+    @Test
+    void 회원_전체를_한_트랜잭션에_저장하면_B의_실패로_A의_알림도_사라진다() {
+        try (Notebook book = new Notebook(false)) {
+            book.observe(TradeType.SELLING, 165_000, false);
+            book.observe(TradeType.BUYING, 100_000, false);
+            book.request();
+
+            assertTrue(book.failTogetherForB().stream().noneMatch(Notebook.MemberProgress::completed));
+            assertEquals(2, book.evaluate().size());
+        }
+    }
+
+    @Test
+    void 보낼_알림을_저장하지_않으면_실패한_A에게_다시_보내지_못한다() {
+        try (Notebook book = new Notebook(false)) {
+            book.observe(TradeType.SELLING, 165_000, false);
+            book.observe(TradeType.BUYING, 100_000, false);
+            book.request();
+            book.evaluate();
+
+            List<List<QuoteRequest.Key>> sent = book.deliverUnsaved(2);
+            assertEquals(List.of("B"), sent.getFirst().stream().map(QuoteRequest.Key::memberId).toList());
+            assertEquals(List.of(), sent.getLast());
         }
     }
 

@@ -14,53 +14,58 @@ uv run --python 3.12 --with-requirements notebooks/requirements.txt jupyter lab 
 
 ## 상황마다의 코드와 테스트
 
-상황과 결과는 노트북에 있습니다. 여기에는 그 판단을 뺐을 때 잘못되는 것과, 판단하는 코드, 확인하는 테스트를 적었습니다.
+상황과 결과는 노트북에 있습니다. 여기에는 AS-IS가 잘못되는 까닭과, 두 구조의 코드, 확인하는 테스트를 적었습니다. AS-IS 코드는 [asis](../demo/src/main/java/demo/asis) 패키지에 모았고 노트북만 씁니다. 4번의 AS-IS는 노트북 셀에서 바로 계산합니다.
 
 ### 0. 처음 구조로 비교했을 때
 
-- **문제:** 검색과 상세 조회가 한도를 함께 써서 밀리고, 기다리는 사이 식별이 바뀌면 상품마다 취소할 단계가 다릅니다.
-- **코드:** 호출 한도가 있는 모의 시장: [LimitedMarketApi](../demo/src/main/java/demo/LimitedMarketApi.java), 처음 구조: [SingleFlow](../demo/src/main/java/demo/SingleFlow.java)의 `callMarkets`
-- **테스트:** [상품이_하나면_여섯_번의_호출이_차례로_끝나야_비교한다](../demo/src/test/java/demo/SingleFlowTest.java), [검색이_한도를_먼저_쓰면_상세_조회가_밀린다](../demo/src/test/java/demo/SingleFlowTest.java)
+- **AS-IS:** 검색과 상세 조회가 한도를 함께 써서 밀리고, 기다리는 사이 식별이 바뀌면 상품마다 취소할 단계가 다릅니다.
+- **AS-IS 코드:** 호출 한도가 있는 모의 시장: [LimitedMarketApi](../demo/src/main/java/demo/asis/LimitedMarketApi.java), 처음 구조: [SingleFlow](../demo/src/main/java/demo/asis/SingleFlow.java)의 `callMarkets`
+- **테스트:** [상품이_하나면_여섯_번의_호출이_차례로_끝나야_비교한다](../demo/src/test/java/demo/asis/SingleFlowTest.java), [검색이_한도를_먼저_쓰면_상세_조회가_밀린다](../demo/src/test/java/demo/asis/SingleFlowTest.java)
 - **바꾼 이유:** [처음 구조](requirements.md#처음-구조)
 
 ### 1. 한쪽 가격만 바뀌었을 때
 
-- **이 판단이 없다면:** 매번 판매가까지 다시 조회해야 하고, 응답을 기다리는 사이 구매가가 또 바뀔 수 있습니다.
-- **코드:** 시장: [ComparisonDomainServiceImpl](../market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java)의 `compare`
+- **AS-IS:** 비교할 때마다 구매시장 A, B, C를 처음부터 다시 조회해야 하고, 응답을 기다리는 사이 가격이 또 바뀔 수 있습니다.
+- **AS-IS 코드:** [SingleFlow](../demo/src/main/java/demo/asis/SingleFlow.java)의 `run`
+- **TO-BE 코드:** 시장: [ComparisonDomainServiceImpl](../market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/ComparisonDomainServiceImpl.java)의 `compare`
 - **테스트:** [INV_8_구매가만_바뀌면_같은_판매가로_다시_비교하고_만료된_구매가는_뺀다](../demo/src/test/java/demo/NotebookTest.java)
 - **요구사항:** [R1, R2](requirements.md#3-요구사항)
 
 ### 2. 반영하는 사이 새 가격이 왔을 때
 
-- **이 판단이 없다면:** 누가 쓴 가격인지 보지 않고 되돌리면, 먼저 반영된 12만 원까지 지워집니다. 다시 확인하지 않으면, 13만 원이 나온 뒤에도 12만 원으로 계산해 10,000원을 더 남는다고 알립니다.
-- **코드:** 수집: [CollectionDomainServiceImpl](../collection-service/collection-domain/collection-domain-core/src/main/java/demo/collection/domain/CollectionDomainServiceImpl.java)의 `approveReplacement`, 교체: [ReplacementApprovalSaga](../replacement-service/replacement-domain/replacement-application-service/src/main/java/demo/replacement/application/ReplacementApprovalSaga.java)의 `rollback`, 시장: [UpdateDomainServiceImpl](../market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java)의 `cancelUpdate`
-- **테스트:** [INV_7_늦은_거절_후_유지된_새_가격만_회원별_계산에_사용한다](../demo/src/test/java/demo/NotebookTest.java), [restoredPriceFromAnOlderCollectionCannotReachMemberQuotes](../demo/src/test/java/demo/NotebookTest.java)
+- **AS-IS:** 늦게 끝난 10만 원이 12만 원을 덮어써, 차액을 20,000원 부풀려 알립니다.
+- **AS-IS 코드:** [OverwrittenPrices](../demo/src/main/java/demo/asis/OverwrittenPrices.java)의 `buy`
+- **TO-BE 코드:** 수집: [CollectionDomainServiceImpl](../collection-service/collection-domain/collection-domain-core/src/main/java/demo/collection/domain/CollectionDomainServiceImpl.java)의 `approveReplacement`, 교체: [ReplacementApprovalSaga](../replacement-service/replacement-domain/replacement-application-service/src/main/java/demo/replacement/application/ReplacementApprovalSaga.java)의 `rollback`, 시장: [UpdateDomainServiceImpl](../market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java)의 `cancelUpdate`
+- **테스트:** [INV_7_늦은_거절_후_유지된_새_가격만_회원별_계산에_사용한다](../demo/src/test/java/demo/NotebookTest.java), [restoredPriceFromAnOlderCollectionCannotReachMemberQuotes](../demo/src/test/java/demo/NotebookTest.java), [늦게_끝난_지난_가격이_새_가격을_덮어쓴다](../demo/src/test/java/demo/asis/OverwrittenPricesTest.java)
 - **요구사항:** [R4](requirements.md#3-요구사항)
 
 ### 3. 사이즈를 잘못 식별했을 때
 
-- **이 판단이 없다면:** 265 신발의 구매가를 260 신발의 판매가와 계속 비교해, 살 수 없는 사이즈로 알립니다.
-- **코드:** 수집: [CollectionDomainServiceImpl](../collection-service/collection-domain/collection-domain-core/src/main/java/demo/collection/domain/CollectionDomainServiceImpl.java)의 `updateItem`, 시장: [UpdateDomainServiceImpl](../market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java)의 `createUpdate`
-- **테스트:** [INV_8_사이즈를_고치면_이전_사이즈에서_빠지고_고친_사이즈로_비교한다](../demo/src/test/java/demo/NotebookTest.java)
+- **AS-IS:** 265 신발의 구매가를 260 신발의 판매가와 계속 비교해, 살 수 없는 사이즈로 알립니다.
+- **AS-IS 코드:** [OverwrittenPrices](../demo/src/main/java/demo/asis/OverwrittenPrices.java)의 `correct`
+- **TO-BE 코드:** 수집: [CollectionDomainServiceImpl](../collection-service/collection-domain/collection-domain-core/src/main/java/demo/collection/domain/CollectionDomainServiceImpl.java)의 `updateItem`, 시장: [UpdateDomainServiceImpl](../market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java)의 `createUpdate`
+- **테스트:** [INV_8_사이즈를_고치면_이전_사이즈에서_빠지고_고친_사이즈로_비교한다](../demo/src/test/java/demo/NotebookTest.java), [사이즈를_고쳐도_틀린_사이즈의_가격이_남는다](../demo/src/test/java/demo/asis/OverwrittenPricesTest.java)
 - **요구사항:** [R3, R4](requirements.md#3-요구사항)
 
 ### 4. 같은 상품을 여러 회원이 볼 때
 
-- **이 판단이 없다면:** 가장 좋은 할인으로 구한 16,000원을 그대로 알리면, A에게는 11,000원을 부풀리고 B에게는 남지 않는 상품을 알립니다.
-- **코드:** 회원별 알림: [PurchaseOffer](../notification-service/notification-domain/notification-domain-core/src/main/java/demo/notification/domain/valueobject/PurchaseOffer.java)의 `screeningPriceWon`, 회원별 알림: [NotificationApplicationServiceImpl](../notification-service/notification-domain/notification-application-service/src/main/java/demo/notification/application/NotificationApplicationServiceImpl.java)의 `evaluateCurrent`
+- **AS-IS:** 가장 좋은 할인으로 구한 16,000원을 그대로 알리면, A에게는 11,000원을 부풀리고 B에게는 남지 않는 상품을 알립니다.
+- **TO-BE 코드:** 회원별 알림: [PurchaseOffer](../notification-service/notification-domain/notification-domain-core/src/main/java/demo/notification/domain/valueobject/PurchaseOffer.java)의 `screeningPriceWon`, 회원별 알림: [NotificationApplicationServiceImpl](../notification-service/notification-domain/notification-application-service/src/main/java/demo/notification/application/NotificationApplicationServiceImpl.java)의 `evaluateCurrent`
 - **테스트:** [INV_11_최대_할인이_같아도_A가_쓸_수_있는_할인이_없으면_알리지_않는다](../demo/src/test/java/demo/NotebookTest.java)
 - **요구사항:** [R5, R6](requirements.md#3-요구사항)
 
 ### 5. 한 회원의 설정이 바뀌거나 저장이 실패했을 때
 
-- **이 판단이 없다면:** 최소 수익을 올린 B에게 옛 설정으로 알립니다. 저장할 때는 B의 실패로 A의 알림까지 사라지고, 두 명을 모두 다시 계산합니다.
-- **코드:** 회원별 알림: [NotificationApplicationServiceImpl](../notification-service/notification-domain/notification-application-service/src/main/java/demo/notification/application/NotificationApplicationServiceImpl.java)의 `evaluateCurrent`
-- **테스트:** [회원_전체를_먼저_읽으면_바뀐_설정을_놓치고_한_명씩_읽으면_반영한다](../demo/src/test/java/demo/NotebookTest.java), [INV_12_B의_전달_예약_저장에_실패하면_A의_판정과_예약을_유지하고_B만_재평가한다](../demo/src/test/java/demo/NotebookTest.java)
+- **AS-IS:** 최소 수익을 올린 B에게 옛 설정으로 알립니다. 저장할 때는 B의 실패로 A의 알림까지 사라지고, 두 명을 모두 다시 계산합니다.
+- **AS-IS 코드:** [MembersTogether](../demo/src/main/java/demo/asis/MembersTogether.java)의 `evaluate`, `save`
+- **TO-BE 코드:** 회원별 알림: [NotificationApplicationServiceImpl](../notification-service/notification-domain/notification-application-service/src/main/java/demo/notification/application/NotificationApplicationServiceImpl.java)의 `evaluateCurrent`
+- **테스트:** [회원_전체를_먼저_읽으면_바뀐_설정을_놓치고_한_명씩_읽으면_반영한다](../demo/src/test/java/demo/NotebookTest.java), [INV_12_B의_전달_예약_저장에_실패하면_A의_판정과_예약을_유지하고_B만_재평가한다](../demo/src/test/java/demo/NotebookTest.java), [회원_전체를_한_트랜잭션에_저장하면_B의_실패로_A의_알림도_사라진다](../demo/src/test/java/demo/NotebookTest.java)
 - **요구사항:** [R7](requirements.md#3-요구사항)
 
 ### 6. 알림 전송이 실패했을 때
 
-- **이 판단이 없다면:** 실패를 남기지 않으면 A는 알림을 받지 못하고, 모두 다시 보내면 B는 같은 알림을 두 번 받습니다.
-- **코드:** 회원별 알림: [DeliveryOutboxScheduler](../notification-service/notification-domain/notification-application-service/src/main/java/demo/notification/application/outbox/scheduler/DeliveryOutboxScheduler.java)의 `deliverPending`
-- **테스트:** [INV_12_실패한_A만_다시_전달한다](../demo/src/test/java/demo/NotebookTest.java)
+- **AS-IS:** 실패를 남기지 않으면 A는 알림을 받지 못하고, 모두 다시 보내면 B는 같은 알림을 두 번 받습니다.
+- **AS-IS 코드:** [UnsavedDelivery](../demo/src/main/java/demo/asis/UnsavedDelivery.java)의 `send`
+- **TO-BE 코드:** 회원별 알림: [DeliveryOutboxScheduler](../notification-service/notification-domain/notification-application-service/src/main/java/demo/notification/application/outbox/scheduler/DeliveryOutboxScheduler.java)의 `deliverPending`
+- **테스트:** [INV_12_실패한_A만_다시_전달한다](../demo/src/test/java/demo/NotebookTest.java), [보낼_알림을_저장하지_않으면_실패한_A에게_다시_보내지_못한다](../demo/src/test/java/demo/NotebookTest.java)
 - **요구사항:** [R7](requirements.md#3-요구사항)

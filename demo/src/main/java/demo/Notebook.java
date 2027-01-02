@@ -1,5 +1,8 @@
 package demo;
 
+import demo.asis.MembersTogether;
+import demo.asis.OverwrittenPrices;
+import demo.asis.UnsavedDelivery;
 import demo.collection.application.ports.input.service.CollectionApplicationService.CollectionCommand;
 import demo.collection.application.ports.input.service.CollectionApplicationService.CollectionFindResult;
 import demo.collection.application.ports.input.service.CollectionApplicationService.CollectionReceipt;
@@ -19,12 +22,9 @@ import demo.notification.application.outbox.scheduler.QuoteRequestOutboxSchedule
 import demo.notification.application.ports.input.message.listener.NotificationMessageListener.Submission;
 import demo.notification.application.ports.input.service.MemberApplicationService;
 import demo.notification.application.ports.input.service.MemberApplicationService.Change;
-import demo.notification.application.ports.output.repository.MemberRepository;
-import demo.notification.application.ports.output.repository.MemberRepository.PendingQuote;
+import demo.notification.application.ports.output.repository.DeliveryOutboxRepository;
 import demo.notification.application.ports.output.repository.OpportunityRepository;
 import demo.notification.application.ports.output.repository.QuoteRequestOutboxRepository;
-import demo.notification.domain.NotificationDomainService;
-import demo.notification.domain.entity.QuoteRequest;
 import demo.notification.domain.entity.QuoteRequest.Key;
 import demo.notification.domain.valueobject.PurchaseOffer;
 import demo.notification.messaging.publisher.SimulatedDeliveryPublisher;
@@ -35,8 +35,6 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.DataClassRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
@@ -51,6 +49,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 import javax.sql.DataSource;
 
@@ -91,7 +90,8 @@ final class Notebook implements AutoCloseable {
     private Optional<Held> held = Optional.empty();
     private Optional<CollectionId> purchase = Optional.empty();
     private final Map<ItemId, ProductId> sellingProducts = new HashMap<>();
-    private List<PendingQuote> readTogether = List.of();
+    private final OverwrittenPrices overwrittenPrices = new OverwrittenPrices();
+    private final MembersTogether together;
     private Instant observedAt = NOW.minusSeconds(30);
 
     Notebook(boolean failFirstDelivery) {
@@ -105,6 +105,7 @@ final class Notebook implements AutoCloseable {
             market.close();
             throw failure;
         }
+        together = new MembersTogether(members);
         settings("A", 5000, 50000, true);
         settings("B", 0, 50000, true);
     }
@@ -331,29 +332,35 @@ final class Notebook implements AutoCloseable {
                 .orElseGet(List::of);
     }
 
-    /** 예전 방식의 시작. 계산할 회원의 설정을 한꺼번에 읽어 둔다. */
-    int readMembersTogether() {
-        TransactionTemplate transaction = new TransactionTemplate(members.getBean(PlatformTransactionManager.class));
-        readTogether = transaction.execute(status -> members.getBean(QuoteRequestOutboxRepository.class).pending()
-                .stream()
-                .flatMap(request -> members.getBean(MemberRepository.class).findForPendingQuote(request.key()).stream())
-                .toList());
-        return readTogether.size();
+    /** AS-IS. 회원 전체의 설정을 먼저 읽는다. */
+    int readTogether() {
+        return together.read();
     }
 
-    /** 예전 방식의 끝. 읽어 둔 설정으로 계산한다. 비교하려고 계산만 하고 저장하지 않는다. */
+    /** AS-IS. 먼저 읽어 둔 설정으로 계산한다. */
     List<Evaluation> evaluateTogether() {
-        PurchaseOffer offer = currentOffer.orElseThrow(() -> new IllegalStateException("구매가를 먼저 수집하세요."));
-        return readTogether.stream().map(pending -> evaluateWithReadSettings(pending, offer)).toList();
+        return together.evaluate(requireOffer());
     }
 
-    private Evaluation evaluateWithReadSettings(PendingQuote pending, PurchaseOffer offer) {
-        QuoteRequest.Basis basis = pending.request().pricedAt(offer);
-        return Evaluation.builder()
-                .request(pending.request())
-                .notification(members.getBean(NotificationDomainService.class)
-                        .evaluate(basis, basis.calculate(), pending.current()).notification())
-                .build();
+    /** AS-IS. 회원 전체를 한 트랜잭션에 저장하다가 B에서 실패한다. */
+    List<MemberProgress> failTogetherForB() {
+        return failReservationForB(() -> together.save(requireOffer()));
+    }
+
+    /** AS-IS. 보낼 알림을 저장하지 않고 정한 횟수만큼 전송한다. */
+    List<List<Key>> deliverUnsaved(int attempts) {
+        UnsavedDelivery delivery = new UnsavedDelivery(new SimulatedDeliveryPublisher(
+                new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8), true));
+        delivery.calculated(members.getBean(DeliveryOutboxRepository.class).pending());
+        return IntStream.range(0, attempts).mapToObj(attempt -> delivery.send()).toList();
+    }
+
+    OverwrittenPrices overwrittenPrices() {
+        return overwrittenPrices;
+    }
+
+    private PurchaseOffer requireOffer() {
+        return currentOffer.orElseThrow(() -> new IllegalStateException("구매가를 먼저 수집하세요."));
     }
 
     record MemberProgress(
@@ -375,11 +382,15 @@ final class Notebook implements AutoCloseable {
     }
 
     List<MemberProgress> failReservationForB() {
+        return failReservationForB(this::evaluate);
+    }
+
+    private List<MemberProgress> failReservationForB(Runnable evaluation) {
         JdbcTemplate sql = new JdbcTemplate(members.getBean(DataSource.class));
         // 시연용 H2에서 이번 평가의 B 전달 예약만 거절한다.
         sql.execute("alter table delivery_outbox add constraint demo_stop_b check (member_id <> 'B') nocheck");
         try {
-            evaluate();
+            evaluation.run();
         } catch (DataIntegrityViolationException failure) {
             if (!failure.getMostSpecificCause().toString().contains("DEMO_STOP_B")) throw failure;
             return progress();

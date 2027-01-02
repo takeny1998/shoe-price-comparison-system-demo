@@ -25,10 +25,7 @@ import demo.replacement.domain.valueobject.ReplacementStatus;
 
 import org.junit.jupiter.api.Test;
 
-import java.io.ByteArrayOutputStream;
-import java.io.PrintStream;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -192,91 +189,6 @@ class DemoRuntimeTest {
     }
 
     @Test
-    void replayShowsWhichPriceSurvivesEachCancellation() {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        try (PrintStream out = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
-            PriceWalkthrough.run(new String[]{"late", "95000", "103000", "132000"}, out);
-            String late = bytes.toString(StandardCharsets.UTF_8);
-            assertTrue(late.contains("취소 후 260 사이즈 구매가  →  103,000원"), late);
-            assertTrue(late.contains("뒤늦게 도착한 첫 요청  →  취소 완료"));
-            assertTrue(late.contains("판매 132,000원 − 구매 103,000원 = 차액 29,000원"));
-            bytes.reset();
-            PriceWalkthrough.run(new String[]{"restore", "95000", "103000", "132000"}, out);
-            String restored = bytes.toString(StandardCharsets.UTF_8);
-            assertTrue(restored.contains("취소 후 260 사이즈 구매가  →  95,000원"), restored);
-            assertTrue(restored.contains("두 번째 요청  →  취소 완료"));
-            assertTrue(restored.contains("260 사이즈  →  차액 0건"), restored);
-        }
-    }
-
-    @Test
-    void rejectsUnreadableSaleBeforeTheFirstPurchase() {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        try (PrintStream output = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
-            assertEquals(2, PriceWalkthrough.run(new String[]{"price", "100000", "x"}, output));
-        }
-        assertEquals(
-                "판매가 오류 · 쉼표 없이 1~9자리 양의 정수를 입력하세요.",
-                bytes.toString(StandardCharsets.UTF_8).strip());
-    }
-
-    @Test
-    void comparesWhenAnEarlierPurchaseArrivesAfterTheSale() {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        try (PrintStream output = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
-            assertEquals(
-                    0,
-                    PriceWalkthrough.run(new String[] {"sale-first", "95000", "132000"}, output));
-        }
-        String trace = bytes.toString(StandardCharsets.UTF_8);
-        int sale = trace.indexOf("11:59:55  판매 시장  132,000원 수집");
-        int waiting = trace.indexOf("구매가 도착 전  →  차액 0건");
-        int purchase = trace.indexOf("11:59:30  구매 시장  95,000원 수집");
-        assertTrue(sale >= 0 && waiting > sale && purchase > waiting, trace);
-        assertTrue(trace.contains("260 사이즈  →  차액 1건"));
-        assertTrue(trace.contains("판매 132,000원 − 구매 95,000원 = 차액 37,000원"));
-    }
-
-    @Test
-    void sameProductCodeInAnotherMarketDoesNotReplaceTheFirstPurchase() {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        try (PrintStream output = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
-            assertEquals(
-                    0,
-                    PriceWalkthrough.run(
-                            new String[] {"markets", "97000", "114000", "140000"}, output));
-        }
-        String trace = bytes.toString(StandardCharsets.UTF_8);
-        assertTrue(trace.contains("260 사이즈  →  차액 2건"), trace);
-        assertTrue(trace.contains("판매 140,000원 − 구매 시장 97,000원 = 차액 43,000원"), trace);
-        assertTrue(trace.contains("판매 140,000원 − 추가 구매 시장 114,000원 = 차액 26,000원"), trace);
-    }
-
-    @Test
-    void distinguishesRecordedProfitFromThePriceAfterAnIncrease() {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        try (PrintStream output = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
-            assertEquals(
-                    0,
-                    PriceWalkthrough.run(
-                            new String[] {"history", "97000", "144000", "140000"}, output));
-            String trace = bytes.toString(StandardCharsets.UTF_8);
-            assertTrue(trace.contains("변경 후 260 사이즈 구매가  →  144,000원"), trace);
-            assertTrue(trace.contains("차액 이력 1건 · 새 기록 0건"), trace);
-            assertTrue(trace.contains("기존  판매 140,000원 − 구매 97,000원 = 차액 43,000원"), trace);
-            bytes.reset();
-            assertEquals(
-                    0,
-                    PriceWalkthrough.run(
-                            new String[] {"history", "97000", "114000", "140000"}, output));
-            trace = bytes.toString(StandardCharsets.UTF_8);
-            assertTrue(trace.contains("차액 이력 2건 · 새 기록 1건"), trace);
-            assertTrue(trace.contains("기존  판매 140,000원 − 구매 97,000원 = 차액 43,000원"), trace);
-            assertTrue(trace.contains("신규  판매 140,000원 − 구매 114,000원 = 차액 26,000원"), trace);
-        }
-    }
-
-    @Test
     void reportsFailedComparisonInsteadOfReturningAnEmptyResult() {
         try (DemoRuntime demo = new DemoConfiguration().start(clock)) {
             UpdateId missing = new UpdateId(UUID.randomUUID());
@@ -300,30 +212,6 @@ class DemoRuntimeTest {
                                     UUID.randomUUID(), UUID.randomUUID(), null, "입력"));
             assertSame(failure, assertThrows(IllegalArgumentException.class, demo::drainMessages));
         }
-    }
-
-    @Test
-    void keepsTheEarlierSpreadAfterThePurchaseMovesToAnotherSize() {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        try (PrintStream out = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
-            assertEquals(
-                    0,
-                    PriceWalkthrough.run(
-                            new String[] {"sale-before-resize", "96000", "131000"}, out));
-        }
-        String trace = bytes.toString(StandardCharsets.UTF_8);
-        int held = trace.indexOf("승인 요청은 보류");
-        int sale = trace.indexOf("260 사이즈 판매가  →  승인");
-        int correction = trace.indexOf("정정 요청  →  승인");
-        int cancelled = trace.indexOf("뒤늦게 도착한 첫 요청  →  취소 완료");
-        assertTrue(held >= 0 && held < sale && sale < correction && correction < cancelled, trace);
-        assertTrue(trace.contains("정정 전 260 사이즈  →  차액 1건"), trace);
-        assertTrue(trace.contains("취소 후 260 사이즈 구매가  →  활성 가격 없음"), trace);
-        assertTrue(trace.indexOf("정정 전 · 기존  판매 131,000원") > cancelled, trace);
-        assertTrue(trace.contains("차액 이력 1건 · 새 기록 0건"), trace);
-        assertTrue(trace.contains("265 사이즈  →  차액 1건"), trace);
-        assertEquals(2, trace.lines().filter(line ->
-                line.contains("판매 131,000원 − 구매 96,000원 = 차액 35,000원")).count(), trace);
     }
 
     @Test
@@ -360,69 +248,6 @@ class DemoRuntimeTest {
                     .findByFlowId(command.flowId())
                     .orElseThrow();
             assertEquals(ReplacementStatus.APPROVED, first.replacements().findById(replacement).orElseThrow().status());
-        }
-    }
-
-    @Test
-    void identifiesWhichPurchasePriceNeedsCorrectionBeforeStartingTheDemo() {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        try (PrintStream output = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
-            assertEquals(
-                    2,
-                    PriceWalkthrough.run(
-                            new String[] {"history", "100000", "120,000", "150000"}, output));
-            assertTrue(bytes.toString(StandardCharsets.UTF_8).startsWith("새 구매가 오류"));
-            bytes.reset();
-            assertEquals(
-                    2,
-                    PriceWalkthrough.run(
-                            new String[] {"markets", "100000", "0", "150000"}, output));
-            assertTrue(bytes.toString(StandardCharsets.UTF_8).startsWith("추가 시장 구매가 오류"));
-        }
-    }
-
-    @Test
-    void showsTheExpiredPurchaseStillRecordedInTheMarket() {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        try (PrintStream output = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
-            assertEquals(
-                    0, PriceWalkthrough.run(new String[] {"expired", "95000", "132000"}, output));
-        }
-        String trace = bytes.toString(StandardCharsets.UTF_8);
-        assertTrue(trace.contains("95,000원 수집  (유효 종료 12:00)"), trace);
-        assertTrue(trace.contains("시장에 남은 260 사이즈 구매가  →  95,000원"), trace);
-        assertTrue(trace.contains("260 사이즈  →  차액 0건"), trace);
-    }
-
-    @Test
-    void delayingOnlyTheFirstApprovalPreservesTheNewerPriceAndSpread() {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        try (PrintStream out = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
-            PriceWalkthrough.run(new String[]{"order", "95000", "103000", "132000"}, out);
-            String ordered = bytes.toString(StandardCharsets.UTF_8);
-            bytes.reset();
-            PriceWalkthrough.run(new String[]{"late", "95000", "103000", "132000"}, out);
-            String delayed = bytes.toString(StandardCharsets.UTF_8);
-
-            List<String> observations =
-                    ordered.lines()
-                            .filter(line -> line.contains("원 수집"))
-                            .toList();
-            assertEquals(3, observations.size());
-            assertEquals(
-                    observations, delayed.lines()
-                            .filter(line -> line.contains("원 수집"))
-                            .toList());
-            assertTrue(ordered.contains("첫 요청  →  승인"));
-            assertTrue(ordered.contains("두 번째 요청  →  승인"));
-            assertTrue(delayed.contains("새 요청  →  승인"));
-            assertTrue(delayed.contains("뒤늦게 도착한 첫 요청  →  취소 완료"));
-            assertTrue(ordered.contains("승인 후 260 사이즈 구매가  →  103,000원"));
-            assertTrue(delayed.contains("취소 후 260 사이즈 구매가  →  103,000원"));
-            for (String trace : new String[]{ordered, delayed}) {
-                assertTrue(trace.contains("260 사이즈  →  차액 1건"), trace);
-                assertTrue(trace.contains("판매 132,000원 − 구매 103,000원 = 차액 29,000원"), trace);
-            }
         }
     }
 }

@@ -175,7 +175,7 @@ uv run --python 3.12 --with-requirements notebooks/requirements.txt jupyter lab 
 지금 구매가 120,000원
 ```
 
-JDK만 있으면 터미널에서 `java Demo.java`로 같은 상황을 볼 수 있습니다. 상황마다의 코드와 테스트는 [시연](docs/demo.md)에 있습니다.
+상황마다의 코드와 테스트는 [시연](docs/demo.md)에 있습니다.
 
 ## 만든 과정
 

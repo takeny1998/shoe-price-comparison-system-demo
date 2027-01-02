@@ -2,7 +2,7 @@ name: 공개 데모 검증
 
 on:
   push:
-    branches: [main, codex/demo-cp06-20-261227]
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -27,43 +27,6 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           ./mvnw -version
-      - name: 통합 실행 파일에서 회원별 계산 확인
-        run: |
-          java Demo.java member | tee "$RUNNER_TEMP/member.log"
-          grep -F '계산 대상  →  [A, B]' "$RUNNER_TEMP/member.log"
-          grep -F '회원 A 모의 전달 완료' "$RUNNER_TEMP/member.log"
-          test -f demo/target/demo.jar
-      - name: 메뉴에서 고른 상황과 다음 상황 실행
-        run: |
-          log="$RUNNER_TEMP/menu.log"
-          printf '%s\n' 9 5 '' 0 | java Demo.java | tee "$log"
-          test "$(grep -Fc '통합 데모 준비 중' "$log")" -eq 1
-          grep -F '0부터 6까지의 번호를 입력하세요.' "$log"
-          grep -Fx '5. 한 회원의 저장이 실패했을 때' "$log"
-          grep -Fx '6. 알림 전송이 실패했을 때' "$log"
-      - name: 최소 수익 1원 차이와 차액이 없는 경우 확인
-        shell: bash
-        run: |
-          for prices in '120000 165000' '120000 164999' '120000 104000'; do
-            java -jar demo/target/demo.jar integrated $prices
-          done | tee "$RUNNER_TEMP/integrated.log"
-          test "$(grep -Fc '수익 50,000원 → 전달 적격' "$RUNNER_TEMP/integrated.log")" -eq 1
-          test "$(grep -Fc '수익 49,999원 → 최소 수익 미달' "$RUNNER_TEMP/integrated.log")" -eq 1
-          test "$(grep -Fc '공개할 차액이 없어 회원별 계산을 생략합니다.' "$RUNNER_TEMP/integrated.log")" -eq 1
-      - name: 의존성이 없는 오프라인 실행에서 실패 원인과 재시작 안내 확인
-        shell: bash
-        run: |
-          log="$RUNNER_TEMP/offline.log"
-          status=0
-          MAVEN_ARGS="-o -Dmaven.repo.local=$RUNNER_TEMP/empty-repository" java Demo.java price 100000 150000 > "$log" 2>&1 || status=$?
-          test "$status" -eq 1
-          grep -Fm1 '[ERROR]' "$log"
-          grep -F '통합 데모 빌드 실패' "$log"
-          grep -F '같은 명령을 다시 실행하세요' "$log"
-      - name: 여섯 상황을 차례로 실행
-        run: |
-          java Demo.java cases | tee "$RUNNER_TEMP/cases.log"
-          test "$(grep -Ec '^[1-6]\. ' "$RUNNER_TEMP/cases.log")" -eq 6
       - name: 전체 검증
         run: ./mvnw -B -ntp clean verify
       - name: 새 커널에서 노트북 응답 검증

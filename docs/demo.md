@@ -12,13 +12,6 @@ uv run --python 3.12 --with-requirements notebooks/requirements.txt jupyter lab 
 
 첫 셀이 데모를 빌드하고 서비스를 띄웁니다. 셀마다 나오는 요청과 응답을 펼치면 서비스가 실제로 돌려준 값이 보입니다.
 
-JDK만 있으면 터미널에서도 같은 여섯 상황을 볼 수 있습니다.
-
-```sh
-java Demo.java         # 번호를 골라 하나씩
-java Demo.java cases   # 여섯 상황을 차례로
-```
-
 ## 업무 상황
 
 회원 A는 할인을 받을 수 있고 B는 받을 수 없습니다. 최소 수익은 둘이 같아, 결과가 다르면 할인 때문입니다.
@@ -50,16 +43,4 @@ java Demo.java cases   # 여섯 상황을 차례로
 | 5 | B의 실패로 A의 알림까지 사라지고, 두 명을 모두 다시 계산합니다. | 회원별 알림: [NotificationApplicationService](../notification-service/notification-domain/notification-application-service/src/main/java/demo/notification/application/NotificationApplicationService.java)의 `evaluateCurrent` |
 | 6 | 실패를 남기지 않으면 A는 알림을 받지 못하고, 모두 다시 보내면 B는 같은 알림을 두 번 받습니다. | 회원별 알림: [DeliveryOutboxScheduler](../notification-service/notification-domain/notification-application-service/src/main/java/demo/notification/application/outbox/scheduler/DeliveryOutboxScheduler.java)의 `deliverPending` |
 
-확인하는 테스트의 이름은 실행 결과의 마지막 줄에 나옵니다. 모두 [NotebookTest](../demo/src/test/java/demo/NotebookTest.java)에 있습니다.
-
-## 값을 바꿔 실행하기
-
-메뉴 없이 값을 직접 넣을 수도 있습니다. 금액은 원 단위입니다.
-
-| 명령 | 확인하는 것 |
-|---|---|
-| `java Demo.java integrated 120000 164999` | 구매 기준가와 판매가를 넣고 회원별 알림까지 봅니다. 판매가가 1원만 높으면 A의 최소 수익을 채웁니다 |
-| `java Demo.java late 100000 120000 150000` | 첫 구매가의 확인이 늦어지는 사이 새 구매가가 먼저 반영됩니다 |
-| `java Demo.java restore 100000 120000 150000` | 새 구매가를 취소하고 첫 구매가로 되돌립니다 |
-| `java Demo.java markets 100000 120000 150000` | 구매시장 두 곳의 가격을 서로 덮어쓰지 않습니다 |
-| `java Demo.java member 5000 50000 0 1` | A의 할인, B의 최소 수익, C의 구독 여부, A의 상황(1은 첫 전송 실패)을 넣습니다 |
+확인하는 테스트의 이름은 노트북의 상황마다 적혀 있습니다. 모두 [NotebookTest](../demo/src/test/java/demo/NotebookTest.java)에 있습니다.

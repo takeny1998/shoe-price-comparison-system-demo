@@ -4,10 +4,10 @@ import demo.Notebook.MemberProgress;
 import demo.Notebook.PriceChange;
 import demo.Notebook.Spread;
 import demo.common.domain.valueobject.TradeType;
-import demo.personal.application.ports.input.PendingQuotes.Evaluation;
-import demo.personal.domain.PurchaseOffer;
-import demo.personal.domain.Quote;
-import demo.personal.domain.QuoteRequest;
+import demo.notification.application.ports.input.service.PendingQuotes.Evaluation;
+import demo.notification.domain.entity.QuoteRequest;
+import demo.notification.domain.valueobject.PurchaseOffer;
+import demo.notification.domain.valueobject.Quote;
 
 import org.jspecify.annotations.Nullable;
 

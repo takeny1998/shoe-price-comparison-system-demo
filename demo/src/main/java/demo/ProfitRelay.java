@@ -2,9 +2,9 @@ package demo;
 
 import demo.market.application.ports.input.ProfitPublication;
 import demo.market.application.ports.input.ProfitPublication.Candidate;
-import demo.personal.application.ports.input.QuoteRequestHandler;
-import demo.personal.application.ports.input.QuoteRequestHandler.MarketPrices;
-import demo.personal.application.ports.input.QuoteRequestHandler.Submission;
+import demo.notification.application.ports.input.service.QuoteRequestHandler;
+import demo.notification.application.ports.input.service.QuoteRequestHandler.MarketPrices;
+import demo.notification.application.ports.input.service.QuoteRequestHandler.Submission;
 
 import java.util.ArrayList;
 import java.util.List;

@@ -1,9 +1,9 @@
 package demo;
 
 import demo.common.domain.valueobject.TradeType;
-import demo.personal.application.ports.input.PendingQuotes.Evaluation;
-import demo.personal.application.ports.input.QuoteRequestHandler.Submission;
-import demo.personal.domain.PurchaseOffer;
+import demo.notification.application.ports.input.service.PendingQuotes.Evaluation;
+import demo.notification.application.ports.input.service.QuoteRequestHandler.Submission;
+import demo.notification.domain.valueobject.PurchaseOffer;
 
 import java.io.PrintStream;
 import java.util.List;
@@ -51,7 +51,7 @@ final class IntegratedWalkthrough {
 
     private static void evaluateAndDeliver(Notebook session, PrintStream out) {
         for (Evaluation resultForMember : session.evaluate()) {
-            demo.personal.demo.DemoApplication.printEvaluation(out, resultForMember, true, "요청 시 할인 한도");
+            demo.notification.demo.DemoApplication.printEvaluation(out, resultForMember, true, "요청 시 할인 한도");
         }
         Notebook.Delivery delivery = session.deliver();
         delivery.attempts().forEach(out::println);

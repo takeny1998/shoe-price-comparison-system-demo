@@ -124,8 +124,8 @@ flowchart LR
 
 | 판단 | 코드 | 테스트 |
 |---|---|---|
-| 할인 고르기 | [PurchaseOffer](notification-domain/notification-domain-core/src/main/java/demo/personal/domain/PurchaseOffer.java)의 `screeningPriceWon`, `bestDiscountWithin` | [NotebookTest](../demo/src/test/java/demo/NotebookTest.java)의 `INV_11_최대_할인이_같아도_A가_쓸_수_있는_할인이_없으면_알리지_않는다` |
-| 알릴지 판단 | [Member](notification-domain/notification-domain-core/src/main/java/demo/personal/domain/Member.java)의 `decideNotification` | [NotificationDomainServiceTest](notification-domain/notification-domain-core/src/test/java/demo/personal/domain/NotificationDomainServiceTest.java) |
-| 회원 한 명씩 저장 | [NotificationApplicationService](notification-domain/notification-application-service/src/main/java/demo/personal/application/NotificationApplicationService.java)의 `evaluateCurrent` | [NotificationConfigurationTest](notification-container/src/test/java/demo/personal/container/NotificationConfigurationTest.java)의 `rollsBackOnlyTheMemberWhoseDeliveryCannotBeStored` |
+| 할인 고르기 | [PurchaseOffer](notification-domain/notification-domain-core/src/main/java/demo/notification/domain/valueobject/PurchaseOffer.java)의 `screeningPriceWon`, `bestDiscountWithin` | [NotebookTest](../demo/src/test/java/demo/NotebookTest.java)의 `INV_11_최대_할인이_같아도_A가_쓸_수_있는_할인이_없으면_알리지_않는다` |
+| 알릴지 판단 | [Member](notification-domain/notification-domain-core/src/main/java/demo/notification/domain/entity/Member.java)의 `decideNotification` | [NotificationDomainServiceTest](notification-domain/notification-domain-core/src/test/java/demo/notification/domain/NotificationDomainServiceTest.java) |
+| 회원 한 명씩 저장 | [NotificationApplicationService](notification-domain/notification-application-service/src/main/java/demo/notification/application/NotificationApplicationService.java)의 `evaluateCurrent` | [NotificationConfigurationTest](notification-container/src/test/java/demo/notification/container/NotificationConfigurationTest.java)의 `rollsBackOnlyTheMemberWhoseDeliveryCannotBeStored` |
 
 [시연 노트북](../demo.ipynb)의 4번부터 6번에서 볼 수 있습니다.

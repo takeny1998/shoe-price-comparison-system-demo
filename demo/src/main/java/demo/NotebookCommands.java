@@ -1,12 +1,12 @@
 package demo;
 
+import demo.collection.domain.exception.CollectionDomainException;
+import demo.common.domain.valueobject.TradeType;
+import demo.notification.domain.valueobject.PurchaseOffer;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-
-import demo.collection.domain.exception.CollectionDomainException;
-import demo.common.domain.valueobject.TradeType;
-import demo.personal.domain.PurchaseOffer;
 
 import java.io.BufferedReader;
 import java.io.IOException;

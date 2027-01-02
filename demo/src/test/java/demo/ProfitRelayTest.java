@@ -4,9 +4,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import demo.market.application.ports.input.ProfitPublication;
 import demo.market.domain.valueobject.ProfitId;
-import demo.personal.application.ports.input.*;
-import demo.personal.application.ports.input.QuoteRequestHandler.Submission;
-import demo.personal.container.NotificationConfiguration;
+import demo.notification.application.ports.input.service.*;
+import demo.notification.application.ports.input.service.QuoteRequestHandler.Submission;
+import demo.notification.container.NotificationConfiguration;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;

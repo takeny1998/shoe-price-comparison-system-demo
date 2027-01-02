@@ -89,7 +89,7 @@ final class Notebook implements AutoCloseable {
         try {
             members =
                     NotificationConfiguration.start(
-                            new PrintStream(log, true, StandardCharsets.UTF_8), failFirstDelivery);
+                            new PrintStream(log, true, StandardCharsets.UTF_8), failFirstDelivery, market.bus());
         } catch (RuntimeException | Error failure) {
             market.close();
             throw failure;

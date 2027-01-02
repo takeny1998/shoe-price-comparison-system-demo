@@ -1,9 +1,12 @@
 package demo.notification.container;
 
+import demo.common.messaging.MarketMessages;
+import demo.common.messaging.MessageBus;
 import demo.notification.application.MemberApplicationService;
 import demo.notification.application.NotificationApplicationService;
 import demo.notification.application.outbox.scheduler.DeliveryOutboxScheduler;
 import demo.notification.application.outbox.scheduler.QuoteRequestScheduler;
+import demo.notification.application.ports.input.service.QuoteRequestHandler;
 import demo.notification.application.ports.output.message.publisher.DeliveryPublisher;
 import demo.notification.dataaccess.adapter.JdbcDeliveryOutbox;
 import demo.notification.dataaccess.adapter.JdbcMemberRepository;
@@ -12,6 +15,8 @@ import demo.notification.dataaccess.adapter.JdbcOpportunityRepository;
 import demo.notification.dataaccess.adapter.JdbcQuoteRequestOutbox;
 import demo.notification.domain.NotificationDomainService;
 import demo.notification.domain.NotificationDomainServiceImpl;
+import demo.notification.messaging.listener.memory.ProfitFoundMemoryListener;
+import demo.notification.messaging.mapper.NotificationMessagingDataMapper;
 import demo.notification.messaging.publisher.SimulatedDeliveryPublisher;
 
 import jakarta.validation.Validation;
@@ -20,6 +25,7 @@ import jakarta.validation.ValidatorFactory;
 
 import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -52,10 +58,12 @@ import javax.sql.DataSource;
     DeliveryOutboxScheduler.class
 })
 public class NotificationConfiguration {
-    public static AnnotationConfigApplicationContext start(PrintStream output, boolean failFirstDeliveryToA) {
+    public static AnnotationConfigApplicationContext start(
+            PrintStream output, boolean failFirstDeliveryToA, MessageBus bus) {
         AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
         context.registerBean(DeliveryPublisher.class,
                 () -> new SimulatedDeliveryPublisher(output, failFirstDeliveryToA));
+        context.registerBean(MessageBus.class, () -> bus);
         context.register(NotificationConfiguration.class);
         context.refresh();
         return context;
@@ -64,6 +72,22 @@ public class NotificationConfiguration {
     @Bean
     NotificationDomainService notificationDomainService() {
         return new NotificationDomainServiceImpl(Clock.systemUTC());
+    }
+
+    @Bean
+    NotificationMessagingDataMapper notificationMessagingDataMapper() {
+        return new NotificationMessagingDataMapper();
+    }
+
+    @Bean
+    ProfitFoundMemoryListener notificationProfitFoundListener(
+            QuoteRequestHandler requests, NotificationMessagingDataMapper mapper) {
+        return new ProfitFoundMemoryListener(requests, mapper);
+    }
+
+    @Bean
+    SmartInitializingSingleton notificationSubscriptions(MessageBus bus, ProfitFoundMemoryListener listener) {
+        return () -> bus.subscribe(MarketMessages.ProfitFound.class, listener::receive);
     }
 
     @Bean

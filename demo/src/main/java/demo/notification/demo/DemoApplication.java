@@ -1,5 +1,6 @@
 package demo.notification.demo;
 
+import demo.common.messaging.MemoryMessageBus;
 import demo.notification.application.ports.input.service.MemberSettings;
 import demo.notification.application.ports.input.service.MemberSettings.Change;
 import demo.notification.application.ports.input.service.PendingDeliveries;
@@ -129,7 +130,7 @@ public final class DemoApplication {
                                 .build());
         try (AnnotationConfigApplicationContext context =
                 NotificationConfiguration.start(
-                        output, scenario == Scenario.FIRST_DELIVERY_FAILS)) {
+                        output, scenario == Scenario.FIRST_DELIVERY_FAILS, new MemoryMessageBus())) {
             MemberSettings settings = context.getBean(MemberSettings.class);
             for (Change member : members) {
                 settings.update(member);

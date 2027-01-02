@@ -2,6 +2,7 @@ package demo;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import demo.common.messaging.MemoryMessageBus;
 import demo.market.application.ports.input.ProfitPublication;
 import demo.market.domain.valueobject.ProfitId;
 import demo.notification.application.ports.input.service.*;
@@ -19,7 +20,7 @@ class ProfitRelayTest {
     @Test
     void INV_13_접수_직후_완료_표시가_실패해도_동일한_회원에게_한_번만_계산한다() {
         try (AnnotationConfigApplicationContext context =
-                NotificationConfiguration.start(System.out, false)) {
+                NotificationConfiguration.start(System.out, false, new MemoryMessageBus())) {
             context.getBean(MemberSettings.class)
                     .update(
                             MemberSettings.Change.builder()

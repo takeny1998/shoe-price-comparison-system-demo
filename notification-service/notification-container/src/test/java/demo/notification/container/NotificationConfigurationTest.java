@@ -3,6 +3,10 @@ package demo.notification.container;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import demo.common.messaging.MarketMessages.ProfitFound;
+import demo.common.messaging.MemoryMessageBus;
+import demo.common.messaging.MessageBus;
+import demo.common.messaging.MessageEnvelope;
 import demo.notification.application.ports.input.service.MemberSettings;
 import demo.notification.application.ports.input.service.MemberSettings.Change;
 import demo.notification.application.ports.input.service.NotificationHandler;
@@ -33,7 +37,9 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
 
 class NotificationConfigurationTest {
     private final AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
@@ -58,6 +64,7 @@ class NotificationConfigurationTest {
                     .minimumProfitWon(50)
                     .deliveryAvailable(true)
                     .build();
+    private final MemoryMessageBus bus = new MemoryMessageBus();
     private MemberSettings settings;
     private QuoteRequestHandler requests;
     private NotificationHandler responses;
@@ -68,6 +75,7 @@ class NotificationConfigurationTest {
     @BeforeEach
     void start() {
         context.registerBean(DeliveryPublisher.class, () -> channel);
+        context.registerBean(MessageBus.class, () -> bus);
         context.register(NotificationConfiguration.class);
         context.refresh();
         settings = context.getBean(MemberSettings.class);
@@ -527,5 +535,44 @@ class NotificationConfigurationTest {
         assertEquals(result, context.getBean(NotificationRepository.class).find(request.key()).orElseThrow());
         assertTrue(deliveries.deliverPending().isEmpty());
         verifyNoInteractions(channel);
+    }
+
+    @Test
+    void INV_13_남는_상품을_알리는_메시지가_다시_와도_회원마다_한_번만_계산한다() {
+        settings.update(a);
+        settings.update(b);
+        MessageEnvelope<ProfitFound> message = profitFound(UUID.randomUUID(), 100, 150);
+        sql.execute("alter table quote_request add constraint stop_b check (member_id <> 'B')");
+        bus.dispatch(message);
+        assertEquals(1, bus.failed().size());
+        assertEquals(1, sql.queryForObject("select count(*) from quote_request", Integer.class));
+        sql.execute("alter table quote_request drop constraint stop_b");
+
+        bus.dispatch(bus.failed().getFirst().message());
+        bus.dispatch(message);
+        assertEquals(1, bus.failed().size());
+        List<Evaluation> evaluations = quotes.processPending();
+        assertEquals(List.of("A", "B"), evaluations.stream().map(row -> row.request().memberId()).toList());
+
+        bus.dispatch(message);
+        assertTrue(quotes.processPending().isEmpty());
+    }
+
+    @Test
+    void INV_9_같은_번호에_다른_가격이_오면_접수하지_않고_실패로_남긴다() {
+        settings.update(a);
+        UUID profitId = UUID.randomUUID();
+        bus.dispatch(profitFound(profitId, 100, 150));
+        bus.dispatch(profitFound(profitId, 90, 150));
+        assertInstanceOf(NotificationDomainException.class, bus.failed().getFirst().cause());
+        assertEquals(100, quotes.processPending().getFirst().request().opportunity().buyingWon());
+    }
+
+    private static MessageEnvelope<ProfitFound> profitFound(UUID profitId, long buyingWon, long sellingWon) {
+        return new MessageEnvelope<>(UUID.randomUUID(), UUID.randomUUID(), null, ProfitFound.builder()
+                .profitId(profitId)
+                .buyingPrice(BigDecimal.valueOf(buyingWon))
+                .sellingPrice(BigDecimal.valueOf(sellingWon))
+                .build());
     }
 }

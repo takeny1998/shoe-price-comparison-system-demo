@@ -1,12 +1,13 @@
-package demo.notification.dataaccess;
+package demo.notification.container;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import demo.notification.dataaccess.adapter.JdbcDeliveryOutbox;
-import demo.notification.dataaccess.adapter.JdbcMemberRepository;
-import demo.notification.dataaccess.adapter.JdbcNotificationRepository;
-import demo.notification.dataaccess.adapter.JdbcOpportunityRepository;
-import demo.notification.dataaccess.adapter.JdbcQuoteRequestOutbox;
+import demo.common.messaging.MemoryMessageBus;
+import demo.notification.application.ports.output.repository.DeliveryOutbox;
+import demo.notification.application.ports.output.repository.MemberRepository;
+import demo.notification.application.ports.output.repository.NotificationRepository;
+import demo.notification.application.ports.output.repository.OpportunityRepository;
+import demo.notification.application.ports.output.repository.QuoteRequestOutbox;
 import demo.notification.domain.entity.Member;
 import demo.notification.domain.entity.Notification;
 import demo.notification.domain.entity.Opportunity;
@@ -17,34 +18,31 @@ import demo.notification.domain.valueobject.Quote;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.embedded.EmbeddedDatabase;
-import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseBuilder;
-import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseType;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.time.Instant;
 import java.util.List;
 
 class NotificationStorageTest {
-    private final EmbeddedDatabase database =
-            new EmbeddedDatabaseBuilder().generateUniqueName(true).setType(EmbeddedDatabaseType.H2)
-                    .addScript("classpath:notification.sql").build();
-    private final JdbcTemplate sql = new JdbcTemplate(database);
+    private final AnnotationConfigApplicationContext context =
+            NotificationConfiguration.start(System.out, false, new MemoryMessageBus());
+    private final MemberRepository members = context.getBean(MemberRepository.class);
+    private final OpportunityRepository opportunities = context.getBean(OpportunityRepository.class);
+    private final QuoteRequestOutbox requests = context.getBean(QuoteRequestOutbox.class);
+    private final NotificationRepository notifications = context.getBean(NotificationRepository.class);
+    private final DeliveryOutbox deliveries = context.getBean(DeliveryOutbox.class);
 
     @AfterEach
     void close() {
-        database.shutdown();
+        context.close();
     }
 
     @Test
     void restoresRejectionAndOriginalDiscountAfterSettingsChange() {
         Opportunity opportunity =
                 Opportunity.builder().id("기회").buyingWon(111).sellingWon(177).build();
-        JdbcMemberRepository members = new JdbcMemberRepository(sql);
-        JdbcQuoteRequestOutbox requests = new JdbcQuoteRequestOutbox(sql);
-        JdbcNotificationRepository notifications = new JdbcNotificationRepository(sql);
-        new JdbcOpportunityRepository(sql).save(opportunity);
+        opportunities.save(opportunity);
         members.save(
                 Member.builder()
                         .id("A")
@@ -84,16 +82,11 @@ class NotificationStorageTest {
         assertEquals(notification, notifications.find(request.key()).orElseThrow());
         requests.complete(request.key());
         assertTrue(requests.pending().isEmpty());
-        assertThrows(DuplicateKeyException.class, () -> requests.enqueue(request));
+        assertThrows(DataIntegrityViolationException.class, () -> requests.enqueue(request));
     }
 
     @Test
     void completesOnlyTheSelectedMemberAndOpportunityAndKeepsRequestOrder() {
-        JdbcOpportunityRepository opportunities = new JdbcOpportunityRepository(sql);
-        JdbcMemberRepository members = new JdbcMemberRepository(sql);
-        JdbcQuoteRequestOutbox requests = new JdbcQuoteRequestOutbox(sql);
-        JdbcNotificationRepository notifications = new JdbcNotificationRepository(sql);
-        JdbcDeliveryOutbox deliveries = new JdbcDeliveryOutbox(sql);
         Opportunity first = Opportunity.builder().id("첫째").buyingWon(111).sellingWon(177).build();
         Opportunity next = Opportunity.builder().id("다음").buyingWon(131).sellingWon(198).build();
         opportunities.save(first);
@@ -150,10 +143,8 @@ class NotificationStorageTest {
 
     @Test
     void INV_10_재구독하면_새_기회에만_바뀐_할인을_사용한다() {
-        JdbcMemberRepository members = new JdbcMemberRepository(sql);
-        JdbcQuoteRequestOutbox requests = new JdbcQuoteRequestOutbox(sql);
         Opportunity first = Opportunity.builder().id("첫째").buyingWon(100).sellingWon(150).build();
-        new JdbcOpportunityRepository(sql).save(first);
+        opportunities.save(first);
         members.save(Member.builder().id("A").subscribed(true).discountWon(5)
                 .minimumProfitWon(50).deliveryAvailable(true).build());
         QuoteRequest original = QuoteRequest.builder().opportunity(first).memberId("A").discountWon(5).build();
@@ -167,5 +158,50 @@ class NotificationStorageTest {
         assertTrue(members.findUnrequestedSubscribers("첫째").isEmpty());
         assertEquals(20, members.findUnrequestedSubscribers("둘째").getFirst().discountWon());
         assertEquals(List.of(original), requests.pending());
+    }
+
+    @Test
+    void INV_12_같은_요청이나_판단을_다시_저장하면_덮어쓰지_않고_실패한다() {
+        Opportunity opportunity = Opportunity.builder().id("기회").buyingWon(100).sellingWon(150).build();
+        opportunities.save(opportunity);
+        members.save(Member.builder().id("A").subscribed(true).discountWon(5)
+                .minimumProfitWon(50).deliveryAvailable(true).build());
+        QuoteRequest request = QuoteRequest.builder().opportunity(opportunity).memberId("A").discountWon(5).build();
+        requests.enqueue(request);
+        Notification original = Notification.builder().quote(request.calculate())
+                .minimumProfitWon(50).decision(NotificationDecision.ELIGIBLE).build();
+        notifications.save(evaluated(original));
+        deliveries.enqueue(request.key());
+        deliveries.complete(request.key());
+
+        assertThrows(DataIntegrityViolationException.class, () -> opportunities.save(
+                Opportunity.builder().id("기회").buyingWon(90).sellingWon(150).build()));
+        assertThrows(DataIntegrityViolationException.class, () -> requests.enqueue(
+                QuoteRequest.builder().opportunity(opportunity).memberId("A").discountWon(20).build()));
+        assertThrows(DataIntegrityViolationException.class, () -> notifications.save(evaluated(
+                Notification.builder().quote(request.calculate())
+                        .minimumProfitWon(60).decision(NotificationDecision.BELOW_MINIMUM).build())));
+        assertThrows(DataIntegrityViolationException.class, () -> deliveries.enqueue(request.key()));
+
+        assertEquals(opportunity, opportunities.find("기회").orElseThrow());
+        assertEquals(List.of(request), requests.pending());
+        assertEquals(original, notifications.find(request.key()).orElseThrow());
+        assertTrue(deliveries.pending().isEmpty());
+    }
+
+    @Test
+    void refusesResultsWithoutAnAcceptedRequest() {
+        QuoteRequest request = QuoteRequest.builder()
+                .opportunity(Opportunity.builder().id("없음").buyingWon(100).sellingWon(150).build())
+                .memberId("A").discountWon(0).build();
+        assertThrows(DataIntegrityViolationException.class, () -> requests.enqueue(request));
+        assertThrows(DataIntegrityViolationException.class, () -> notifications.save(evaluated(
+                Notification.builder().quote(request.calculate())
+                        .minimumProfitWon(0).decision(NotificationDecision.ELIGIBLE).build())));
+        assertThrows(DataIntegrityViolationException.class, () -> deliveries.enqueue(request.key()));
+    }
+
+    private static NotificationEvaluatedEvent evaluated(Notification notification) {
+        return NotificationEvaluatedEvent.builder().notification(notification).occurredAt(Instant.EPOCH).build();
     }
 }

@@ -8,17 +8,23 @@ import demo.notification.application.outbox.scheduler.DeliveryOutboxScheduler;
 import demo.notification.application.outbox.scheduler.QuoteRequestScheduler;
 import demo.notification.application.ports.input.service.QuoteRequestHandler;
 import demo.notification.application.ports.output.message.publisher.DeliveryPublisher;
-import demo.notification.dataaccess.adapter.JdbcDeliveryOutbox;
-import demo.notification.dataaccess.adapter.JdbcMemberRepository;
-import demo.notification.dataaccess.adapter.JdbcNotificationRepository;
-import demo.notification.dataaccess.adapter.JdbcOpportunityRepository;
-import demo.notification.dataaccess.adapter.JdbcQuoteRequestOutbox;
+import demo.notification.dataaccess.adapter.DeliveryOutboxImpl;
+import demo.notification.dataaccess.adapter.MemberRepositoryImpl;
+import demo.notification.dataaccess.adapter.NotificationRepositoryImpl;
+import demo.notification.dataaccess.adapter.OpportunityRepositoryImpl;
+import demo.notification.dataaccess.adapter.QuoteRequestOutboxImpl;
+import demo.notification.dataaccess.mapper.MemberDataAccessMapper;
+import demo.notification.dataaccess.mapper.NotificationDataAccessMapper;
+import demo.notification.dataaccess.mapper.OpportunityDataAccessMapper;
+import demo.notification.dataaccess.mapper.QuoteRequestDataAccessMapper;
+import demo.notification.dataaccess.repository.MemberJpaRepository;
 import demo.notification.domain.NotificationDomainService;
 import demo.notification.domain.NotificationDomainServiceImpl;
 import demo.notification.messaging.listener.memory.ProfitFoundMemoryListener;
 import demo.notification.messaging.mapper.NotificationMessagingDataMapper;
 import demo.notification.messaging.publisher.SimulatedDeliveryPublisher;
 
+import jakarta.persistence.EntityManagerFactory;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
@@ -30,28 +36,37 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.embedded.EmbeddedDatabase;
 import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseBuilder;
 import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseType;
+import org.springframework.orm.jpa.JpaTransactionManager;
+import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
+import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.validation.beanvalidation.MethodValidationPostProcessor;
 
 import java.io.PrintStream;
 import java.time.Clock;
+import java.util.Map;
 
 import javax.sql.DataSource;
 
 @Configuration(proxyBeanMethods = false)
 @EnableTransactionManagement(proxyTargetClass = true)
+@EnableJpaRepositories(basePackageClasses = MemberJpaRepository.class)
 @Import({
-    JdbcMemberRepository.class,
-    JdbcOpportunityRepository.class,
-    JdbcQuoteRequestOutbox.class,
-    JdbcNotificationRepository.class,
-    JdbcDeliveryOutbox.class,
+    MemberRepositoryImpl.class,
+    OpportunityRepositoryImpl.class,
+    QuoteRequestOutboxImpl.class,
+    NotificationRepositoryImpl.class,
+    DeliveryOutboxImpl.class,
+    MemberDataAccessMapper.class,
+    OpportunityDataAccessMapper.class,
+    QuoteRequestDataAccessMapper.class,
+    NotificationDataAccessMapper.class,
     MemberApplicationService.class,
     NotificationApplicationService.class,
     QuoteRequestScheduler.class,
@@ -111,8 +126,7 @@ public class NotificationConfiguration {
 
     @Bean(destroyMethod = "shutdown")
     EmbeddedDatabase dataSource() {
-        return new EmbeddedDatabaseBuilder().generateUniqueName(true).setType(EmbeddedDatabaseType.H2)
-                .addScript("classpath:notification.sql").build();
+        return new EmbeddedDatabaseBuilder().generateUniqueName(true).setType(EmbeddedDatabaseType.H2).build();
     }
 
     @Bean
@@ -121,7 +135,19 @@ public class NotificationConfiguration {
     }
 
     @Bean
-    PlatformTransactionManager transactionManager(DataSource source) {
-        return new DataSourceTransactionManager(source);
+    LocalContainerEntityManagerFactoryBean entityManagerFactory(
+            DataSource source, ValidatorFactory validatorFactory) {
+        LocalContainerEntityManagerFactoryBean factory = new LocalContainerEntityManagerFactoryBean();
+        factory.setDataSource(source);
+        factory.setPackagesToScan("demo.notification.dataaccess.entity");
+        factory.setJpaVendorAdapter(new HibernateJpaVendorAdapter());
+        factory.setJpaPropertyMap(Map.of("hibernate.hbm2ddl.auto", "create-drop",
+                "jakarta.persistence.validation.factory", validatorFactory));
+        return factory;
+    }
+
+    @Bean
+    PlatformTransactionManager transactionManager(EntityManagerFactory factory) {
+        return new JpaTransactionManager(factory);
     }
 }

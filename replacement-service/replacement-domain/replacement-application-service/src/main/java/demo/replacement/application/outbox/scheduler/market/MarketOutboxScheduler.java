@@ -6,7 +6,10 @@ import demo.replacement.application.ports.output.message.publisher.MarketRequest
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 @RequiredArgsConstructor
+@Component
 public final class MarketOutboxScheduler implements OutboxScheduler {
     private final MarketOutboxHelper outbox;
 

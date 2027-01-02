@@ -3,6 +3,9 @@ package demo.notification.dataaccess.mapper;
 import demo.notification.dataaccess.entity.OpportunityEntity;
 import demo.notification.domain.entity.Opportunity;
 
+import org.springframework.stereotype.Component;
+
+@Component
 public final class OpportunityDataAccessMapper {
     public OpportunityEntity toEntity(Opportunity opportunity) {
         return OpportunityEntity.builder()

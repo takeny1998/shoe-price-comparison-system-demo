@@ -17,6 +17,7 @@ import demo.common.domain.valueobject.ProductMarketId;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
@@ -24,6 +25,7 @@ import java.util.Optional;
 
 @Validated
 @RequiredArgsConstructor
+@Service
 public class CollectionApplicationServiceImpl implements CollectionApplicationService {
     private final ProductRepository products;
 

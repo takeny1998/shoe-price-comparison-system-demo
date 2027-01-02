@@ -8,11 +8,14 @@ import demo.replacement.dataaccess.repository.MarketOutboxJpaRepository;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 @RequiredArgsConstructor
+@Component
 public final class MarketOutboxRepositoryImpl implements MarketOutboxRepository {
     private final MarketOutboxJpaRepository repository;
 

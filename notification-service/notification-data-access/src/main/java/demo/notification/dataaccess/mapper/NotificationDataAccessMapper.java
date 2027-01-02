@@ -9,7 +9,10 @@ import demo.notification.domain.valueobject.Quote;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 @RequiredArgsConstructor
+@Component
 public final class NotificationDataAccessMapper {
     private final QuoteRequestDataAccessMapper requests;
 

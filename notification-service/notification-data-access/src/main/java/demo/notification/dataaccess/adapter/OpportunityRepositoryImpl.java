@@ -7,9 +7,12 @@ import demo.notification.domain.entity.Opportunity;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 import java.util.Optional;
 
 @RequiredArgsConstructor
+@Component
 public final class OpportunityRepositoryImpl implements OpportunityRepository {
     private final OpportunityJpaRepository repository;
 

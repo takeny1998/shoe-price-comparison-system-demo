@@ -21,9 +21,9 @@ import demo.notification.application.ports.input.service.PendingQuotes.Evaluatio
 import demo.notification.application.ports.input.service.QuoteRequestHandler.Submission;
 import demo.notification.application.ports.output.repository.OpportunityRepository;
 import demo.notification.application.ports.output.repository.QuoteRequestOutbox;
-import demo.notification.container.NotificationConfiguration;
 import demo.notification.domain.entity.QuoteRequest.Key;
 import demo.notification.domain.valueobject.PurchaseOffer;
+import demo.notification.messaging.publisher.SimulatedDeliveryPublisher;
 import demo.replacement.application.ports.input.service.ReplacementApplicationService.ReplacementResult;
 
 import org.jspecify.annotations.Nullable;
@@ -45,6 +45,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+
+import javax.sql.DataSource;
 
 final class Notebook implements AutoCloseable {
     record PriceChange(
@@ -89,8 +91,9 @@ final class Notebook implements AutoCloseable {
         market = new DemoConfiguration().start(Clock.fixed(NOW, ZoneOffset.UTC));
         try {
             members =
-                    NotificationConfiguration.start(
-                            new PrintStream(log, true, StandardCharsets.UTF_8), failFirstDelivery, market.bus());
+                    DemoConfiguration.startNotification(Clock.fixed(NOW, ZoneOffset.UTC), market.bus(),
+                            new SimulatedDeliveryPublisher(
+                                    new PrintStream(log, true, StandardCharsets.UTF_8), failFirstDelivery));
         } catch (RuntimeException | Error failure) {
             market.close();
             throw failure;
@@ -326,7 +329,7 @@ final class Notebook implements AutoCloseable {
             @Nullable String decision, boolean awaitingDelivery) {}
 
     List<MemberProgress> progress() {
-        return members.getBean(JdbcTemplate.class).query(
+        return new JdbcTemplate(members.getBean(DataSource.class)).query(
                 """
                 select q.opportunity_id, q.member_id, q.completed, n.decision,
                        coalesce(not d.delivered, false) as awaiting_delivery
@@ -340,7 +343,7 @@ final class Notebook implements AutoCloseable {
     }
 
     List<MemberProgress> failReservationForB() {
-        JdbcTemplate sql = members.getBean(JdbcTemplate.class);
+        JdbcTemplate sql = new JdbcTemplate(members.getBean(DataSource.class));
         // 시연용 H2에서 이번 평가의 B 전달 예약만 거절한다.
         sql.execute("alter table delivery_outbox add constraint demo_stop_b check (member_id <> 'B') nocheck");
         try {

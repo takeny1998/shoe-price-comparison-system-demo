@@ -7,8 +7,12 @@ import demo.common.domain.valueobject.CollectionId;
 import demo.common.domain.valueobject.ReplacementId;
 import demo.common.messaging.CollectionMessages;
 import demo.common.messaging.MessageEnvelope;
+
+import org.springframework.stereotype.Component;
+
 import java.util.UUID;
 
+@Component
 public final class CollectionMessagingDataMapper {
     public CollectionMessages.ReplacementRequest toReplacementRequest(final ProductReplacementEventPayload payload) {
         return CollectionMessages.ReplacementRequest.builder()

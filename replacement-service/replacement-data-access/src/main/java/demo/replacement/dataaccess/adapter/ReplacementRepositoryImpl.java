@@ -11,10 +11,13 @@ import demo.replacement.domain.exception.ReplacementNotFoundException;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 import java.util.Optional;
 import java.util.UUID;
 
 @RequiredArgsConstructor
+@Component
 public final class ReplacementRepositoryImpl implements ReplacementRepository {
     private final ReplacementJpaRepository repository;
 

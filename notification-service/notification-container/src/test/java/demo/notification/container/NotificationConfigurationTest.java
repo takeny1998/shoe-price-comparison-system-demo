@@ -38,8 +38,11 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
+
+import javax.sql.DataSource;
 
 class NotificationConfigurationTest {
     private final AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
@@ -75,6 +78,7 @@ class NotificationConfigurationTest {
     @BeforeEach
     void start() {
         context.registerBean(DeliveryPublisher.class, () -> channel);
+        context.registerBean(Clock.class, () -> Clock.systemUTC());
         context.registerBean(MessageBus.class, () -> bus);
         context.register(NotificationConfiguration.class);
         context.refresh();
@@ -83,7 +87,7 @@ class NotificationConfigurationTest {
         responses = context.getBean(NotificationHandler.class);
         quotes = context.getBean(PendingQuotes.class);
         deliveries = context.getBean(PendingDeliveries.class);
-        sql = context.getBean(JdbcTemplate.class);
+        sql = new JdbcTemplate(context.getBean(DataSource.class));
     }
 
     @Test

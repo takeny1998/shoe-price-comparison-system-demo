@@ -6,7 +6,10 @@ import demo.replacement.application.ports.output.message.publisher.CollectionReq
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 @RequiredArgsConstructor
+@Component
 public final class CollectionOutboxScheduler implements OutboxScheduler {
     private final CollectionOutboxHelper outbox;
 

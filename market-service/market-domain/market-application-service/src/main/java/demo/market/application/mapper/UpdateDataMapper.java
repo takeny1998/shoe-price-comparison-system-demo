@@ -12,8 +12,11 @@ import demo.market.domain.event.UpdateFailedEvent;
 import demo.market.domain.valueobject.UpdateId;
 import demo.market.domain.valueobject.UpdateItem;
 
+import org.springframework.stereotype.Component;
+
 import java.util.List;
 
+@Component
 public final class UpdateDataMapper {
     public UpdateResponseEventPayload toResponsePayload(final UpdateEvent event) {
         final Update update = event.update();

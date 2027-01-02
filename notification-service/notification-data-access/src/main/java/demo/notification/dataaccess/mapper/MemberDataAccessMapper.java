@@ -4,6 +4,9 @@ import demo.notification.application.ports.output.repository.MemberRepository.Su
 import demo.notification.dataaccess.entity.MemberEntity;
 import demo.notification.domain.entity.Member;
 
+import org.springframework.stereotype.Component;
+
+@Component
 public final class MemberDataAccessMapper {
     public MemberEntity toEntity(Member member) {
         return MemberEntity.builder()

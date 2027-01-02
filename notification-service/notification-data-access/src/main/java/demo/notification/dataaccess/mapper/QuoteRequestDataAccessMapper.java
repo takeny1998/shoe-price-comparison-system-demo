@@ -8,7 +8,10 @@ import demo.notification.domain.entity.QuoteRequest.Key;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 @RequiredArgsConstructor
+@Component
 public final class QuoteRequestDataAccessMapper {
     private final OpportunityDataAccessMapper opportunities;
 

@@ -5,22 +5,22 @@ import demo.collection.container.CollectionConfiguration;
 import demo.common.messaging.MemoryMessageBus;
 import demo.common.messaging.MessageBus;
 import demo.market.application.outbox.scheduler.comparison.ComparisonOutboxHelper;
+import demo.market.application.outbox.scheduler.comparison.ComparisonOutboxScheduler;
+import demo.market.application.outbox.scheduler.notification.NotificationOutboxScheduler;
+import demo.market.application.outbox.scheduler.replacement.ReplacementOutboxScheduler;
 import demo.market.application.ports.input.handler.query.ItemQueryHandler;
 import demo.market.application.ports.input.handler.query.ProfitQueryHandler;
 import demo.market.container.MarketConfiguration;
+import demo.notification.application.ports.output.message.publisher.DeliveryPublisher;
+import demo.notification.container.NotificationConfiguration;
 import demo.outbox.OutboxScheduler;
+import demo.replacement.application.outbox.scheduler.collection.CollectionOutboxScheduler;
+import demo.replacement.application.outbox.scheduler.market.MarketOutboxScheduler;
 import demo.replacement.application.ports.input.service.ReplacementApplicationService;
 import demo.replacement.container.ReplacementConfiguration;
 
-import jakarta.validation.Validation;
-import jakarta.validation.Validator;
-import jakarta.validation.ValidatorFactory;
-
-import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
 
 import java.time.Clock;
 import java.util.ArrayList;
@@ -42,12 +42,12 @@ public class DemoConfiguration {
                     market.getBean(ItemQueryHandler.class), market.getBean(ProfitQueryHandler.class),
                     bus,
                     market.getBean(ComparisonOutboxHelper.class),
-                    List.of(collection.getBean("collectionReplacementOutbound", OutboxScheduler.class),
-                            replacement.getBean("replacementMarketOutbound", OutboxScheduler.class),
-                            replacement.getBean("replacementCollectionOutbound", OutboxScheduler.class),
-                            market.getBean("marketUpdateOutbound", OutboxScheduler.class),
-                            market.getBean("marketComparisonOutbound", OutboxScheduler.class)),
-                    market.getBean("marketNotificationOutbound", OutboxScheduler.class),
+                    List.of(collection.getBean(OutboxScheduler.class),
+                            replacement.getBean(MarketOutboxScheduler.class),
+                            replacement.getBean(CollectionOutboxScheduler.class),
+                            market.getBean(ReplacementOutboxScheduler.class),
+                            market.getBean(ComparisonOutboxScheduler.class)),
+                    market.getBean(NotificationOutboxScheduler.class),
                     List.copyOf(contexts));
         } catch (final RuntimeException | Error failure) {
             for (final ConfigurableApplicationContext context : contexts.reversed()) {
@@ -58,29 +58,29 @@ public class DemoConfiguration {
         }
     }
 
+    static AnnotationConfigApplicationContext startNotification(
+            final Clock clock, final MessageBus bus, final DeliveryPublisher channel) {
+        final AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
+        context.registerBean(DeliveryPublisher.class, () -> channel);
+        start(context, NotificationConfiguration.class, clock, bus);
+        return context;
+    }
+
     private static AnnotationConfigApplicationContext startContext(
             final Class<?> configuration, final Clock clock, final MessageBus bus,
             final List<ConfigurableApplicationContext> contexts) {
         final AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
         contexts.add(context);
-        context.registerBean(Clock.class, () -> clock);
-        context.registerBean(MessageBus.class, () -> bus);
-        context.register(ValidationConfiguration.class, configuration);
-        context.refresh();
+        start(context, configuration, clock, bus);
         return context;
     }
 
-    @Configuration(proxyBeanMethods = false)
-    static class ValidationConfiguration {
-        @Bean(destroyMethod = "close")
-        ValidatorFactory validatorFactory() {
-            return Validation.byDefaultProvider().configure()
-                    .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
-        }
-
-        @Bean
-        Validator validator(final ValidatorFactory factory) {
-            return factory.getValidator();
-        }
+    private static void start(
+            final AnnotationConfigApplicationContext context, final Class<?> configuration,
+            final Clock clock, final MessageBus bus) {
+        context.registerBean(Clock.class, () -> clock);
+        context.registerBean(MessageBus.class, () -> bus);
+        context.register(configuration);
+        context.refresh();
     }
 }

@@ -12,6 +12,10 @@
     <artifactId>market-messaging</artifactId>
     <dependencies>
         <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-context</artifactId>
+        </dependency>
+        <dependency>
             <groupId>demo</groupId>
             <artifactId>common-domain</artifactId>
             <version>${project.version}</version>

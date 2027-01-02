@@ -10,9 +10,12 @@ import demo.notification.domain.event.NotificationEvaluatedEvent;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 import java.util.Optional;
 
 @RequiredArgsConstructor
+@Component
 public final class NotificationRepositoryImpl implements NotificationRepository {
     private final NotificationJpaRepository repository;
 

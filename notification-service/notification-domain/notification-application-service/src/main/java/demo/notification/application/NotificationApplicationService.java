@@ -16,12 +16,14 @@ import demo.notification.domain.valueobject.NotificationDecision;
 import demo.notification.domain.valueobject.PurchaseOffer;
 import demo.notification.domain.valueobject.Quote;
 
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.util.Optional;
 
 @Validated
+@Service
 public class NotificationApplicationService implements NotificationHandler {
     private final MemberRepository members;
 

@@ -11,6 +11,7 @@ import demo.replacement.domain.event.ReplacementCreatedEvent;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
@@ -19,6 +20,7 @@ import java.util.UUID;
 
 @Validated
 @RequiredArgsConstructor
+@Service
 public class ReplacementMessageListenerImpl implements ReplacementMessageListener {
     private final ReplacementRepository repository;
 

@@ -8,9 +8,12 @@ import demo.notification.domain.entity.QuoteRequest.Key;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 import java.util.List;
 
 @RequiredArgsConstructor
+@Component
 public final class QuoteRequestOutboxImpl implements QuoteRequestOutbox {
     private final QuoteRequestJpaRepository repository;
 

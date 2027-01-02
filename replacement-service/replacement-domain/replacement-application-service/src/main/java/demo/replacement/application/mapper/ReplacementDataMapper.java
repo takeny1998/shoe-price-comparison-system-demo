@@ -14,8 +14,11 @@ import demo.replacement.domain.event.ReplacementCancellationStartedEvent;
 import demo.replacement.domain.event.ReplacementCreatedEvent;
 import demo.replacement.domain.event.ReplacementUpdatedEvent;
 
+import org.springframework.stereotype.Component;
+
 import java.util.List;
 
+@Component
 public final class ReplacementDataMapper {
     public ReplacementResult toFindResult(final Replacement replacement) {
         return ReplacementResult.builder()

@@ -8,9 +8,12 @@ import demo.replacement.messaging.mapper.ReplacementMessagingDataMapper;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 import java.util.UUID;
 
 @RequiredArgsConstructor
+@Component
 public final class UpdateResponseMemoryListener {
     private final ReplacementMessageListener listener;
 

@@ -8,11 +8,14 @@ import demo.replacement.dataaccess.repository.CollectionOutboxJpaRepository;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 @RequiredArgsConstructor
+@Component
 public final class CollectionOutboxRepositoryImpl implements CollectionOutboxRepository {
     private final CollectionOutboxJpaRepository repository;
 

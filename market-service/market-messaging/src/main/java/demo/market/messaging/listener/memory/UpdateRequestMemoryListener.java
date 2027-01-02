@@ -8,9 +8,12 @@ import demo.market.messaging.mapper.UpdateMessagingDataMapper;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 import java.util.UUID;
 
 @RequiredArgsConstructor
+@Component
 public final class UpdateRequestMemoryListener {
     private final MarketMessageListener listener;
 

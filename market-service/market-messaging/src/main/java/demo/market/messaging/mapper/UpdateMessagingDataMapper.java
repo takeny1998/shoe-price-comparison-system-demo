@@ -8,8 +8,11 @@ import demo.common.messaging.MarketMessages;
 import demo.market.application.ports.input.message.listener.MarketMessageListener;
 import demo.market.messaging.exception.MarketMessagingException;
 
+import org.springframework.stereotype.Component;
+
 import java.util.UUID;
 
+@Component
 public final class UpdateMessagingDataMapper {
     public MarketMessageListener.UpdateRequest toUpdateRequest(
             final MarketMessages.UpdateRequest payload, final UUID flowId, final UUID sagaId) {

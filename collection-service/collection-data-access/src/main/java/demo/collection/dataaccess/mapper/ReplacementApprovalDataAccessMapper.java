@@ -2,9 +2,12 @@ package demo.collection.dataaccess.mapper;
 
 import demo.collection.dataaccess.entity.ReplacementApprovalEntity;
 import demo.collection.domain.entity.ReplacementApproval;
-import demo.common.domain.valueobject.ReplacementId;
 import demo.common.domain.valueobject.CollectionId;
+import demo.common.domain.valueobject.ReplacementId;
 
+import org.springframework.stereotype.Component;
+
+@Component
 public final class ReplacementApprovalDataAccessMapper {
     public ReplacementApprovalEntity toEntity(final ReplacementApproval source) {
         return ReplacementApprovalEntity.builder()

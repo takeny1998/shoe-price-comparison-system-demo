@@ -1,8 +1,11 @@
 package demo.notification.container;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
 
 import demo.common.messaging.MemoryMessageBus;
+import demo.common.messaging.MessageBus;
+import demo.notification.application.ports.output.message.publisher.DeliveryPublisher;
 import demo.notification.application.ports.output.repository.DeliveryOutbox;
 import demo.notification.application.ports.output.repository.MemberRepository;
 import demo.notification.application.ports.output.repository.NotificationRepository;
@@ -17,21 +20,37 @@ import demo.notification.domain.valueobject.NotificationDecision;
 import demo.notification.domain.valueobject.Quote;
 
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.dao.DataIntegrityViolationException;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 
 class NotificationStorageTest {
     private final AnnotationConfigApplicationContext context =
-            NotificationConfiguration.start(System.out, false, new MemoryMessageBus());
-    private final MemberRepository members = context.getBean(MemberRepository.class);
-    private final OpportunityRepository opportunities = context.getBean(OpportunityRepository.class);
-    private final QuoteRequestOutbox requests = context.getBean(QuoteRequestOutbox.class);
-    private final NotificationRepository notifications = context.getBean(NotificationRepository.class);
-    private final DeliveryOutbox deliveries = context.getBean(DeliveryOutbox.class);
+            new AnnotationConfigApplicationContext();
+    private MemberRepository members;
+    private OpportunityRepository opportunities;
+    private QuoteRequestOutbox requests;
+    private NotificationRepository notifications;
+    private DeliveryOutbox deliveries;
+
+    @BeforeEach
+    void start() {
+        context.registerBean(DeliveryPublisher.class, () -> mock(DeliveryPublisher.class));
+        context.registerBean(Clock.class, () -> Clock.systemUTC());
+        context.registerBean(MessageBus.class, () -> new MemoryMessageBus());
+        context.register(NotificationConfiguration.class);
+        context.refresh();
+        members = context.getBean(MemberRepository.class);
+        opportunities = context.getBean(OpportunityRepository.class);
+        requests = context.getBean(QuoteRequestOutbox.class);
+        notifications = context.getBean(NotificationRepository.class);
+        deliveries = context.getBean(DeliveryOutbox.class);
+    }
 
     @AfterEach
     void close() {

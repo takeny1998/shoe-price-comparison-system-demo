@@ -8,8 +8,11 @@ import demo.market.application.outbox.model.notification.ProfitFoundEventPayload
 import demo.market.application.outbox.model.replacement.UpdateResponseEventPayload;
 import demo.market.application.ports.input.message.listener.MarketMessageListener;
 
+import org.springframework.stereotype.Component;
+
 import java.util.UUID;
 
+@Component
 public final class MarketMessagingDataMapper {
     public demo.common.messaging.MarketMessages.UpdateResponse toUpdateResponse(
             final UpdateResponseEventPayload payload) {

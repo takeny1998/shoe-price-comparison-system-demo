@@ -16,6 +16,7 @@ import demo.common.domain.valueobject.ReplacementApprovalStatus;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
@@ -25,6 +26,7 @@ import java.util.Optional;
 
 @Validated
 @RequiredArgsConstructor
+@Service
 public class CollectionMessageListenerImpl implements CollectionMessageListener {
     private final ProductRepository products;
 

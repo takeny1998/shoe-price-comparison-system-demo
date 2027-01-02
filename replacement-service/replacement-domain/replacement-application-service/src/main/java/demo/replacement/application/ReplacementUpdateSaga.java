@@ -17,11 +17,13 @@ import demo.saga.SagaStep;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Objects;
 
 @RequiredArgsConstructor
+@Service
 public class ReplacementUpdateSaga implements SagaStep<UpdateResponse> {
     private final ReplacementRepository repository;
 

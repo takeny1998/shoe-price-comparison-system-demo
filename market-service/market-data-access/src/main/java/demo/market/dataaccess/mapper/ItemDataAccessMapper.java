@@ -9,6 +9,9 @@ import demo.market.domain.entity.Item;
 import demo.market.domain.valueobject.MarketItemId;
 import demo.market.domain.valueobject.UpdateId;
 
+import org.springframework.stereotype.Component;
+
+@Component
 public final class ItemDataAccessMapper {
     public ItemEntity toEntity(final Item source) {
         return ItemEntity.builder()

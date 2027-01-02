@@ -16,8 +16,11 @@ import demo.replacement.application.outbox.model.market.UpdateEventPayload;
 import demo.replacement.application.ports.input.message.listener.ReplacementMessageListener;
 import demo.replacement.messaging.exception.ReplacementMessagingException;
 
+import org.springframework.stereotype.Component;
+
 import java.util.UUID;
 
+@Component
 public final class ReplacementMessagingDataMapper {
     public MarketMessages.UpdateRequest toUpdateRequest(final UpdateEventPayload payload) {
         return MarketMessages.UpdateRequest.builder()

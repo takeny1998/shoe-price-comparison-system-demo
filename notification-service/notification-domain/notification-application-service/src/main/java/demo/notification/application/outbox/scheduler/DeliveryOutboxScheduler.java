@@ -6,9 +6,12 @@ import demo.notification.application.ports.output.repository.DeliveryOutbox;
 import demo.notification.domain.entity.QuoteRequest.Key;
 import demo.notification.domain.valueobject.Quote.Calculated;
 
+import org.springframework.stereotype.Component;
+
 import java.util.ArrayList;
 import java.util.List;
 
+@Component
 public final class DeliveryOutboxScheduler implements PendingDeliveries {
     private final DeliveryOutbox deliveries;
 

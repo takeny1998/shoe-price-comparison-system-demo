@@ -1,6 +1,7 @@
 package demo.replacement.messaging.publisher.memory;
 
 import demo.common.messaging.MemoryPublication;
+import demo.common.messaging.MessageBus;
 import demo.common.messaging.MessageEnvelope;
 import demo.outbox.OutboxJson;
 import demo.outbox.OutboxStatus;
@@ -14,12 +15,14 @@ import demo.replacement.messaging.mapper.ReplacementMessagingDataMapper;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 
 @RequiredArgsConstructor
+@Component
 public final class MarketRequestMemoryPublisher implements MarketRequestMessagePublisher {
-    private final Consumer<MessageEnvelope<?>> transport;
+    private final MessageBus bus;
 
     private final ReplacementMessagingDataMapper mapper;
 
@@ -52,7 +55,7 @@ public final class MarketRequestMemoryPublisher implements MarketRequestMessageP
                                         throw new ReplacementMessagingException(
                                                 "알 수 없는 시장 요청 유형입니다.");
                             };
-                    transport.accept(
+                    bus.enqueue(
                             new MessageEnvelope<>(
                                     message.messageId(),
                                     message.flowId(),

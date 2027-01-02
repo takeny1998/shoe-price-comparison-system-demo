@@ -12,10 +12,13 @@ import demo.notification.domain.entity.QuoteRequest.Key;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 import java.util.List;
 import java.util.Optional;
 
 @RequiredArgsConstructor
+@Component
 public final class MemberRepositoryImpl implements MemberRepository {
     private final MemberJpaRepository members;
 

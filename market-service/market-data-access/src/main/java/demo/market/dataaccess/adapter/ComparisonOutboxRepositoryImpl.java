@@ -9,10 +9,13 @@ import demo.outbox.OutboxStatus;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 import java.util.List;
 import java.util.Optional;
 
 @RequiredArgsConstructor
+@Component
 public final class ComparisonOutboxRepositoryImpl implements ComparisonOutboxRepository {
     private final ComparisonOutboxJpaRepository repository;
 

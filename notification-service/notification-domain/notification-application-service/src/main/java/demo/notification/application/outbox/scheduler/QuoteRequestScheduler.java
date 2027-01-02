@@ -9,11 +9,14 @@ import demo.notification.domain.entity.Notification;
 import demo.notification.domain.entity.QuoteRequest;
 import demo.notification.domain.valueobject.PurchaseOffer;
 
+import org.springframework.stereotype.Component;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 
+@Component
 public final class QuoteRequestScheduler implements PendingQuotes {
     private final QuoteRequestOutbox requests;
 

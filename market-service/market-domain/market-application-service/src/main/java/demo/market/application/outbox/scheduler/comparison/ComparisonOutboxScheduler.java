@@ -8,7 +8,10 @@ import demo.outbox.OutboxStatus;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 @RequiredArgsConstructor
+@Component
 public final class ComparisonOutboxScheduler implements OutboxScheduler {
     private static final System.Logger LOGGER = System.getLogger(ComparisonOutboxScheduler.class.getName());
     private final ComparisonOutboxHelper outbox;

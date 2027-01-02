@@ -7,7 +7,10 @@ import demo.replacement.messaging.mapper.ReplacementMessagingDataMapper;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 @RequiredArgsConstructor
+@Component
 public final class ReplacementRequestMemoryListener {
     private final ReplacementMessageListener listener;
 

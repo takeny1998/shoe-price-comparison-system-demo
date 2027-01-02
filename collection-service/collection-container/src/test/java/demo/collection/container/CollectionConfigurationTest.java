@@ -21,11 +21,7 @@ import demo.common.messaging.MemoryMessageBus;
 import demo.common.messaging.MessageBus;
 
 import jakarta.validation.ConstraintViolationException;
-import jakarta.validation.Validation;
-import jakarta.validation.Validator;
-import jakarta.validation.ValidatorFactory;
 
-import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -45,12 +41,10 @@ class CollectionConfigurationTest {
     private final Instant now = Instant.parse("2026-12-05T00:01:00Z");
     private final Clock clock = Clock.fixed(now, ZoneOffset.UTC);
 
-    private AnnotationConfigApplicationContext collectionContext(ValidatorFactory factory) {
+    private AnnotationConfigApplicationContext collectionContext() {
         AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
         context.registerBean(Clock.class, () -> clock);
         context.registerBean(MessageBus.class, () -> new MemoryMessageBus());
-        context.registerBean(ValidatorFactory.class, () -> factory);
-        context.registerBean(Validator.class, () -> factory.getValidator());
         context.register(CollectionConfiguration.class);
         context.refresh();
         return context;
@@ -58,9 +52,7 @@ class CollectionConfigurationTest {
 
     @Test
     void distinguishesUnidentifiedInputFromAStaleApproval() {
-        try (ValidatorFactory factory = Validation.byDefaultProvider().configure()
-                .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
-             AnnotationConfigApplicationContext context = collectionContext(factory)) {
+        try (AnnotationConfigApplicationContext context = collectionContext()) {
             JdbcTemplate sql = new JdbcTemplate(context.getBean(DataSource.class));
             CollectionApplicationService service = context.getBean(CollectionApplicationService.class);
             CollectionMessageListener approvals = context.getBean(CollectionMessageListener.class);
@@ -136,9 +128,7 @@ class CollectionConfigurationTest {
 
     @Test
     void replayKeepsTheIdentifiedCollectionAndCorrectionsNeedANewId() {
-        try (ValidatorFactory factory = Validation.byDefaultProvider().configure()
-                .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
-             AnnotationConfigApplicationContext context = collectionContext(factory)) {
+        try (AnnotationConfigApplicationContext context = collectionContext()) {
             CollectionApplicationService service = context.getBean(CollectionApplicationService.class);
             JdbcTemplate sql = new JdbcTemplate(context.getBean(DataSource.class));
             CollectionId id = new CollectionId(UUID.randomUUID());
@@ -273,9 +263,7 @@ class CollectionConfigurationTest {
 
     @Test
     void rollsBackIdentificationAndApprovalWhenPublicationCannotBeStored() {
-        try (ValidatorFactory factory = Validation.byDefaultProvider().configure()
-                .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
-             AnnotationConfigApplicationContext context = collectionContext(factory)) {
+        try (AnnotationConfigApplicationContext context = collectionContext()) {
             JdbcTemplate sql = new JdbcTemplate(context.getBean(DataSource.class));
             CollectionApplicationService service = context.getBean(CollectionApplicationService.class);
             assertThrows(ConstraintViolationException.class, () -> service.collect(null));
@@ -379,9 +367,7 @@ class CollectionConfigurationTest {
 
     @Test
     void replaysCancellationBySagaButRejectsANewCancellationOfTheSameApproval() {
-        try (ValidatorFactory factory = Validation.byDefaultProvider().configure()
-                .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
-             AnnotationConfigApplicationContext context = collectionContext(factory)) {
+        try (AnnotationConfigApplicationContext context = collectionContext()) {
             JdbcTemplate sql = new JdbcTemplate(context.getBean(DataSource.class));
             CollectionApplicationService service = context.getBean(CollectionApplicationService.class);
             CollectionMessageListener approvals = context.getBean(CollectionMessageListener.class);

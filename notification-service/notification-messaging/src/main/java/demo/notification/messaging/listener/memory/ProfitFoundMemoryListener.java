@@ -7,7 +7,10 @@ import demo.notification.messaging.mapper.NotificationMessagingDataMapper;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 @RequiredArgsConstructor
+@Component
 public final class ProfitFoundMemoryListener {
     private final QuoteRequestHandler requests;
 

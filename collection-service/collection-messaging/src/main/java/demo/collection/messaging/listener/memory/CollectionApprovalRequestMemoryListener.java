@@ -8,9 +8,12 @@ import demo.common.messaging.MessageEnvelope;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 import java.util.UUID;
 
 @RequiredArgsConstructor
+@Component
 public final class CollectionApprovalRequestMemoryListener {
     private final CollectionMessageListener listener;
 

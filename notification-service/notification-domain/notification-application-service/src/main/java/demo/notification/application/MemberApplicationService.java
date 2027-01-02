@@ -10,6 +10,7 @@ import demo.notification.domain.entity.Member;
 import demo.notification.domain.entity.Opportunity;
 import demo.notification.domain.entity.QuoteRequest;
 
+import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import java.util.ArrayList;
@@ -17,6 +18,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Validated
+@Service
 public class MemberApplicationService implements QuoteRequestHandler, MemberSettings {
     private final MemberRepository members;
 

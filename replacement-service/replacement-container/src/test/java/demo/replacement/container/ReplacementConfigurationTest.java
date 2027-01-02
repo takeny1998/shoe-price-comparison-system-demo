@@ -32,11 +32,7 @@ import demo.replacement.messaging.listener.memory.CollectionApprovalResponseMemo
 import demo.replacement.messaging.listener.memory.UpdateResponseMemoryListener;
 
 import jakarta.validation.ConstraintViolationException;
-import jakarta.validation.Validation;
-import jakarta.validation.Validator;
-import jakarta.validation.ValidatorFactory;
 
-import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -58,12 +54,10 @@ class ReplacementConfigurationTest {
     private final Instant now = Instant.parse("2026-12-05T00:01:00Z");
     private final Clock clock = Clock.fixed(now, ZoneOffset.UTC);
 
-    private AnnotationConfigApplicationContext replacementContext(ValidatorFactory factory, MessageBus bus) {
+    private AnnotationConfigApplicationContext replacementContext(MessageBus bus) {
         AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
         context.registerBean(Clock.class, () -> clock);
         context.registerBean(MessageBus.class, () -> bus);
-        context.registerBean(ValidatorFactory.class, () -> factory);
-        context.registerBean(Validator.class, () -> factory.getValidator());
         context.register(ReplacementConfiguration.class);
         context.refresh();
         return context;
@@ -86,9 +80,7 @@ class ReplacementConfigurationTest {
 
     @Test
     void rejectsInvalidReplacementRevisionAndPeriodBeforeWriting() {
-        try (ValidatorFactory factory = Validation.byDefaultProvider().configure()
-                .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
-             AnnotationConfigApplicationContext context = replacementContext(factory, new MemoryMessageBus())) {
+        try (AnnotationConfigApplicationContext context = replacementContext(new MemoryMessageBus())) {
             JdbcTemplate sql = new JdbcTemplate(context.getBean(DataSource.class));
             ReplacementMessageListener listener = context.getBean(ReplacementMessageListener.class);
             assertAll(
@@ -129,9 +121,7 @@ class ReplacementConfigurationTest {
 
     @Test
     void rejectsMissingIdentifiersAndBlankFailureEntriesBeforeLookup() {
-        try (ValidatorFactory factory = Validation.byDefaultProvider().configure()
-                .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
-             AnnotationConfigApplicationContext context = replacementContext(factory, new MemoryMessageBus())) {
+        try (AnnotationConfigApplicationContext context = replacementContext(new MemoryMessageBus())) {
             ReplacementApplicationService queries = context.getBean(ReplacementApplicationService.class);
             ReplacementMessageListener listener = context.getBean(ReplacementMessageListener.class);
             UUID saga = UUID.randomUUID();
@@ -231,9 +221,7 @@ class ReplacementConfigurationTest {
 
     @Test
     void replayMatchesEveryOriginalFieldEvenAfterTheSagaProgresses() {
-        try (ValidatorFactory factory = Validation.byDefaultProvider().configure()
-                .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
-             AnnotationConfigApplicationContext context = replacementContext(factory, new MemoryMessageBus())) {
+        try (AnnotationConfigApplicationContext context = replacementContext(new MemoryMessageBus())) {
             ReplacementMessageListener listener = context.getBean(ReplacementMessageListener.class);
             ReplacementRepository repo = context.getBean(ReplacementRepository.class);
             JdbcTemplate sql = new JdbcTemplate(context.getBean(DataSource.class));
@@ -400,9 +388,7 @@ class ReplacementConfigurationTest {
 
     @Test
     void keepsSagaAndReplacementInStepAfterFailedApprovalRequest() {
-        try (ValidatorFactory factory = Validation.byDefaultProvider().configure()
-                .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
-             AnnotationConfigApplicationContext context = replacementContext(factory, new MemoryMessageBus())) {
+        try (AnnotationConfigApplicationContext context = replacementContext(new MemoryMessageBus())) {
             JdbcTemplate sql = new JdbcTemplate(context.getBean(DataSource.class));
             ReplacementMessageListener listener = context.getBean(ReplacementMessageListener.class);
             assertThrows(ConstraintViolationException.class, () -> listener.createReplacement(null));
@@ -513,9 +499,7 @@ class ReplacementConfigurationTest {
 
     @Test
     void recordsUnreadableMarketRequestWithoutAdvancingOrRetryingIt() {
-        try (ValidatorFactory factory = Validation.byDefaultProvider().configure()
-                .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
-             AnnotationConfigApplicationContext context = replacementContext(factory, new MemoryMessageBus())) {
+        try (AnnotationConfigApplicationContext context = replacementContext(new MemoryMessageBus())) {
             JdbcTemplate sql = new JdbcTemplate(context.getBean(DataSource.class));
             ReplacementMessageListener listener = context.getBean(ReplacementMessageListener.class);
             MarketOutboxScheduler publisher = context.getBean(MarketOutboxScheduler.class);
@@ -552,9 +536,7 @@ class ReplacementConfigurationTest {
         MessageBus bus = mock(MessageBus.class);
         IllegalStateException failure = new IllegalStateException("시장 요청을 큐에 넣지 못했습니다.");
         doThrow(failure).when(bus).enqueue(any());
-        try (ValidatorFactory factory = Validation.byDefaultProvider().configure()
-                .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
-             AnnotationConfigApplicationContext context = replacementContext(factory, bus)) {
+        try (AnnotationConfigApplicationContext context = replacementContext(bus)) {
             ReplacementMessageListener listener = context.getBean(ReplacementMessageListener.class);
             MarketOutboxScheduler publisher = context.getBean(MarketOutboxScheduler.class);
             JdbcTemplate sql = new JdbcTemplate(context.getBean(DataSource.class));
@@ -572,9 +554,7 @@ class ReplacementConfigurationTest {
 
     @Test
     void progressedSagaSuppressesLatePublicationAndRepeatedRepliesCreateOneConfirmation() {
-        try (ValidatorFactory factory = Validation.byDefaultProvider().configure()
-                .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
-             AnnotationConfigApplicationContext context = replacementContext(factory, new MemoryMessageBus())) {
+        try (AnnotationConfigApplicationContext context = replacementContext(new MemoryMessageBus())) {
             JdbcTemplate sql = new JdbcTemplate(context.getBean(DataSource.class));
             ReplacementMessageListener listener = context.getBean(ReplacementMessageListener.class);
             MarketOutboxScheduler publisher = context.getBean(MarketOutboxScheduler.class);
@@ -626,9 +606,7 @@ class ReplacementConfigurationTest {
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void rollsBackBothSagasWhenConfirmationOrCancellationCannotBeStored(boolean approved) {
-        try (ValidatorFactory factory = Validation.byDefaultProvider().configure()
-                .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory();
-             AnnotationConfigApplicationContext context = replacementContext(factory, new MemoryMessageBus())) {
+        try (AnnotationConfigApplicationContext context = replacementContext(new MemoryMessageBus())) {
             JdbcTemplate sql = new JdbcTemplate(context.getBean(DataSource.class));
             ReplacementMessageListener listener = context.getBean(ReplacementMessageListener.class);
             ReplacementRepository repo = context.getBean(ReplacementRepository.class);

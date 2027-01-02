@@ -1,6 +1,7 @@
 package demo.market.messaging.publisher.memory;
 
 import demo.common.messaging.MemoryPublication;
+import demo.common.messaging.MessageBus;
 import demo.common.messaging.MessageEnvelope;
 import demo.market.application.outbox.model.notification.NotificationOutboxMessage;
 import demo.market.application.outbox.model.notification.ProfitFoundEventPayload;
@@ -11,12 +12,14 @@ import demo.outbox.OutboxStatus;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 
 @RequiredArgsConstructor
+@Component
 public final class ProfitFoundMemoryPublisher implements ProfitFoundMessagePublisher {
-    private final Consumer<MessageEnvelope<?>> transport;
+    private final MessageBus bus;
 
     private final MarketMessagingDataMapper mapper;
 
@@ -27,7 +30,7 @@ public final class ProfitFoundMemoryPublisher implements ProfitFoundMessagePubli
         MemoryPublication.send(
                 message,
                 callback,
-                () -> transport.accept(
+                () -> bus.enqueue(
                         new MessageEnvelope<>(
                                 message.messageId(),
                                 message.flowId(),

@@ -9,6 +9,9 @@ import demo.common.domain.valueobject.ReplacementId;
 import demo.replacement.dataaccess.entity.ReplacementEntity;
 import demo.replacement.domain.entity.Replacement;
 
+import org.springframework.stereotype.Component;
+
+@Component
 public final class ReplacementDataAccessMapper {
     public ReplacementEntity toEntity(final Replacement source) {
         return ReplacementEntity.builder()

@@ -39,13 +39,9 @@ import demo.market.domain.valueobject.UpdateId;
 
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.validation.ConstraintViolationException;
-import jakarta.validation.Validation;
-import jakarta.validation.Validator;
-import jakarta.validation.ValidatorFactory;
 
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
-import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -77,9 +73,6 @@ class MarketConfigurationTest {
     void startMarket() {
         context.registerBean(Clock.class, () -> Clock.fixed(now, ZoneOffset.UTC));
         context.registerBean(MessageBus.class, () -> new MemoryMessageBus());
-        context.registerBean(ValidatorFactory.class, () -> Validation.byDefaultProvider().configure()
-                .messageInterpolator(new ParameterMessageInterpolator()).buildValidatorFactory());
-        context.registerBean(Validator.class, () -> context.getBean(ValidatorFactory.class).getValidator());
         context.register(MarketConfiguration.class);
         context.refresh();
         listener = context.getBean(MarketMessageListener.class);

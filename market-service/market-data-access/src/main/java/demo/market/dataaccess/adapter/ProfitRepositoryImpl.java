@@ -10,9 +10,12 @@ import demo.market.domain.valueobject.UpdateId;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 import java.util.List;
 
 @RequiredArgsConstructor
+@Component
 public final class ProfitRepositoryImpl implements ProfitRepository {
     private final ComparisonJpaRepository repository;
 

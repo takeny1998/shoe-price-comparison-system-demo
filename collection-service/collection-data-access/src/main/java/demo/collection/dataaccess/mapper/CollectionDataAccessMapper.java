@@ -9,9 +9,11 @@ import demo.common.domain.valueobject.PriceValidityPeriod;
 import demo.common.domain.valueobject.ProductId;
 
 import org.jspecify.annotations.Nullable;
+import org.springframework.stereotype.Component;
 
 import java.util.UUID;
 
+@Component
 public final class CollectionDataAccessMapper {
     public CollectionEntity toEntity(final Collection source) {
         final @Nullable ItemId itemId = source.itemId();

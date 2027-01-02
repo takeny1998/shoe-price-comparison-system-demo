@@ -18,11 +18,13 @@ import demo.outbox.OutboxStatus;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 @Validated
 @RequiredArgsConstructor
+@Service
 public class ComparisonMessageListenerImpl implements ComparisonMessageListener {
     private static final System.Logger LOGGER = System.getLogger(ComparisonMessageListenerImpl.class.getName());
     private final UpdateRepository updates;

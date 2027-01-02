@@ -3,6 +3,9 @@ package demo.collection.dataaccess.mapper;
 import demo.collection.application.outbox.model.replacement.ReplacementOutboxMessage;
 import demo.collection.dataaccess.entity.ReplacementOutboxEntity;
 
+import org.springframework.stereotype.Component;
+
+@Component
 public final class ReplacementOutboxDataAccessMapper {
     public ReplacementOutboxEntity toEntity(final ReplacementOutboxMessage message) {
         return new ReplacementOutboxEntity(message.messageId(), message.flowId(), message.sagaId(), message.createdAt(),

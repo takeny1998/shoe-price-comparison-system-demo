@@ -5,13 +5,18 @@ import demo.common.domain.valueobject.Money;
 import demo.common.domain.valueobject.ProductId;
 import demo.market.application.ports.input.handler.query.ItemQueryHandler;
 import demo.market.application.ports.output.repository.ItemRepository;
-import java.util.Optional;
+
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
+import java.util.Optional;
+
 @Validated
 @RequiredArgsConstructor
+@Service
 public class ItemQueryService implements ItemQueryHandler {
     private final ItemRepository items;
 

@@ -7,7 +7,10 @@ import demo.market.domain.entity.Comparison;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 @RequiredArgsConstructor
+@Component
 public final class ComparisonRepositoryImpl implements ComparisonRepository {
     private final ComparisonJpaRepository repository;
 

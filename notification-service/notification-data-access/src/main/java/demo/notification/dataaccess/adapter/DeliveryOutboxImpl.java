@@ -10,9 +10,12 @@ import demo.notification.domain.valueobject.Quote;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Component;
+
 import java.util.List;
 
 @RequiredArgsConstructor
+@Component
 public final class DeliveryOutboxImpl implements DeliveryOutbox {
     private final DeliveryOutboxJpaRepository repository;
 

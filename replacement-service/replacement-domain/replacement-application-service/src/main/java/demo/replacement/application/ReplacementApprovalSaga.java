@@ -16,9 +16,11 @@ import demo.saga.SagaStep;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @RequiredArgsConstructor
+@Service
 public class ReplacementApprovalSaga implements SagaStep<ApprovalResponse> {
     private final ReplacementRepository repository;
 

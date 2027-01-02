@@ -2,12 +2,16 @@ package demo.collection.dataaccess.mapper;
 
 import demo.collection.dataaccess.entity.ProductEntity;
 import demo.collection.domain.entity.Product;
-import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.CollectionId;
+import demo.common.domain.valueobject.ProductId;
 import demo.common.domain.valueobject.ProductMarketId;
-import java.util.UUID;
-import org.jspecify.annotations.Nullable;
 
+import org.jspecify.annotations.Nullable;
+import org.springframework.stereotype.Component;
+
+import java.util.UUID;
+
+@Component
 public final class ProductDataAccessMapper {
     public ProductEntity toEntity(final Product source) {
         final @Nullable CollectionId collectionId = source.collectionId();

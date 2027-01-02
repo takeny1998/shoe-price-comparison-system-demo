@@ -86,6 +86,11 @@ final class NotebookCommands implements AutoCloseable {
             }
             case "correct" ->
                     notebook.correctSize(UUID.fromString(input.path("collectionId").asText()));
+            case "identify" -> {
+                notebook.identifyPurchase(size(input), input.has("hold") && flag(input, "hold"));
+                yield notebook.board();
+            }
+            case "board" -> notebook.board();
             case "collectOnly" -> notebook.collectOnly(won(input, "price", 1));
             case "resume" -> notebook.resume();
             case "messages" -> notebook.messages();
@@ -106,11 +111,17 @@ final class NotebookCommands implements AutoCloseable {
 
     private static Notebook.PriceChange sell(Notebook notebook, JsonNode input) {
         long price = won(input, "price", 1);
-        return switch (input.path("size").asInt(260)) {
-            case 260 -> notebook.observe(TradeType.SELLING, price, false);
-            case 265 -> notebook.sellCorrectedSize(price);
-            default -> throw new IllegalArgumentException("사이즈는 260이나 265로 입력하세요.");
-        };
+        return size(input) == 260
+                ? notebook.observe(TradeType.SELLING, price, false)
+                : notebook.sellCorrectedSize(price);
+    }
+
+    private static int size(JsonNode input) {
+        int size = input.path("size").asInt(260);
+        if (size != 260 && size != 265) {
+            throw new IllegalArgumentException("사이즈는 260이나 265로 입력하세요.");
+        }
+        return size;
     }
 
     private static String member(JsonNode input) {

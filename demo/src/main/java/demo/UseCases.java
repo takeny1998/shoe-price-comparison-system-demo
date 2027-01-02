@@ -48,7 +48,7 @@ final class UseCases {
     }
 
     private void onePriceChanges() {
-        begin("1. 한쪽 가격만 바뀌었을 때", "구매가만 바뀌었는데 판매가도 다시 조회해야 하는가?");
+        begin("1. 한쪽 가격만 바뀌었을 때", "구매가만 바뀌어도 판매가를 다시 수집하지 않고 비교합니다.");
         try (Notebook book = new Notebook(false)) {
             book.observe(TradeType.SELLING, 150_000, false);
             step("판매가 15만 원을 한 번 수집합니다.");
@@ -73,7 +73,7 @@ final class UseCases {
     }
 
     private void newPriceArrivesWhileApplying() {
-        begin("2. 반영하는 사이 새 가격이 왔을 때", "지난 가격을 취소하면 먼저 반영된 새 가격도 사라지는가?");
+        begin("2. 반영하는 사이 새 가격이 왔을 때", "지난 가격만 취소하고, 먼저 온 새 가격은 남깁니다.");
         try (Notebook book = new Notebook(false)) {
             book.observe(TradeType.BUYING, 100_000, true);
             step("구매가 10만 원을 반영합니다.");
@@ -110,7 +110,7 @@ final class UseCases {
     }
 
     private void sizeIsCorrected() {
-        begin("3. 사이즈를 잘못 식별했을 때", "260으로 본 신발이 265였다면, 이미 반영한 가격은 어떻게 되는가?");
+        begin("3. 사이즈를 잘못 식별했을 때", "틀린 사이즈에 저장한 가격까지 지우고, 도중에 식별이 또 바뀌면 되돌립니다.");
         try (Notebook book = new Notebook(false)) {
             PriceChange purchase = book.observe(TradeType.BUYING, 100_000, false);
             List<Spread> before = book.observe(TradeType.SELLING, 150_000, false).history();
@@ -123,6 +123,14 @@ final class UseCases {
             step("265의 판매가 16만 원을 수집합니다.");
             result("265 차액 %s", spreads(other));
         }
+        try (Notebook book = new Notebook(false)) {
+            book.observe(TradeType.BUYING, 100_000, false);
+            book.identifyPurchase(265, true);
+            book.identifyPurchase(260, false);
+            PriceChange late = book.resume();
+            step("이번에는 265로 옮긴 가격을 확인하기 전에, 260이 맞았다고 다시 식별합니다.");
+            result("265로 옮긴 교체를 취소합니다. 260 구매가 %s", won(late.activePrice()));
+        }
         reason("상품을 잘못 알아보는 일이 계속 생길 것이라고 예상했습니다. 그래서 식별을 고치면 가격을 다시 수집하지 않고",
                 "새 교체를 시작하게 했습니다. 이미 기록한 차액은 그때의 근거로 남깁니다.");
         without("265 신발의 구매가를 260 신발의 판매가와 계속 비교해, 살 수 없는 사이즈로 알립니다.");
@@ -132,7 +140,7 @@ final class UseCases {
     }
 
     private void membersSeeTheSameProduct() {
-        begin("4. 같은 상품을 여러 회원이 볼 때", "같은 상품인데 왜 회원마다 결과가 다른가?");
+        begin("4. 같은 상품을 여러 회원이 볼 때", "같은 상품도 쓸 수 있는 할인으로 남는 회원에게만 알립니다.");
         try (Notebook book = new Notebook(false)) {
             book.settings("A", 5_000, 5_000, true);
             book.settings("B", 0, 5_000, true);
@@ -156,7 +164,7 @@ final class UseCases {
     }
 
     private void oneMemberFailsToSave() {
-        begin("5. 한 회원의 저장이 실패했을 때", "한 명이 실패하면 모두 다시 처리해야 하는가?");
+        begin("5. 한 회원의 저장이 실패했을 때", "한 회원이 실패해도 다른 회원의 알림은 그대로 둡니다.");
         try (Notebook book = new Notebook(false)) {
             bothMembersQualify(book);
             List<MemberProgress> failed = book.failReservationForB();
@@ -176,7 +184,7 @@ final class UseCases {
     }
 
     private void oneDeliveryFails() {
-        begin("6. 알림 전송이 실패했을 때", "전송에 실패하면 이미 받은 회원에게도 다시 보내는가?");
+        begin("6. 알림 전송이 실패했을 때", "전송에 실패한 알림만 다시 보냅니다.");
         try (Notebook book = new Notebook(true)) {
             bothMembersQualify(book);
             book.evaluate();
@@ -230,9 +238,9 @@ final class UseCases {
         return amount == null ? "없음" : String.format(Locale.KOREA, "%,d원", amount);
     }
 
-    private void begin(String title, String question) {
+    private void begin(String title, String behavior) {
         out.println(title);
-        out.println("질문    " + question);
+        out.println("확인    " + behavior);
     }
 
     private void step(String text) {

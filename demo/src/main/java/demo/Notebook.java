@@ -37,7 +37,10 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -60,6 +63,9 @@ final class Notebook implements AutoCloseable {
 
     record Delivery(List<Key> sent, List<String> attempts) {}
 
+    /** 한 사이즈에 지금 저장된 두 가격과, 그 가격으로 기록한 차액. */
+    record SizePrices(int size, @Nullable Long buying, @Nullable Long selling, @Nullable Long spread) {}
+
     private record Held(
             UUID flow, ProductId product, CollectionId collection, MessageEnvelope<?> approval) {}
 
@@ -74,6 +80,8 @@ final class Notebook implements AutoCloseable {
     private final ProfitRelay relay;
     private Optional<PurchaseOffer> currentOffer = Optional.empty();
     private Optional<Held> held = Optional.empty();
+    private Optional<CollectionId> purchase = Optional.empty();
+    private final Map<ItemId, ProductId> sellingProducts = new HashMap<>();
     private Instant observedAt = NOW.minusSeconds(30);
 
     Notebook(boolean failFirstDelivery) {
@@ -105,6 +113,7 @@ final class Notebook implements AutoCloseable {
     private PriceChange sell(ItemId size, long won, boolean delay) {
         UUID flow = UUID.randomUUID();
         CollectionReceipt receipt = collect(flow, TradeType.SELLING, sizeCode(size), won, VALID_UNTIL);
+        sellingProducts.put(size, receipt.productId());
         return identify(flow, receipt.productId(), receipt.collectionId(), size, size, delay);
     }
 
@@ -117,6 +126,7 @@ final class Notebook implements AutoCloseable {
         UUID flow = UUID.randomUUID();
         CollectionReceipt receipt = collect(flow, TradeType.BUYING, "001", won, NOW);
         currentOffer = Optional.of(new PurchaseOffer(won, List.of()));
+        purchase = Optional.of(receipt.collectionId());
         return identify(flow, receipt.productId(), receipt.collectionId(), item, item, false);
     }
 
@@ -127,6 +137,7 @@ final class Notebook implements AutoCloseable {
         UUID flow = UUID.randomUUID();
         CollectionReceipt receipt = collect(flow, TradeType.BUYING, "001", offer.screeningPriceWon(), VALID_UNTIL);
         currentOffer = Optional.of(offer);
+        purchase = Optional.of(receipt.collectionId());
         return identify(flow, receipt.productId(), receipt.collectionId(), item, item, delay);
     }
 
@@ -178,6 +189,16 @@ final class Notebook implements AutoCloseable {
 
     private PriceChange identify(
             UUID flow, ProductId product, CollectionId id, ItemId target, ItemId shown, boolean delay) {
+        updateItem(flow, id, target);
+        if (delay) {
+            held = Optional.of(new Held(flow, product, id, market.holdNext(ApprovalRequest.class)));
+        } else {
+            market.drainMessages();
+        }
+        return result(flow, product, id, shown);
+    }
+
+    private void updateItem(UUID flow, CollectionId id, ItemId target) {
         market.collection()
                 .updateItem(
                         UpdateItemCommand.builder()
@@ -185,12 +206,6 @@ final class Notebook implements AutoCloseable {
                                 .collectionId(id)
                                 .itemId(target)
                                 .build());
-        if (delay) {
-            held = Optional.of(new Held(flow, product, id, market.holdNext(ApprovalRequest.class)));
-        } else {
-            market.drainMessages();
-        }
-        return result(flow, product, id, shown);
     }
 
     PriceChange resume() {
@@ -201,16 +216,61 @@ final class Notebook implements AutoCloseable {
         return result(previous.flow(), previous.product(), previous.collection(), item);
     }
 
+    /** 마지막 구매가의 사이즈를 다시 식별한다. 확인을 기다리는 교체가 있으면 식별만 바꾸고 기다린다. */
+    void identifyPurchase(int size, boolean delay) {
+        CollectionId id = purchase.orElseThrow(() -> new IllegalStateException("구매가를 먼저 수집하세요."));
+        ItemId target = size == 260 ? item : correctedItem;
+        if (held.isPresent()) {
+            updateItem(UUID.randomUUID(), id, target);
+            return;
+        }
+        CollectionFindResult source = market.collection().findCollection(id).orElseThrow();
+        if (target.equals(source.itemId())) {
+            throw new IllegalArgumentException("이미 " + size + "으로 식별했습니다.");
+        }
+        identify(UUID.randomUUID(), source.productId(), id, target, target, delay);
+    }
+
+    List<SizePrices> board() {
+        return List.of(prices(260, item), prices(265, correctedItem));
+    }
+
+    private SizePrices prices(int size, ItemId id) {
+        Long buying = purchase.flatMap(market.collection()::findCollection)
+                .map(source -> activePrice(source.productId(), id))
+                .orElse(null);
+        ProductId sale = sellingProducts.get(id);
+        Long selling = sale == null ? null : activePrice(sale, id);
+        Long spread = spreads(id).stream()
+                .filter(row -> Objects.equals(row.buyingWon(), buying) && Objects.equals(row.sellingWon(), selling))
+                .map(Spread::amountWon)
+                .findFirst()
+                .orElse(null);
+        return new SizePrices(size, buying, selling, spread);
+    }
+
+    private @Nullable Long activePrice(ProductId product, ItemId size) {
+        return market.items()
+                .findActivePrice(product, size)
+                .map(value -> value.amount().longValueExact())
+                .orElse(null);
+    }
+
     private PriceChange result(UUID flow, ProductId product, CollectionId id, ItemId shown) {
         ReplacementId replacement = market.replacements().findByFlowId(flow).orElseThrow();
         ReplacementResult result = market.replacements().findById(replacement).orElseThrow();
-        Long price =
-                market.items()
-                        .findActivePrice(product, shown)
-                        .map(value -> value.amount().longValueExact())
-                        .orElse(null);
-        List<Spread> history =
-                market.profits().find(new ProfitQuery(shown)).stream()
+        Long price = activePrice(product, shown);
+        return new PriceChange(
+                id.value(),
+                replacement.value(),
+                result.status().name(),
+                result.failures(),
+                price,
+                spreads(shown));
+    }
+
+    private List<Spread> spreads(ItemId size) {
+        return market.profits().find(new ProfitQuery(size)).stream()
                         .map(
                                 row ->
                                         new Spread(
@@ -221,13 +281,6 @@ final class Notebook implements AutoCloseable {
                                                 row.sellingPrice().amount().longValueExact(),
                                                 row.amount().amount().longValueExact()))
                         .toList();
-        return new PriceChange(
-                id.value(),
-                replacement.value(),
-                result.status().name(),
-                result.failures(),
-                price,
-                history);
     }
 
     /** 앞에서 부른 뒤로 수집, 교체, 시장이 주고받은 메시지. */

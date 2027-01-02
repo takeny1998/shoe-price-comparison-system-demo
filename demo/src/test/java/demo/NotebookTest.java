@@ -234,6 +234,33 @@ class NotebookTest {
         }
     }
 
+    @Test
+    void INV_3_옮기는_도중_다시_260으로_식별하면_265를_지우고_260으로_되돌린다() {
+        try (Notebook notebook = new Notebook(false)) {
+            notebook.observe(TradeType.SELLING, 150000, false);
+            notebook.observe(TradeType.BUYING, 100000, false);
+            var original = new Notebook.SizePrices(260, 100000L, 150000L, 50000L);
+            var none = new Notebook.SizePrices(265, null, null, null);
+            assertEquals(List.of(original, none), notebook.board());
+
+            notebook.identifyPurchase(265, true);
+            assertEquals(
+                    List.of(
+                            new Notebook.SizePrices(260, null, 150000L, null),
+                            new Notebook.SizePrices(265, 100000L, null, null)),
+                    notebook.board());
+
+            notebook.identifyPurchase(260, false);
+            notebook.messages();
+            var cancelled = notebook.resume();
+
+            assertEquals("CANCELLED", cancelled.status());
+            assertEquals(List.of("수집 식별 순서가 일치하지 않습니다."), cancelled.reasons());
+            assertEquals(List.of(original, none), notebook.board());
+            assertTrue(notebook.messages().contains("수집 → 교체  100,000원의 사이즈를 다시 식별했습니다"));
+        }
+    }
+
     @ParameterizedTest
     @CsvSource({
             "120000, 30000, BELOW_MINIMUM, 0",

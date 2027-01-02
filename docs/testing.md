@@ -14,7 +14,7 @@ JDK 21만 있으면 됩니다. DB나 메시지 서버는 필요 없습니다.
 | 응용 | 같은 메시지가 다시 오거나 답이 어긋날 때의 처리 | [ReplacementUpdateSagaTest](../replacement-service/replacement-domain/replacement-application-service/src/test/java/demo/replacement/application/ReplacementUpdateSagaTest.java) |
 | 저장과 트랜잭션 | 저장에 실패했을 때 함께 롤백되는 범위. H2로 실행합니다 | [MarketConfigurationTest](../market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java), [NotificationConfigurationTest](../notification-service/notification-container/src/test/java/demo/personal/container/NotificationConfigurationTest.java) |
 | 전체 흐름 | 수집부터 알림 전송까지 | [NotebookTest](../demo/src/test/java/demo/NotebookTest.java) |
-| 시연 | [여섯 상황](demo.md)의 결과와, 화면에 적은 테스트가 실제로 있는지 | [UseCasesTest](../demo/src/test/java/demo/UseCasesTest.java) |
+| 시연 | [여섯 상황](demo.md)의 결과와, 실행 결과에 적은 테스트가 실제로 있는지 | [UseCasesTest](../demo/src/test/java/demo/UseCasesTest.java) |
 
 불변식을 확인하는 테스트는 이름이 [불변식 번호](requirements.md#5-불변식)로 시작합니다. 번호로 검색하면 규칙마다 확인하는 상황을 찾을 수 있습니다.
 

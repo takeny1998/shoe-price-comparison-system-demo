@@ -68,6 +68,11 @@ def spreads(history):
     return ", ".join(won(amount) for amount in sorted(row["amountWon"] for row in history)) or "없음"
 
 
+def show_board(sizes):
+    for row in sizes:
+        print(f"{row['size']}: 구매가 {won(row['buying'])}, 판매가 {won(row['selling'])}, 차액 {won(row['spread'])}")
+
+
 def members(keys):
     return ", ".join(key["memberId"] for key in keys) or "없음"
 

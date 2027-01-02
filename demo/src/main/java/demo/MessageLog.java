@@ -26,7 +26,9 @@ final class MessageLog {
     void record(Object payload) {
         switch (payload) {
             case ReplacementRequest request ->
-                    add("수집", "교체", won(request.price()) + "을 새로 수집했습니다");
+                    add("수집", "교체", request.revision() > 1
+                            ? won(request.price()) + "의 사이즈를 다시 식별했습니다"
+                            : won(request.price()) + "을 새로 수집했습니다");
             case UpdateRequest request -> {
                 pricesByReplacementId.put(request.replacementId(), won(request.price()));
                 add("교체", "시장", won(request.price()) + "을 반영해 주세요");

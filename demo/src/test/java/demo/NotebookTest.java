@@ -20,6 +20,41 @@ import java.util.stream.Collectors;
 
 class NotebookTest {
     @Test
+    void INV_8_구매가만_바뀌면_같은_판매가로_다시_비교하고_만료된_구매가는_뺀다() {
+        try (Notebook book = new Notebook(false)) {
+            book.observe(TradeType.SELLING, 150_000, false);
+            book.observe(TradeType.BUYING, 120_000, false);
+            List<Notebook.Spread> history = book.observe(TradeType.BUYING, 100_000, false).history();
+            assertEquals(Set.of(30_000L, 50_000L),
+                    history.stream().map(Notebook.Spread::amountWon).collect(Collectors.toSet()));
+            assertEquals(1, history.stream().map(Notebook.Spread::sellingUpdateId).distinct().count());
+
+            Notebook.PriceChange expired = book.buyExpired(90_000);
+            assertEquals("APPROVED", expired.status());
+            assertEquals(90_000L, expired.activePrice());
+            assertEquals(history, expired.history());
+        }
+    }
+
+    @Test
+    void INV_8_사이즈를_고치면_이전_사이즈에서_빠지고_고친_사이즈로_비교한다() {
+        try (Notebook book = new Notebook(false)) {
+            Notebook.PriceChange purchase = book.observe(TradeType.BUYING, 100_000, false);
+            List<Notebook.Spread> before = book.observe(TradeType.SELLING, 150_000, false).history();
+            assertEquals(List.of(50_000L), before.stream().map(Notebook.Spread::amountWon).toList());
+
+            Notebook.PriceChange corrected = book.correctSize(purchase.collectionId());
+            assertEquals("APPROVED", corrected.status());
+            assertNull(corrected.activePrice());
+            assertEquals(before, corrected.history());
+
+            List<Notebook.Spread> other = book.sellCorrectedSize(160_000).history();
+            assertEquals(List.of(60_000L), other.stream().map(Notebook.Spread::amountWon).toList());
+            assertEquals(before, book.observe(TradeType.SELLING, 170_000, false).history());
+        }
+    }
+
+    @Test
     void INV_7_이전_구매가만_취소하고_승인된_구매가와_차액을_유지한다() {
         try (Notebook book = new Notebook(false)) {
             book.observe(TradeType.SELLING, 150_000, false);
@@ -85,6 +120,7 @@ class NotebookTest {
     @Test
     void INV_13_같은_금액의_새_차액은_각각_전달하고_이미_접수한_차액은_다시_보내지_않는다() {
         try (Notebook book = new Notebook(false)) {
+            book.settings("B", 0, 60_000, true);
             assertTrue(book.observe(TradeType.SELLING, 150000, false).history().isEmpty());
             assertTrue(book.observe(TradeType.BUYING, 150000, false).history().isEmpty());
             assertTrue(book.request().isEmpty());
@@ -112,11 +148,12 @@ class NotebookTest {
     @Test
     void INV_10_저장된_가격과_최초_할인을_유지하고_현재_설정으로_판정한다() {
         try (Notebook book = new Notebook(false)) {
+            book.settings("B", 0, 60_000, true);
             book.observe(TradeType.SELLING, 150000, false);
             Notebook.Spread spread =
                     book.buy(new PurchaseOffer(100000, List.of(5000L)), false).history().getFirst();
             book.request();
-            book.settings(0, 60000, true);
+            book.settings("A", 0, 60000, true);
             Evaluation a =
                     book.evaluate().stream()
                             .filter(e -> e.request().memberId().equals("A"))
@@ -205,6 +242,7 @@ class NotebookTest {
     void oppositeApprovalCanCreateASpreadBeforeThePendingPurchaseIsCancelled(
             long latestPrice, long profit, NotificationDecision decisionForA, int deliveries) {
         try (Notebook book = new Notebook(false)) {
+            book.settings("B", 0, 60_000, true);
             var held = book.observe(TradeType.BUYING, 100000, true);
             var sale = book.observe(TradeType.SELLING, 150000, false);
             assertEquals(50000, sale.history().getFirst().amountWon());
@@ -244,7 +282,7 @@ class NotebookTest {
     void INV_11_최대_할인이_같아도_A가_쓸_수_있는_할인이_없으면_알리지_않는다(
             boolean offersSmallDiscount, long costForA, long profitForA, NotificationDecision decisionForA) {
         try (Notebook book = new Notebook(false)) {
-            book.settings(5_000, 5_000, true);
+            book.settings("A", 5_000, 5_000, true);
             book.observe(TradeType.SELLING, 120_000, false);
             var plain = book.observe(TradeType.BUYING, 120_000, false);
             assertTrue(plain.history().isEmpty());
@@ -287,7 +325,7 @@ class NotebookTest {
             book.buy(new PurchaseOffer(120000, List.of(16000L, 5000L)), false);
             var batch = book.request().getFirst();
             assertEquals(104000, batch.opportunity().buyingWon());
-            book.settings(0, 3000, true);
+            book.settings("A", 0, 3000, true);
             book.buy(new PurchaseOffer(119000, List.of(2000L, 9000L)), false);
             var result = book.evaluate().getFirst();
             assertEquals(batch.opportunity().id(), result.request().opportunity().id());

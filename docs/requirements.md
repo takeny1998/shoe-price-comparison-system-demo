@@ -1,70 +1,55 @@
-# 시장 가격을 다시 쓰고 회원별로 알림을 결정하는 기준
+# 요구사항과 불변식
 
-[시연](../README.md) · [계층별 시험](testing.md)
+한 플랫폼에서 산 신발을 다른 플랫폼에 되팔 때 남는 금액을 찾고, 회원마다 다른 할인까지 반영해 알립니다. 이 문서는 그 과정에서 언제나 지키는 규칙을 모읍니다.
 
-판매가가 그대로인데 구매가가 바뀔 때마다 양쪽 시장에 다시 요청하면 느린 쪽을 기다리게 된다. 한 번 읽은 가격을 쓰려면 **같은 품목인지, 아직 유효한지, 정정된 가격인지**를 구분해야 한다. 한쪽 가격이 바뀌면 저장된 상대 가격을 사용한다. [판매가 한 번으로 두 차액을 만드는 실험](../demo.ipynb#reuse)
+## 업무 목표
 
-모든 상품을 회원마다 계산하면 회원이 늘어날수록 견적 요청도 늘어난다. 최대 할인으로도 수익이 없는 상품은 견적 요청을 만들지 않는다. 남은 후보의 판정과 전달 예약은 회원별로 저장해 실패한 회원만 다시 처리한다. [후보 선별](../demo.ipynb#members) · [저장 실패](../demo.ipynb#split)
+| 목표 | 방법 |
+|---|---|
+| 한쪽 가격이 바뀌면 바로 비교합니다 | 가격을 저장해 두고, 바뀐 쪽만 다시 수집합니다 |
+| 지난 가격으로 알리지 않습니다 | 비교하기 전에 최신 가격인지 다시 확인하고, 아니면 취소합니다 |
+| 회원이 실제로 얻을 수익으로 알립니다 | 남는 상품만 골라 회원마다 쓸 수 있는 할인으로 다시 계산합니다 |
+| 한 회원의 실패가 다른 회원의 알림을 막지 않습니다 | 회원 한 명씩 계산하고 저장합니다 |
 
-|업무 경계|그곳에서 결정하는 이유|상세|
-|---|---|---|
-|[수집](../collection-service/README.md)|원본을 가진 곳에서만 최신 관측과 식별 근거를 대조할 수 있다.|[수집과 승인](domain/collection.md)|
-|[교체](../replacement-service/README.md)|시장의 반영과 수집의 승인 사이에 응답이 지연되거나 반복된다. 두 결과를 한 요청에 묶는다.|[교체 상태 전이](domain/replacement.md)|
-|[시장](../market-service/README.md)|현재 가격을 쓴 변경 번호와 이전 값을 가지고 있어 복원 여부를 정할 수 있다.|[반영·보상·비교](domain/market.md)|
-|[개인화](../notification-service/README.md)|할인과 알림 조건은 회원마다 다르고 적용 시점도 다르다.|[요청·판정·전달](domain/notification.md)|
+## 용어
 
-## 경계를 나눈 근거
-
-가격 정정은 두 시점에 발생한다. 수집 직후에는 어떤 품목에 대응하는지 달라질 수 있고, 시장 반영 뒤에는 더 최근 수집이 도착할 수 있다. 수집은 최신 식별 근거를, 시장은 현재 가격의 소유권을 쥔다. 교체는 두 판단을 한 요청으로 연결한다.
-
-한 품목에 제시된 할인 중 가장 큰 금액을 기준가에서 빼고 시장에 반영한다. 시장에서 넘어온 차액 번호·선별가·판매가는 그대로 보존한다. 회원 평가에서는 별도로 보관한 최신 기준가와 할인 목록을 읽어 회원 한도 안에서 원가를 다시 구한다. [트랜잭션과 실패 시점](architecture.md)
+| 용어 | 뜻 |
+|---|---|
+| 식별 차수 | 같은 수집을 몇 번째로 식별한 결과인지 나타내는 번호. 사이즈를 고치면 늘어납니다 |
+| 변경 번호 | 시장이 가격을 한 번 반영할 때마다 붙이는 번호. 지금 가격을 누가 썼는지 알 수 있습니다 |
+| 확정 | 최신인지 확인한 뒤 비교를 시작해, 더는 취소하지 않는 상태. 가격이 계속 맞다는 뜻은 아닙니다 |
+| 차액 | 같은 상품의 판매가에서 구매가를 뺀 금액. 회원에게는 수익을 계산할 **기회**가 됩니다 |
+| 할인 한도 | 회원이 쓸 수 있는 가장 큰 할인 금액 |
 
 ## 불변식
 
-식별자 범위는 수집 번호, 변경 번호, 차액 번호, 차액·회원 쌍으로 구분한다.
+어떤 순서로 처리해도 깨지지 않아야 하는 규칙입니다. 테스트는 규칙마다 하나씩 적었고, 이름이 `INV_번호`로 시작하는 테스트가 더 있습니다.
 
-|번호|항상 보존할 사실|
-|---|---|
-|INV-1|가격의 종료 시각은 수집 시각보다 늦다.|
-|INV-2|같은 수집 번호의 상품·방향·가격·기간은 바뀌지 않는다.|
-|INV-3|같은 수집에서 품목이 바뀔 때만 식별 차수가 증가한다.|
-|INV-4|한 교체는 허용된 상태로만 진행하며 승인·취소 후 다시 열리지 않는다.|
-|INV-5|교체 취소가 끝나도 처음 거절된 이유가 남는다.|
-|INV-6|늦게 들어온 과거 변경이 더 최근 관측을 밀어내지 않는다. 같은 시각이면 식별 차수를 대조한다.|
-|INV-7|확정된 변경은 보상하지 않는다. 취소 대상이 쓴 항목만 되돌리고 취소된 선행 가격을 다시 활성화하지 않는다.|
-|INV-8|차액 한 건은 같은 품목의 두 가격과 각 변경 번호를 보존하며 판매가가 더 높다.|
-|INV-9|이미 접수한 기회 번호에 다른 가격을 붙일 수 없다.|
-|INV-10|한 기회·회원의 최초 요청에 기록한 할인 한도는 이후 설정으로 바뀌지 않는다.|
-|INV-11|견적은 원래 기회와 회원에 속해야 한다. 계산 성공 시 실구매가와 수익은 평가 시 구매 기준가·적용 할인·후보 판매가와 일치한다.|
-|INV-12|완료한 평가를 덮어쓰지 않는다. 전달 대상으로 결정한 건만 전송 대기에 넣는다.|
-|INV-13|접수된 차액 번호는 회원별 기회 번호와 같다. 같은 차액·회원의 견적은 반복 접수해도 늘지 않는다. 같은 금액의 새 차액은 별개다.|
-|INV-14|복원 가격은 시장 상품별 완료·취소 변경의 최신 수집 시각과 일치하고 출처 변경이 완료 상태일 때만 새 비교에 참여한다. 같은 수집의 식별 차수는 이 기준을 바꾸지 않는다.|
+| 번호 | 서비스 | 규칙 | 테스트 |
+|---|---|---|---|
+| INV-1 | 수집 | 가격의 종료 시각은 수집 시각보다 늦다. | [PriceValidityPeriodTest](../common/common-domain/src/test/java/demo/common/domain/valueobject/PriceValidityPeriodTest.java)<br/>`INV_1_수집과_같거나_이른_시각에_만료되는_가격은_없다` |
+| INV-2 | 수집 | 같은 수집 번호의 상품·방향·가격·기간은 바뀌지 않는다. | [CollectionDomainServiceImplTest](../collection-service/collection-domain/collection-domain-core/src/test/java/demo/collection/domain/CollectionDomainServiceImplTest.java)<br/>`INV_2_재식별해도_관측값을_유지한다` |
+| INV-3 | 수집 | 같은 수집에서 품목이 바뀔 때만 식별 차수가 증가한다. | [CollectionDomainServiceImplTest](../collection-service/collection-domain/collection-domain-core/src/test/java/demo/collection/domain/CollectionDomainServiceImplTest.java)<br/>`INV_3_식별이_바뀔_때만_차수가_늘고_현재_차수만_승인한다` |
+| INV-4 | 교체 | 한 교체는 허용된 상태로만 진행하며 승인·취소 후 다시 열리지 않는다. | [ReplacementDomainServiceImplTest](../replacement-service/replacement-domain/replacement-domain-core/src/test/java/demo/replacement/domain/ReplacementDomainServiceImplTest.java)<br/>`INV_4_재초기화하거나_승인을_번복할_수_없다` |
+| INV-5 | 교체 | 교체 취소가 끝나도 처음 거절된 이유가 남는다. | [ReplacementDomainServiceImplTest](../replacement-service/replacement-domain/replacement-domain-core/src/test/java/demo/replacement/domain/ReplacementDomainServiceImplTest.java)<br/>`INV_5_보상_후에도_승인_거절_사유를_보존한다` |
+| INV-6 | 시장 | 늦게 들어온 과거 변경이 더 최근 관측을 밀어내지 않는다. 같은 시각이면 식별 차수를 대조한다. | [UpdateDomainServiceImplTest](../market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/UpdateDomainServiceImplTest.java)<br/>`INV_6_도착_순서와_무관하게_최신_가격을_유지한다` |
+| INV-7 | 시장 | 확정된 변경은 보상하지 않는다. 취소 대상이 쓴 항목만 되돌리고 취소된 선행 가격을 다시 활성화하지 않는다. | [UpdateDomainServiceImplTest](../market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/UpdateDomainServiceImplTest.java)<br/>`INV_7_늦은_보상은_새_가격을_덮거나_취소된_가격을_살리지_않는다` |
+| INV-8 | 시장 | 차액 한 건은 같은 품목의 두 가격과 각 변경 번호를 보존하며 판매가가 더 높다. | [ComparisonDomainServiceImplTest](../market-service/market-domain/market-domain-core/src/test/java/demo/market/domain/ComparisonDomainServiceImplTest.java)<br/>`INV_8_같은_품목의_활성_미만료_가격에서_양수_차액만_남긴다` |
+| INV-9 | 회원별 알림 | 이미 접수한 기회 번호에 다른 가격을 붙일 수 없다. | [MemberApplicationServiceTest](../notification-service/notification-domain/notification-application-service/src/test/java/demo/personal/application/MemberApplicationServiceTest.java)<br/>`refusesChangedPricesBeforeReadingAnyNewSubscribers` |
+| INV-10 | 회원별 알림 | 한 기회·회원의 최초 요청에 기록한 할인 한도는 이후 설정으로 바뀌지 않는다. | [NotificationDomainServiceTest](../notification-service/notification-domain/notification-domain-core/src/test/java/demo/personal/domain/NotificationDomainServiceTest.java)<br/>`INV_10_응답_순서와_무관하게_최초_할인과_현재_설정을_사용한다` |
+| INV-11 | 회원별 알림 | 견적은 원래 기회와 회원에 속해야 한다. 계산 성공 시 실구매가와 수익은 평가 시 구매 기준가·적용 할인·후보 판매가와 일치한다. | [NotificationDomainServiceTest](../notification-service/notification-domain/notification-domain-core/src/test/java/demo/personal/domain/NotificationDomainServiceTest.java)<br/>`INV_11_요청_당시_할인으로_원가와_수익을_대조한다` |
+| INV-12 | 회원별 알림 | 완료한 평가를 덮어쓰지 않는다. 전달 대상으로 결정한 건만 전송 대기에 넣는다. | [NotebookTest](../demo/src/test/java/demo/NotebookTest.java)<br/>`INV_12_실패한_A만_다시_전달한다` |
+| INV-13 | 회원별 알림 | 접수된 차액 번호는 회원별 기회 번호와 같다. 같은 차액·회원의 견적은 반복 접수해도 늘지 않는다. 같은 금액의 새 차액은 별개다. | [NotebookTest](../demo/src/test/java/demo/NotebookTest.java)<br/>`INV_13_같은_금액의_새_차액은_각각_전달하고_이미_접수한_차액은_다시_보내지_않는다` |
+| INV-14 | 시장 | 복원 가격은 시장 상품별 완료·취소 변경의 최신 수집 시각과 일치하고 출처 변경이 완료 상태일 때만 새 비교에 참여한다. 같은 수집의 식별 차수는 이 기준을 바꾸지 않는다. | [MarketConfigurationTest](../market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java)<br/>`cancelledNewCollectionRestoresPriceButOnlyANewerCollectionCanCompare` |
 
-## 판단 시점과 우선순위
+## 판단하는 때의 조건
 
-|번호|해당 시점에만 확인할 조건|조건이 맞지 않을 때|
+시간이 지나면 답이 달라질 수 있어, 판단하는 때에만 확인합니다.
+
+| 번호 | 확인하는 것 | 맞지 않으면 |
 |---|---|---|
-|PRE-1|시장에 반영된 최신 수집의 활성 가격이며 종료 시각 전인가|현재 값이나 이력을 지우지 않고 이번 비교에서 제외한다.|
-|PRE-2|같은 상품의 더 늦은 수집인가|기존 최신 수집을 유지한다. 같은 번호의 재수신은 원본을 먼저 대조한다.|
-|PRE-3|승인 시 현재 수집과 요청 차수가 모두 맞는가|어긋난 근거를 모두 회신한다. 승인 취소는 최초 승인과 대조한다.|
-|PRE-4|판매가가 선별가보다 높은가|회원 조회와 요청을 생략한다. 이미 등록된 기회라면 가격 충돌부터 확인한다.|
-|PRE-5|계산 성공 후 현재 구독 중이고 수익이 양수이며 기준 이상이고 전달처가 있는가|구독 해제, 수익 없음, 기준 미달, 전달처 없음 순으로 첫 사유를 남긴다.|
-
-## 완료 기준
-
-|실험|관찰할 결과|근거|
-|---|---|---|
-|AC-1 · 2번과 11번|판매가 15만 원을 공유하는 차액 5만·3만 원. 같은 금액을 새로 수집해도 출처가 구별된다.|[판매 변경 번호](../market-service/market-container/src/test/java/demo/market/container/MarketConfigurationTest.java#L477)|
-|AC-2 · 1번과 3번, 노트북 후속 가격 보호|처음 쓴 가격을 늦게 취소하면 12만 원 유지, 최신 가격을 취소하면 10만 원 복원|[두 취소의 결과](../demo/src/test/java/demo/DemoRuntimeTest.java#L195)|
-|AC-3 · 4번과 12번|260에서 265로 정정해도 이전 차액은 원래 사이즈에 남는다.|[이력 분리](../demo/src/test/java/demo/DemoRuntimeTest.java#L306)|
-|AC-4 · 5·6·8번|도착 순서가 달라도 유효한 가격만 사용한다. 만료된 가격은 남아 있어도 비교하지 않는다.|[만료 경계](../demo/src/test/java/demo/DemoRuntimeTest.java#L385)|
-|AC-5 · 9번|구매시장이 다르면 같은 상품 코드도 서로 덮어쓰지 않는다.|[시장별 분리](../demo/src/test/java/demo/DemoRuntimeTest.java#L241)|
-|AC-6 · 노트북 3·4절|수익 5만 원은 기준 5만 원에서 통과한다. 별도 설정 변경 사례는 수익 5만 5천 원에 새 기준 6만 원을 적용해 제외한다.|[회원별 판정](../notification-service/notification-domain/notification-domain-core/src/test/java/demo/personal/domain/NotificationDecisionTest.java)|
-|노트북 회원별 저장과 재시도|B의 전달 예약 저장 실패 후 A의 판정과 예약은 남는다. B의 판정은 취소되고 견적은 미완료로 남는다.|[저장 상태 검증](../demo/src/test/java/demo/NotebookTest.java#L56-L83)|
-|AC-7 · 개인화 전달 실패|실패한 건만 재시도하며 성공한 회원은 다시 보내지 않는다.|[재시도](../notification-service/notification-container/src/test/java/demo/personal/container/NotificationConfigurationTest.java#L382)|
-|AC-8 · 노트북 9절|동일 금액 재수집은 새 차액 두 건, 재발행은 0건. 판매 변경 번호는 동일하다.|[통합 실행 시험](../demo/src/test/java/demo/NotebookTest.java)|
-|AC-9 · 완료 표시 장애|개인화 접수 직후 시장에 완료를 쓰지 못해도 재시도 시 같은 회원에게 견적·전달이 하나씩만 생긴다.|[실패 주입](../demo/src/test/java/demo/ProfitRelayTest.java)|
-|AC-10 · 노트북 6절|최대 할인 후에도 양수 차액이 없으면 견적을 생략한다.|[실제 응답 대조](../notebooks/verify.py)|
-|AC-11 · 노트북 7·8절|복원된 10만 원과 판매가 15만 원에서 새 수집 취소는 차액과 회원 요청이 없다. 식별 정정 취소는 차액 5만 원과 회원 요청 두 건이 생긴다.|[통합 시험](../demo/src/test/java/demo/NotebookTest.java)|
-|AC-12 · 노트북 1절|판매가 승인으로 기록한 차액은 구매가 취소 후에도 남는다. 새 구매 조건으로 평가한다.|[이력과 판정](../demo/src/test/java/demo/NotebookTest.java#L200-L237)|
-|AC-13 · 노트북 2절|기준가와 판매가가 같아도 선별 차액이 양수면 각자 계산한다.|[할인 중복 방지](../demo/src/test/java/demo/NotebookTest.java#L239-L281)|
+| PRE-1 | 시장에 반영된 최신 수집의 활성 가격이며 종료 시각 전인가 | 현재 값이나 이력을 지우지 않고 이번 비교에서 제외한다. |
+| PRE-2 | 같은 상품의 더 늦은 수집인가 | 기존 최신 수집을 유지한다. 같은 번호의 재수신은 원본을 먼저 대조한다. |
+| PRE-3 | 승인 시 현재 수집과 요청 차수가 모두 맞는가 | 어긋난 근거를 모두 회신한다. 승인 취소는 최초 승인과 대조한다. |
+| PRE-4 | 판매가가 선별가보다 높은가 | 회원 조회와 요청을 생략한다. 이미 등록된 기회라면 가격 충돌부터 확인한다. |
+| PRE-5 | 계산 성공 후 현재 구독 중이고 수익이 양수이며 기준 이상이고 전달처가 있는가 | 구독 해제, 수익 없음, 기준 미달, 전달처 없음 순으로 첫 사유를 남긴다. |

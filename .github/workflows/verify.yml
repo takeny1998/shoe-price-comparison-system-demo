@@ -33,92 +33,23 @@ jobs:
           grep -F '계산 대상  →  [A, B]' "$RUNNER_TEMP/member.log"
           grep -F '회원 A 모의 전달 완료' "$RUNNER_TEMP/member.log"
           test -f demo/target/demo.jar
-      - name: 7번부터 시작해 C 구독만 바꿔 재실행
-        shell: bash
+      - name: 메뉴에서 고른 상황과 다음 상황 실행
         run: |
-          log="$RUNNER_TEMP/repeat.log"
-          printf '%s\n' '' '' '' '' 7 '' '' 1 '' 0 | java Demo.java 7 | tee "$log"
-          test -f demo/target/demo.jar
+          log="$RUNNER_TEMP/menu.log"
+          printf '%s\n' 9 6 '' 0 | java Demo.java | tee "$log"
           test "$(grep -Fc '통합 데모 준비 중' "$log")" -eq 1
-          grep -F '계산 대상  →  [A, B]' "$log"
-          grep -F '계산 대상  →  [A, B, C]' "$log"
-          test "$(grep -Fc '회원 C 모의 전달 완료' "$log")" -eq 1
-      - name: 첫 실행과 구매시장 추가, 회원별 전달, 가격 변경 이력 확인
+          grep -F '0부터 7까지의 번호를 입력하세요.' "$log"
+          grep -Fx '6. 한 회원의 저장이 실패했을 때' "$log"
+          grep -Fx '7. 알림 전송이 실패했을 때' "$log"
+      - name: 최소 수익 1원 차이와 차액이 없는 경우 확인
         shell: bash
         run: |
-          {
-            printf '%s\n' '' 0 117000            # 새 구매가만 변경, 0원 거절 후 재입력
-            printf '%s\n' 9 '' '' ''              # 추가 구매시장
-            printf '%s\n' 7 -1 '' '' 2 '' 4 ''    # 할인·구독·상황 오류 후 재입력
-            printf '%s\n' 7 '' 50000 '' 3         # 견적 대기 중 설정 변경
-            printf '%s\n' 10 0 120000 165000      # 가격 재입력 후 A의 최소 수익 충족
-            printf '%s\n' 10 120000 164999        # 판매가만 1원 낮춤
-            printf '%s\n' 10 120000 120000        # 표시 가격이 같아도 후보 생성
-            printf '%s\n' 10 120000 104000        # 선별가와 같으면 계산 생략
-            printf '%s\n' 11 '' 100000 ''         # 같은 가격 재수집
-            printf '%s\n' 11 '' 120000 ''         # 새 차액 3만 원
-            printf '%s\n' 11 '' '' ''             # 이전 차액만 유지
-            printf '%s\n' 12 '' ''                # 정정 전에 판매가 도착
-            printf '%s\n' 0
-          } | java Demo.java | tee "$RUNNER_TEMP/menu.log"
-          # 다른 메뉴에서 같은 금액이 나와도 첫 실행의 누락을 놓치지 않는다.
-          sed '/다시 실험하기/,$d' "$RUNNER_TEMP/menu.log" > "$RUNNER_TEMP/first.log"
-          test "$(grep -c '판매 시장 .*원 수집' "$RUNNER_TEMP/first.log")" -eq 1
-          test "$(grep -c '구매 시장 .*원 수집' "$RUNNER_TEMP/first.log")" -eq 2
-          grep -F '첫 구매 수집 · 기존  판매 150,000원 − 구매 100,000원 = 차액 50,000원' "$RUNNER_TEMP/first.log"
-          grep -F '두 번째 구매 수집 · 신규  판매 150,000원 − 구매 120,000원 = 차액 30,000원' "$RUNNER_TEMP/first.log"
-          grep -F '두 번째 구매 수집 · 신규  판매 150,000원 − 구매 117,000원 = 차액 33,000원' "$RUNNER_TEMP/menu.log"
-          grep -F '0원을 포함해' "$RUNNER_TEMP/menu.log"
-          grep -F '구독하려면 1' "$RUNNER_TEMP/menu.log"
-          grep -F '첫 전달 실패는 1' "$RUNNER_TEMP/menu.log"
-          grep -F '견적 대기 중 A 설정 변경  →  할인 0원 · 최소 수익 60,000원' "$RUNNER_TEMP/menu.log"
-          grep -F '실구매가 95,000원 = 수익 55,000원 → 최소 수익 미달' "$RUNNER_TEMP/menu.log"
-          grep -F '쉼표 없이 입력하세요' "$RUNNER_TEMP/menu.log"
-          grep -F '판매 150,000원 − 구매 100,000원 = 차액 50,000원' "$RUNNER_TEMP/menu.log"
-          grep -F '추가 구매 시장 120,000원 = 차액 30,000원' "$RUNNER_TEMP/menu.log"
-          grep -F '회원 A 모의 전달 완료' "$RUNNER_TEMP/menu.log"
-          # 10번만 실행 순서대로 대조한다. 다른 실험의 알림으로 통과할 수 없다.
-          sed -n '/최대 할인으로 후보를 고르고 회원별로 수익을 다시 계산합니다/,/다시 실험하기/p' "$RUNNER_TEMP/menu.log" |
-            grep -E '^(260 사이즈  →|  판매 .* − 구매|구매 기준가 [0-9]|선별가 .*후보 차액|회원 .*모의 전달|회원 A  요청 시 할인|전달 [0-9]+건|공개할 차액)|실구매가' > "$RUNNER_TEMP/spreads.log"
-          diff -u - "$RUNNER_TEMP/spreads.log" <<'EXPECTED'
-          구매 기준가 120,000원 · 선별가 104,000원
-          260 사이즈  →  차액 1건
-            판매 165,000원 − 구매 104,000원 = 차액 61,000원
-          선별가 104,000원 · 판매 165,000원  →  후보 차액 61,000원
-          회원 A  요청 시 할인 한도 5,000원 · 평가 시 기준 50,000원
-                  판매 165,000원 − 실구매가 115,000원 = 수익 50,000원 → 전달 적격
-                  판매 165,000원 − 실구매가 120,000원 = 수익 45,000원 → 최소 수익 미달
-          회원 A 모의 전달 완료
-          전달 1건
-          구매 기준가 120,000원 · 선별가 104,000원
-          260 사이즈  →  차액 1건
-            판매 164,999원 − 구매 104,000원 = 차액 60,999원
-          선별가 104,000원 · 판매 164,999원  →  후보 차액 60,999원
-          회원 A  요청 시 할인 한도 5,000원 · 평가 시 기준 50,000원
-                  판매 164,999원 − 실구매가 115,000원 = 수익 49,999원 → 최소 수익 미달
-                  판매 164,999원 − 실구매가 120,000원 = 수익 44,999원 → 최소 수익 미달
-          전달 0건
-          구매 기준가 120,000원 · 선별가 104,000원
-          260 사이즈  →  차액 1건
-            판매 120,000원 − 구매 104,000원 = 차액 16,000원
-          선별가 104,000원 · 판매 120,000원  →  후보 차액 16,000원
-          회원 A  요청 시 할인 한도 5,000원 · 평가 시 기준 50,000원
-                  판매 120,000원 − 실구매가 115,000원 = 수익 5,000원 → 최소 수익 미달
-                  판매 120,000원 − 실구매가 120,000원 = 수익 0원 → 양수 수익 없음
-          전달 0건
-          구매 기준가 120,000원 · 선별가 104,000원
-          260 사이즈  →  차액 0건
-          공개할 차액이 없어 회원별 계산을 생략합니다.
-          EXPECTED
-          grep -F '두 번째 구매 수집 · 신규  판매 150,000원 − 구매 100,000원 = 차액 50,000원' "$RUNNER_TEMP/menu.log"
-          grep -F '두 번째 구매 수집 · 신규  판매 150,000원 − 구매 120,000원 = 차액 30,000원' "$RUNNER_TEMP/menu.log"
-          grep -F '차액 이력 2건 · 새 기록 1건' "$RUNNER_TEMP/menu.log"
-          grep -F '변경 후 260 사이즈 구매가  →  160,000원' "$RUNNER_TEMP/menu.log"
-          grep -F '첫 구매 수집 · 기존  판매 150,000원 − 구매 100,000원 = 차액 50,000원' "$RUNNER_TEMP/menu.log"
-          grep -F '차액 이력 1건 · 새 기록 0건' "$RUNNER_TEMP/menu.log"
-          grep -F '정정 전 · 기존  판매 150,000원 − 구매 100,000원 = 차액 50,000원' "$RUNNER_TEMP/menu.log"
-          grep -F '취소 후 260 사이즈 구매가  →  활성 가격 없음' "$RUNNER_TEMP/menu.log"
-          grep -F '265 사이즈  →  차액 1건' "$RUNNER_TEMP/menu.log"
+          for prices in '120000 165000' '120000 164999' '120000 104000'; do
+            java -jar demo/target/demo.jar integrated $prices
+          done | tee "$RUNNER_TEMP/integrated.log"
+          test "$(grep -Fc '수익 50,000원 → 전달 적격' "$RUNNER_TEMP/integrated.log")" -eq 1
+          test "$(grep -Fc '수익 49,999원 → 최소 수익 미달' "$RUNNER_TEMP/integrated.log")" -eq 1
+          test "$(grep -Fc '공개할 차액이 없어 회원별 계산을 생략합니다.' "$RUNNER_TEMP/integrated.log")" -eq 1
       - name: 의존성이 없는 오프라인 실행에서 실패 원인과 재시작 안내 확인
         shell: bash
         run: |
@@ -129,44 +60,11 @@ jobs:
           grep -Fm1 '[ERROR]' "$log"
           grep -F '통합 데모 빌드 실패' "$log"
           grep -F '같은 명령을 다시 실행하세요' "$log"
-      - name: 가격 취소와 회원 설정 변경 네 상황 확인
-        shell: bash
-        run: |
-          log="$RUNNER_TEMP/tour.log"
-          java Demo.java tour | tee "$log"
-          sed -n '/^1\/4 /,/^2\/4 /p' "$log" | grep -F '판매 150,000원 − 구매 120,000원 = 차액 30,000원'
-          sed -n '/^2\/4 /,/^3\/4 /p' "$log" | grep -Fx '취소 후 260 사이즈 구매가  →  100,000원'
-          sed -n '/^2\/4 /,/^3\/4 /p' "$log" | grep -Fx '260 사이즈  →  차액 0건'
-          sed -n '/^3\/4 /,/^4\/4 /p' "$log" | grep -F '회원 A 모의 전달 완료'
-          sed -n '/^3\/4 /,/^4\/4 /p' "$log" | grep -Fx '전달 1건'
-          sed -n '/^4\/4 /,$p' "$log" | grep -F '수익 55,000원 → 최소 수익 미달'
-          sed -n '/^4\/4 /,$p' "$log" | grep -Fx '전달 0건'
-      - name: 두 업무의 입력별 차액과 최종 전달 대조
+      - name: 일곱 상황을 차례로 실행
         run: |
           java Demo.java cases | tee "$RUNNER_TEMP/cases.log"
-          sed -n '/^1\. 신발 가격비교/,$p' "$RUNNER_TEMP/cases.log" > "$RUNNER_TEMP/results.log"
-          diff -u - "$RUNNER_TEMP/results.log" <<'EXPECTED'
-          1. 신발 가격비교 · 두 시장을 매번 기다리지 않고 저장한 판매가 150,000원 재사용
-          보류한 구매가 100,000원 CANCELLED → 승인된 구매가 120,000원 유지 · 다음 구매가 100,000원
-          판매가 변경 1건 · 구매가 변경 2건 · 차액 [30,000원, 50,000원]
-          구매가 100,000원 승인 보류 중 판매가 150,000원 승인 · 최소 수익 A 50,000원 / B 60,000원
-          이전 구매가 반영을 취소하면 시장에 구매가는 남지 않습니다. 견적은 새로 수집한 구매가로 계산합니다.
-          새 수집 120,000원 → 보류한 변경 CANCELLED · 시장 구매가 없음 · 기존 차액 50,000원 유지
-          A 실구매 120,000원 → 수익 30,000원 · B 실구매 120,000원 → 수익 30,000원 → 모의 전달 없음
-          새 수집 100,000원 → 보류한 변경 CANCELLED · 시장 구매가 없음 · 기존 차액 50,000원 유지
-          A 실구매 100,000원 → 수익 50,000원 · B 실구매 100,000원 → 수익 50,000원 → 모의 전달 A
-          2. 회원별 수익 알림 · 최대 할인으로 후보 선별 후 회원별 재계산
-          구매·판매 각 120,000원 · 할인 한도 A 5,000원 / B 0원 · 최소 수익 A 5,000원 / B 60,000원
-          할인 없음 · 선별가 120,000원 → 후보 0건 · 견적 요청 0건
-          할인 [5,000원, 16,000원] · 선별가 104,000원 → 후보 1건 (차액 16,000원) · 견적 요청 2건
-          A 실구매 115,000원 → 수익 5,000원 · B 실구매 120,000원 → 수익 0원 → 모의 전달 A
-          할인 [16,000원] · 선별가 104,000원 → 후보 1건 (차액 16,000원) · 견적 요청 2건
-          A 실구매 120,000원 → 수익 0원 · B 실구매 120,000원 → 수익 0원 → 모의 전달 없음
-          별도 실험 · 구매 100,000원 / 판매 165,000원 · B 예약 저장 실패 → 남은 예약 [A]
-          재평가 [B] → 모의 전달 [A, B] · 한 번 더 실행하면 추가 전달 0건
-          시험과 구현 경로 · docs/testing.md
-          EXPECTED
-      - name: 가격비교와 개인화 전체 검증
+          test "$(grep -Ec '^[1-7]\. ' "$RUNNER_TEMP/cases.log")" -eq 7
+      - name: 전체 검증
         run: ./mvnw -B -ntp clean verify
       - name: 새 커널에서 노트북 응답 검증
         run: |

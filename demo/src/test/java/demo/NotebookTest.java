@@ -104,17 +104,19 @@ class NotebookTest {
             Notebook.MemberProgress reservedA = new Notebook.MemberProgress(id, "A", true, "ELIGIBLE", true);
             assertEquals(List.of(reservedA, pendingB), book.failReservationForB());
             assertEquals(List.of(reservedA, pendingB), book.progress());
+            assertEquals(List.of(new QuoteRequest.Key(id, "A")), book.deliver().sent());
 
             List<Evaluation> retry = book.evaluate();
             assertEquals(1, retry.size());
             assertEquals("B", retry.getFirst().request().memberId());
             Notebook.MemberProgress reservedB = new Notebook.MemberProgress(id, "B", true, "ELIGIBLE", true);
-            assertEquals(List.of(reservedA, reservedB), book.progress());
+            Notebook.MemberProgress deliveredA = new Notebook.MemberProgress(id, "A", true, "ELIGIBLE", false);
+            assertEquals(List.of(deliveredA, reservedB), book.progress());
             assertTrue(book.evaluate().isEmpty());
 
             Notebook.Delivery delivery = book.deliver();
-            assertEquals(List.of(new QuoteRequest.Key(id, "A"), new QuoteRequest.Key(id, "B")), delivery.sent());
-            assertEquals(List.of("회원 A 모의 전달 완료", "회원 B 모의 전달 완료"), delivery.attempts());
+            assertEquals(List.of(new QuoteRequest.Key(id, "B")), delivery.sent());
+            assertEquals(List.of("회원 B 모의 전달 완료"), delivery.attempts());
             assertTrue(book.progress().stream().noneMatch(Notebook.MemberProgress::awaitingDelivery));
             assertTrue(book.deliver().sent().isEmpty());
         }

@@ -33,7 +33,7 @@ uv run --python 3.12 --with-requirements notebooks/requirements.txt jupyter lab 
 
 ### 2. 반영하는 사이 새 가격이 왔을 때
 
-- **AS-IS:** 12만 원이 반영된 뒤에도 10만 원으로 구한 차액 50,000원이 알림으로 넘어갑니다.
+- **AS-IS:** 12만 원이 반영된 뒤에도 10만 원으로 구한 차액 50,000원을 알리게 됩니다.
 - **AS-IS 코드:** [UncheckedPrices](../demo/src/main/java/demo/asis/UncheckedPrices.java)의 `resume`
 - **TO-BE 코드:** 수집: [CollectionDomainServiceImpl](../collection-service/collection-domain/collection-domain-core/src/main/java/demo/collection/domain/CollectionDomainServiceImpl.java)의 `approveReplacement`, 교체: [ReplacementApprovalSaga](../replacement-service/replacement-domain/replacement-application-service/src/main/java/demo/replacement/application/ReplacementApprovalSaga.java)의 `rollback`, 시장: [UpdateDomainServiceImpl](../market-service/market-domain/market-domain-core/src/main/java/demo/market/domain/UpdateDomainServiceImpl.java)의 `cancelUpdate`
 - **테스트:** [INV_7_늦은_거절_후_유지된_새_가격만_회원별_계산에_사용한다](../demo/src/test/java/demo/NotebookTest.java), [restoredPriceFromAnOlderCollectionCannotReachMemberQuotes](../demo/src/test/java/demo/NotebookTest.java), [확인하지_않으면_새_가격이_온_뒤에도_지난_가격으로_차액을_구한다](../demo/src/test/java/demo/asis/UncheckedPricesTest.java)
